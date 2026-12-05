@@ -235,13 +235,20 @@ describe("Send it to me", () => {
   it("sends last month's (or one asked for) to the reader's address now", async () => {
     const { id, address } = await octoberReader();
     currentUserId = id;
-    expect(await sendMonthlyEmailNow()).toEqual({ sentTo: address });
-    expect(handSent.map((m) => m.subject)).toEqual(["Your October in books: 2 finished, 637 pages"]);
-    expect(await sendMonthlyEmailNow("2026-09")).toEqual({ sentTo: address });
-    expect(handSent[1].subject).toBe("Your September in books");
-    // A month still to come is last month instead.
-    await sendMonthlyEmailNow("2099-01");
-    expect(handSent[2].subject).toMatch(/^Your (October|\w+) in books/);
+    // "Last month" is October only while it is November: pin the date, not
+    // the timers, so the database calls run as usual.
+    vi.useFakeTimers({ now: new Date("2026-11-05T12:00:00Z"), toFake: ["Date"] });
+    try {
+      expect(await sendMonthlyEmailNow()).toEqual({ sentTo: address });
+      expect(handSent.map((m) => m.subject)).toEqual(["Your October in books: 2 finished, 637 pages"]);
+      expect(await sendMonthlyEmailNow("2026-09")).toEqual({ sentTo: address });
+      expect(handSent[1].subject).toBe("Your September in books");
+      // A month still to come is last month instead.
+      await sendMonthlyEmailNow("2099-01");
+      expect(handSent[2].subject).toBe("Your October in books: 2 finished, 637 pages");
+    } finally {
+      vi.useRealTimers();
+    }
     // It doesn't count as the month's email.
     expect((await prisma.user.findUnique({ where: { id } }))?.lastMonthlyEmail).toBeNull();
   });
