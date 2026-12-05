@@ -4760,6 +4760,311 @@
     --heading-font: var(--font-vt323), VT323, ui-monospace, monospace;
 }
 
+/* ── Twelve new looks ──────────────────────────────────────────────────────
+   Ten more, five light and five dark, and two for the Silly set. Each is
+   told apart by a shape of its own (under "Twelve new looks: their shapes"
+   further down, or restyles.css for the screens): a shelf at the foot of
+   the window, a pressed plant, library stamps, numbered plates, washi tape,
+   a phosphor screen, a hi-fi's display, a 1990s workstation, a brass dial
+   and a back bar. */
+
+/* ChromeOS: a Chromebook's desktop in its light look. A soft wallpaper,
+   the page a window with round corners and its three buttons in the top
+   right, white cards, the top bar moved to the foot of the window as the
+   shelf with the launcher at its left and the tray at its right, and
+   Google's blue for what is chosen (see restyles.css). */
+[data-theme="chromeos"] {
+    --background: #edf2fa;
+    --foreground: #1f1f1f;
+    --card: #ffffff;
+    --card-foreground: #1f1f1f;
+    --popover: #ffffff;
+    --popover-foreground: #1f1f1f;
+    --primary: #0b57d0;
+    --primary-foreground: #ffffff;
+    --secondary: #d3e3fd;
+    --secondary-foreground: #041e49;
+    --muted: #e3e9f2;
+    --muted-foreground: #444746;
+    --accent: #dfe6f1;
+    --accent-foreground: #1f1f1f;
+    --destructive: #b3261e;
+    --border: #d3dae4;
+    --input: #747775;
+    --ring: #0b57d0;
+    --radius: 1rem;
+    --heading-font: var(--font-figtree), "Figtree", ui-sans-serif, system-ui, sans-serif;
+    --page-gradient:
+        radial-gradient(55rem 38rem at 0 100%, rgb(168 199 250 / 0.75), transparent 70%),
+        radial-gradient(48rem 34rem at 100% 0, rgb(196 238 208 / 0.7), transparent 70%),
+        radial-gradient(40rem 30rem at 100% 100%, rgb(255 223 153 / 0.55), transparent 70%),
+        linear-gradient(160deg, #dfe9f8, #eef1f8 55%, #f4eee6);
+    --page-size: 100% 100%;
+}
+
+/* Herbarium: a sheet from a herbarium's cabinet. Archival paper, a pressed
+   fern and a sprig of flowers mounted in the bottom left corner of the
+   window with strips of gummed linen (public/themes, drawn by
+   scripts/new-look-pictures.mjs), every page title on a specimen label,
+   and the sepia of old ink for what is chosen. */
+[data-theme="herbarium"] {
+    --background: #f3f2ea;
+    --foreground: #1c1b16;
+    --card: #fdfcf7;
+    --card-foreground: #1c1b16;
+    --popover: #fdfcf7;
+    --popover-foreground: #1c1b16;
+    --primary: #5b4a2e;
+    --primary-foreground: #ffffff;
+    --secondary: #e8e6db;
+    --secondary-foreground: #1c1b16;
+    --muted: #e8e6db;
+    --muted-foreground: #514e42;
+    --accent: #e4e2d6;
+    --accent-foreground: #1c1b16;
+    --destructive: #a1281d;
+    --border: #dcd9cc;
+    --input: #b3afa1;
+    --ring: #5b4a2e;
+    --radius: 0.125rem;
+    --heading-font: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+    --page-gradient: url("/themes/herbarium.svg");
+    --page-size: clamp(16rem, 26vw, 30rem) auto;
+}
+
+/* Library Stamp: the inside cover of a library book. A manila pocket for
+   the page, every book on a white slip with the library's oval stamp in
+   violet ink over the corner of its cover, page titles stamped with a date
+   stamp, and the green of a library binding for what is chosen. */
+[data-theme="library-stamp"] {
+    --background: #f3e5c0;
+    --foreground: #1e1a10;
+    --card: #fffcf2;
+    --card-foreground: #1e1a10;
+    --popover: #fffcf2;
+    --popover-foreground: #1e1a10;
+    --primary: #1d5a44;
+    --primary-foreground: #ffffff;
+    --secondary: #ead9ae;
+    --secondary-foreground: #1e1a10;
+    --muted: #ead9ae;
+    --muted-foreground: #54492c;
+    --accent: #e6d4a6;
+    --accent-foreground: #1e1a10;
+    --destructive: #9e2a1a;
+    --border: #dfcd9e;
+    --input: #b9a676;
+    --ring: #1d5a44;
+    --radius: 0.25rem;
+    --heading-font: var(--font-baskerville), "Libre Baskerville", Georgia, serif;
+}
+
+/* Field Guide: a naturalist's field guide. The top bar its olive cloth
+   binding with the name stamped in gold, ivory pages, every page title a
+   plate's heading in spaced small capitals, every book numbered as the
+   figures on a plate are, and brick red for what is chosen. Danger is
+   crimson, as brick is red already. */
+[data-theme="field-guide"] {
+    --background: #efe7d2;
+    --foreground: #1f1a10;
+    --card: #faf6ea;
+    --card-foreground: #1f1a10;
+    --popover: #faf6ea;
+    --popover-foreground: #1f1a10;
+    --primary: #94361b;
+    --primary-foreground: #ffffff;
+    --secondary: #e6dcc3;
+    --secondary-foreground: #1f1a10;
+    --muted: #e6dcc3;
+    --muted-foreground: #554a33;
+    --accent: #e2d8bd;
+    --accent-foreground: #1f1a10;
+    --destructive: #a0144a;
+    --border: #ddd1b4;
+    --input: #b5a785;
+    --ring: #94361b;
+    --radius: 0.1875rem;
+    --heading-font: var(--font-baskerville), "Libre Baskerville", Georgia, serif;
+}
+
+/* Washi: Japanese stationery. Squared manuscript paper for the page, faint
+   green squares in rows, every book held down at two corners by strips of
+   washi tape, see-through and patterned, a different pair on each, round
+   headings and plum for what is chosen. */
+[data-theme="washi"] {
+    --background: #f6f1e7;
+    --foreground: #1d1a16;
+    --card: #fffdf9;
+    --card-foreground: #1d1a16;
+    --popover: #fffdf9;
+    --popover-foreground: #1d1a16;
+    --primary: #8b2d5c;
+    --primary-foreground: #ffffff;
+    --secondary: #ece6da;
+    --secondary-foreground: #1d1a16;
+    --muted: #ece6da;
+    --muted-foreground: #4f4842;
+    --accent: #e8e1d4;
+    --accent-foreground: #1d1a16;
+    --destructive: #b0261b;
+    --border: #e1d9ca;
+    --input: #b8ae9e;
+    --ring: #8b2d5c;
+    --radius: 0.375rem;
+    --heading-font: var(--font-quicksand), "Quicksand", var(--font-nunito), ui-rounded, sans-serif;
+    --page-gradient:
+        repeating-linear-gradient(180deg, rgb(104 158 112 / 0.2) 0 1px, rgb(104 158 112 / 0) 1px 28px, rgb(104 158 112 / 0.2) 28px 29px, rgb(104 158 112 / 0) 29px 38px),
+        repeating-linear-gradient(180deg, rgb(246 241 231 / 0) 0 29px, #f6f1e7 29px 38px),
+        repeating-linear-gradient(90deg, rgb(104 158 112 / 0.16) 0 1px, rgb(104 158 112 / 0) 1px 28px);
+    --page-size: auto;
+}
+
+/* CRT Amber: an amber monochrome monitor of the 1980s. Every word in
+   amber phosphor, glowing a little, the glass dark at its corners and
+   ruled with faint scan lines, the top bar in reverse video and boxes in
+   single lines (see restyles.css). */
+[data-theme="crt-amber"] {
+    --background: #0a0600;
+    --foreground: #ffb52e;
+    --card: #120b02;
+    --card-foreground: #ffb52e;
+    --popover: #160e03;
+    --popover-foreground: #ffb52e;
+    --primary: #ffd480;
+    --primary-foreground: #0a0600;
+    --secondary: #1f1505;
+    --secondary-foreground: #ffb52e;
+    --muted: #1f1505;
+    --muted-foreground: #d08a1c;
+    --accent: #241806;
+    --accent-foreground: #ffc95e;
+    --destructive: #ff7a6b;
+    --border: #4a3209;
+    --input: #6b4a12;
+    --ring: #ffd480;
+    --radius: 0;
+    --heading-font: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    --page-gradient: radial-gradient(130% 100% at 50% 45%, #150c01, #0a0600 58%, #020100);
+}
+
+/* VFD: the vacuum fluorescent display of a 1980s hi-fi. Black glass, pale
+   blue-green light behind a fine mesh, page titles in glowing dots, the
+   page links lit and unlit like the display's indicators, and orange for
+   danger, the display's other colour (see restyles.css). */
+[data-theme="vfd"] {
+    --background: #020a0a;
+    --foreground: #c9fff6;
+    --card: #061413;
+    --card-foreground: #c9fff6;
+    --popover: #081918;
+    --popover-foreground: #c9fff6;
+    --primary: #5ff5dc;
+    --primary-foreground: #021412;
+    --secondary: #0b1e1c;
+    --secondary-foreground: #c9fff6;
+    --muted: #0b1e1c;
+    --muted-foreground: #6cc7b9;
+    --accent: #0f2725;
+    --accent-foreground: #c9fff6;
+    --destructive: #ff8a5c;
+    --border: #143a36;
+    --input: #1f5a54;
+    --ring: #5ff5dc;
+    --radius: 0.125rem;
+    --heading-font: var(--font-pixel), "DotGothic16", ui-monospace, monospace;
+    --page-gradient: radial-gradient(110% 80% at 50% 0, #04201d, #020a0a 60%);
+}
+
+/* NeXT: a 1990s workstation. Grey and nothing else: a dark grey desktop,
+   windows in a lighter grey with bevelled edges, a black title bar on
+   every page with its name in the middle, square bevelled buttons, the
+   Dock's tiles down the right edge of a wide window, and the light grey of
+   a selection for what is chosen (see restyles.css). */
+[data-theme="next"] {
+    --background: #3a3a3a;
+    --foreground: #ffffff;
+    --card: #555555;
+    --card-foreground: #ffffff;
+    --popover: #4c4c4c;
+    --popover-foreground: #ffffff;
+    --primary: #aaaaaa;
+    --primary-foreground: #000000;
+    --secondary: #484848;
+    --secondary-foreground: #ffffff;
+    --muted: #484848;
+    --muted-foreground: #e0e0e0;
+    --accent: #5e5e5e;
+    --accent-foreground: #ffffff;
+    --destructive: #ffc2ba;
+    --border: #262626;
+    --input: #7a7a7a;
+    --ring: #ffffff;
+    --radius: 0;
+    --heading-font: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, sans-serif;
+    --page-gradient: url("/themes/next-dock.svg");
+    --page-size: 4rem auto;
+}
+
+/* Observatory: the night side of an observatory. A dark slate sky, the
+   brass rim of a star finder's dial rising from the bottom left corner,
+   its hours and degrees engraved round it (public/themes, drawn by
+   scripts/new-look-pictures.mjs), engraved capitals for page titles and
+   brass for what is chosen. */
+[data-theme="observatory"] {
+    --background: #0c1418;
+    --foreground: #eef2f0;
+    --card: #132026;
+    --card-foreground: #eef2f0;
+    --popover: #152329;
+    --popover-foreground: #eef2f0;
+    --primary: #e3bf78;
+    --primary-foreground: #0c1418;
+    --secondary: #18262c;
+    --secondary-foreground: #eef2f0;
+    --muted: #18262c;
+    --muted-foreground: #a9b8bc;
+    --accent: #1d2e35;
+    --accent-foreground: #eef2f0;
+    --destructive: #ff9c8a;
+    --border: #22343b;
+    --input: #3f5a63;
+    --ring: #e3bf78;
+    --radius: 0.375rem;
+    --heading-font: var(--font-alegreya), "Alegreya", Georgia, serif;
+    --page-gradient: url("/themes/observatory.svg");
+    --page-size: clamp(15rem, 30vw, 34rem) auto;
+}
+
+/* Speakeasy: a bar behind a hidden door, after midnight. Plum-black walls,
+   bottles along the back bar at the foot of the window lit from behind
+   (public/themes, drawn by scripts/new-look-pictures.mjs), a brass rail
+   under the top bar, page titles in a 1920s face and champagne for what
+   is chosen. */
+[data-theme="speakeasy"] {
+    --background: #170d14;
+    --foreground: #f5ece6;
+    --card: #22141d;
+    --card-foreground: #f5ece6;
+    --popover: #24161f;
+    --popover-foreground: #f5ece6;
+    --primary: #f3dca6;
+    --primary-foreground: #170d14;
+    --secondary: #2a1924;
+    --secondary-foreground: #f5ece6;
+    --muted: #2a1924;
+    --muted-foreground: #c4b0b8;
+    --accent: #321e2b;
+    --accent-foreground: #f5ece6;
+    --destructive: #ff9a8a;
+    --border: #3a2433;
+    --input: #6a4a5d;
+    --ring: #f3dca6;
+    --radius: 0.25rem;
+    --heading-font: var(--font-bodoni), "Bodoni Moda", Didot, Georgia, serif;
+    --page-gradient: url("/themes/speakeasy.svg");
+    --page-size: auto clamp(7rem, 20vh, 12rem);
+}
+
 /* ── The Silly set ─────────────────────────────────────────────────────────
    Themes nobody should pick, listed apart in the palette menu. They are
    absurd on purpose but hold the same contrast as the rest, so the app
@@ -5231,6 +5536,59 @@
     --ring: #ff3344;
     --radius: 0;
     --heading-font: var(--font-playfair), "Playfair Display", Georgia, serif;
+}
+
+/* Letters cut from magazines and newspapers, each its own scrap of paper,
+   pasted onto a yellow legal pad for every page title. */
+[data-theme="ransom-note"] {
+    --background: #f9efb8;
+    --foreground: #1c1a10;
+    --card: #fffbe6;
+    --card-foreground: #1c1a10;
+    --popover: #fffbe6;
+    --popover-foreground: #1c1a10;
+    --primary: #a3152f;
+    --primary-foreground: #ffffff;
+    --secondary: #f0e5a6;
+    --secondary-foreground: #1c1a10;
+    --muted: #f0e5a6;
+    --muted-foreground: #57502a;
+    --accent: #efe39e;
+    --accent-foreground: #1c1a10;
+    --destructive: #8f3c00;
+    --border: #e6d98f;
+    --input: #b8aa5c;
+    --ring: #a3152f;
+    --radius: 0.125rem;
+}
+
+/* A pink fridge from the fifties: page titles in magnetic letters, each a
+   different colour, and every book a note held up by a round magnet. */
+[data-theme="fridge-magnets"] {
+    --background: #f7d9df;
+    --foreground: #1f1418;
+    --card: #ffffff;
+    --card-foreground: #1f1418;
+    --popover: #ffffff;
+    --popover-foreground: #1f1418;
+    --primary: #1d4fa8;
+    --primary-foreground: #ffffff;
+    --secondary: #f0c9d1;
+    --secondary-foreground: #1f1418;
+    --muted: #f0c9d1;
+    --muted-foreground: #5a3a42;
+    --accent: #eec3cc;
+    --accent-foreground: #1f1418;
+    --destructive: #a3141f;
+    --border: #e9bcc6;
+    --input: #b98a95;
+    --ring: #1d4fa8;
+    --radius: 0.75rem;
+    --heading-font: var(--font-nunito), "Nunito", ui-rounded, sans-serif;
+    --page-gradient:
+        linear-gradient(90deg, rgb(255 255 255 / 0) 8%, rgb(255 255 255 / 0.38) 16%, rgb(255 255 255 / 0) 26%),
+        linear-gradient(180deg, #f9e1e6, #f4d1d8);
+    --page-size: 100% 100%;
 }
 
 @layer base {
@@ -7112,6 +7470,366 @@ html[data-own-background] body::before {
   font-family: var(--font-fraktur), "UnifrakturMaguntia", Georgia, serif;
   font-weight: 400;
   letter-spacing: 0.01em;
+}
+
+/* ── Twelve new looks: their shapes ───────────────────────────────────────
+   The rules that tell apart the themes in "Twelve new looks". The screens'
+   looks (ChromeOS, CRT Amber, VFD and NeXT) are in restyles.css. */
+
+/* The pictures that keep to a corner (Herbarium's plant, Observatory's
+   dial): as wide as the margin beside the page, so on a wide window they
+   lie beside it and never under writing. Narrower than that they reach in
+   under the page, so a wash of the page's own colour pales them, as for
+   the poppies, until writing over them reads as well as anywhere else. */
+.theme-is-herbarium,
+.theme-is-observatory {
+  --corner-size: clamp(11rem, calc((100vw - 72rem) / 2 - 0.5rem), 28rem);
+  --page-size: var(--corner-size) auto;
+}
+.theme-is-herbarium body::before,
+.theme-is-observatory body::before {
+  background-position: left bottom;
+  background-repeat: no-repeat;
+}
+@media (width < 96rem) {
+  .theme-is-herbarium {
+    --page-gradient: linear-gradient(rgb(243 242 234 / 0.64), rgb(243 242 234 / 0.64)), url("/themes/herbarium.svg");
+  }
+  .theme-is-observatory {
+    --page-gradient: linear-gradient(rgb(12 20 24 / 0.6), rgb(12 20 24 / 0.6)), url("/themes/observatory.svg");
+  }
+  .theme-is-herbarium,
+  .theme-is-observatory {
+    --page-size: auto, var(--corner-size) auto;
+  }
+  .theme-is-herbarium body::before,
+  .theme-is-observatory body::before {
+    background-position: 0 0, left bottom;
+  }
+}
+
+/* Herbarium: every page title on a specimen label, a white slip ruled
+   round twice, the name in italic as a plant's Latin name is, under the
+   herbarium's name in small capitals. */
+.theme-is-herbarium .top-bar + main h1 {
+  width: fit-content;
+  padding: 0.3rem 0.85rem 0.4rem;
+  border: 3px double #4d4838;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
+  background: #fffef9;
+  box-shadow: 1px 2px 0 rgb(60 52 30 / 0.12);
+}
+.theme-is-herbarium .top-bar + main h1::before {
+  content: "Herbarium" / "";
+  display: block;
+  margin-bottom: 0.1rem;
+  color: #514e42;
+  font-size: 0.5em;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Library Stamp: page titles stamped in violet with a date stamp's frame,
+   a little crooked and the ink a little patchy, and every book's cover
+   stamped with the library's oval in its top corner. */
+.theme-is-library-stamp {
+  --ls-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill-rule='evenodd' d='M0 0h48v48H0zM20.4 2.0m-0.8 0a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0M5.6 39.7m-1.3 0a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M2.7 8.7m-1.1 0a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0M23.8 33.1m-0.4 0a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M6.3 3.6m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M46.9 2.8m-0.5 0a0.5 0.5 0 1 0 1.0 0a0.5 0.5 0 1 0 -1.0 0M6.5 10.0m-0.4 0a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M39.2 25.0m-0.8 0a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0M14.6 12.4m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M34.1 21.3m-0.9 0a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0M19.2 5.6m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M0.3 44.7m-0.5 0a0.5 0.5 0 1 0 1.0 0a0.5 0.5 0 1 0 -1.0 0M23.5 39.2m-0.5 0a0.5 0.5 0 1 0 1.0 0a0.5 0.5 0 1 0 -1.0 0M13.1 31.2m-0.8 0a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0M18.7 27.2m-0.7 0a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0M18.0 19.7m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M30.3 26.2m-0.9 0a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0M25.0 24.9m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M29.2 29.1m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M3.6 5.6m-0.4 0a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M14.9 20.9m-0.5 0a0.5 0.5 0 1 0 1.0 0a0.5 0.5 0 1 0 -1.0 0M29.7 2.7m-0.9 0a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0M32.5 26.2m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M38.8 25.3m-0.8 0a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0M0.5 38.1m-0.4 0a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M19.6 0.6m-0.9 0a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0M4.0 31.7m-0.4 0a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M10.3 4.6m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M38.6 7.6m-1.0 0a1.0 1.0 0 1 0 2.0 0a1.0 1.0 0 1 0 -2.0 0M24.6 39.3m-0.8 0a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0M11.1 0.5m-0.4 0a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M22.4 34.8m-1.2 0a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0M3.6 9.3m-0.7 0a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0M26.2 22.8m-0.4 0a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M10.9 18.3m-0.5 0a0.5 0.5 0 1 0 1.0 0a0.5 0.5 0 1 0 -1.0 0M37.3 43.5m-0.8 0a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0M13.5 30.6m-1.3 0a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M0.8 27.3m-0.4 0a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M44.9 23.5m-0.7 0a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0M35.7 20.2m-1.7 0a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M41.7 28.5m-0.5 0a0.5 0.5 0 1 0 1.0 0a0.5 0.5 0 1 0 -1.0 0M23.4 27.5m-1.2 0a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0M30.1 27.1m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M7.5 34.8m-0.4 0a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M33.2 38.7m-0.7 0a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0M24.5 38.4m-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0'/%3E%3C/svg%3E");
+  --ls-violet: #4e2f8c;
+}
+.theme-is-library-stamp:not([data-section="book"]) .top-bar + main h1 {
+  width: fit-content;
+  padding: 0.1rem 0.6rem 0.15rem;
+  border: 2px solid var(--ls-violet);
+  border-radius: 0.3rem;
+  box-shadow: inset 0 0 0 2px #f3e5c0, inset 0 0 0 3px var(--ls-violet);
+  color: var(--ls-violet);
+  font-family: var(--font-space-mono), "Space Mono", ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  rotate: -1.5deg;
+  mask-image: var(--ls-ink);
+  mask-size: 3rem 3rem;
+}
+/* Each book's slip has a strip of its own above the cover, and the
+   library's stamp in it, a little crooked and at its own place on each. */
+.theme-is-library-stamp a.surface.flex-col {
+  position: relative;
+  padding-top: 1.9rem;
+}
+.theme-is-library-stamp a.surface.flex-col::after {
+  content: "MyReads Library" / "";
+  position: absolute;
+  top: 0.45rem;
+  left: 0.75rem;
+  padding: 0.12rem 0.4rem;
+  border: 1.5px solid var(--ls-violet);
+  border-radius: 0.2rem;
+  box-shadow: inset 0 0 0 1px #fffcf2, inset 0 0 0 1.75px var(--ls-violet);
+  color: var(--ls-violet);
+  font: 700 0.5625rem/1.3 var(--font-space-mono), "Space Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.85;
+  rotate: -2deg;
+  mask-image: var(--ls-ink);
+  mask-size: 2.5rem 2.5rem;
+  pointer-events: none;
+}
+.theme-is-library-stamp .card-in:nth-child(3n + 2) a.surface.flex-col::after {
+  left: auto;
+  right: 0.75rem;
+  rotate: 1.5deg;
+}
+.theme-is-library-stamp .card-in:nth-child(3n) a.surface.flex-col::after {
+  left: 1.6rem;
+  rotate: -0.5deg;
+}
+
+/* Field Guide: the top bar is the guide's olive cloth binding, its weave
+   showing, with the name stamped in gold and a gold rule along its foot. */
+.theme-is-field-guide .top-bar {
+  --background: #474c22;
+  --foreground: #f6eed4;
+  --muted-foreground: #e6dcb8;
+  --accent: #565b2c;
+  --accent-foreground: #fff8e4;
+  --border: #34381a;
+  --primary: #e8cd83;
+  --primary-foreground: #2a2c12;
+  --ring: #e8cd83;
+  border-bottom: 2px solid #c9a65a;
+  color: var(--foreground);
+  background-color: var(--background);
+  background-image:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, rgb(255 255 255 / 0) 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.08) 0 1px, rgb(0 0 0 / 0) 1px 3px);
+  backdrop-filter: none;
+}
+.theme-is-field-guide .top-bar .wordmark {
+  color: #e8cd83;
+  font-family: var(--font-baskerville), "Libre Baskerville", Georgia, serif;
+  letter-spacing: 0.06em;
+}
+/* Page titles are a plate's heading: small capitals, spaced, with the
+   plate's number over them (each part of the app its own plate). */
+.theme-is-field-guide .top-bar + main h1 {
+  font-variant: small-caps;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+.theme-is-field-guide:not([data-section="book"]) .top-bar + main h1::before {
+  content: "Plate I" / "";
+  display: block;
+  color: #94361b;
+  font-size: 0.48em;
+  font-variant: normal;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.theme-is-field-guide[data-section="series"] .top-bar + main h1::before { content: "Plate II" / ""; }
+.theme-is-field-guide[data-section="authors"] .top-bar + main h1::before { content: "Plate III" / ""; }
+.theme-is-field-guide[data-section="stats"] .top-bar + main h1::before { content: "Plate IV" / ""; }
+.theme-is-field-guide[data-section="reading"] .top-bar + main h1::before { content: "Plate V" / ""; }
+.theme-is-field-guide[data-section="quotes"] .top-bar + main h1::before { content: "Plate VI" / ""; }
+.theme-is-field-guide[data-section="room"] .top-bar + main h1::before { content: "Plate VII" / ""; }
+.theme-is-field-guide[data-section="account"] .top-bar + main h1::before { content: "Plate VIII" / ""; }
+/* Every book numbered as the figures on a plate are, the number in italic
+   over its cover, counting on from the first in each shelf. */
+.theme-is-field-guide .card-in {
+  counter-increment: figure;
+}
+.theme-is-field-guide a.surface.flex-col {
+  padding-top: 1.75rem;
+}
+.theme-is-field-guide a.surface.flex-col::before {
+  content: "Fig. " counter(figure) / "";
+  position: absolute;
+  top: 0.4rem;
+  left: 0;
+  right: 0;
+  color: #554a33;
+  font: italic 0.75rem/1 var(--font-baskerville), "Libre Baskerville", Georgia, serif;
+  text-align: center;
+  pointer-events: none;
+}
+.theme-is-field-guide a.surface.flex-col {
+  position: relative;
+}
+
+/* Washi: squared manuscript paper for the page, rows of faint green squares
+   with a narrow gap between the rows (its picture, so it takes the
+   Background's place). */
+.theme-is-washi body::before {
+  background-position: center top;
+}
+/* Every book held down at its two top corners by strips of washi tape,
+   see-through so the card shows under them, the ends cut in small zigzags,
+   and a different tape on each book: cherry pink with white dots, mint
+   stripes, blue waves, mustard checks. */
+.theme-is-washi a.surface.flex-col {
+  position: relative;
+  --tape: radial-gradient(circle, rgb(255 255 255 / 0.85) 1.2px, rgb(255 255 255 / 0) 1.7px) 0 0 / 7px 7px, rgb(238 150 172 / 0.62);
+}
+.theme-is-washi a.surface.flex-col::before,
+.theme-is-washi a.surface.flex-col::after {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  z-index: 2;
+  width: 3.4rem;
+  height: 0.95rem;
+  background: var(--tape);
+  clip-path: polygon(0 0, 100% 0, 96% 25%, 100% 50%, 96% 75%, 100% 100%, 0 100%, 4% 75%, 0 50%, 4% 25%);
+  pointer-events: none;
+}
+.theme-is-washi a.surface.flex-col::before {
+  left: -0.95rem;
+  rotate: -38deg;
+}
+.theme-is-washi a.surface.flex-col::after {
+  right: -0.95rem;
+  rotate: 38deg;
+}
+.theme-is-washi .card-in:nth-child(4n + 2) a.surface.flex-col {
+  --tape: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.55) 0 2px, rgb(255 255 255 / 0) 2px 6px), rgb(120 196 170 / 0.6);
+}
+.theme-is-washi .card-in:nth-child(4n + 3) a.surface.flex-col {
+  --tape: radial-gradient(circle at 50% 100%, rgb(255 255 255 / 0) 2.5px, rgb(255 255 255 / 0.65) 2.5px 3.5px, rgb(255 255 255 / 0) 3.5px 5px, rgb(255 255 255 / 0.65) 5px 6px, rgb(255 255 255 / 0) 6px) 0 0 / 12px 6px, rgb(118 150 214 / 0.58);
+}
+.theme-is-washi .card-in:nth-child(4n) a.surface.flex-col {
+  --tape: linear-gradient(90deg, rgb(255 255 255 / 0.38) 50%, rgb(255 255 255 / 0) 50%) 0 0 / 8px 8px, linear-gradient(rgb(255 255 255 / 0.38) 50%, rgb(255 255 255 / 0) 50%) 0 0 / 8px 8px, rgb(226 182 82 / 0.62);
+}
+
+/* Observatory: page titles in engraved capitals, a fine brass line under
+   the top bar and a breath of brass round every card. */
+.theme-is-observatory .top-bar + main h1 {
+  font-family: var(--font-cinzel), "Cinzel", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.theme-is-observatory .top-bar {
+  border-bottom-color: rgb(227 191 120 / 0.35);
+}
+.theme-is-observatory .surface {
+  border-color: rgb(227 191 120 / 0.16);
+}
+.theme-is-observatory a.surface:hover {
+  border-color: rgb(227 191 120 / 0.55);
+}
+
+/* Speakeasy: the bottles stand along the foot of the window (its picture,
+   repeating across a very wide one), and the end of each page has room
+   kept above them so the last of it can be scrolled clear. A brass rail
+   runs under the top bar, and page titles are in a 1920s face, in italic. */
+.theme-is-speakeasy body::before {
+  background-position: center bottom;
+  background-repeat: repeat-x;
+}
+.theme-is-speakeasy .top-bar + main {
+  padding-bottom: clamp(7rem, 20vh, 12rem);
+}
+.theme-is-speakeasy .top-bar {
+  border-bottom: 4px solid transparent;
+  border-image: linear-gradient(180deg, #f2dc9e, #c39a52 45%, #6e4c22) 4;
+}
+.theme-is-speakeasy .top-bar + main h1 {
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* The Silly set's newest. Ransom Note: page titles cut letter by letter
+   from magazines, each letter on its own scrap of paper (white, black,
+   red, newsprint, sky blue, yellow or pink in turn) at its own height,
+   pasted down with a gap between. The letters sit in fixed cells, a
+   monospaced face spaced out to the scraps' width, so the scraps can be
+   drawn under them; a title stays on one line. */
+.theme-is-ransom-note:not([data-section="book"]) .top-bar + main h1 {
+  --p: 1.36ch;
+  --c: calc(var(--p) - 2px);
+  max-width: 100%;
+  overflow: hidden;
+  padding-left: calc((var(--p) - 1ch) / 2);
+  font-family: var(--font-space-mono), "Space Mono", ui-monospace, monospace;
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: calc(var(--p) - 1ch);
+  white-space: nowrap;
+  -webkit-text-fill-color: transparent;
+  background:
+    repeating-linear-gradient(90deg, #111111 0 var(--p), #ffffff 0 calc(var(--p) * 3), #111111 0 calc(var(--p) * 7)) 0 0 / calc(100% - (var(--p) - 1ch) / 2) 100% no-repeat,
+    repeating-linear-gradient(90deg, #ffffff 0 var(--c), transparent 0 calc(var(--p) * 3), #e4e1d6 0 calc(var(--p) * 4 - 2px), transparent 0 calc(var(--p) * 5), #f2cf3d 0 calc(var(--p) * 6 - 2px), transparent 0 calc(var(--p) * 7)) 0 0.16lh / calc(100% - (var(--p) - 1ch) / 2) 0.8lh no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 var(--p), #1b1b1b 0 calc(var(--p) * 2 - 2px), transparent 0 calc(var(--p) * 4), #8cc6ea 0 calc(var(--p) * 5 - 2px), transparent 0 calc(var(--p) * 7)) 0 0.04lh / calc(100% - (var(--p) - 1ch) / 2) 0.84lh no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--p) * 2), #cf2e26 0 calc(var(--p) * 3 - 2px), transparent 0 calc(var(--p) * 6), #f2a7c1 0 calc(var(--p) * 7 - 2px)) 0 0.1lh / calc(100% - (var(--p) - 1ch) / 2) 0.88lh no-repeat;
+  background-clip: text, border-box, border-box, border-box;
+}
+
+/* Fridge Magnets: page titles in chunky magnetic letters, each a different
+   colour in turn and standing a little proud of the door, and every book a
+   note held up by a round magnet, a different colour on each. */
+.theme-is-fridge-magnets body::before {
+  background-position: 0 0;
+}
+.theme-is-fridge-magnets:not([data-section="book"]) .top-bar + main h1 {
+  --p: 1.12ch;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0.1rem 0 0.25rem calc((var(--p) - 1ch) / 2);
+  font-family: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  font-size: 2.125rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: calc(var(--p) - 1ch);
+  white-space: nowrap;
+  -webkit-text-fill-color: transparent;
+  background: repeating-linear-gradient(90deg, #c62828 0 var(--p), #1d4fa8 0 calc(var(--p) * 2), #1e7d3f 0 calc(var(--p) * 3), #9a6400 0 calc(var(--p) * 4), #6b2fb3 0 calc(var(--p) * 5), #c2410c 0 calc(var(--p) * 6));
+  background-clip: text;
+  filter: drop-shadow(0 2px 0 rgb(60 20 30 / 0.28)) drop-shadow(0 3px 4px rgb(60 20 30 / 0.2));
+}
+.theme-is-fridge-magnets a.surface.flex-col {
+  position: relative;
+  --magnet: #d7352b;
+  rotate: -0.6deg;
+}
+.theme-is-fridge-magnets a.surface.flex-col::before {
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  z-index: 2;
+  width: 1.15rem;
+  height: 1.15rem;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.7) 0 12%, rgb(255 255 255 / 0) 42%), var(--magnet);
+  box-shadow: 0 2px 2px rgb(60 20 30 / 0.3), inset 0 -2px 2px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+}
+.theme-is-fridge-magnets .card-in:nth-child(5n + 2) a.surface.flex-col {
+  --magnet: #2f6fd6;
+  rotate: 0.8deg;
+}
+.theme-is-fridge-magnets .card-in:nth-child(5n + 3) a.surface.flex-col {
+  --magnet: #f2c230;
+  rotate: -0.3deg;
+}
+.theme-is-fridge-magnets .card-in:nth-child(5n + 4) a.surface.flex-col {
+  --magnet: #2f9e57;
+  rotate: 0.5deg;
+}
+.theme-is-fridge-magnets .card-in:nth-child(5n) a.surface.flex-col {
+  --magnet: #8a4fd0;
+  rotate: -0.9deg;
+}
+:root[data-theme="fridge-magnets"]:not([data-cards="flat"]) {
+  --surface-shadow: 0 1px 2px rgb(60 20 30 / 0.1), 0 10px 14px -10px rgb(60 20 30 / 0.35);
 }
 
 /* ── Reading preferences ───────────────────────────────────────────────────

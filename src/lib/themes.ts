@@ -1321,6 +1321,110 @@ export const THEMES: ThemeDef[] = [
     pattern:
       "linear-gradient(#0000ff, #0000ff) 0 20% / 100% 30% no-repeat, linear-gradient(#ffff00, #ffff00) 0 70% / 60% 14% no-repeat",
   },
+  // Twelve new looks: ten here, two in the Silly set.
+  {
+    id: "chromeos",
+    name: "ChromeOS",
+    mode: "light",
+    category: "screens",
+    note: "a Chromebook's desktop, the shelf at the foot",
+    swatch: ["#edf2fa", "#0b57d0"],
+    pattern:
+      "linear-gradient(transparent 68%, #ffffff 68% 82%, transparent 82%), radial-gradient(circle at 0 100%, #a8c7fa 0 45%, transparent 46%), radial-gradient(circle at 100% 0, #c4eed0 0 40%, transparent 41%)",
+    ownBackground: true,
+  },
+  {
+    id: "herbarium",
+    name: "Herbarium",
+    mode: "light",
+    category: "paper",
+    note: "a pressed plant on archival paper",
+    swatch: ["#f3f2ea", "#5b4a2e"],
+    pattern:
+      "radial-gradient(18% 9% at 38% 40%, #8c9a6a 96%, transparent), radial-gradient(18% 9% at 62% 52%, #7d8c5c 96%, transparent), radial-gradient(18% 9% at 40% 64%, #8c9a6a 96%, transparent), linear-gradient(80deg, transparent 49%, #6f6a4a 49% 51%, transparent 51%)",
+    ownBackground: true,
+  },
+  {
+    id: "library-stamp",
+    name: "Library Stamp",
+    mode: "light",
+    category: "paper",
+    note: "the inside cover of a library book",
+    swatch: ["#f3e5c0", "#1d5a44"],
+    pattern: "radial-gradient(42% 30% at 58% 58%, transparent 0 70%, #6a3fa0 74% 88%, transparent 92%)",
+  },
+  {
+    id: "field-guide",
+    name: "Field Guide",
+    mode: "light",
+    category: "paper",
+    note: "a naturalist's field guide in olive cloth",
+    swatch: ["#efe7d2", "#94361b"],
+    pattern: "linear-gradient(#474c22 0 32%, #c9a65a 32% 36%, transparent 36%)",
+  },
+  {
+    id: "washi",
+    name: "Washi",
+    mode: "light",
+    category: "craft",
+    note: "Japanese stationery and washi tape",
+    swatch: ["#f6f1e7", "#8b2d5c"],
+    pattern:
+      "linear-gradient(135deg, transparent 26%, rgb(240 150 175 / 0.75) 26% 42%, transparent 42%), repeating-linear-gradient(90deg, rgb(110 160 110 / 0.35) 0 1px, transparent 1px 6px), repeating-linear-gradient(rgb(110 160 110 / 0.35) 0 1px, transparent 1px 6px)",
+    ownBackground: true,
+  },
+  {
+    id: "crt-amber",
+    name: "CRT Amber",
+    mode: "dark",
+    category: "screens",
+    note: "an amber monitor of the 1980s",
+    swatch: ["#0a0600", "#ffd480"],
+    pattern: "repeating-linear-gradient(rgb(255 181 46 / 0.3) 0 1px, transparent 1px 3px)",
+    ownBackground: true,
+  },
+  {
+    id: "vfd",
+    name: "VFD",
+    mode: "dark",
+    category: "screens",
+    note: "the glowing display of an old hi-fi",
+    swatch: ["#020a0a", "#5ff5dc"],
+    pattern:
+      "repeating-linear-gradient(90deg, rgb(95 245 220 / 0.25) 0 1px, transparent 1px 4px), repeating-linear-gradient(rgb(95 245 220 / 0.25) 0 1px, transparent 1px 4px)",
+    ownBackground: true,
+  },
+  {
+    id: "next",
+    name: "NeXT",
+    mode: "dark",
+    category: "screens",
+    note: "a 1990s workstation in four greys",
+    swatch: ["#3a3a3a", "#aaaaaa"],
+    pattern: "linear-gradient(transparent 28%, #000000 28% 44%, #555555 44% 76%, transparent 76%)",
+    ownBackground: true,
+  },
+  {
+    id: "observatory",
+    name: "Observatory",
+    mode: "dark",
+    category: "scenes",
+    note: "the brass dial of a star finder",
+    swatch: ["#0c1418", "#e3bf78"],
+    pattern: "radial-gradient(circle at 0 100%, transparent 0 52%, #b8924e 54% 62%, transparent 64% 70%, #8a6c3a 71% 73%, transparent 74%)",
+    ownBackground: true,
+  },
+  {
+    id: "speakeasy",
+    name: "Speakeasy",
+    mode: "dark",
+    category: "scenes",
+    note: "a hidden bar after midnight",
+    swatch: ["#170d14", "#f3dca6"],
+    pattern:
+      "linear-gradient(90deg, transparent 22%, #0b0509 22% 32%, transparent 32% 44%, #0b0509 44% 52%, transparent 52% 62%, #0b0509 62% 74%, transparent 74%), radial-gradient(70% 50% at 50% 100%, rgb(240 170 90 / 0.6), transparent 72%)",
+    ownBackground: true,
+  },
   // The Silly set
   {
     id: "blue-screen",
@@ -1501,6 +1605,27 @@ export const THEMES: ThemeDef[] = [
     pattern:
       "radial-gradient(circle at 50% 0, #d4103a 0 20%, transparent 21%), radial-gradient(circle at 20% 0, #d4103a 0 12%, transparent 13%)",
     silly: "Your library, but it wears black and writes poetry.",
+  },
+  {
+    id: "ransom-note",
+    name: "Ransom Note",
+    mode: "light",
+    category: "silly",
+    swatch: ["#f9efb8", "#a3152f"],
+    pattern:
+      "linear-gradient(#f9efb8 0 34%, transparent 34% 66%, #f9efb8 66%), linear-gradient(90deg, #ffffff 0 24%, #e2453c 24% 44%, #2b2b2b 44% 62%, #7fc4e8 62% 80%, #ffffff 80%)",
+    silly: "We have your books. No police. Keep reading.",
+  },
+  {
+    id: "fridge-magnets",
+    name: "Fridge Magnets",
+    mode: "light",
+    category: "silly",
+    swatch: ["#f7d9df", "#1d4fa8"],
+    pattern:
+      "radial-gradient(circle at 30% 34%, #e2453c 0 13%, transparent 14%), radial-gradient(circle at 68% 30%, #f2c230 0 13%, transparent 14%), radial-gradient(circle at 36% 70%, #2f9e57 0 13%, transparent 14%), radial-gradient(circle at 70% 68%, #1d4fa8 0 13%, transparent 14%)",
+    silly: "Stuck to the fridge, next to the shopping list.",
+    ownBackground: true,
   },
 ];
 

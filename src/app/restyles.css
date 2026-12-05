@@ -15999,3 +15999,589 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   border: 2px solid #00ffff;
   border-radius: 0;
 }
+
+/* ── ChromeOS ──────────────────────────────────────────────────────────────
+   A Chromebook's desktop in its light look. The top bar moves to the foot
+   of the window as the shelf: see-through and blurred, the launcher (the
+   app's mark in a circle) at its left, the page links as the pinned apps
+   in the middle, the open one with a short line under it, and the tray at
+   its right in a pill of its own. Menus opened from it open upwards. The
+   page is a window on the wallpaper with round corners and its three
+   buttons (minimise, maximise, close) in its top right corner; on a phone
+   it fills the screen, as an app does there. Cards are white with no line
+   round them, buttons are pills and the type is Figtree, near enough to
+   Google's own face. */
+:root[data-theme="chromeos"] {
+  --cros-font: var(--font-figtree), "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --cros-shelf: 3.5rem;
+  --surface-shadow: 0 1px 2px rgb(31 31 31 / 0.08), 0 1px 3px 1px rgb(31 31 31 / 0.04);
+  scroll-padding-top: 1.5rem;
+  scroll-padding-bottom: calc(var(--cros-shelf) + 1rem);
+}
+.theme-is-chromeos body {
+  padding-bottom: var(--cros-shelf);
+  font-family: var(--cros-font);
+}
+.theme-is-chromeos .top-bar {
+  position: fixed;
+  inset: auto 0 0;
+  border: 0;
+  background-color: rgb(229 236 247 / 0.74);
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 0.7), 0 -6px 18px rgb(31 31 31 / 0.06);
+  animation: none;
+}
+.theme-is-chromeos .top-bar > div {
+  max-width: none;
+}
+.theme-is-chromeos .top-bar .wordmark {
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-right: 0;
+  border-radius: 50%;
+  color: #0b57d0;
+  background: rgb(255 255 255 / 0.75);
+}
+.theme-is-chromeos .top-bar .wordmark > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.theme-is-chromeos .top-bar .wordmark + .nav-link {
+  margin-left: auto;
+}
+.theme-is-chromeos .top-bar .nav-link[data-size] {
+  border-radius: 999px;
+}
+.theme-is-chromeos .top-bar .nav-link[aria-current="page"][data-size] {
+  color: #041e49;
+  background-color: rgb(11 87 208 / 0.12);
+}
+.theme-is-chromeos .top-bar .nav-link[aria-current="page"]::after {
+  inset: auto calc(50% - 0.5rem) -0.5rem;
+  height: 3px;
+}
+.theme-is-chromeos .top-bar .ml-auto {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.62);
+}
+/* The page, a window. */
+.theme-is-chromeos .top-bar + main {
+  position: relative;
+  min-height: calc(100dvh - var(--cros-shelf) - 2rem);
+  margin-block: 1rem;
+  padding-top: 3.25rem;
+  border-radius: 1rem;
+  background: var(--background);
+  box-shadow: 0 0 0 1px rgb(31 31 31 / 0.06), 0 2px 6px rgb(31 31 31 / 0.08), 0 16px 36px -10px rgb(31 31 31 / 0.24);
+}
+.theme-is-chromeos .top-bar + main::before {
+  content: "";
+  position: absolute;
+  top: 0.875rem;
+  right: 0.75rem;
+  width: 6rem;
+  height: 1rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 16' fill='none' stroke='%23444746' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M10 8.5h8'/%3E%3Crect x='42' y='3.5' width='9' height='9' rx='1.5'/%3E%3Cpath d='M78 3.5l9 9M87 3.5l-9 9'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+.theme-is-chromeos .top-bar + main .book-backdrop {
+  border-radius: 1rem 1rem 0 0;
+}
+@media (width < 40rem) {
+  .theme-is-chromeos .top-bar + main {
+    margin-block: 0;
+    padding-top: 1.5rem;
+    border-radius: 0;
+    box-shadow: none;
+    min-height: calc(100dvh - var(--cros-shelf));
+  }
+  .theme-is-chromeos .top-bar + main::before {
+    display: none;
+  }
+}
+.theme-is-chromeos .bulk-bar {
+  bottom: calc(var(--cros-shelf) + 1rem);
+}
+.theme-is-chromeos :is(h1, h2, h3, [data-slot="card-title"], [data-slot="dialog-title"]) {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.theme-is-chromeos .surface {
+  border-color: transparent;
+}
+.theme-is-chromeos a.surface:hover {
+  border-color: rgb(11 87 208 / 0.35);
+}
+.theme-is-chromeos [data-size][data-variant] {
+  border-radius: 999px;
+  font-weight: 500;
+}
+.theme-is-chromeos [data-size][data-variant="outline"] {
+  border-color: #c4c7c5;
+  background-color: transparent;
+}
+.theme-is-chromeos [data-size][data-variant="outline"]:hover {
+  background-color: rgb(11 87 208 / 0.06);
+}
+.theme-is-chromeos :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgb(31 31 31 / 0.14), 0 6px 18px rgb(31 31 31 / 0.14);
+}
+.theme-is-chromeos [data-slot="dialog-content"] {
+  border: 0;
+  border-radius: 1.25rem;
+}
+
+/* ── CRT Amber ─────────────────────────────────────────────────────────────
+   An amber monochrome monitor running a 1980s word processor. Every word
+   in amber phosphor, glowing a little; the glass curved, dark in its
+   corners and inside a thin black rim, with faint scan lines over it. The
+   top bar is the program's menu line in reverse video, the open page shown
+   back in normal video; under it runs the tab ruler, and the status line
+   sits in the bottom right corner of the screen. Boxes are single lines,
+   buttons are in reverse video, and covers show in amber, as a
+   one-colour screen would show them. */
+:root[data-theme="crt-amber"] {
+  --crt-font: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --crt-face: var(--font-vt323), VT323, var(--crt-font);
+  --crt-line: #8a5a10;
+  --surface-shadow: none;
+  --color-amber-500: #ffd480;
+  --chart-1: #ffd480;
+  --chart-2: #ffb52e;
+  --chart-3: #d08a1c;
+  --chart-4: #8a5a10;
+  --chart-5: #5a3a08;
+  scrollbar-color: var(--crt-line) #0a0600;
+  color-scheme: dark;
+}
+.theme-is-crt-amber body {
+  font-family: var(--crt-font);
+  text-shadow: 0 0 4px rgb(255 170 40 / 0.35);
+}
+.theme-is-crt-amber ::selection {
+  color: #0a0600;
+  background: #ffb52e;
+}
+/* The glass: scan lines, its curve darkening the corners, the black rim. */
+.theme-is-crt-amber body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  border-radius: 1.75rem / 1.5rem;
+  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.16) 2px 3px);
+  box-shadow: 0 0 0 2rem #000000, inset 0 0 0 0.25rem #000000, inset 0 0 4rem rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+/* The status line: the screen's last row, the document's path at its left
+   (the page you are on) and the cursor's place at its right. */
+.theme-is-crt-amber body {
+  padding-bottom: 1.75rem;
+}
+.theme-is-crt-amber {
+  scroll-padding-bottom: 2.5rem;
+}
+.theme-is-crt-amber::before,
+.theme-is-crt-amber::after {
+  position: fixed;
+  bottom: 0;
+  height: 1.75rem;
+  color: #d08a1c;
+  font: 1.125rem/1.75rem var(--crt-face);
+  white-space: pre;
+  text-shadow: 0 0 4px rgb(255 170 40 / 0.35);
+  pointer-events: none;
+}
+.theme-is-crt-amber::before {
+  content: "C:\\MYREADS\\" attr(data-section) / "";
+  left: 1.75rem;
+  z-index: 45;
+  text-transform: uppercase;
+}
+.theme-is-crt-amber::after {
+  content: "Doc 1  Pg 1  Ln 1\"  Pos 1\"" / "";
+  left: 0;
+  right: 0;
+  z-index: 44;
+  padding-right: 1.75rem;
+  text-align: right;
+  background: #0a0600;
+}
+@media (width < 40rem) {
+  .theme-is-crt-amber::before {
+    content: none;
+  }
+}
+.theme-is-crt-amber .bulk-bar {
+  bottom: 2.75rem;
+}
+.theme-is-crt-amber .top-bar {
+  --background: #ffb52e;
+  --foreground: #0a0600;
+  --muted-foreground: #2a1700;
+  --accent: #ffc95e;
+  --accent-foreground: #0a0600;
+  --border: #ffb52e;
+  --primary: #0a0600;
+  --primary-foreground: #ffb52e;
+  --ring: #0a0600;
+  border-bottom: 0;
+  color: var(--foreground);
+  background: var(--background);
+  backdrop-filter: none;
+  box-shadow: 0 0 14px rgb(255 170 40 / 0.35);
+  text-shadow: none;
+  animation: none;
+}
+/* The tab ruler under the menu line: a tick every column, a taller one
+   every fifth. */
+.theme-is-crt-amber .top-bar::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 0.75rem;
+  background:
+    linear-gradient(rgb(255 181 46 / 0.55), rgb(255 181 46 / 0.55)) 0 100% / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, rgb(255 181 46 / 0.85) 0 1px, rgb(255 181 46 / 0) 1px 3.125rem) 0.3125rem 100% / 100% 0.5rem no-repeat,
+    repeating-linear-gradient(90deg, rgb(255 181 46 / 0.55) 0 1px, rgb(255 181 46 / 0) 1px 0.625rem) 0.3125rem 100% / 100% 0.25rem no-repeat,
+    #0a0600;
+  pointer-events: none;
+}
+.theme-is-crt-amber .top-bar :is(.nav-link, .wordmark) {
+  font-family: var(--crt-face);
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+}
+.theme-is-crt-amber .top-bar > div:has(> a:nth-of-type(10)) .nav-link {
+  font-size: 1.0625rem;
+}
+.theme-is-crt-amber .top-bar .nav-link[aria-current="page"][data-size] {
+  color: #ffb52e;
+  background: #0a0600;
+}
+.theme-is-crt-amber .top-bar .nav-link[aria-current="page"]::after {
+  display: none;
+}
+.theme-is-crt-amber .top-bar + main {
+  padding-top: 2.25rem;
+}
+.theme-is-crt-amber :is(h2, h3, [data-slot="card-title"], [data-slot="dialog-title"]) {
+  font-family: var(--crt-font);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.theme-is-crt-amber h1 {
+  font-family: var(--crt-face);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  font-size: 2.375rem;
+  line-height: 1.1;
+  text-shadow: 0 0 8px rgb(255 170 40 / 0.55);
+}
+.theme-is-crt-amber .surface {
+  border-color: var(--crt-line);
+}
+.theme-is-crt-amber a.surface:hover {
+  border-color: #ffb52e;
+}
+.theme-is-crt-amber [data-slot="card"] {
+  --tw-ring-color: var(--crt-line);
+}
+.theme-is-crt-amber :is([data-size][data-variant="outline"], [data-slot="select-trigger"], [data-slot="input"], [data-slot="textarea"]) {
+  border-color: var(--crt-line);
+  box-shadow: none;
+}
+.theme-is-crt-amber [data-size][data-variant="default"] {
+  text-shadow: none;
+}
+.theme-is-crt-amber :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="dialog-content"]) {
+  border: 1px solid #ffb52e;
+  box-shadow: 0 0 18px rgb(255 170 40 / 0.18);
+}
+.theme-is-crt-amber .book-backdrop {
+  display: none;
+}
+.theme-is-crt-amber :is(.book-cover, .hero-cover) {
+  filter: grayscale(1) sepia(1) saturate(2.4) hue-rotate(-12deg) brightness(0.82) contrast(1.08);
+}
+/* One colour on the screen: badges outlined in amber, not tinted. */
+.theme-is-crt-amber :is([data-slot="badge"], .status-badge) {
+  border: 1px solid var(--crt-line);
+  border-radius: 0;
+  color: #ffb52e;
+  background: transparent;
+}
+
+/* ── VFD ───────────────────────────────────────────────────────────────────
+   The vacuum fluorescent display of a 1980s hi-fi. The page is its black
+   glass; the top bar is the display window, a sheen across its glass and a
+   brushed aluminium edge under it, its page links lit and unlit like the
+   display's indicators: the open page bright and glowing, the others dim
+   but there. Page titles glow in dot-matrix capitals, each letter a grid
+   of lit dots. Cards are outlined faintly in the display's blue-green, and
+   the main buttons are the hi-fi's own, in brushed aluminium. */
+:root[data-theme="vfd"] {
+  --vfd-glow: rgb(95 245 220 / 0.55);
+  --vfd-unlit: #3f9a8e;
+  --surface-shadow: none;
+  --chart-1: #5ff5dc;
+  --chart-2: #2fb8a6;
+  --chart-3: #b8fff3;
+  --chart-4: #1f7a6f;
+  --chart-5: #ff8a5c;
+  color-scheme: dark;
+}
+.theme-is-vfd ::selection {
+  color: #021412;
+  background: #5ff5dc;
+}
+.theme-is-vfd .top-bar {
+  border-bottom: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 48%), #010605;
+  box-shadow: 0 1px 0 #3a4442, 0 2px 0 #a7b0ae, 0 3px 0 #6b7573, 0 4px 0 #2c3432;
+  backdrop-filter: none;
+  animation: none;
+}
+.theme-is-vfd .top-bar :is(.nav-link, .wordmark) {
+  font-family: var(--font-pixel), "DotGothic16", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.theme-is-vfd .top-bar .nav-link[data-size] {
+  color: var(--vfd-unlit);
+  font-size: 0.8125rem;
+}
+.theme-is-vfd .top-bar .nav-link[data-size]:hover {
+  color: #8ff0e0;
+  background: transparent;
+}
+.theme-is-vfd .top-bar .nav-link[aria-current="page"][data-size],
+.theme-is-vfd .top-bar .wordmark {
+  color: #d4fff8;
+  text-shadow: 0 0 6px var(--vfd-glow), 0 0 14px rgb(95 245 220 / 0.3);
+}
+.theme-is-vfd .top-bar .nav-link[aria-current="page"][data-size] {
+  background: transparent;
+}
+.theme-is-vfd .top-bar .nav-link[aria-current="page"] > svg,
+.theme-is-vfd .top-bar .wordmark > svg {
+  filter: drop-shadow(0 0 3px var(--vfd-glow));
+}
+.theme-is-vfd .top-bar .nav-link[aria-current="page"]::after {
+  background: #5ff5dc;
+  box-shadow: 0 0 6px var(--vfd-glow);
+}
+.theme-is-vfd .top-bar + main h1 {
+  color: #b8fff3;
+  font-family: var(--font-space-mono), "Space Mono", ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 6px rgb(95 245 220 / 0.75);
+}
+.theme-is-vfd:not([data-section="book"]) .top-bar + main h1 {
+  font-size: 1.875rem;
+  text-transform: uppercase;
+  mask-image: radial-gradient(circle, #000000 0 1.1px, rgb(0 0 0 / 0) 1.5px);
+  mask-size: 3px 3px;
+}
+.theme-is-vfd :is(h2, h3, [data-slot="card-title"], [data-slot="dialog-title"]) {
+  letter-spacing: 0.04em;
+}
+.theme-is-vfd .surface {
+  border-color: rgb(95 245 220 / 0.18);
+}
+.theme-is-vfd a.surface:hover {
+  border-color: rgb(95 245 220 / 0.55);
+}
+.theme-is-vfd [data-size][data-variant="default"] {
+  border: 0;
+  color: #0d1514;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.45);
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 1px, rgb(255 255 255 / 0) 1px 3px),
+    linear-gradient(180deg, #e9eceb, #bcc4c2 55%, #a4acaa);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 0 0 1px #262e2c, 0 1px 3px rgb(0 0 0 / 0.6);
+}
+.theme-is-vfd [data-size][data-variant="default"]:hover {
+  color: #0d1514;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 1px, rgb(255 255 255 / 0) 1px 3px),
+    linear-gradient(180deg, #f3f5f4, #c9d0ce 55%, #b0b8b6);
+}
+.theme-is-vfd [data-size][data-variant="default"]:active:not(:disabled) {
+  background: linear-gradient(180deg, #a4acaa, #bcc4c2);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35), 0 0 0 1px #262e2c;
+}
+.theme-is-vfd :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="dialog-content"]) {
+  border-color: rgb(95 245 220 / 0.3);
+}
+
+/* ── NeXT ──────────────────────────────────────────────────────────────────
+   A 1990s workstation, NeXT's, in its four greys: black, dark grey, light
+   grey and white. The desktop is a dark grey; the top bar a light grey
+   menu bar, bevelled like everything else, the open page in white as a
+   chosen item was. Every page's title is a window's black title bar, the
+   name centred in white between the window's two boxes; cards are windows
+   of their own, bevelled, light along the top and left edges and dark
+   along the bottom and right. Buttons are light grey, bevelled, and press
+   in; fields are white and sunken; and in a wide window the Dock's tiles
+   stand down the right edge. Helvetica throughout. */
+:root[data-theme="next"] {
+  --nx-font: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, sans-serif;
+  --nx-raised: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000, inset -2px -2px 0 #555555;
+  --nx-pressed: inset 1px 1px 0 #000000, inset 2px 2px 0 #555555, inset -1px -1px 0 #ffffff;
+  --surface-shadow: none;
+}
+.theme-is-next body,
+.theme-is-next .wordmark {
+  font-family: var(--nx-font);
+}
+.theme-is-next ::selection {
+  color: #000000;
+  background: #aaaaaa;
+}
+.theme-is-next body::before {
+  background-position: right 0.75rem top 4.5rem;
+  background-repeat: no-repeat;
+}
+/* The Dock only where the margin beside the page is wide enough for it. */
+@media (width < 84rem) {
+  .theme-is-next {
+    --page-gradient: none;
+  }
+}
+.theme-is-next .top-bar {
+  --background: #aaaaaa;
+  --foreground: #000000;
+  --muted-foreground: #1a1a1a;
+  --accent: #c4c4c4;
+  --accent-foreground: #000000;
+  --border: #555555;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --ring: #000000;
+  border-bottom: 1px solid #000000;
+  color: var(--foreground);
+  background: var(--background);
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #555555;
+  animation: none;
+}
+.theme-is-next .top-bar .nav-link[data-size] {
+  border-radius: 0;
+}
+.theme-is-next .top-bar .nav-link[aria-current="page"][data-size] {
+  color: #000000;
+  background: #ffffff;
+  box-shadow: inset 1px 1px 0 #555555, inset -1px -1px 0 #dddddd;
+}
+.theme-is-next .top-bar .nav-link[aria-current="page"]::after {
+  display: none;
+}
+.theme-is-next :is(h1, h2, h3, [data-slot="card-title"], [data-slot="dialog-title"]) {
+  font-family: var(--nx-font);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+/* A page's title: the window's title bar. */
+.theme-is-next:not([data-section="book"]) .top-bar + main h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: 0.75rem;
+  padding: 0.3rem 2.25rem;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 1rem;
+  line-height: 1.25rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Crect width='14' height='14' fill='%23aaaaaa'/%3E%3Cpath d='M.5 14V.5H14' stroke='%23ffffff' fill='none'/%3E%3Cpath d='M.5 13.5h13V.5' stroke='%23000000' fill='none'/%3E%3Crect x='4.5' y='4.5' width='5' height='5' fill='none' stroke='%23000000'/%3E%3C/svg%3E") left 0.375rem center / 0.875rem no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Crect width='14' height='14' fill='%23aaaaaa'/%3E%3Cpath d='M.5 14V.5H14' stroke='%23ffffff' fill='none'/%3E%3Cpath d='M.5 13.5h13V.5' stroke='%23000000' fill='none'/%3E%3Cpath d='M4 4l6 6M10 4l-6 6' stroke='%23000000' stroke-width='1.5'/%3E%3C/svg%3E") right 0.375rem center / 0.875rem no-repeat,
+    #000000;
+  box-shadow: inset 0 1px 0 #555555;
+}
+.theme-is-next .surface {
+  border-color: #000000;
+  box-shadow: inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #2a2a2a;
+}
+.theme-is-next a.surface:hover {
+  border-color: #ffffff;
+}
+/* Buttons, and lists that open, in light grey, raised; pressed in when
+   pressed or open. */
+.theme-is-next :is([data-size][data-variant="default"], [data-size][data-variant="outline"], [data-size][data-variant="secondary"], [data-slot="select-trigger"], .select-like) {
+  --foreground: #000000;
+  --muted-foreground: #1a1a1a;
+  --accent-foreground: #000000;
+  border: 0;
+  border-radius: 0;
+  color: #000000;
+  background: #aaaaaa;
+  box-shadow: var(--nx-raised);
+}
+.theme-is-next :is([data-size][data-variant="default"], [data-size][data-variant="outline"], [data-size][data-variant="secondary"], [data-slot="select-trigger"], .select-like):hover {
+  color: #000000;
+  background: #b6b6b6;
+}
+.theme-is-next :is([data-size][data-variant="default"], [data-size][data-variant="outline"], [data-size][data-variant="secondary"], [data-slot="select-trigger"], .select-like):is(:active:not(:disabled), [aria-expanded="true"], [data-state="open"]) {
+  background: #9c9c9c;
+  box-shadow: var(--nx-pressed);
+}
+.theme-is-next [data-size][data-variant="ghost"] {
+  border-radius: 0;
+}
+/* Fields: white, sunken. */
+.theme-is-next :is([data-slot="input"], [data-slot="textarea"]) {
+  --foreground: #000000;
+  --muted-foreground: #555555;
+  border: 0;
+  border-radius: 0;
+  color: #000000;
+  background: #ffffff;
+  box-shadow: inset 1px 1px 0 #555555, inset 2px 2px 0 #000000, inset -1px -1px 0 #aaaaaa;
+}
+.theme-is-next :has(> [data-slot="input"]) > svg {
+  color: #555555;
+}
+.theme-is-next :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
+  border: 1px solid #000000;
+  border-radius: 0;
+  box-shadow: inset 1px 1px 0 #7a7a7a, 3px 3px 0 rgb(0 0 0 / 0.45);
+}
+.theme-is-next [data-slot="dialog-content"] {
+  padding-top: 2.75rem;
+  border: 1px solid #000000;
+  border-radius: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Crect width='14' height='14' fill='%23aaaaaa'/%3E%3Cpath d='M.5 14V.5H14' stroke='%23ffffff' fill='none'/%3E%3Cpath d='M.5 13.5h13V.5' stroke='%23000000' fill='none'/%3E%3Crect x='4.5' y='4.5' width='5' height='5' fill='none' stroke='%23000000'/%3E%3C/svg%3E") 0.375rem 0.3125rem / 0.875rem no-repeat,
+    linear-gradient(#000000, #000000) 0 0 / 100% 1.5rem no-repeat,
+    var(--popover);
+  box-shadow: inset 1px 1px 0 #7a7a7a, 4px 4px 0 rgb(0 0 0 / 0.45);
+}
+.theme-is-next [data-slot="dialog-content"] > [data-slot="dialog-close"] {
+  top: 0.3125rem;
+  right: 0.375rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  padding: 0;
+  border-radius: 0;
+  color: #000000;
+  background: #aaaaaa;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000;
+  opacity: 1;
+}
+.theme-is-next [data-slot="dialog-content"] > [data-slot="dialog-close"] > svg {
+  width: 0.625rem;
+  height: 0.625rem;
+}

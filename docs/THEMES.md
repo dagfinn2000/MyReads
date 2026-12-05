@@ -16,13 +16,14 @@ Pick one with the palette button in the top bar.
 - [Filling the gaps](#filling-the-gaps)
 - [Forty more](#forty-more)
 - [Two forests](#two-forests)
+- [Twelve new looks](#twelve-new-looks)
 - [The Silly set](#the-silly-set)
 - [Themes that restyle the whole app](#themes-that-restyle-the-whole-app)
 - [Pictures and your background](#pictures-and-your-background)
 
 ## Choosing a theme
 
-- 192 colour themes, 87 light, 87 dark and the Silly set, or a light
+- 204 colour themes, 92 light, 92 dark and the Silly set, or a light
   and a dark one that switch with your
   device, with an accent colour of your own on top if you like. Your
   choice follows you to every device you sign in on, unless you give one
@@ -278,6 +279,36 @@ Pick one with the palette button in the top bar.
     them. With animations off (Preferences, or the device asking for less
     motion), or Moving backgrounds off, the fireflies glow where they are
     and the leaves hang still.
+## Twelve new looks
+
+- Twelve more, five light, five dark and two silly, each with a shape of
+  its own rather than a new colour:
+  - Paper and print. Light: Herbarium (a pressed fern and a sprig of
+    violets on archival paper, held down by strips of gummed linen in
+    the bottom left corner, and every page title on a specimen label
+    under the herbarium's name), Library Stamp (the inside cover of a
+    library book: buff card, page titles stamped in violet ink, a little
+    crooked and patchy, and every book stamped MyReads Library above
+    its cover, the stamp in a different place on each book in turn) and Field
+    Guide (a naturalist's guide: the top bar in olive cloth with the
+    name stamped in gold, page titles numbered as plates, Plate I for
+    the library, and every book captioned as a figure, Fig. 1, Fig. 2
+    and on).
+  - Design and craft. Light: Washi (Japanese stationery: squared
+    manuscript paper for the page, every book held down at its top
+    corners by strips of washi tape, cherry dots, mint stripes, blue
+    waves or mustard checks in turn).
+  - Scenes, each picture kept to an edge of the window. Dark:
+    Observatory (the brass dial of a star finder in the bottom left
+    corner of a slate-blue night, page titles in engraved capitals and
+    thin brass edges round the cards) and Speakeasy (a hidden bar after
+    midnight: bottles in amber and green glass along a brass-edged
+    shelf at the foot of the window, a brass rail under the top bar and
+    page titles in a 1920s face).
+  - Desktops and screens, which restyle the whole app (see below):
+    ChromeOS in light, CRT Amber, VFD and NeXT in dark.
+  - Two more in the Silly set (see below): Ransom Note and Fridge
+    Magnets.
 ## The Silly set
 
 - The Silly set, listed apart at the bottom of the palette menu as "not
@@ -292,13 +323,17 @@ Pick one with the palette button in the top bar.
   as windows from a 1998 computer), Bowling Alley (the carpet on cosmic
   night, neon titles and pink neon round every card), Lava Lamp (purple,
   with blobs of orange and pink wax rising slowly up the side of the
-  window) and Gothic (black, blackletter page titles and red dripping
-  from the top bar). They are as easy to
+  window), Gothic (black, blackletter page titles and red dripping
+  from the top bar), Ransom Note (page titles cut out letter by letter
+  from different papers and stuck on unevenly, on legal-pad yellow) and
+  Fridge Magnets (page titles spelt in chunky magnetic letters of every
+  colour, every book a note held to a pink fridge door by a round
+  magnet). They are as easy to
   read as the rest, only nobody should want them. Hover over one in the
   menu for a word about it.
 ## Themes that restyle the whole app
 
-- **Thirty-six themes restyle the whole app**, not just its colours: the top
+- **Forty themes restyle the whole app**, not just its colours: the top
   bar, cards, buttons, fields, menus, dialogs, tabs, progress bars, type
   and the picture behind the page all take after what the theme is named
   for. The rest stay as they were.
@@ -598,6 +633,41 @@ Pick one with the palette button in the top bar.
     a band of blue, the top bar headed with a page number, a thin band of
     colour along the top of each book in turn (red, green, yellow, blue,
     magenta, cyan) and cyan for what is chosen.
+  - ChromeOS (new, light): a Chromebook's desktop in its light look. The
+    top bar moves to the foot of the window as the shelf, see-through
+    over a soft wallpaper of blue, mint and pale yellow: the app's mark in a
+    circle as the launcher at its left, the page links as pinned apps in
+    the middle with a short line under the open one, and the rest in a
+    pill at its right. Menus opened from it open upwards. Every page is
+    a window with round corners and its minimise, maximise and close
+    buttons in the top right corner (on a phone it fills the screen, as
+    an app does there). Cards are white with no line round them, buttons
+    are pills and the type is Figtree.
+  - CRT Amber (new, dark): an amber monitor of the 1980s running a word
+    processor. Every word glows a little in amber; the glass is curved,
+    darker in its corners, inside a thin black rim, with faint scan
+    lines across it. The top bar is the program's menu line in reverse
+    video, the open page shown back in normal video, with the tab ruler
+    under it, and the screen's last row is the status line, the page's
+    path at its left (C:\MYREADS\STATS) and the cursor's place at its
+    right. Boxes are single lines, the main buttons are in reverse video,
+    and covers, stickers and badges all show in amber, as a one-colour
+    screen would show them.
+  - VFD (new, dark): the glowing blue-green display of a 1980s hi-fi.
+    The top bar is its display window, black glass with a sheen and a
+    brushed aluminium edge, its page links lit and unlit like the
+    display's indicators: the open page bright and glowing, the others
+    dim but there. Page titles glow in dot-matrix capitals, each letter a
+    grid of lit dots, and the main buttons are the hi-fi's own, in
+    brushed aluminium.
+  - NeXT (new, dark): a 1990s workstation in its four greys. The top bar
+    is a light grey menu bar, the open page in white; every page's title
+    is a window's black title bar, the name centred in white between its
+    two boxes; cards are bevelled, light along the top and left and dark
+    along the bottom and right. Buttons are light grey and press in,
+    fields are white and sunken, dialogs are windows with a title bar,
+    and in a wide window the Dock's tiles stand down the right edge.
+    Helvetica throughout.
 ## Pictures and your background
 
 - A theme with a picture of its own (Desktop 95's desktop, Aero's,
@@ -610,6 +680,8 @@ Pick one with the palette button in the top bar.
   sunlight, Cocoa's warmth,
   Party's confetti, Quest's night sky, the balloons, the lemon branch,
   the dunes, the poppies, the jellyfish, the star chart, the two forests,
+  the pressed fern, the star finder, the speakeasy's shelf, Washi's
+  squared paper, the fridge door, ChromeOS's wallpaper, NeXT's Dock,
   Chesterfield's
   leather, Tweed's herringbone, Letterboard's felt, the glow behind
   Reeded, Fluted and Dichroic, Picnic's gingham, Vaporwave's sunset,
