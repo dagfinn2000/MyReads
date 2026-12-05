@@ -624,7 +624,7 @@ tab goes away. You can also keep the house and leave the avatar out.
 
 ## Look and feel
 
-- 192 colour themes, 87 light, 87 dark and the Silly set, or a light
+- 204 colour themes, 92 light, 92 dark and the Silly set, or a light
   and a dark one that switch with your
   device, with an accent colour of your own on top if you like. Your
   choice follows you to every device you sign in on, unless you give one
@@ -640,7 +640,7 @@ tab goes away. You can also keep the house and leave the avatar out.
   Leadlight, whose pictures crowded the page. If you had one of them you
   now have the theme nearest to it (Porcelain, Ink Wash and Material You
   for those three).
-- Thirty-six themes restyle the whole app, not just its colours (Desktop
+- Forty themes restyle the whole app, not just its colours (Desktop
   95 turns every page into a window on a teal desktop, Terminal into a
   green screen, Newsprint into a broadsheet), and themes with a picture
   of their own show it whatever background you picked. **Every theme is

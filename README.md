@@ -68,12 +68,12 @@ server.
 
 **Make it yours**
 
-- 192 colour themes, as many dark as light and sorted by kind, some
+- 204 colour themes, as many dark as light and sorted by kind, some
   under glass, some with a picture or a font of their own, and ones for
-  colour blindness, low vision and reading in bed. Thirty-six restyle the
-  whole app: a 1995 desktop, Windows, the Mac, Android, the Linux
-  desktops, a code editor, a station's departures board, teletext, a card
-  catalogue, a comic book and more.
+  colour blindness, low vision and reading in bed. Forty restyle the
+  whole app: a 1995 desktop, Windows, the Mac, Android, a Chromebook, the
+  Linux desktops, a code editor, an amber monitor, a station's departures
+  board, teletext, a card catalogue, a comic book and more.
 - 26 background textures. On some of them rain falls, snow drifts or
   stars twinkle.
 - A theme for one device or one part of the app, and your own CSS.
