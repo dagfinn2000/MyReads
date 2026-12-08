@@ -32,6 +32,10 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-myreads}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-myreads}
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env}
       AUTH_TRUST_HOST: "true"
+      # The address readers open, when a proxy changes it; see .env.example.
+      # Passed on only when .env sets it (docker-entrypoint.sh drops an
+      # empty one, which Auth.js would read as "don't trust the host").
+      AUTH_URL:
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
       COVERS_DIR: /app/data/covers
       # A backup zip of every account each night, kept in the `backups`
