@@ -44,8 +44,6 @@ const syncItemSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
-export type SyncItem = z.infer<typeof syncItemSchema>;
-
 export type SyncResult =
   | { id: string; ok: true; message: string; undo?: UndoMove }
   /** `retry`: the server failed, not the item; send it again later. */

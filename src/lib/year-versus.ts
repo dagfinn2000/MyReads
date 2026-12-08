@@ -1,4 +1,4 @@
-import { keyToUtcDate } from "@/lib/dates";
+import { daysFrom } from "@/lib/dates";
 import { countWindow, inWindow, tally, type CountBook, type CountRules, type Pass } from "@/lib/stats-count";
 import type { DayWindow } from "@/lib/stats-period";
 
@@ -44,8 +44,7 @@ export function sameDayLastYear(today: string): string {
 
 /** Days from 1 January to `day`, 1 January being 0. */
 export function dayOfYear(day: string): number {
-  const start = keyToUtcDate(`${day.slice(0, 4)}-01-01`).getTime();
-  return Math.round((keyToUtcDate(day).getTime() - start) / 86_400_000);
+  return daysFrom(`${day.slice(0, 4)}-01-01`, day);
 }
 
 function daysInYear(year: number): number {

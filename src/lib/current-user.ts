@@ -1,4 +1,6 @@
 import { cache } from "react";
+import { redirect } from "next/navigation";
+import type { Session } from "next-auth";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { parseLibraryView, type LibraryView } from "@/lib/library-view";
@@ -19,6 +21,17 @@ import {
  * API routes resolve the session once anyway and keep calling auth().
  */
 export const getSession = cache(() => auth());
+
+/**
+ * The signed-in user, for a page. The proxy sends anyone signed out to
+ * sign in before a page renders; a session revoked since (auth.ts) still
+ * reaches the page, empty, and goes there from here.
+ */
+export async function signedInUser(): Promise<Session["user"]> {
+  const session = await getSession();
+  if (!session?.user?.id) redirect("/login");
+  return session.user;
+}
 
 /**
  * The signed-in user's id plus the bits the shell needs, fetched once per

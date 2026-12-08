@@ -1,3 +1,4 @@
+import { DAY_MS } from "@/lib/dates";
 /**
  * How the reading room can be decorated (the Decorate panel on the Room
  * page): the style of the house, the colours of its walls, wood and
@@ -365,7 +366,7 @@ export function holidaysOn(day: string): Holiday[] {
   if (md >= 620 && md <= 624) out.push("midsummer");
   if (md === 1231 || md === 101) out.push("newyear");
   const [em, ed] = easterSunday(y);
-  const fromEaster = (Date.UTC(y, m - 1, d) - Date.UTC(y, em - 1, ed)) / 86_400_000;
+  const fromEaster = (Date.UTC(y, m - 1, d) - Date.UTC(y, em - 1, ed)) / DAY_MS;
   if (fromEaster >= -7 && fromEaster <= 1) out.push("easter");
   return out;
 }

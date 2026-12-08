@@ -1,10 +1,9 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { BookOwnership, ReadingStatus } from "@/lib/enums";
 import { BookOpenText } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getPreferences, getSession } from "@/lib/current-user";
+import { getPreferences, signedInUser } from "@/lib/current-user";
 import { dailyGoalLines, dailyGoalStatus, dailyGoalTarget } from "@/lib/daily-goal";
 import { dayKey } from "@/lib/dates";
 import { formatWeekdayDay } from "@/lib/display";
@@ -45,9 +44,7 @@ const UP_NEXT = 10;
  * (lib/up-next.ts).
  */
 export default async function NowReadingPage() {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
   const prefs = await getPreferences();
   const goal = dailyGoalTarget(prefs);
   const todayKey = dayKey(new Date(), prefs.timeZone);

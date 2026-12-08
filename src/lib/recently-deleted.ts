@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { chunk } from "@/lib/bulk";
 import { deleteCachedCovers } from "@/lib/covers";
 import type { ServerJob } from "@/lib/server-jobs";
+import { DAY_MS } from "@/lib/dates";
 
 /**
  * Recently deleted: a deleted book waits here for BIN_DAYS days, with
@@ -17,7 +18,6 @@ import type { ServerJob } from "@/lib/server-jobs";
  */
 
 export const BIN_DAYS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The book and the rows that go with it, as saved in DeletedBook.data. */
 interface BookCopy {

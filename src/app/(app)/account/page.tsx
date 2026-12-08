@@ -1,8 +1,7 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import { HardDriveDownload } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser, getPreferences, getSession } from "@/lib/current-user";
+import { getCurrentUser, getPreferences, signedInUser } from "@/lib/current-user";
 import { backupStatusText } from "@/lib/backup";
 import { formatDate, formatDayKey, formatFileSize, formatNumber } from "@/lib/display";
 import { orderByIds } from "@/lib/library-order";
@@ -36,9 +35,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Account · MyReads" };
 
 export default async function AccountPage() {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
 
   // Null with server backups off, and then the card is as it always was.
   const serverBackups = serverBackupConfig();

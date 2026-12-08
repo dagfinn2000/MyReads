@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { BookCheck, BookOpenText, FileText, LibraryBig, Star, Timer } from "lucide-react";
-import { redirect } from "next/navigation";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
-import { getPreferences, getSession } from "@/lib/current-user";
+import { getPreferences, signedInUser } from "@/lib/current-user";
 import { dayKey, shiftDayKey } from "@/lib/dates";
 import { FORMAT_LABELS, formatDayKey, formatNumber } from "@/lib/display";
 import { goalPace, splitGoals, yearClock } from "@/lib/goals";
@@ -89,10 +88,7 @@ export default async function StatsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
   const sp = await searchParams;
   const prefs = await getPreferences();
   const hidden = new Set(prefs.hiddenStats);

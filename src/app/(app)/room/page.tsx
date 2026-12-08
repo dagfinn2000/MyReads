@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getPreferences, getSession } from "@/lib/current-user";
+import { getPreferences, signedInUser } from "@/lib/current-user";
 import { STATUS_LABELS, formatNumber } from "@/lib/display";
 import { sortBooks } from "@/lib/library-sort";
 import { caseCount, shelve, spineFor, type RoomBook } from "@/lib/room";
@@ -20,9 +19,7 @@ export const metadata = { title: "Reading room · MyReads" };
  * decorated as the reader likes (components/room-view.tsx).
  */
 export default async function ReadingRoomPage() {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
   const prefs = await getPreferences();
   if (prefs.hiddenNav.includes("room")) {
     // Turned off in Preferences: no house, just the way back to it.

@@ -1,4 +1,4 @@
-import { calendarDay, dayKey, keyToUtcDate } from "@/lib/dates";
+import { calendarDay, dayKey, daysFrom, keyToUtcDate } from "@/lib/dates";
 
 /**
  * "On this day" on Now reading: books finished or started on today's date
@@ -119,10 +119,7 @@ export const QUIET_DAYS = 14;
  */
 export function lastReadText(last: Date | null, now: Date, timeZone: string): string | null {
   if (!last) return null;
-  const days = Math.round(
-    (keyToUtcDate(dayKey(now, timeZone)).getTime() - keyToUtcDate(calendarDay(last, timeZone)).getTime()) /
-      86_400_000,
-  );
+  const days = daysFrom(calendarDay(last, timeZone), dayKey(now, timeZone));
   if (days < QUIET_DAYS) return null;
   if (days < 60) return `Last read ${Math.floor(days / 7)} weeks ago`;
   if (days < 365) return `Last read ${Math.round(days / 30.44)} months ago`;

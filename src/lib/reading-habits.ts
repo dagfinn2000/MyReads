@@ -1,4 +1,4 @@
-import { calendarDay, keyToUtcDate } from "@/lib/dates";
+import { calendarDay, DAY_MS, keyToUtcDate } from "@/lib/dates";
 import { MIN_TIMED_MINUTES } from "@/lib/reading-time";
 import type { WeekStart } from "@/lib/preferences";
 import { inWindow, type CountBook, type Pass } from "@/lib/stats-count";
@@ -85,7 +85,7 @@ export function readingHabits<B extends CountBook>(
   const spans = passes.flatMap((p) => {
     if (p.kind !== "finished" || !p.day || !p.dateStarted || !inWindow(p.day, window)) return [];
     const started = keyToUtcDate(calendarDay(p.dateStarted, opts.timeZone));
-    const days = Math.round((keyToUtcDate(p.day).getTime() - started.getTime()) / 86_400_000) + 1;
+    const days = Math.round((keyToUtcDate(p.day).getTime() - started.getTime()) / DAY_MS) + 1;
     return days >= 1 ? [days] : [];
   });
 

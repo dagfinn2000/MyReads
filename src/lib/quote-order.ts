@@ -1,5 +1,6 @@
 import { authorSortKey, titleSortKey, type SortOptions } from "@/lib/library-sort";
 import { QUOTE_ORDERS, type Preferences, type QuoteOrder } from "@/lib/preferences";
+import { searchParam } from "@/lib/utils";
 
 /**
  * Ordering, grouping and URL state for the quotes page. Pure functions over
@@ -41,12 +42,6 @@ export const QUOTES_MAX = 2000;
 
 const SEED_MAX = 2147483647;
 
-/** A URL parameter as a string. Null bytes are dropped: Postgres refuses
- *  them in text. */
-function param(v: string | string[] | undefined): string {
-  return typeof v === "string" ? v.replace(/\0/g, "") : "";
-}
-
 /** Reads the page state out of searchParams. Order and grouping fall back
  *  to the reader's saved choice, so the plain nav link opens the order they
  *  picked last. */
@@ -54,14 +49,14 @@ export function parseQuotesParams(
   sp: Record<string, string | string[] | undefined>,
   prefs: Pick<Preferences, "quotesOrder" | "quotesGroupByBook">,
 ): QuotesParams {
-  const order = param(sp.order);
-  const group = param(sp.group);
-  const seedText = param(sp.seed);
+  const order = searchParam(sp.order);
+  const group = searchParam(sp.group);
+  const seedText = searchParam(sp.seed);
   const seed = /^\d{1,10}$/.test(seedText) ? Number(seedText) : 0;
-  const tag = param(sp.tag).trim();
-  const shelfId = param(sp.shelfId);
+  const tag = searchParam(sp.tag).trim();
+  const shelfId = searchParam(sp.shelfId);
   return {
-    q: param(sp.q).trim(),
+    q: searchParam(sp.q).trim(),
     order: (QUOTE_ORDERS as readonly string[]).includes(order)
       ? (order as QuoteOrder)
       : prefs.quotesOrder,
@@ -70,7 +65,7 @@ export function parseQuotesParams(
     tag: tag.length <= 200 ? tag : "",
     shelfId: /^[a-z0-9]{1,40}$/i.test(shelfId) ? shelfId : "",
     limit: Math.min(
-      Math.max(parseInt(param(sp.limit), 10) || QUOTES_PAGE_SIZE, QUOTES_PAGE_SIZE),
+      Math.max(parseInt(searchParam(sp.limit), 10) || QUOTES_PAGE_SIZE, QUOTES_PAGE_SIZE),
       QUOTES_MAX,
     ),
   };
