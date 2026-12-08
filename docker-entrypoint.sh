@@ -5,6 +5,13 @@
 # container exits and `restart: unless-stopped` retries.
 set -e
 
+# An empty AUTH_URL (an `AUTH_URL=` line left blank in .env) would make
+# Auth.js stop trusting the request's host and refuse every sign-in, so
+# treat it as unset.
+if [ -z "${AUTH_URL:-}" ]; then
+  unset AUTH_URL
+fi
+
 echo "[myreads] applying database migrations…"
 prisma migrate deploy --config /app/prisma.config.ts
 
