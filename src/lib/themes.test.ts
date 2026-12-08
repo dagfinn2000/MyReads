@@ -101,6 +101,48 @@ describe("THEMES", () => {
     expect(reachesIn).toEqual([]);
   });
 
+  it("keeps each theme's class where the browser can skip it, never inside :is()", () => {
+    // Chrome skips `.theme-is-x .card` at once on every other theme, but not
+    // `:is(.theme-is-x, .theme-is-y) .card`: inside :is() the theme's class
+    // is checked element by element, on every page, for every rule. Before
+    // this was found, the theme rules wrapped so took most of the time the
+    // Authors page spent styling (docs/PERFORMANCE.md). Write a list instead.
+    const wrapped: string[] = [];
+    for (const file of ["globals.css", "restyles.css"]) {
+      const text = readFileSync(path.resolve(__dirname, "../app", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const [, prelude] of text.matchAll(/([^{};]+)\{/g)) {
+        if (/:(is|where)\(\s*\.theme-is-/.test(prelude)) wrapped.push(`${file}: ${prelude.trim()}`);
+      }
+    }
+    expect(wrapped).toEqual([]);
+  });
+
+  it("never lists :has() with other selectors, which the build wraps in :is()", () => {
+    // For the browsers the app is built for (Firefox before 121 hasn't
+    // got :has()) the CSS minifier wraps a selector list holding :has() in
+    // :is(), so one unknown selector can't drop the others. That hides the
+    // theme's class from Chrome just as writing :is() would (above). A rule
+    // of its own for each selector keeps it out.
+    const listed: string[] = [];
+    for (const file of ["globals.css", "restyles.css"]) {
+      const text = readFileSync(path.resolve(__dirname, "../app", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const [, prelude] of text.matchAll(/([^{};]+)\{/g)) {
+        if (!prelude.includes(":has(")) continue;
+        // A comma outside any brackets separates two selectors.
+        let depth = 0;
+        for (const ch of prelude) {
+          if (ch === "(" || ch === "[") depth++;
+          else if (ch === ")" || ch === "]") depth--;
+          else if (ch === "," && depth === 0) {
+            listed.push(`${file}: ${prelude.trim()}`);
+            break;
+          }
+        }
+      }
+    }
+    expect(listed).toEqual([]);
+  });
+
   it("draws each swatch (and the title bar) in the palette's own colours", () => {
     for (const t of THEMES) {
       const body = blocks.get(t.id);
