@@ -16,6 +16,7 @@ import {
   applyThemeSetting,
   parsePartThemes,
   parseThemeSetting,
+  pageOf,
   sectionOf,
   serializeThemeSetting,
   syncPageTheme,
@@ -141,6 +142,26 @@ describe("THEMES", () => {
       }
     }
     expect(listed).toEqual([]);
+  });
+
+  it("never asks :has() about the whole page or every page's <main>", () => {
+    // Chrome asks a :has() again whenever something inside the element it
+    // sits on might change its answer. On <html> (the theme's class) with a
+    // descendant search, that was any link added anywhere, and the page
+    // was restyled again and again as it loaded: Haiku's Authors page
+    // restyled four times as many elements as Light. A theme's :has() on
+    // <html> looks only at its children (`> body > …`); a page of its own
+    // has `data-page` (themes.ts pageOf), and the sign-in pages' <main> the
+    // `auth-main` class.
+    const found: string[] = [];
+    for (const file of ["globals.css", "restyles.css"]) {
+      const text = readFileSync(path.resolve(__dirname, "../app", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const [, prelude] of text.matchAll(/([^{};]+)\{/g)) {
+        if (/\.theme-is-[a-z0-9-]+(\[[^\]]*\])*:has\(\s*[^>\s]/.test(prelude)) found.push(`${file}: ${prelude.trim()}`);
+        if (prelude.includes(".theme-is-") && /\bmain:has\(/.test(prelude)) found.push(`${file}: ${prelude.trim()}`);
+      }
+    }
+    expect(found).toEqual([]);
   });
 
   it("draws each swatch (and the title bar) in the palette's own colours", () => {
@@ -382,6 +403,19 @@ describe("sectionOf", () => {
   });
 });
 
+describe("pageOf", () => {
+  it("names the two library pages with a window title of their own", () => {
+    expect(pageOf("/books/new")).toBe("new");
+    expect(pageOf("/books/check")).toBe("check");
+    expect(pageOf("/books")).toBe("");
+    expect(pageOf("/books/tidy")).toBe("");
+    expect(pageOf("/books/cm123")).toBe("");
+    expect(pageOf("/books/new/x")).toBe("");
+    expect(pageOf("/stats")).toBe("");
+    expect(pageOf("/login")).toBe("");
+  });
+});
+
 describe("parsePartThemes", () => {
   it("keeps the parts' themes that exist", () => {
     expect(
@@ -462,6 +496,13 @@ describe("THEME_INIT_SCRIPT", () => {
     expect(page.html.get("data-section")).toBe("library");
     expect(page.classes.has("dark")).toBe(true);
     expect(page.storage.get(THEME_STORAGE_KEY)).toBe("dracula");
+  });
+
+  it("names Add book as data-page before the first paint", () => {
+    const page = fakePage({ attrs: { "data-theme": "haiku" }, path: "/books/new" });
+    runInitScript(page);
+    expect(page.html.get("data-page")).toBe("new");
+    expect(page.html.get("data-section")).toBe("library");
   });
 
   it("shows this device's theme over the account's, which it leaves alone", () => {
@@ -619,6 +660,18 @@ describe("syncPageTheme", () => {
     expect(page.classes.has("dark")).toBe(true);
     syncPageTheme("/books/cm123", "blueprint", "blueprint");
     expect(page.html.get("data-theme")).toBe("dracula");
+  });
+
+  it("names Add book and Check as data-page, and only while on them", () => {
+    const page = loaded({ "data-theme": "haiku" });
+    expect(page.html.has("data-page")).toBe(false);
+    syncPageTheme("/books/new", "haiku", "haiku");
+    expect(page.html.get("data-page")).toBe("new");
+    expect(page.html.get("data-section")).toBe("library");
+    syncPageTheme("/books/check", "haiku", "haiku");
+    expect(page.html.get("data-page")).toBe("check");
+    syncPageTheme("/books", "haiku", "haiku");
+    expect(page.html.has("data-page")).toBe(false);
   });
 
   it("takes the account's theme when the server sends a new one", () => {
