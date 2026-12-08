@@ -10114,25 +10114,23 @@ html.dark {
     0 3px 6px -2px rgb(0 0 0 / 0.4),
     0 14px 24px -12px rgb(0 0 0 / 0.7);
 }
-:is(
-    .theme-is-desktop-95,
-    .theme-is-terminal,
-    .theme-is-terminal-light,
-    .theme-is-blueprint,
-    .theme-is-whiteprint,
-    .theme-is-newsprint,
-    .theme-is-newsprint-dark,
-    .theme-is-comic,
-    .theme-is-metro,
-    .theme-is-quest,
-    .theme-is-editor,
-    .theme-is-haiku,
-    .theme-is-bitmap,
-    .theme-is-dot-matrix,
-    .theme-is-eight-bit,
-    .theme-is-teletext,
-    .theme-is-departures
-  ) {
+.theme-is-desktop-95,
+.theme-is-terminal,
+.theme-is-terminal-light,
+.theme-is-blueprint,
+.theme-is-whiteprint,
+.theme-is-newsprint,
+.theme-is-newsprint-dark,
+.theme-is-comic,
+.theme-is-metro,
+.theme-is-quest,
+.theme-is-editor,
+.theme-is-haiku,
+.theme-is-bitmap,
+.theme-is-dot-matrix,
+.theme-is-eight-bit,
+.theme-is-teletext,
+.theme-is-departures {
   --cover-rest: none;
   --cover-lift: none;
 }

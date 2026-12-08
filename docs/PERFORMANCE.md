@@ -141,6 +141,18 @@ What keeps the app quick, with the test that guards each where one can.
   gets the same paints); the art of a piece is drawn the first time it is
   shown, not every piece as the page loads; and the house is built in a
   transition, so a tap meanwhile is answered.
+- **The browser skips other themes' rules.** A theme's rules for what's
+  inside the page start from its class on `<html>` (`.theme-is-<id>`),
+  which Chrome remembers for each element's ancestors and so throws out
+  every rule for a theme not in use without looking further. It can't
+  see that class inside `:is()` or `:where()`, so a rule written as
+  `:is(.theme-is-a, .theme-is-b) .x` was checked against every element on
+  the page, for every theme: list the selectors in full instead. The
+  build wraps any list holding a `:has()` in `:is()` for older Firefox,
+  so a `:has()` rule shared by two themes is written out once for each.
+  On the Authors page of an 800-book library (about 160 authors), this
+  took restyling from 4.8 to 1.5 s at four times slower
+  ([themes.test.ts](../src/lib/themes.test.ts) checks both).
 - **Motion stays on the compositor.** See DEVELOPMENT.md: no
   `transition-all`, transitions held off while a theme changes, a 3D
   layer only for a cover that tilts, and moving backgrounds as Web
