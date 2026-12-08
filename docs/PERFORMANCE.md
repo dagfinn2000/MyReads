@@ -110,6 +110,13 @@ What keeps the app quick, with the test that guards each where one can.
   work: handlers through `useCallback` or a ref, derived lists through
   `useMemo`, and the preferences, which `PreferencesProvider` keeps as one
   object while they are equal.
+- **A context changes only when what's in it does.** Every component that
+  reads a context draws again when its value changes, memoised or not.
+  So a provider never sets its state to a new but equal value: the
+  offline state ([offline-provider.tsx](../src/components/offline-provider.tsx))
+  keeps one empty list for "nothing waiting", where a fresh `[]` as each
+  page opened made Now reading draw all its rows a second time, about
+  3,700 components with forty books on the go.
 - **A closed list draws no items.** A closed Radix Select still draws
   every item, off the page, so its button can show the chosen one.
   `lazyList` ([ui/select.tsx](../src/components/ui/select.tsx)) draws them

@@ -118,6 +118,11 @@ function loadedFiles(): string[] {
 
 const RETRY_MS = 30_000;
 
+/** The one empty list: an empty outbox, or nothing held, stays the same
+ *  value, so the context below only changes when something in it has. */
+const NO_ITEMS: OutboxItem[] = [];
+const NOTHING_PENDING = { items: NO_ITEMS, held: NO_ITEMS };
+
 export function OfflineProvider({
   userId,
   swVersion,
@@ -134,14 +139,17 @@ export function OfflineProvider({
   const router = useRouter();
   const pathname = usePathname();
   const raw = useSyncExternalStore(subscribeOutbox, readOutboxRaw, () => null);
-  const items = useMemo(() => parseOutbox(raw).filter((i) => i.userId === userId), [raw, userId]);
+  const items = useMemo(() => {
+    const mine = parseOutbox(raw).filter((i) => i.userId === userId);
+    return mine.length > 0 ? mine : NO_ITEMS;
+  }, [raw, userId]);
   const online = useSyncExternalStore(
     subscribeOnline,
     () => navigator.onLine,
     () => true,
   );
   const [state, setState] = useState<SendState>("idle");
-  const [held, setHeld] = useState<OutboxItem[]>([]);
+  const [held, setHeld] = useState<OutboxItem[]>(NO_ITEMS);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [refreshing, startRefresh] = useTransition();
   const busy = useRef(false);
@@ -152,6 +160,11 @@ export function OfflineProvider({
 
   // What was just written shows until the page has the server's data, so a
   // book's bar doesn't slip back for a moment between the two.
+  //
+  // This also runs as the page opens, when nothing is held: keeping the
+  // same empty list then matters. A new one changed the context under every
+  // row of Now reading while React was still waking them one by one, and
+  // a slow phone spent seconds drawing the rows again (docs/PERFORMANCE.md).
   useEffect(() => {
     if (refreshing) {
       wasRefreshing.current = true;
@@ -160,7 +173,7 @@ export function OfflineProvider({
     const done = wasRefreshing.current && navigator.onLine;
     wasRefreshing.current = false;
     const t = setTimeout(() => {
-      setHeld([]);
+      setHeld((h) => (h.length === 0 ? h : NO_ITEMS));
       if (done) {
         fresh.current = true;
         setSavedAt(null);
@@ -305,11 +318,10 @@ export function OfflineProvider({
  */
 export function usePendingItems(bookId: string): { items: OutboxItem[]; held: OutboxItem[] } {
   const offline = useOffline();
-  return useMemo(
-    () => ({
-      items: offline?.items.filter((i) => i.bookId === bookId) ?? [],
-      held: offline?.held.filter((i) => i.bookId === bookId) ?? [],
-    }),
-    [offline, bookId],
-  );
+  return useMemo(() => {
+    const items = offline?.items.filter((i) => i.bookId === bookId) ?? NO_ITEMS;
+    const held = offline?.held.filter((i) => i.bookId === bookId) ?? NO_ITEMS;
+    // Most books have none: the same value then, however the rest changed.
+    return items.length === 0 && held.length === 0 ? NOTHING_PENDING : { items, held };
+  }, [offline, bookId]);
 }
