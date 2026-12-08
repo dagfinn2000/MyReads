@@ -189,11 +189,11 @@
   content: "Account - MyReads";
   content: "Account - MyReads" / "";
 }
-.theme-is-desktop-95:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) .top-bar + main::before {
+.theme-is-desktop-95[data-page="new"] .top-bar + main::before {
   content: "Add book - MyReads";
   content: "Add book - MyReads" / "";
 }
-.theme-is-desktop-95:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) .top-bar + main::before {
+.theme-is-desktop-95[data-page="check"] .top-bar + main::before {
   content: "Check - MyReads";
   content: "Check - MyReads" / "";
 }
@@ -584,13 +584,13 @@
   font-weight: 700;
   text-shadow: 1px 1px #000000;
 }
-.theme-is-desktop-95 main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-desktop-95 main.auth-main [data-slot="card"] {
   margin-top: 0;
   padding-top: 3px;
   background: #c0c0c0;
   box-shadow: var(--w95-window);
 }
-.theme-is-desktop-95 main:has(> .auth-backdrop) [data-slot="card"] > [data-slot="card-header"]:first-child > [data-slot="card-title"] {
+.theme-is-desktop-95 main.auth-main [data-slot="card"] > [data-slot="card-header"]:first-child > [data-slot="card-title"] {
   justify-self: stretch;
   margin: 0 calc(3px - var(--card-spacing)) 0.25rem;
   padding: 0.25rem 0.375rem;
@@ -1128,12 +1128,12 @@
 .theme-is-terminal-light .auth-backdrop {
   display: none;
 }
-.theme-is-terminal main:has(> .auth-backdrop) .wordmark {
+.theme-is-terminal main.auth-main .wordmark {
   font-family: var(--term-face);
   font-size: 3rem;
   font-weight: 400;
 }
-.theme-is-terminal-light main:has(> .auth-backdrop) .wordmark {
+.theme-is-terminal-light main.auth-main .wordmark {
   font-family: var(--term-face);
   font-size: 3rem;
   font-weight: 400;
@@ -1645,21 +1645,21 @@
 .theme-is-newsprint-dark .auth-backdrop {
   display: none;
 }
-.theme-is-newsprint main:has(> .auth-backdrop) .wordmark {
+.theme-is-newsprint main.auth-main .wordmark {
   font-family: var(--font-fraktur), var(--news-text);
   font-size: 3.75rem;
   font-weight: 400;
 }
-.theme-is-newsprint-dark main:has(> .auth-backdrop) .wordmark {
+.theme-is-newsprint-dark main.auth-main .wordmark {
   font-family: var(--font-fraktur), var(--news-text);
   font-size: 3.75rem;
   font-weight: 400;
 }
-.theme-is-newsprint main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-newsprint main.auth-main [data-slot="card"] {
   border: 2px dashed var(--news-ink);
   background: var(--news-sheet);
 }
-.theme-is-newsprint-dark main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-newsprint-dark main.auth-main [data-slot="card"] {
   border: 2px dashed var(--news-ink);
   background: var(--news-sheet);
 }
@@ -2094,19 +2094,19 @@
   content: "MyReads  |  Drawing: Account  |  Scale 1:1  |  Sheet 1 of 1";
   content: "MyReads  |  Drawing: Account  |  Scale 1:1  |  Sheet 1 of 1" / "";
 }
-.theme-is-blueprint:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) .top-bar + main::after {
+.theme-is-blueprint[data-page="new"] .top-bar + main::after {
   content: "MyReads  |  Drawing: Add book  |  Scale 1:1  |  Sheet 1 of 1";
   content: "MyReads  |  Drawing: Add book  |  Scale 1:1  |  Sheet 1 of 1" / "";
 }
-.theme-is-whiteprint:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) .top-bar + main::after {
+.theme-is-whiteprint[data-page="new"] .top-bar + main::after {
   content: "MyReads  |  Drawing: Add book  |  Scale 1:1  |  Sheet 1 of 1";
   content: "MyReads  |  Drawing: Add book  |  Scale 1:1  |  Sheet 1 of 1" / "";
 }
-.theme-is-blueprint:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) .top-bar + main::after {
+.theme-is-blueprint[data-page="check"] .top-bar + main::after {
   content: "MyReads  |  Drawing: Check  |  Scale 1:1  |  Sheet 1 of 1";
   content: "MyReads  |  Drawing: Check  |  Scale 1:1  |  Sheet 1 of 1" / "";
 }
-.theme-is-whiteprint:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) .top-bar + main::after {
+.theme-is-whiteprint[data-page="check"] .top-bar + main::after {
   content: "MyReads  |  Drawing: Check  |  Scale 1:1  |  Sheet 1 of 1";
   content: "MyReads  |  Drawing: Check  |  Scale 1:1  |  Sheet 1 of 1" / "";
 }
@@ -2116,7 +2116,7 @@
 .theme-is-whiteprint .auth-backdrop {
   display: none;
 }
-.theme-is-blueprint main:has(> .auth-backdrop) .wordmark {
+.theme-is-blueprint main.auth-main .wordmark {
   padding-bottom: 0.5rem;
   font-family: var(--bp-letter);
   font-weight: 400;
@@ -2124,7 +2124,7 @@
   text-transform: uppercase;
   background: var(--bp-dimension);
 }
-.theme-is-whiteprint main:has(> .auth-backdrop) .wordmark {
+.theme-is-whiteprint main.auth-main .wordmark {
   padding-bottom: 0.5rem;
   font-family: var(--bp-letter);
   font-weight: 400;
@@ -2575,13 +2575,13 @@
 .theme-is-notebook-dark .auth-backdrop {
   display: none;
 }
-.theme-is-notebook main:has(> .auth-backdrop) .wordmark {
+.theme-is-notebook main.auth-main .wordmark {
   font-family: var(--nb-hand);
   font-size: 2.75rem;
   font-weight: 400;
   rotate: -2deg;
 }
-.theme-is-notebook-dark main:has(> .auth-backdrop) .wordmark {
+.theme-is-notebook-dark main.auth-main .wordmark {
   font-family: var(--nb-hand);
   font-size: 2.75rem;
   font-weight: 400;
@@ -2890,7 +2890,7 @@
 .theme-is-quest .auth-backdrop {
   display: none;
 }
-.theme-is-quest main:has(> .auth-backdrop) .wordmark {
+.theme-is-quest main.auth-main .wordmark {
   color: var(--q-gold);
   font-family: var(--q-font);
   font-size: 3rem;
@@ -3384,13 +3384,13 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-pinstripe .auth-backdrop {
   display: none;
 }
-.theme-is-pinstripe main:has(> .auth-backdrop) .wordmark {
+.theme-is-pinstripe main.auth-main .wordmark {
   font-family: var(--ps-font);
   font-weight: 700;
   letter-spacing: -0.02em;
   text-shadow: 0 1px 0 #ffffff;
 }
-.theme-is-pinstripe main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-pinstripe main.auth-main [data-slot="card"] {
   background: #ffffff;
   box-shadow: 0 18px 44px rgb(0 0 0 / 0.3);
 }
@@ -3611,11 +3611,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   content: "Account - MyReads";
   content: "Account - MyReads" / "";
 }
-.theme-is-aero:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) .top-bar + main::before {
+.theme-is-aero[data-page="new"] .top-bar + main::before {
   content: "Add book - MyReads";
   content: "Add book - MyReads" / "";
 }
-.theme-is-aero:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) .top-bar + main::before {
+.theme-is-aero[data-page="check"] .top-bar + main::before {
   content: "Check - MyReads";
   content: "Check - MyReads" / "";
 }
@@ -4086,12 +4086,12 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-aero .auth-backdrop {
   display: none;
 }
-.theme-is-aero main:has(> .auth-backdrop) .wordmark {
+.theme-is-aero main.auth-main .wordmark {
   color: #ffffff;
   font-family: var(--aero-font);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
 }
-.theme-is-aero main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-aero main.auth-main [data-slot="card"] {
   border: var(--aero-frame) solid transparent;
   border-radius: 7px;
   background:
@@ -4732,12 +4732,12 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-golden-gate .auth-backdrop {
   display: none;
 }
-.theme-is-golden-gate main:has(> .auth-backdrop) .wordmark {
+.theme-is-golden-gate main.auth-main .wordmark {
   font-family: var(--heading-font);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.theme-is-aero main:has(> .auth-backdrop) [data-slot="popover-trigger"] {
+.theme-is-aero main.auth-main [data-slot="popover-trigger"] {
   color: #ffffff;
 }
 
@@ -5071,11 +5071,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   content: "Account — MyReads";
   content: "Account — MyReads" / "";
 }
-.theme-is-kde-plasma:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) .top-bar > div::before {
+.theme-is-kde-plasma[data-page="new"] .top-bar > div::before {
   content: "Add book — MyReads";
   content: "Add book — MyReads" / "";
 }
-.theme-is-kde-plasma:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) .top-bar > div::before {
+.theme-is-kde-plasma[data-page="check"] .top-bar > div::before {
   content: "Check — MyReads";
   content: "Check — MyReads" / "";
 }
@@ -5701,19 +5701,19 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   position: fixed;
   background: rgb(22 22 44 / 0.42);
 }
-.theme-is-kde-plasma main:has(> .auth-backdrop) .wordmark {
+.theme-is-kde-plasma main.auth-main .wordmark {
   color: #ffffff;
   font-family: var(--kp-font);
   font-weight: 400;
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
 }
-.theme-is-kde-plasma main:has(> .auth-backdrop) > div > svg {
+.theme-is-kde-plasma main.auth-main > div > svg {
   color: #ffffff;
 }
-.theme-is-kde-plasma main:has(> .auth-backdrop) > div > [data-slot="popover-trigger"] {
+.theme-is-kde-plasma main.auth-main > div > [data-slot="popover-trigger"] {
   color: #ffffff;
 }
-.theme-is-kde-plasma main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-kde-plasma main.auth-main [data-slot="card"] {
   --card-foreground: #ffffff;
   --foreground: #ffffff;
   --muted-foreground: #e3e5e7;
@@ -5725,18 +5725,18 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
   backdrop-filter: blur(16px);
 }
-.theme-is-kde-plasma main:has(> .auth-backdrop) [data-slot="card"] :is([data-slot="input"], input) {
+.theme-is-kde-plasma main.auth-main [data-slot="card"] :is([data-slot="input"], input) {
   border-color: rgb(255 255 255 / 0.6);
   color: var(--kp-text);
   background: rgb(255 255 255 / 0.9);
 }
-.theme-is-kde-plasma main:has(> .auth-backdrop) [data-slot="card"] :is([data-slot="input"], input):hover {
+.theme-is-kde-plasma main.auth-main [data-slot="card"] :is([data-slot="input"], input):hover {
   border-color: var(--kp-accent);
 }
-.theme-is-kde-plasma main:has(> .auth-backdrop) [data-slot="card"] :is([data-slot="input"], input):focus-visible {
+.theme-is-kde-plasma main.auth-main [data-slot="card"] :is([data-slot="input"], input):focus-visible {
   border-color: var(--kp-focus-color);
 }
-.theme-is-kde-plasma main:has(> .auth-backdrop) [data-slot="card"] :is([data-slot="input"], input)::placeholder {
+.theme-is-kde-plasma main.auth-main [data-slot="card"] :is([data-slot="input"], input)::placeholder {
   color: #545c64;
 }
 
@@ -6707,18 +6707,18 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-gnome .auth-backdrop {
   display: none;
 }
-.theme-is-gnome main:has(> .auth-backdrop) {
+.theme-is-gnome main.auth-main {
   padding-block: calc(var(--gn-top) + 1rem) calc(var(--gn-gap) + 1rem);
 }
 /* The theme button sits in the window's top right corner, before the
    close button, drawn as in the app's header bar. */
-.theme-is-gnome main:has(> .auth-backdrop) > .absolute {
+.theme-is-gnome main.auth-main > .absolute {
   top: calc(var(--gn-top) + 0.4375rem);
   right: calc((100% - var(--gn-w)) / 2 + 0.4375rem);
   padding-right: 2.5rem;
   background: var(--gn-close) right 0.3125rem center / 1.5rem 1.5rem no-repeat;
 }
-.theme-is-gnome main:has(> .auth-backdrop) .wordmark {
+.theme-is-gnome main.auth-main .wordmark {
   font-family: var(--gn-font);
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -6748,7 +6748,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
     padding-inline: 0.25rem;
     background: var(--background);
   }
-  .theme-is-gnome main:has(> .auth-backdrop) > .absolute {
+  .theme-is-gnome main.auth-main > .absolute {
     padding-right: 0;
     background: none;
   }
@@ -7186,11 +7186,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
     content: "Account · MyReads";
     content: "Account · MyReads" / "";
   }
-  .theme-is-hyprland .top-bar > div:has(> a[href="/books/new"][aria-current="page"])::after {
+  .theme-is-hyprland[data-page="new"] .top-bar > div::after {
     content: "Add book · MyReads";
     content: "Add book · MyReads" / "";
   }
-  .theme-is-hyprland .top-bar > div:has(> a[href="/books/check"][aria-current="page"])::after {
+  .theme-is-hyprland[data-page="check"] .top-bar > div::after {
     content: "Do I own this? · MyReads";
     content: "Do I own this? · MyReads" / "";
   }
@@ -7783,12 +7783,12 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
    100vh/1080: its prongs are 106 of those pixels above the middle, its
    sides 81 out from it (100 and 120 with the glow); the wordmark and the
    gap above the window take 8.5rem. */
-.theme-is-hyprland main:has(> .auth-backdrop) {
+.theme-is-hyprland main.auth-main {
   justify-content: flex-start;
   padding-top: max(1rem, calc(50vh - max(6.25vw, 11.11vh) - 8.5rem));
 }
 @media (width >= 52rem) and (min-aspect-ratio: 5/4) {
-  .theme-is-hyprland main:has(> .auth-backdrop) {
+  .theme-is-hyprland main.auth-main {
     justify-content: center;
     padding-top: 1rem;
     padding-left: calc(50% + max(5.21vw, 9.26vh) + 1.5rem);
@@ -7799,7 +7799,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
    splashes. Hyprland draws it at a third, which is 3:1 on the navy; at a
    half it is 5.3:1 and still faint. Behind the page, and only here: a
    window covers it elsewhere. */
-.theme-is-hyprland main:has(> .auth-backdrop)::after {
+.theme-is-hyprland main.auth-main::after {
   content: "Read the wiki.";
   content: "Read the wiki." / "";
   position: fixed;
@@ -7811,7 +7811,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   line-height: 1;
   text-align: center;
 }
-.theme-is-hyprland main:has(> .auth-backdrop) .wordmark {
+.theme-is-hyprland main.auth-main .wordmark {
   font-family: var(--hl-mono);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -7820,14 +7820,14 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
    so the desktop behind it glows through. It is small and still, so its
    blur costs nothing. Its border is a ring of its own, cut out of the
    gradient, as the fill would let a gradient under it show. */
-.theme-is-hyprland main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-hyprland main.auth-main [data-slot="card"] {
   position: relative;
   overflow: visible;
   border-color: transparent;
   background: rgb(24 24 37 / 0.8);
   backdrop-filter: blur(12px) saturate(1.2);
 }
-.theme-is-hyprland main:has(> .auth-backdrop) [data-slot="card"]::before {
+.theme-is-hyprland main.auth-main [data-slot="card"]::before {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--hl-b));
@@ -7997,11 +7997,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   content: "Account - MyReads";
   content: "Account - MyReads" / "";
 }
-.theme-is-fluent:has(.top-bar .nav-link[href="/books/new"][aria-current="page"])::before {
+.theme-is-fluent[data-page="new"]::before {
   content: "Add book - MyReads";
   content: "Add book - MyReads" / "";
 }
-.theme-is-fluent:has(.top-bar .nav-link[href="/books/check"][aria-current="page"])::before {
+.theme-is-fluent[data-page="check"]::before {
   content: "Check - MyReads";
   content: "Check - MyReads" / "";
 }
@@ -8546,11 +8546,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-fluent .auth-backdrop {
   display: none;
 }
-.theme-is-fluent main:has(> .auth-backdrop) {
+.theme-is-fluent main.auth-main {
   padding-top: calc(var(--fl-top) + var(--fl-title));
   padding-bottom: var(--fl-bottom);
 }
-.theme-is-fluent main:has(> .auth-backdrop) .wordmark {
+.theme-is-fluent main.auth-main .wordmark {
   font-family: var(--heading-font);
   font-weight: 600;
   letter-spacing: 0;
@@ -9186,7 +9186,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-vision .auth-backdrop {
   display: none;
 }
-.theme-is-vision main:has(> .auth-backdrop) .wordmark {
+.theme-is-vision main.auth-main .wordmark {
   font-family: var(--heading-font);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -9679,11 +9679,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-graphite .auth-backdrop {
   display: none;
 }
-.theme-is-porcelain main:has(> .auth-backdrop) .wordmark {
+.theme-is-porcelain main.auth-main .wordmark {
   font-family: var(--heading-font);
   font-weight: 800;
 }
-.theme-is-graphite main:has(> .auth-backdrop) .wordmark {
+.theme-is-graphite main.auth-main .wordmark {
   font-family: var(--heading-font);
   font-weight: 800;
 }
@@ -10200,7 +10200,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-material-you .auth-backdrop {
   display: none;
 }
-.theme-is-material-you main:has(> .auth-backdrop) .wordmark {
+.theme-is-material-you main.auth-main .wordmark {
   font-family: var(--m3-font);
   font-weight: 400;
 }
@@ -10294,22 +10294,22 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-ventura[data-section="account"] {
   --mac-title: "Account";
 }
-.theme-is-mojave:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) {
+.theme-is-mojave[data-page="new"] {
   --mac-title: "Add book";
 }
-.theme-is-big-sur:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) {
+.theme-is-big-sur[data-page="new"] {
   --mac-title: "Add book";
 }
-.theme-is-ventura:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) {
+.theme-is-ventura[data-page="new"] {
   --mac-title: "Add book";
 }
-.theme-is-mojave:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) {
+.theme-is-mojave[data-page="check"] {
   --mac-title: "Check";
 }
-.theme-is-big-sur:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) {
+.theme-is-big-sur[data-page="check"] {
   --mac-title: "Check";
 }
-.theme-is-ventura:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) {
+.theme-is-ventura[data-page="check"] {
   --mac-title: "Check";
 }
 .theme-is-mojave body,
@@ -10530,44 +10530,44 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-ventura .auth-backdrop {
   display: none;
 }
-.theme-is-mojave main:has(> .auth-backdrop) {
+.theme-is-mojave main.auth-main {
   padding: calc(var(--mac-top) + var(--mac-bar) + 1rem) calc(var(--mac-left) + 1.25rem) calc(var(--mac-bottom) + 1.25rem);
 }
-.theme-is-big-sur main:has(> .auth-backdrop) {
+.theme-is-big-sur main.auth-main {
   padding: calc(var(--mac-top) + var(--mac-bar) + 1rem) calc(var(--mac-left) + 1.25rem) calc(var(--mac-bottom) + 1.25rem);
 }
-.theme-is-ventura main:has(> .auth-backdrop) {
+.theme-is-ventura main.auth-main {
   padding: calc(var(--mac-top) + var(--mac-bar) + 1rem) calc(var(--mac-left) + 1.25rem) calc(var(--mac-bottom) + 1.25rem);
 }
-.theme-is-mojave main:has(> .auth-backdrop) > .absolute {
+.theme-is-mojave main.auth-main > .absolute {
   position: fixed;
   top: calc(var(--mac-top) + (var(--mac-bar) - 2rem) / 2);
   right: calc(var(--mac-right) + 0.625rem);
   z-index: 37;
 }
-.theme-is-big-sur main:has(> .auth-backdrop) > .absolute {
+.theme-is-big-sur main.auth-main > .absolute {
   position: fixed;
   top: calc(var(--mac-top) + (var(--mac-bar) - 2rem) / 2);
   right: calc(var(--mac-right) + 0.625rem);
   z-index: 37;
 }
-.theme-is-ventura main:has(> .auth-backdrop) > .absolute {
+.theme-is-ventura main.auth-main > .absolute {
   position: fixed;
   top: calc(var(--mac-top) + (var(--mac-bar) - 2rem) / 2);
   right: calc(var(--mac-right) + 0.625rem);
   z-index: 37;
 }
-.theme-is-mojave main:has(> .auth-backdrop) .wordmark {
+.theme-is-mojave main.auth-main .wordmark {
   font-family: var(--mac-font);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.theme-is-big-sur main:has(> .auth-backdrop) .wordmark {
+.theme-is-big-sur main.auth-main .wordmark {
   font-family: var(--mac-font);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.theme-is-ventura main:has(> .auth-backdrop) .wordmark {
+.theme-is-ventura main.auth-main .wordmark {
   font-family: var(--mac-font);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -10853,10 +10853,10 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
     linear-gradient(#404044, #3b3b3f) 0 0 / 100% var(--mj-title) no-repeat,
     linear-gradient(#3b3b3f, #333337);
 }
-.theme-is-mojave main:has(> .auth-backdrop) > .absolute {
+.theme-is-mojave main.auth-main > .absolute {
   top: calc(var(--mac-top) + var(--mj-title) + 0.5rem);
 }
-.theme-is-mojave main:has(> .auth-backdrop) > .absolute [data-size][data-variant] {
+.theme-is-mojave main.auth-main > .absolute [data-size][data-variant] {
   height: 1.5rem;
   background: var(--mj-button);
   box-shadow: var(--mj-edge);
@@ -12311,11 +12311,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   content: "Account";
   content: "Account" / "";
 }
-.theme-is-luna:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) .top-bar + main::before {
+.theme-is-luna[data-page="new"] .top-bar + main::before {
   content: "Add book";
   content: "Add book" / "";
 }
-.theme-is-luna:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) .top-bar + main::before {
+.theme-is-luna[data-page="check"] .top-bar + main::before {
   content: "Check";
   content: "Check" / "";
 }
@@ -12753,14 +12753,14 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-luna .auth-backdrop {
   display: none;
 }
-.theme-is-luna main:has(> .auth-backdrop) .wordmark {
+.theme-is-luna main.auth-main .wordmark {
   color: #ffffff;
   font-family: var(--luna-title-font);
   font-style: italic;
   font-weight: 700;
   text-shadow: 1px 1px 3px rgb(0 0 0 / 0.6);
 }
-.theme-is-luna main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-luna main.auth-main [data-slot="card"] {
   position: relative;
   padding-top: calc(var(--luna-caption) + 1rem);
   border: 0;
@@ -12772,7 +12772,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
     var(--luna-frame-blue);
   box-shadow: 0 0 0 1px #0019cf, 4px 6px 20px rgb(0 0 0 / 0.4);
 }
-.theme-is-luna main:has(> .auth-backdrop) [data-slot="card"]::before {
+.theme-is-luna main.auth-main [data-slot="card"]::before {
   content: "Log On to MyReads";
   content: "Log On to MyReads" / "";
   position: absolute;
@@ -12783,7 +12783,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   font: 700 0.875rem/var(--luna-caption) var(--luna-title-font);
   text-shadow: 1px 1px #0f1089;
 }
-.theme-is-luna main:has(> .auth-backdrop) [data-slot="card"] > [data-slot="card-header"]:first-child {
+.theme-is-luna main.auth-main [data-slot="card"] > [data-slot="card-header"]:first-child {
   margin-top: 0;
   padding-top: 0;
   background: none;
@@ -13353,14 +13353,14 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-metro .auth-backdrop {
   display: none;
 }
-.theme-is-metro main:has(> .auth-backdrop) .wordmark {
+.theme-is-metro main.auth-main .wordmark {
   font-family: var(--metro-font);
   font-size: 3.25rem;
   font-weight: 300;
   letter-spacing: -0.015em;
   text-transform: lowercase;
 }
-.theme-is-metro main:has(> .auth-backdrop) [data-slot="card-title"] {
+.theme-is-metro main.auth-main [data-slot="card-title"] {
   font-size: 1.75rem;
 }
 
@@ -13832,7 +13832,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-card-catalogue .auth-backdrop {
   display: none;
 }
-.theme-is-card-catalogue main:has(> .auth-backdrop) .wordmark {
+.theme-is-card-catalogue main.auth-main .wordmark {
   padding: 0.2em 1.6em;
   color: var(--cc-ink);
   font-family: var(--cc-font);
@@ -14151,7 +14151,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-comic .auth-backdrop {
   display: none;
 }
-.theme-is-comic main:has(> .auth-backdrop) .wordmark {
+.theme-is-comic main.auth-main .wordmark {
   color: #d10f2b;
   font-family: var(--comic-font);
   font-weight: 400;
@@ -14374,11 +14374,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   content: "myreads › settings.json";
   content: "myreads › settings.json" / "";
 }
-.theme-is-editor:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) .top-bar + main::before {
+.theme-is-editor[data-page="new"] .top-bar + main::before {
   content: "myreads › library › new-book.md";
   content: "myreads › library › new-book.md" / "";
 }
-.theme-is-editor:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) .top-bar + main::before {
+.theme-is-editor[data-page="check"] .top-bar + main::before {
   content: "myreads › library › check.md";
   content: "myreads › library › check.md" / "";
 }
@@ -14598,7 +14598,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 }
 
 /* The sign-in pages: the project's name, and the status bar. */
-.theme-is-editor main:has(> .auth-backdrop) .wordmark {
+.theme-is-editor main.auth-main .wordmark {
   font-family: var(--ed-font);
   font-weight: 700;
 }
@@ -14884,11 +14884,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   content: "Settings";
   content: "Settings" / "";
 }
-.theme-is-ubuntu:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) .top-bar + main::before {
+.theme-is-ubuntu[data-page="new"] .top-bar + main::before {
   content: "Add book";
   content: "Add book" / "";
 }
-.theme-is-ubuntu:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) .top-bar + main::before {
+.theme-is-ubuntu[data-page="check"] .top-bar + main::before {
   content: "Do I own this?";
   content: "Do I own this?" / "";
 }
@@ -15098,12 +15098,12 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-ubuntu .auth-backdrop {
   display: none;
 }
-.theme-is-ubuntu main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-ubuntu main.auth-main [data-slot="card"] {
   border: 1px solid #1f1f1f;
   background: #383838;
   box-shadow: var(--ub-window-shadow);
 }
-.theme-is-ubuntu main:has(> .auth-backdrop) .wordmark {
+.theme-is-ubuntu main.auth-main .wordmark {
   font-family: var(--ub-font);
   font-weight: 700;
 }
@@ -15362,11 +15362,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   content: "Account";
   content: "Account" / "";
 }
-.theme-is-haiku:has(.top-bar .nav-link[href="/books/new"][aria-current="page"]) .top-bar + main::before {
+.theme-is-haiku[data-page="new"] .top-bar + main::before {
   content: "Add book";
   content: "Add book" / "";
 }
-.theme-is-haiku:has(.top-bar .nav-link[href="/books/check"][aria-current="page"]) .top-bar + main::before {
+.theme-is-haiku[data-page="check"] .top-bar + main::before {
   content: "Check";
   content: "Check" / "";
 }
@@ -15702,7 +15702,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   box-shadow: none;
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-haiku main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-haiku main.auth-main [data-slot="card"] {
   padding: calc(var(--hk-tab) + var(--hk-frame) + 1rem) calc(var(--hk-frame) + 1.25rem) calc(var(--hk-frame) + 1.25rem);
   border: 0;
   border-radius: 0;
@@ -15736,7 +15736,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
     var(--hk-yellow);
   box-shadow: inset 1px 1px #fff3b8, inset -1px 0 #d9a800;
 }
-.theme-is-haiku main:has(> .auth-backdrop) [data-slot="card"]::before {
+.theme-is-haiku main.auth-main [data-slot="card"]::before {
   position: absolute;
   top: 0;
   left: 0;
@@ -15835,23 +15835,23 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-haiku .auth-backdrop {
   display: none;
 }
-.theme-is-haiku main:has(> .auth-backdrop) .wordmark {
+.theme-is-haiku main.auth-main .wordmark {
   color: #ffffff;
   font-family: var(--hk-font);
   font-weight: 700;
   text-shadow: 1px 1px 0 rgb(0 0 0 / 0.35);
 }
-.theme-is-haiku main:has(> .auth-backdrop) > .grid > svg {
+.theme-is-haiku main.auth-main > .grid > svg {
   color: #ffcb00;
 }
-.theme-is-haiku main:has(> .auth-backdrop) > .grid > svg .auth-shelf-board {
+.theme-is-haiku main.auth-main > .grid > svg .auth-shelf-board {
   fill: #e8e8e8;
 }
-.theme-is-haiku main:has(> .auth-backdrop) [data-slot="card"] {
+.theme-is-haiku main.auth-main [data-slot="card"] {
   position: relative;
   padding-inline: var(--hk-frame);
 }
-.theme-is-haiku main:has(> .auth-backdrop) [data-slot="card"]::before {
+.theme-is-haiku main.auth-main [data-slot="card"]::before {
   content: "MyReads";
   content: "MyReads" / "";
   background:
@@ -15859,7 +15859,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
     var(--hk-zoom) right 0.5rem center / 13px 13px no-repeat,
     var(--hk-yellow);
 }
-.theme-is-haiku main:has(> .auth-backdrop) [data-slot="card"] > [data-slot="card-header"]:first-child {
+.theme-is-haiku main.auth-main [data-slot="card"] > [data-slot="card-header"]:first-child {
   margin-top: 0;
   padding-top: 0;
 }

@@ -153,6 +153,19 @@ What keeps the app quick, with the test that guards each where one can.
   On the Authors page of an 800-book library (about 160 authors), this
   took restyling from 4.8 to 1.5 s at four times slower
   ([themes.test.ts](../src/lib/themes.test.ts) checks both).
+- **A `:has()` looks close by.** Chrome asks a `:has()` again whenever
+  something inside the element it sits on might change its answer. The
+  restyled themes titled Add book and Check with
+  `.theme-is-x:has(.top-bar .nav-link[href=…][aria-current])` on
+  `<html>`, which any link added anywhere might answer, and styled the
+  sign-in pages from `main:has(> .auth-backdrop)`: as a page loaded,
+  Haiku and Desktop 95 restyled it about five times over where Light
+  restyles it once. Those pages now have `data-page` on `<html>`
+  ([themes.ts](../src/lib/themes.ts) `pageOf`) and the `auth-main` class
+  on their `<main>`; on the Authors page at four times slower, restyling
+  in those two themes went from 4.2 to 1.2-1.4 s. A theme's `:has()` on
+  `<html>` looks only at its children (`> body > …`)
+  ([themes.test.ts](../src/lib/themes.test.ts)).
 - **Motion stays on the compositor.** See DEVELOPMENT.md: no
   `transition-all`, transitions held off while a theme changes, a 3D
   layer only for a cover that tilts, and moving backgrounds as Web

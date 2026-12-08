@@ -75,12 +75,15 @@ function ShelfOfBooks() {
   );
 }
 
-/** Minimal centered layout for the login/register pages — no app nav. */
+/** Minimal centered layout for the login/register pages — no app nav.
+ *  `auth-main` is what the restyled themes style these pages from
+ *  (restyles.css): a class, as a `main:has(> .auth-backdrop)` made the
+ *  browser check every page's <main> again whenever its children changed. */
 export default function AuthLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+    <main className="auth-main relative flex min-h-screen flex-col items-center justify-center gap-6 p-4">
       {/* A soft wash of the accent colour from the top (globals.css). */}
       <div className="auth-backdrop" aria-hidden="true" />
       <div className="auth-corner absolute right-4 top-4">

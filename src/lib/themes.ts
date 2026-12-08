@@ -1742,6 +1742,19 @@ export function sectionOf(pathname: string): string {
     : "";
 }
 
+/**
+ * The page a path is, as `data-page` on <html>, for the two library pages
+ * the restyled themes give a window title of their own: "new" (Add book)
+ * and "check"; "" anywhere else. An attribute on <html> rather than a
+ * `:has()` asking whether the top bar's current link is theirs, which the
+ * browser asked again of the whole page each time anything on it changed.
+ * Self-contained, like sectionOf.
+ */
+export function pageOf(pathname: string): string {
+  const parts = pathname.split("/");
+  return parts[1] === "books" && !parts[3] && (parts[2] === "new" || parts[2] === "check") ? parts[2] : "";
+}
+
 /** The parts of the app that can have a theme of their own (Preferences). */
 export const THEME_PARTS = ["library", "stats", "reading", "quotes", "room", "account"] as const;
 export type ThemePart = (typeof THEME_PARTS)[number];
@@ -1877,7 +1890,8 @@ export function applyThemeSetting(
  * that is the account's theme, mirrored into localStorage so signed-out
  * pages keep the look. Without one, the localStorage copy is. It goes on
  * <html> as `data-theme-account`, this device's own theme (if it has one)
- * as `data-theme-device`, and the page's section as `data-section`; then
+ * as `data-theme-device`, and the page's section as `data-section` (and
+ * `data-page`, pageOf); then
  * the page's theme (pageThemeSetting) is applied. A retired theme kept in
  * this browser reads as the one that replaced it (`retired`), as
  * parseThemeSetting does on the server. Also listens for the system
@@ -1894,6 +1908,7 @@ function themeInit(
   retired: Record<string, string>,
   apply: typeof applyThemeSetting,
   sectionFor: typeof sectionOf,
+  pageFor: typeof pageOf,
   pageTheme: typeof pageThemeSetting,
 ): void {
   try {
@@ -1930,6 +1945,8 @@ function themeInit(
     if (device && known(device)) root.setAttribute("data-theme-device", device);
     const section = sectionFor(location.pathname);
     if (section) root.setAttribute("data-section", section);
+    const page = pageFor(location.pathname);
+    if (page) root.setAttribute("data-page", page);
     apply(
       pageTheme(section, root.getAttribute("data-theme-parts"), partOf),
       darkIds,
@@ -1980,7 +1997,7 @@ export const THEME_INIT_SCRIPT = `(${themeInit.toString()})(${[
   RETIRED_THEMES,
 ]
   .map((value) => JSON.stringify(value))
-  .join(",")},${applyThemeSetting.toString()},${sectionOf.toString()},${pageThemeSetting.toString()});`;
+  .join(",")},${applyThemeSetting.toString()},${sectionOf.toString()},${pageOf.toString()},${pageThemeSetting.toString()});`;
 
 /**
  * The theme setting the page in `section` should show now
@@ -1997,7 +2014,8 @@ export function pageThemeChange(section: string): string | null {
 /**
  * Puts <html> right for the page at `pathname` after a move without a full
  * load, or after the server rendered the layout again (ThemeSync):
- * `data-section`, the account's theme and the theme the page shows.
+ * `data-section`, `data-page`, the account's theme and the theme the page
+ * shows.
  *
  * `account` is the account's theme as the layout was last rendered, and
  * `before` what it was the last time this ran (undefined the first time).
@@ -2015,6 +2033,9 @@ export function syncPageTheme(
   const section = sectionOf(pathname);
   if (section) root.setAttribute("data-section", section);
   else root.removeAttribute("data-section");
+  const page = pageOf(pathname);
+  if (page) root.setAttribute("data-page", page);
+  else root.removeAttribute("data-page");
   if (account && account !== before) root.setAttribute("data-theme-account", account);
   const next = pageThemeChange(section);
   if (next) applyThemeSetting(next, DARK_THEME_IDS, THEME_BACKGROUNDS, OWN_BACKGROUND_IDS);
