@@ -1,18 +1,16 @@
-import { redirect } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getPreferences, getSession } from "@/lib/current-user";
+import { getPreferences, signedInUser } from "@/lib/current-user";
 import { formatDate } from "@/lib/display";
 import { fineText } from "@/lib/fine-type";
 import { BIN_DAYS, binCutoff, binExpiry, forgetExpired } from "@/lib/recently-deleted";
 import { BookCover } from "@/components/book-card";
 import { BinRowActions, EmptyBinButton } from "@/components/recently-deleted-actions";
 import { Card, CardContent } from "@/components/ui/card";
+import { DAY_MS } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Recently deleted · MyReads" };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** "Goes for good in 12 days", "tomorrow", "today". */
 function goesIn(expiry: Date, now: Date): string {
@@ -27,9 +25,7 @@ function goesIn(expiry: Date, now: Date): string {
  * good now.
  */
 export default async function RecentlyDeletedPage() {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
   const prefs = await getPreferences();
   const now = new Date();
 

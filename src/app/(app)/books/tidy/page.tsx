@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
-import { getPreferences, getSession } from "@/lib/current-user";
+import { getPreferences, signedInUser } from "@/lib/current-user";
 import { FORMAT_LABELS, OWNERSHIP_LABELS, formatDate, formatNumber } from "@/lib/display";
 import { bookStatusName } from "@/lib/statuses";
 import { tidyReport, type TidyBook } from "@/lib/tidy";
@@ -37,9 +36,7 @@ function howLong(days: number): string {
  * ISBN.
  */
 export default async function TidyPage() {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
   const prefs = await getPreferences();
   const fmt = (n: number) => formatNumber(n, prefs);
 

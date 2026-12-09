@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Search } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getPreferences, getSession } from "@/lib/current-user";
+import { getPreferences, signedInUser } from "@/lib/current-user";
 import { formatNumber } from "@/lib/display";
 import {
   AUTHORS_PAGE_SIZE,
@@ -49,9 +48,7 @@ export default async function AuthorsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
   const [sp, prefs] = await Promise.all([searchParams, getPreferences()]);
   const show = parseAuthorShow(sp.show);
   const sort = parseAuthorSort(sp.sort);

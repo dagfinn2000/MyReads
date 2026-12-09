@@ -1,4 +1,4 @@
-import { calendarDay, dayKey, keyToUtcDate } from "@/lib/dates";
+import { calendarDay, DAY_MS, dayKey, daysFrom } from "@/lib/dates";
 import { formatDate, formatNumber, type FormatPrefs } from "@/lib/display";
 import type { BackupReminder } from "@/lib/preferences";
 
@@ -19,8 +19,6 @@ export const BACKUP_DUE_DAYS = 30;
 export const BACKUP_SNOOZE_COOKIE = "myreads-backup-snooze";
 export const BACKUP_SNOOZE_DAYS = 7;
 
-const DAY_MS = 86_400_000;
-
 /** No download on record, or the last one is BACKUP_DUE_DAYS (in whole
  *  days of 24 hours) or more ago. A date in the future is not due. */
 export function isBackupDue(last: Date | null, now: Date): boolean {
@@ -32,12 +30,7 @@ export function isBackupDue(last: Date | null, now: Date): boolean {
  *  The download's day is read the same way the date beside it is shown
  *  (calendarDay), so "today" and the date always agree. Never negative. */
 export function backupAgeDays(last: Date, now: Date, timeZone?: string): number {
-  const days = Math.round(
-    (keyToUtcDate(dayKey(now, timeZone)).getTime() -
-      keyToUtcDate(calendarDay(last, timeZone)).getTime()) /
-      DAY_MS,
-  );
-  return Math.max(0, days);
+  return Math.max(0, daysFrom(calendarDay(last, timeZone), dayKey(now, timeZone)));
 }
 
 /** "today", "yesterday" or "42 days ago". */

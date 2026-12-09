@@ -1,5 +1,5 @@
 import { BookOwnership } from "@/lib/enums";
-import { calendarDay, dayKey, keyToUtcDate, shiftDayKey } from "@/lib/dates";
+import { calendarDay, DAY_MS, dayKey, daysFrom, keyToUtcDate, shiftDayKey } from "@/lib/dates";
 import type { LoanPeriod } from "@/lib/preferences";
 
 /**
@@ -15,7 +15,7 @@ import type { LoanPeriod } from "@/lib/preferences";
  * wrong on both the count and the grammar.
  */
 export function outFor(lentAt: Date, now: Date): string {
-  const days = Math.max(0, Math.floor((now.getTime() - lentAt.getTime()) / 86_400_000));
+  const days = Math.max(0, Math.floor((now.getTime() - lentAt.getTime()) / DAY_MS));
   if (days === 0) return "lent today";
   if (days === 1) return "out for 1 day";
   return `out for ${days} days`;
@@ -52,8 +52,6 @@ export const LENDING_NOTE: Record<LendingMode, string> = {
   wishlist: "On your wishlist, so there’s no copy to lend.",
 };
 
-const DAY_MS = 86_400_000;
-
 /**
  * Where an open loan stands against the day it's due back, counted in
  * calendar days in the reader's zone. `days` is how many are left while
@@ -67,11 +65,9 @@ export type LoanDue =
 
 export function loanDue(dueAt: Date | null | undefined, now: Date, timeZone?: string): LoanDue {
   if (!dueAt) return { kind: "none" };
-  const today = keyToUtcDate(dayKey(now, timeZone)).getTime();
   // The due day reads the way it's shown beside it (calendarDay), so the
   // words and the date never disagree.
-  const due = keyToUtcDate(calendarDay(dueAt, timeZone)).getTime();
-  const days = Math.round((due - today) / DAY_MS);
+  const days = daysFrom(dayKey(now, timeZone), calendarDay(dueAt, timeZone));
   if (days > 0) return { kind: "upcoming", days };
   if (days === 0) return { kind: "today" };
   return { kind: "overdue", days: -days };
