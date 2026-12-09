@@ -26,6 +26,7 @@ import { giveBackTime } from "@/components/reading-timer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { fineText } from "@/lib/fine-type";
+import { saved } from "@/lib/save-failure";
 import { RollingNumber } from "@/components/rolling-number";
 
 export interface NowReadingBook extends QuickLogBook, LogBook {
@@ -351,7 +352,7 @@ function MovedRow({ moved, onUndone }: { moved: Moved; onUndone: () => void }) {
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            const result = await undoMoveFromReading(moved.bookId, moved.undo);
+            const result = await saved(undoMoveFromReading(moved.bookId, moved.undo));
             if (result.error) return setError(result.error);
             if (result.minutes) giveBackTime(moved.bookId, result.minutes);
             onUndone();

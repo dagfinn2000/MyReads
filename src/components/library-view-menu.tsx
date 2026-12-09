@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { LayoutGrid } from "lucide-react";
 import { saveLibraryView } from "@/lib/actions/library-view";
 import type { LibraryDisplay } from "@/lib/library-view";
+import { saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,7 +43,7 @@ export function LibraryViewMenu({
     }
     // The action's reply brings the page drawn the new way.
     startTransition(async () => {
-      await saveLibraryView(patch);
+      await saving(saveLibraryView(patch));
     });
   }
 

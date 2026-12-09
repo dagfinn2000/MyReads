@@ -13,6 +13,7 @@ import type { AfterAdd } from "@/lib/preferences";
 import type { SoundEvent } from "@/lib/sounds";
 import type { TagImportSettings } from "@/lib/tag-rules";
 import { submitKeepingInput } from "@/lib/submit-form";
+import { saved } from "@/lib/save-failure";
 import { AudiobookLengthField } from "@/components/audiobook-length-field";
 import { BookFieldInputs } from "@/components/book-field-inputs";
 import { CoverPicker } from "@/components/cover-picker";
@@ -107,7 +108,7 @@ export function BookForm({
   const [state, formAction, pending] = useActionState(
     async (prev: ActionState, formData: FormData) => {
       saveSound.start();
-      const result = await action(prev, formData);
+      const result = await saved(action(prev, formData));
       saveSound.done(!result.error);
       return result;
     },

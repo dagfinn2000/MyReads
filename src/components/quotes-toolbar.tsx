@@ -7,6 +7,7 @@ import { savePreferences } from "@/lib/actions/preferences";
 import type { QuoteOrder } from "@/lib/preferences";
 import { newSeed, quotesHref, type QuotesParams } from "@/lib/quote-order";
 import { cn } from "@/lib/utils";
+import { reportSaveFailure } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -64,12 +65,12 @@ export function QuotesToolbar({
 
   function changeOrder(order: QuoteOrder) {
     navigate({ order, seed: order === "shuffle" ? newSeed() : null });
-    savePreferences({ quotesOrder: order }).catch(() => {});
+    savePreferences({ quotesOrder: order }).catch(reportSaveFailure);
   }
 
   function toggleGroup() {
     navigate({ group: !params.group });
-    savePreferences({ quotesGroupByBook: !params.group }).catch(() => {});
+    savePreferences({ quotesGroupByBook: !params.group }).catch(reportSaveFailure);
   }
 
   // From: one shelf or one tag. A pick that's no longer offered (its last

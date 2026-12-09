@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Pencil, Tags, Trash2, X } from "lucide-react";
 import { deleteTag, renameTag } from "@/lib/actions/tags";
+import { saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -57,7 +58,7 @@ export function ManageTagsDialog({
     }
     const merging = to in tagCounts;
     startTransition(async () => {
-      const res = await renameTag(from, to, { remember });
+      const res = await saved(renameTag(from, to, { remember }));
       setMessage(
         res.error ??
           `${merging ? "Merged into" : "Renamed to"} “${to}” on ${res.count} book${res.count === 1 ? "" : "s"}.${
@@ -71,7 +72,7 @@ export function ManageTagsDialog({
 
   function submitDelete(tag: string) {
     startTransition(async () => {
-      const res = await deleteTag(tag, { neverImport });
+      const res = await saved(deleteTag(tag, { neverImport }));
       setMessage(
         res.error ??
           `Removed “${tag}” from ${res.count} book${res.count === 1 ? "" : "s"}.${

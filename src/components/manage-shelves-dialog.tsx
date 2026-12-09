@@ -21,6 +21,7 @@ import { formatNumber } from "@/lib/display";
 import { statusName } from "@/lib/statuses";
 import { moveId, orderByIds } from "@/lib/library-order";
 import { cn } from "@/lib/utils";
+import { saveError, saved } from "@/lib/save-failure";
 import { usePreferences } from "@/components/preferences-provider";
 import type { ShelfInfo } from "@/components/shelf-chips";
 import { Button } from "@/components/ui/button";
@@ -134,10 +135,15 @@ export function ManageShelvesDialog({
       shelf.id,
       by,
     );
+    const before = order;
     setOrder(next);
     focusSoon(`[data-move="${shelf.id}:${by}"]`, `[data-move="${shelf.id}:${-by}"]`);
     startTransition(async () => {
-      await savePreferences({ shelfOrder: next });
+      const failed = await saveError(savePreferences({ shelfOrder: next }));
+      if (failed) {
+        setOrder(before);
+        return setMessage(failed);
+      }
       setMessage("Chip order saved.");
       router.refresh();
     });
@@ -148,9 +154,14 @@ export function ManageShelvesDialog({
     const next = wasHidden
       ? hidden.filter((id) => id !== shelf.id)
       : [...hidden.filter((id) => rows.some((s) => s.id === id)), shelf.id];
+    const before = hidden;
     setHidden(next);
     startTransition(async () => {
-      await savePreferences({ hiddenShelves: next });
+      const failed = await saveError(savePreferences({ hiddenShelves: next }));
+      if (failed) {
+        setHidden(before);
+        return setMessage(failed);
+      }
       setMessage(
         wasHidden
           ? `“${shelf.name}” is back in the chip row.`
@@ -164,9 +175,14 @@ export function ManageShelvesDialog({
     const shown = !hiddenTabs.includes(status);
     if (shown && shownTabs.length === 1) return;
     const next = shown ? [...hiddenTabs, status] : hiddenTabs.filter((s) => s !== status);
+    const before = hiddenTabs;
     setHiddenTabs(next);
     startTransition(async () => {
-      await savePreferences({ hiddenStatusTabs: next });
+      const failed = await saveError(savePreferences({ hiddenStatusTabs: next }));
+      if (failed) {
+        setHiddenTabs(before);
+        return setMessage(failed);
+      }
       router.refresh();
     });
   }
@@ -184,7 +200,7 @@ export function ManageShelvesDialog({
     }
     if (shelf.rules !== undefined) {
       startTransition(async () => {
-        const res = await renameSmartShelf(shelf.id, to);
+        const res = await saved(renameSmartShelf(shelf.id, to));
         if (res.error) {
           setMessage(res.error);
           return;
@@ -197,7 +213,7 @@ export function ManageShelvesDialog({
       return;
     }
     startTransition(async () => {
-      const res = await renameShelf(shelf.id, to);
+      const res = await saved(renameShelf(shelf.id, to));
       if (res.error || !res.shelfId) {
         // The name stays in the box to fix.
         setMessage(res.error ?? "Couldn’t rename that shelf.");
@@ -225,8 +241,8 @@ export function ManageShelvesDialog({
 
   function submitDelete(shelf: ShelfInfo) {
     startTransition(async () => {
-      if (shelf.rules !== undefined) await deleteSmartShelf(shelf.id);
-      else await deleteShelf(shelf.id);
+      const failed = await saveError(shelf.rules !== undefined ? deleteSmartShelf(shelf.id) : deleteShelf(shelf.id));
+      if (failed) return setMessage(failed);
       reset();
       setMessage(`Deleted “${shelf.name}”.`);
       removeRow(shelf.id);

@@ -32,6 +32,7 @@ import {
 import { BookSpine, spineColourOf } from "@/components/book-spine";
 import { MoodIcon } from "@/components/mood-icon";
 import { allMoods, offeredMoods, type Mood } from "@/lib/moods";
+import { saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -300,7 +301,7 @@ export function LibraryView({
       return;
     }
     startTransition(async () => {
-      const res = await bulkUpdateBooks({
+      const res = await saved(bulkUpdateBooks({
         ...target(),
         // A status of the reader's own comes as "READING:k3f9".
         status: status === "keep" ? undefined : (status.split(":")[0] as ReadingStatus),
@@ -313,7 +314,7 @@ export function LibraryView({
         removeMood: moodAction === "remove" ? moodTarget : undefined,
         addTags: addTags.length ? addTags : undefined,
         removeTags: dropTags.length ? dropTags : undefined,
-      });
+      }));
       if (res.error) {
         setMessage(res.error);
       } else {
@@ -332,12 +333,12 @@ export function LibraryView({
 
   function deleteSelected() {
     startDelete(async () => {
-      const res = await bulkDeleteBooks({
+      const res = await saved(bulkDeleteBooks({
         ...target(),
         // The count the dialog named: if the matches have changed since,
         // the server refuses rather than delete a different set.
         expectedCount: allMatching ? totalCount : undefined,
-      });
+      }));
       setDeleteOpen(false);
       if (res.error) {
         setMessage(res.error);
@@ -695,8 +696,9 @@ export function LibraryView({
                 disabled={undoing}
                 onClick={() =>
                   startUndo(async () => {
-                    const res = await restoreDeletedBooks(undoIds);
-                    setUndoIds(null);
+                    const res = await saved(restoreDeletedBooks(undoIds));
+                    // A failed try keeps Undo, to try again.
+                    if (!res.error || res.count) setUndoIds(null);
                     setMessage(
                       res.count ? `Put back ${booksLabel(res.count)}.` : (res.error ?? "Nothing to put back."),
                     );

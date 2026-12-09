@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import type { GoalSpan, GoalUnit } from "@/lib/enums";
 import { setReadingGoal, type GoalFormState } from "@/lib/actions/goals";
 import { maxGoalDays } from "@/lib/goals";
+import { saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -30,7 +31,7 @@ export function GoalForm({
   goal: { target: number; unit: GoalUnit; countRereads: boolean } | null;
 }) {
   const [state, formAction, pending] = useActionState(
-    (_prev: GoalFormState, formData: FormData) => setReadingGoal(formData),
+    (_prev: GoalFormState, formData: FormData) => saved(setReadingGoal(formData)),
     {},
   );
 

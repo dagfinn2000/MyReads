@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { ListOrdered, ListPlus, X } from "lucide-react";
 import { addToUpNext, removeFromUpNext } from "@/lib/actions/up-next";
+import { saved, saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -23,7 +24,7 @@ export function UpNextButton({ bookId, place }: { bookId: string; place: number 
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              const res = await addToUpNext(bookId);
+              const res = await saved(addToUpNext(bookId));
               setError(res.error ?? null);
             })
           }
@@ -50,7 +51,7 @@ export function UpNextButton({ bookId, place }: { bookId: string; place: number 
         aria-label="Take it off Up next"
         title="Take it off Up next"
         disabled={pending}
-        onClick={() => startTransition(() => removeFromUpNext(bookId))}
+        onClick={() => startTransition(async () => void (await saving(removeFromUpNext(bookId))))}
       >
         <X className="size-3" />
       </button>

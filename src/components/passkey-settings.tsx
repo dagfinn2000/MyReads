@@ -13,6 +13,7 @@ import {
 import { createPasskey, passkeyErrorText, usePasskeySupport } from "@/lib/passkey-client";
 import { formatDate } from "@/lib/display";
 import type { Preferences } from "@/lib/preferences";
+import { reportSaveFailure, saveError, saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,7 +82,7 @@ export function PasskeySettings({ passkeys, prefs }: { passkeys: PasskeyRow[]; p
 
   async function saveName(id: string) {
     setBusy(true);
-    const res = await renamePasskey(id, draft);
+    const res = await saved(renamePasskey(id, draft));
     setBusy(false);
     if (res.error) {
       setNote({ text: res.error, error: true });
@@ -94,8 +95,9 @@ export function PasskeySettings({ passkeys, prefs }: { passkeys: PasskeyRow[]; p
 
   async function remove(p: PasskeyRow) {
     setBusy(true);
-    await removePasskey(p.id);
+    const failed = await saveError(removePasskey(p.id));
     setBusy(false);
+    if (failed) return setNote({ text: failed, error: true });
     setRemoving(null);
     setNote({ text: `Removed “${p.name}”. You can delete it from that device or password manager too.` });
     router.refresh();
@@ -285,6 +287,8 @@ export function SignOutEverywhereElse() {
       setDone(true);
       setConfirming(false);
       router.refresh();
+    } catch (err) {
+      reportSaveFailure(err);
     } finally {
       setBusy(false);
     }

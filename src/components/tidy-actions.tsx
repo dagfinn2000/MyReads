@@ -7,6 +7,7 @@ import { ReadingStatus } from "@/lib/enums";
 import { bulkUpdateBooks } from "@/lib/actions/bulk";
 import { moveFromReading } from "@/lib/actions/progress";
 import { bringBackTidyItems, fillFromCatalogue, finishFilling, leaveTidyItem } from "@/lib/actions/tidy";
+import { saveFailedText, saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 
 /** "Leave it": this stops showing on Tidy up. */
@@ -18,7 +19,7 @@ export function LeaveButton({ itemKey, label = "Leave it" }: { itemKey: string; 
       variant="ghost"
       size="sm"
       disabled={pending}
-      onClick={() => startTransition(async () => void (await leaveTidyItem(itemKey)))}
+      onClick={() => startTransition(async () => void (await saving(leaveTidyItem(itemKey))))}
     >
       {label}
     </Button>
@@ -32,7 +33,7 @@ export function BringBackButton({ count }: { count: number }) {
     <button
       type="button"
       disabled={pending}
-      onClick={() => startTransition(() => bringBackTidyItems())}
+      onClick={() => startTransition(async () => void (await saving(bringBackTidyItems())))}
       className="underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60"
     >
       Show the {count} you left alone
@@ -51,7 +52,12 @@ export function StaleActions({ bookId }: { bookId: string }) {
   const [error, setError] = useState<string | null>(null);
   const run = (go: () => Promise<{ error?: string } | object>) =>
     startTransition(async () => {
-      const result = await go();
+      let result: { error?: string } | object;
+      try {
+        result = await go();
+      } catch (err) {
+        return setError(saveFailedText(err));
+      }
       if ("error" in result && result.error) return setError(result.error);
       router.refresh();
     });
@@ -96,7 +102,14 @@ export function FillFromCatalogue({ ids }: { ids: string[] }) {
     let failed: string | null = null;
     setState({ phase: "running", done, filled, waitUntil: null });
     for (let i = 0; i < ids.length && !stopped.current; ) {
-      const result = await fillFromCatalogue(ids[i]);
+      let result: Awaited<ReturnType<typeof fillFromCatalogue>>;
+      try {
+        result = await fillFromCatalogue(ids[i]);
+      } catch (err) {
+        // Without the server, no book after this one would go either.
+        failed = saveFailedText(err);
+        break;
+      }
       if (result.kind === "paused") {
         const waitUntil = Date.now() + result.retryInMs;
         setState({ phase: "running", done, filled, waitUntil });
@@ -113,7 +126,7 @@ export function FillFromCatalogue({ ids }: { ids: string[] }) {
       i++;
       setState({ phase: "running", done, filled, waitUntil: null });
     }
-    await finishFilling();
+    await saving(finishFilling());
     setState({ phase: "done", filled, failed });
     router.refresh();
   }

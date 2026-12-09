@@ -33,6 +33,10 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { fineText } from "@/lib/fine-type";
+import { keepOnFailure } from "@/lib/save-failure";
+
+/** A failed save says why under the form and keeps what was typed. */
+const addNoteKeepingPage = keepOnFailure(addNoteOrQuote);
 
 type Kind = "note" | "quote";
 
@@ -475,7 +479,7 @@ function AddForm({
     const newest = entries.reduce<Entry | null>((a, e) => (!a || e.createdAt > a.createdAt ? e : a), null);
     return newest?.kind ?? "note";
   });
-  const [state, formAction, pending] = useActionState(addNoteOrQuote, {});
+  const [state, formAction, pending] = useActionState(addNoteKeepingPage, {});
   const formRef = useRef<HTMLFormElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const startPage = book.status === ReadingStatus.READING && book.currentPage ? book.currentPage : undefined;

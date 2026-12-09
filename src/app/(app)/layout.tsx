@@ -7,6 +7,7 @@ import { OfflineProvider } from "@/components/offline-provider";
 import { OwnCss } from "@/components/own-css";
 import { PreferencesProvider } from "@/components/preferences-provider";
 import { QuickFind } from "@/components/quick-find";
+import { SaveFailedNotice } from "@/components/save-failed-notice";
 import { SoundUnlock } from "@/components/sounds";
 import { ThemeSync } from "@/components/theme-sync";
 import { buildId } from "@/lib/build-id";
@@ -48,6 +49,7 @@ export default async function AppLayout({
         </main>
         <KeyboardShortcuts />
         <QuickFind />
+        <SaveFailedNotice />
         <SoundUnlock />
         <CoverTilt />
         <ThemeSync

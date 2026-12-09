@@ -10,6 +10,7 @@ import type { ActionState } from "@/lib/actions/helpers";
 import { orderByIds } from "@/lib/library-order";
 import { cn } from "@/lib/utils";
 import { submitKeepingInput } from "@/lib/submit-form";
+import { saved, saving } from "@/lib/save-failure";
 import { ManageShelvesDialog } from "@/components/manage-shelves-dialog";
 import { usePreferences } from "@/components/preferences-provider";
 import { RulePills, useDescribeRules } from "@/components/smart-shelf-rules";
@@ -80,7 +81,7 @@ export function ShelfChips({
   // identity to avoid re-closing a dialog the user had reopened.
   const [createState, createAction, creating] = useActionState(
     async (prev: ActionState, formData: FormData): Promise<ActionState> => {
-      const result = await createShelf(prev, formData);
+      const result = await saved(createShelf(prev, formData));
       if (result.success) setDialogOpen(false);
       return result;
     },
@@ -110,7 +111,7 @@ export function ShelfChips({
   function editRules(shelf: ShelfInfo) {
     setEditError(null);
     startTransition(async () => {
-      const res = await startSmartShelfDraft({ id: shelf.id });
+      const res = await saved(startSmartShelfDraft({ id: shelf.id }));
       if (res.error || res.rules === undefined) {
         setEditError(res.error ?? "Couldn’t open that shelf’s rules.");
         return;
@@ -123,7 +124,7 @@ export function ShelfChips({
   function startSmart(formData: FormData) {
     setSmartError(null);
     startTransition(async () => {
-      const res = await startSmartShelfDraft({ name: String(formData.get("name") ?? "") });
+      const res = await saved(startSmartShelfDraft({ name: String(formData.get("name") ?? "") }));
       if (res.error) {
         setSmartError(res.error);
         return;
@@ -222,10 +223,9 @@ export function ShelfChips({
                         onClick={() =>
                           startTransition(async () => {
                             if (smart) {
-                              await deleteSmartShelf(shelf.id);
-                              router.replace(shelfHref(null));
+                              if (await saving(deleteSmartShelf(shelf.id))) router.replace(shelfHref(null));
                             } else {
-                              await deleteShelf(shelf.id);
+                              await saving(deleteShelf(shelf.id));
                             }
                           })
                         }

@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { useFormStatus } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { deleteBook } from "@/lib/actions/books";
+import { saveError } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,7 +25,13 @@ export function DeleteBookButton({
   bookId: string;
   title: string;
 }) {
-  const action = deleteBook.bind(null, bookId);
+  const [error, setError] = useState<string | null>(null);
+  // On its way to Recently deleted it leaves for the library; a delete that
+  // didn't go through says why here, with the book still on screen.
+  async function action() {
+    setError(null);
+    setError(await saveError(deleteBook(bookId)));
+  }
 
   return (
     <Dialog>
@@ -46,12 +55,24 @@ export function DeleteBookButton({
             <Button variant="outline">Cancel</Button>
           </DialogClose>
           <form action={action}>
-            <Button type="submit" variant="destructive">
-              Delete book
-            </Button>
+            <DeleteSubmit />
           </form>
         </DialogFooter>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DeleteSubmit() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" variant="destructive" disabled={pending}>
+      {pending ? "Deleting…" : "Delete book"}
+    </Button>
   );
 }

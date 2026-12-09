@@ -19,6 +19,7 @@ import {
 } from "@/lib/loans";
 import { cn } from "@/lib/utils";
 import { submitKeepingInput } from "@/lib/submit-form";
+import { saveFailedText, saved, saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,7 +58,7 @@ export function LendingCard({
 
   const [state, formAction, pending] = useActionState(
     async (prev: ActionState, formData: FormData): Promise<ActionState> => {
-      const result = await lendBook(bookId, prev, formData);
+      const result = await saved(lendBook(bookId, prev, formData));
       if (result.success) setShowForm(false);
       return result;
     },
@@ -117,7 +118,7 @@ export function LendingCard({
             </div>
             <Button
               size="sm"
-              onClick={() => startTransition(() => returnLoan(open.id))}
+              onClick={() => startTransition(async () => void (await saving(returnLoan(open.id))))}
             >
               <Undo2 data-slot="icon" />
               Mark returned
@@ -203,7 +204,7 @@ export function LendingCard({
                     variant="ghost"
                     size="icon"
                     title="Delete this record"
-                    onClick={() => startTransition(() => deleteLoan(loan.id))}
+                    onClick={() => startTransition(async () => void (await saving(deleteLoan(loan.id))))}
                   >
                     <Trash2 className="size-4" />
                   </Button>
@@ -287,7 +288,7 @@ function DueLine({
   function save(next: string) {
     setError(null);
     startTransition(async () => {
-      const err = await setLoanDue(loanId, next);
+      const err = await setLoanDue(loanId, next).catch(saveFailedText);
       if (err) setError(err);
       else setEditing(false);
     });

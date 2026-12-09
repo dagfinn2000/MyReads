@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { changePassword } from "@/lib/actions/account";
 import type { ActionState } from "@/lib/actions/helpers";
 import { submitKeepingInput } from "@/lib/submit-form";
+import { saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,7 +18,7 @@ export function ChangePasswordForm() {
       if (formData.get("newPassword") !== formData.get("confirm")) {
         return { error: "New passwords do not match" };
       }
-      return changePassword(prev, formData);
+      return saved(changePassword(prev, formData));
     },
     {},
   );

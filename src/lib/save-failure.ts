@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { isConnectionError } from "@/lib/outbox";
 
 /**
@@ -10,6 +11,9 @@ import { isConnectionError } from "@/lib/outbox";
  * an error screen: whatever was typed beside the button is lost, and the
  * screen talks about the page instead of the save. These turn the failure
  * into words said where the reader is, and leave the page as it was.
+ *
+ * An action that redirects also rejects (Next.js hands the redirect to the
+ * router that way), so each helper lets Next's own errors through first.
  *
  * Client-safe: nothing here reaches the server.
  */
@@ -61,6 +65,7 @@ export function keepOnFailure<S extends { error?: string }, P>(
     try {
       return await action(state, payload);
     } catch (err) {
+      unstable_rethrow(err);
       return { error: saveFailedText(err) } as S;
     }
   };
@@ -70,11 +75,26 @@ export function keepOnFailure<S extends { error?: string }, P>(
  * For an action whose answer carries its own `error`, shown beside the
  * control: a failure comes back the same way, with the reason.
  */
-export async function saved<T extends { error?: string }>(save: Promise<T>): Promise<T | { error: string }> {
+export async function saved<T extends { error?: string }>(save: Promise<T>): Promise<T> {
   try {
     return await save;
   } catch (err) {
-    return { error: saveFailedText(err) };
+    unstable_rethrow(err);
+    return { error: saveFailedText(err) } as T;
+  }
+}
+
+/**
+ * For a save that answers nothing, said beside its control: resolves to
+ * null when it went through, or to what to say when it didn't.
+ */
+export async function saveError(save: Promise<unknown>): Promise<string | null> {
+  try {
+    await save;
+    return null;
+  } catch (err) {
+    unstable_rethrow(err);
+    return saveFailedText(err);
   }
 }
 
@@ -106,15 +126,17 @@ export function currentSaveFailure(): { text: string; at: number } | null {
 
 /**
  * For a save with nowhere of its own to say it failed (a button, a chip, a
- * switch): resolves to its answer, or to undefined after telling the reader
- * in the notice. It never rejects, so a transition around it doesn't end
- * on the error screen.
+ * switch): resolves to whether it went through, after telling the reader in
+ * the notice when it didn't. It never rejects, so a transition around it
+ * doesn't end on the error screen.
  */
-export async function saving<T>(save: Promise<T>): Promise<T | undefined> {
+export async function saving(save: Promise<unknown>): Promise<boolean> {
   try {
-    return await save;
+    await save;
+    return true;
   } catch (err) {
+    unstable_rethrow(err);
     reportSaveFailure(err);
-    return undefined;
+    return false;
   }
 }

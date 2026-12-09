@@ -10,6 +10,7 @@ import {
   type ChallengeFormState,
 } from "@/lib/actions/challenges";
 import { CHALLENGE_NAME_MAX, CHALLENGE_TARGET_MAX, type ChallengeSource } from "@/lib/challenges";
+import { saveError, saveFailedText, saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -118,7 +119,7 @@ function ChallengeFields({
   const [name, setName] = useState("");
   const [state, formAction, pending] = useActionState(
     async (prev: ChallengeFormState, formData: FormData) => {
-      const res = await createChallenge(prev, formData);
+      const res = await saved(createChallenge(prev, formData));
       if (res.saved) onSaved();
       return res;
     },
@@ -243,7 +244,7 @@ export function ChallengeActions({
   function save(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
-      const res = await updateChallenge(id, newName, Number(newTarget));
+      const res = await updateChallenge(id, newName, Number(newTarget)).catch(saveFailedText);
       if (res) {
         setError(res);
         return;
@@ -255,7 +256,8 @@ export function ChallengeActions({
 
   function remove() {
     startTransition(async () => {
-      await deleteChallenge(id);
+      const failed = await saveError(deleteChallenge(id));
+      if (failed) return setError(failed);
       setOpen(false);
       router.refresh();
     });

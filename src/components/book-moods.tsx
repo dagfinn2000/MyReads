@@ -6,6 +6,7 @@ import { Check, Pencil, SmilePlus } from "lucide-react";
 import { setBookMoods } from "@/lib/actions/moods";
 import { MOOD_CHIP, bookMoods, moodHref, offeredMoods, type Mood } from "@/lib/moods";
 import { cn } from "@/lib/utils";
+import { saving } from "@/lib/save-failure";
 import { MoodIcon } from "@/components/mood-icon";
 import { usePreferences } from "@/components/preferences-provider";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +51,7 @@ export function BookMoods({ bookId, moods }: { bookId: string; moods: string[] }
     setAnnouncement(on ? `${mood.name} taken off.` : `${mood.name} added.`);
     startTransition(async () => {
       setOptimistic(next);
-      await setBookMoods(bookId, next);
+      await saving(setBookMoods(bookId, next));
     });
   }
 

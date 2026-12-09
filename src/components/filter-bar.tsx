@@ -19,6 +19,7 @@ import type { RatingStyle } from "@/lib/preferences";
 import { canonicalViewQuery } from "@/lib/saved-views";
 import { fieldFilterLabel } from "@/lib/book-fields";
 import { allMoods, moodList, moodOf, offeredMoods } from "@/lib/moods";
+import { reportSaveFailure } from "@/lib/save-failure";
 import { ActiveFilterChips } from "@/components/active-filter-chips";
 import { LibraryViewMenu } from "@/components/library-view-menu";
 import { ManageTagsDialog } from "@/components/manage-tags-dialog";
@@ -322,7 +323,7 @@ export function FilterBar({
         sort: next.sort || "createdAt",
         dir: next.dir || "desc",
         group: next.group || "none",
-      }).catch(() => {});
+      }).catch(reportSaveFailure);
     }
   }
 

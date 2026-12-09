@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { emptyRecentlyDeleted, forgetDeletedBooks, restoreDeletedBooks } from "@/lib/actions/recently-deleted";
+import { saved, saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -44,7 +45,7 @@ export function BinRowActions({ id, title }: { id: string; title: string }) {
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            const res = await restoreDeletedBooks([id]);
+            const res = await saved(restoreDeletedBooks([id]));
             if (res.error && !res.count) return setError(res.error);
             setRestored(true);
             router.refresh();
@@ -65,7 +66,7 @@ export function BinRowActions({ id, title }: { id: string; title: string }) {
         onClick={() => {
           if (!sure) return setSure(true);
           startTransition(async () => {
-            const res = await forgetDeletedBooks([id]);
+            const res = await saved(forgetDeletedBooks([id]));
             if (res.error) return setError(res.error);
             router.refresh();
           });
@@ -112,8 +113,9 @@ export function EmptyBinButton({ count }: { count: number }) {
             disabled={pending}
             onClick={() =>
               startTransition(async () => {
-                await emptyRecentlyDeleted();
+                const ok = await saving(emptyRecentlyDeleted());
                 setOpen(false);
+                if (!ok) return;
                 router.refresh();
               })
             }
