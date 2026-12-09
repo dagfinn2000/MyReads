@@ -39,6 +39,7 @@ import { BookNotesCard } from "@/components/book-notes-card";
 import { BookMoods } from "@/components/book-moods";
 import { LendingCard } from "@/components/lending-card";
 import { showsLendingCard } from "@/lib/loans";
+import { friendsOf } from "@/lib/friends";
 import { ReadHistoryCard } from "@/components/read-history-card";
 import { ReadingCard } from "@/components/reading-card";
 import { StatusBadge } from "@/components/status-badge";
@@ -86,6 +87,8 @@ export default async function BookDetailPage({
     orderBy: { name: "asc" },
   });
   smartPromise.catch(() => {});
+  const friendsPromise = friendsOf(userId);
+  friendsPromise.catch(() => {});
 
   const book = await prisma.book.findFirst({
     where: { id, userId },
@@ -111,6 +114,15 @@ export default async function BookDetailPage({
       },
       // Newest first: the open loan (if any) leads, history follows.
       loans: { orderBy: { lentAt: "desc" } },
+      // A copy a friend lent the reader, and friends asking to borrow this
+      // one (lib/friend-loans.ts).
+      lentToMe: {
+        select: { lentAt: true, dueAt: true, returnedAt: true, book: { select: { user: { select: { username: true } } } } },
+      },
+      borrowRequests: {
+        select: { id: true, createdAt: true, requester: { select: { username: true } } },
+        orderBy: { createdAt: "asc" },
+      },
     },
   });
   if (!book) notFound();
@@ -157,7 +169,7 @@ export default async function BookDetailPage({
     : Promise.resolve([]);
 
   const showPlate = prefs.bookplate === "on" && takesBookplate(book);
-  const [allShelves, seriesBooks, upNextPlace, smartShelves, similar, plateNumber] = await Promise.all([
+  const [allShelves, seriesBooks, upNextPlace, smartShelves, similar, plateNumber, friends] = await Promise.all([
     shelvesPromise,
     book.seriesName
       ? prisma.book.findMany({
@@ -184,6 +196,7 @@ export default async function BookDetailPage({
     similarPromise,
     // Its number among the printed books you own, in the order added.
     showPlate ? prisma.book.count({ where: bookplateCountWhere(userId, book) }) : null,
+    friendsPromise,
   ]);
   const plate =
     plateNumber !== null ? (
@@ -193,6 +206,20 @@ export default async function BookDetailPage({
         year={Number(dayKey(book.createdAt, prefs.timeZone || undefined).slice(0, 4))}
       />
     ) : null;
+
+  // A friend's loan only speaks for the copy while it's borrowed, or given
+  // back; a copy the reader has since bought is theirs.
+  const friendsLoan = book.lentToMe;
+  const lentToMe =
+    friendsLoan &&
+    (friendsLoan.returnedAt ? book.ownership === BookOwnership.GIVEN_AWAY : book.ownership === BookOwnership.BORROWED)
+      ? {
+          from: friendsLoan.book.user.username,
+          lentAt: friendsLoan.lentAt,
+          dueAt: friendsLoan.dueAt,
+          returnedAt: friendsLoan.returnedAt,
+        }
+      : null;
 
   // The reader's own fields that this book has a value for, in their order.
   const values = cleanFieldValues(book.fields, prefs.customFields);
@@ -228,6 +255,9 @@ export default async function BookDetailPage({
         ownership={book.ownership}
         borrowedFrom={book.borrowedFrom}
         loans={book.loans}
+        friends={friends.map((f) => ({ id: f.id, username: f.username }))}
+        asks={book.borrowRequests.map((r) => ({ id: r.id, username: r.requester.username, createdAt: r.createdAt }))}
+        lentToMe={lentToMe}
       />
     ) : null,
     quotes: (
@@ -251,7 +281,7 @@ export default async function BookDetailPage({
   const arranged = arrangeBookCards(prefs, {
     reading: book.status === ReadingStatus.READING || !!book.review?.trim(),
     history: book.reads.length > 0,
-    lending: book.loans.some((l) => l.returnedAt === null),
+    lending: book.loans.some((l) => l.returnedAt === null) || book.borrowRequests.length > 0,
     quotes: book.quotes.length > 0 || book.notes.length > 0,
   });
 

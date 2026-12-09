@@ -8,6 +8,7 @@ import { findBookByIsbn, findBookByTitle } from "@/lib/library-match";
 import { idSchema } from "@/lib/reading-log-input";
 import { canSeeFriendBook } from "@/lib/shelf-sharing";
 import { buildSearchText } from "@/lib/utils";
+import { CATALOGUE_SELECT } from "@/lib/book-copy";
 import { requireUserId } from "@/lib/actions/helpers";
 
 /**
@@ -73,20 +74,7 @@ export async function addFriendBook(
 
   const book = await prisma.book.findUniqueOrThrow({
     where: { id: id.data },
-    select: {
-      title: true,
-      authors: true,
-      isbn: true,
-      description: true,
-      coverUrl: true,
-      pageCount: true,
-      lengthMinutes: true,
-      publishedDate: true,
-      seriesName: true,
-      seriesNumber: true,
-      openLibraryId: true,
-      format: true,
-    },
+    select: CATALOGUE_SELECT,
   });
 
   const mine =

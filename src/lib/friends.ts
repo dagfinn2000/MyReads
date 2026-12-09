@@ -3,6 +3,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { friendPair, looksLikeInvite, otherInPair } from "@/lib/friends-rules";
 import { parseSharing, type Sharing } from "@/lib/sharing";
+import { borrowAskCount } from "@/lib/friend-loans";
 
 /**
  * Friends: readers on the same server who agreed to see a little of each
@@ -88,15 +89,17 @@ export async function friendRequests(userId: string) {
 /**
  * What the top bar needs: whether the reader has friends (or anything to
  * do with them) at all, so the Friends button only shows for those who
- * do, and how many things wait on them. One query, as it runs on every
- * page.
+ * do, and how many things wait on them: friend requests, and friends
+ * asking to borrow a book. One query, two for a reader with friends, as it
+ * runs on every page.
  */
 export const friendsBadge = cache(async (userId: string): Promise<{ show: boolean; waiting: number }> => {
   const rows = await prisma.friendship.findMany({
     where: rowsOf(userId),
     select: { userAId: true, userBId: true, requestedById: true, acceptedAt: true },
   });
-  const waiting = rows.filter((r) => !r.acceptedAt && r.requestedById !== userId).length;
+  const asks = rows.some((r) => r.acceptedAt) ? await borrowAskCount(userId) : 0;
+  const waiting = rows.filter((r) => !r.acceptedAt && r.requestedById !== userId).length + asks;
   return { show: rows.length > 0, waiting };
 });
 

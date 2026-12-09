@@ -101,6 +101,10 @@ model User {
   invites          Invite[]
   /// Shelves of friends' this reader was chosen to see.
   shelfShares      ShelfShare[]
+  /// Friends' books lent to this reader (Loan.borrowerId).
+  loansToMe        Loan[]        @relation("LoanBorrower")
+  /// Friends' books this reader asked to borrow.
+  borrowRequests   BorrowRequest[]
 }
 
 /// Two readers on this server who are friends, or one asking the other.
@@ -432,11 +436,15 @@ model Book {
   /// or into a backup.
   fieldSearchText String @default("")
 
-  quotes   Quote[]
-  notes    BookNote[]
-  reads    Read[]
-  progress ProgressEntry[]
-  loans    Loan[]
+  quotes         Quote[]
+  notes          BookNote[]
+  reads          Read[]
+  progress       ProgressEntry[]
+  loans          Loan[]          @relation("LoanBook")
+  /// For a copy a friend lent this reader: that loan (Loan.borrowerBookId).
+  lentToMe       Loan?           @relation("LoanBorrowerBook")
+  /// Friends asking to borrow this copy.
+  borrowRequests BorrowRequest[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -522,24 +530,50 @@ model ProgressEntry {
 model Loan {
   id     String @id @default(cuid())
   bookId String
-  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  book   Book   @relation("LoanBook", fields: [bookId], references: [id], onDelete: Cascade)
 
   /// Freeform: a name, "the book club", whatever identifies where it went.
-  borrower   String
-  lentAt     DateTime  @default(now())
+  /// For a friend on this server, their username when it was lent.
+  borrower       String
+  /// The friend on this server it was lent to, if it was. Null for anyone
+  /// else, and once their account is deleted (the name above stays).
+  borrowerId     String?
+  borrowerUser   User?     @relation("LoanBorrower", fields: [borrowerId], references: [id], onDelete: SetNull)
+  /// The copy that appeared in that friend's library, marked borrowed.
+  /// Null when they deleted it, or already had the book as their own.
+  borrowerBookId String?   @unique
+  borrowerBook   Book?     @relation("LoanBorrowerBook", fields: [borrowerBookId], references: [id], onDelete: SetNull)
+  lentAt         DateTime  @default(now())
   /// Null while the book is still out.
-  returnedAt DateTime?
+  returnedAt     DateTime?
   /// When you'd like it back: a calendar day, saved as midnight UTC like
   /// every date typed into a date field. Null = no date agreed. An open
   /// loan past it is overdue (lib/loans.ts).
-  dueAt      DateTime?
-  note       String?
+  dueAt          DateTime?
+  note           String?
 
   createdAt DateTime @default(now())
 
   /// Finding open loans, and listing a book's history newest-first.
   @@index([bookId, returnedAt])
   @@index([bookId, lentAt])
+  /// What friends have lent this reader.
+  @@index([borrowerId, returnedAt])
+}
+
+/// A friend asking to borrow a copy of yours. Answered by lending it (the
+/// ask goes) or with "Not now" (it goes too). Deleted with the book, with
+/// either account, and when the two stop being friends.
+model BorrowRequest {
+  id          String   @id @default(cuid())
+  bookId      String
+  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  requesterId String
+  requester   User     @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([bookId, requesterId])
+  @@index([requesterId])
 }
 
 /// A favourite quote or highlight from a book, with an optional page
