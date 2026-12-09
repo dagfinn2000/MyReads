@@ -226,6 +226,10 @@ server:
 docker compose cp app:/app/data/backups ./myreads-backups
 ```
 
+What's inside a backup is described in
+[BACKUP-FORMAT.md](BACKUP-FORMAT.md), and the addresses a script can
+download one from in [API.md](API.md#backups).
+
 ### Moving to another server
 
 Install MyReads on the new server, register, and use **Restore backup**
