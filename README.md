@@ -114,7 +114,7 @@ The first start builds the app, so it takes a few minutes.
   then. The server's nightly copies sit on the same disk as your library.
 - **Update** with `git pull` and `docker compose up -d --build`. What
   changed is on the [Releases](https://github.com/dagfinn2000/MyReads/releases)
-  page.
+  page. Coming from 2.x? Read [Upgrading to 3.0](docs/UPGRADING.md) first.
 
 **[Running your server](docs/SELF-HOSTING.md)** has the rest: every
 setting, email, backups, moving to another server, and what to do when
