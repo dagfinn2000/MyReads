@@ -244,7 +244,7 @@ export default async function NowReadingPage() {
             <UpNextPile picks={picks.map(pileBook)} suggested={suggested.map(pileBook)} />
           ) : (
           /* Scrolls inside its own box on a phone, never the page. */
-          <ul className="relative flex gap-3 overflow-x-auto pb-1">
+          <ul data-focus-inside="" className="relative flex gap-3 overflow-x-auto pb-1">
             {next.map((b, i) => (
               <Fragment key={b.id}>
                 {/* The reader's picks, then the suggestions. */}

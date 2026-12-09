@@ -32,7 +32,7 @@ export function SimilarBooksCard({
       </CardHeader>
       <CardContent>
         {/* One row that scrolls, like the series strip above. */}
-        <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+        <ul data-focus-inside="" className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
           {similar.map(({ book, reason }) => {
             const why = similarReasonText(reason, moodName);
             const waiting = book.status === ReadingStatus.WANT_TO_READ;

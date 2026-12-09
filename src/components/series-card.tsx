@@ -85,7 +85,7 @@ export function SeriesCard({
 
         <SeriesBar slots={series.slots} />
 
-        <ol className="-mx-1 flex gap-3 overflow-x-auto px-1 pt-1 pb-2">
+        <ol data-focus-inside="" className="-mx-1 flex gap-3 overflow-x-auto px-1 pt-1 pb-2">
           {series.slots.map((slot) => (
             <li key={slot.kind === "gap" ? `gap-${slot.from}` : slot.book.id} className="shrink-0">
               {slot.kind === "gap" ? <Gap from={slot.from} to={slot.to} /> : <Place slot={slot} />}

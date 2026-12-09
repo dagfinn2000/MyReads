@@ -5615,6 +5615,36 @@
     cursor: pointer;
   }
 }
+/* ── Keyboard focus ─────────────────────────────────────────────────────────
+   What the keyboard is on: a 2px ring in the theme's accent, 2px out from
+   the control. --primary is tested at 4.5:1 or more on every theme's page
+   (themes.test.ts); shadcn's half-strength grey halo, still drawn under
+   it, fell below 3:1 in most themes. Only for focus from the keyboard
+   (:focus-visible), so clicks look as they did. Up here, ahead of the
+   themes: a theme that draws focus its own way (colour-safe, restyles.css)
+   still does.
+   Not on what only script focuses, as a place to land or to be read out
+   (<main> after the skip link, dialogs and menus as they open, messages):
+   those have tabindex="-1" and aren't controls. A button or link with it
+   is one choice of a row the arrows move through, and is a control.
+   Choices in a menu or a list, focused one by one with the arrows, have
+   it inside their own box, as do controls in a row that scrolls or a line
+   that truncates ([data-focus-inside]), where a ring outside is cut off. */
+:focus-visible:not([tabindex="-1"]),
+a[tabindex="-1"]:focus-visible,
+button[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+[role="option"]:focus-visible,
+[role="menuitem"]:focus-visible,
+[role="menuitemradio"]:focus-visible,
+[role="menuitemcheckbox"]:focus-visible,
+[data-focus-inside] :focus-visible,
+[data-focus-inside] [tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
 /* A menu, list or dialog that opens (Radix) stops the page scrolling
    behind it, and sets this property on <body> as it does: the width of the
    scroll bar it took away, in case anything wants it. Nothing here does.
@@ -5730,6 +5760,13 @@ html[data-own-background] body::before {
 .theme-is-arcade .surface {
   outline: 2px solid #00e5ff;
   outline-offset: -1px;
+}
+/* Their edge is an outline, so the keyboard's ring moves it out and into
+   the accent, where it shows. */
+.theme-is-brutalist .surface:focus-visible,
+.theme-is-arcade .surface:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
 }
 :root[data-theme="arcade"]:not([data-cards="flat"]) {
   --surface-shadow: 5px 5px 0 #ff2bd6;
@@ -5885,6 +5922,11 @@ html[data-own-background] body::before {
 }
 .theme-is-delft a.surface.flex-col {
   padding: 0.875rem;
+}
+/* The tile's own accent is white, for the stars; the keyboard's ring
+   round it, on the white page, is the page's cobalt. */
+.theme-is-delft a.surface:focus-visible {
+  outline-color: #183a86;
 }
 
 /* Airmail and Night Mail: the stripes of an airmail envelope, red and
@@ -7116,6 +7158,13 @@ html[data-own-background] body::before {
   outline: 3px dotted #b8954f;
   outline-offset: -6px;
 }
+/* The studs and the stitch are outlines: the keyboard's ring takes their
+   place while a card has focus. */
+.theme-is-chesterfield .surface:focus-visible,
+.theme-is-tweed .surface:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 
 /* Tweed: the page is woven in herringbone (its picture), and every card is
    edged with a rust running stitch just inside its rim. */
@@ -7312,6 +7361,11 @@ html[data-own-background] body::before {
 }
 .theme-is-receipt :is([data-slot="select-trigger"], .select-like, [data-slot="input"], input) {
   letter-spacing: -0.03em;
+}
+/* A torn-off receipt is cut to shape, which cuts off anything round it:
+   the keyboard's ring goes inside the zigzag. */
+.theme-is-receipt a.surface.flex-col:focus-visible {
+  outline-offset: -0.75rem;
 }
 .theme-is-receipt a.surface.flex-col {
   padding-block: 0.875rem;

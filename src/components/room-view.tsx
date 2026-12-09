@@ -297,7 +297,7 @@ export function RoomView({
           aria-label="Decorate"
           className="grid gap-5 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-5"
         >
-          <div role="tablist" aria-label="Decorate" className="flex gap-1 overflow-x-auto border-b">
+          <div role="tablist" aria-label="Decorate" data-focus-inside="" className="flex gap-1 overflow-x-auto border-b">
             {TABS.map((t, i) => (
               <button
                 key={t.value}

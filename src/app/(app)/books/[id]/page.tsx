@@ -453,7 +453,7 @@ export default async function BookDetailPage({
                 </Link>
               </h2>
               {/* One row that scrolls, so a long series doesn't push the rest down. */}
-              <div className="flex gap-3 overflow-x-auto pb-1">
+              <div data-focus-inside="" className="flex gap-3 overflow-x-auto pb-1">
                 {seriesBooks.map((b) => (
                   <BookLink
                     key={b.id}

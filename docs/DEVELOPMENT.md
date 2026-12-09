@@ -357,6 +357,14 @@ How a theme is made. [THEMES.md](THEMES.md) lists them all.
     `!important`, which also means each theme sets its own hover and
     pressed states. Generated text such as window titles uses
     `content: "…" / ""` so screen readers skip it.
+  - **Keep keyboard focus visible.** Every theme gets a 2px ring in its
+    `--primary` on whatever the keyboard is on (the "Keyboard focus"
+    part of globals.css). A theme may draw focus its own way, but then
+    in the same rule as its `outline: none`, and the change must stand
+    out from the page at 3:1. A theme's rule for cards or fields that
+    sets `box-shadow` can outrank the theme's own focus rule: check a
+    card, a field and a top bar link with Tab, not just the mouse. A
+    test fails on an `outline: none` with nothing in its place.
   - **Start from the class, never the attribute.** A rule that styles
     something inside the page starts from the theme's class on `<html>`
     (`.theme-is-quest .card`), never `[data-theme="quest"] .card`: the
