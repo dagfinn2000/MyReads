@@ -255,6 +255,14 @@ How books, settings and dates are stored.
   that fills in a default for anything missing or wrong. Adding a setting
   means adding it there; older rows just get the default. Saves merge the
   changed keys in SQL, so two quick changes can't undo each other.
+- **Settings come in groups on the Account page.** `preferences-form.tsx`
+  puts each section in one of the groups that `settings-shell.tsx` shows
+  one at a time. Hidden groups stay on the page, so Find a setting still
+  finds their settings. A new section goes in the group a reader would
+  look in, and in `settings-index.ts` for quick find. A new touch,
+  animation or sound also belongs in each style in
+  [style-presets.ts](../src/lib/style-presets.ts); its tests check that
+  the styles stay apart and that Standard is how MyReads comes.
 - **Own statuses and fields sit on top of the built-in ones.** A book's
   `status` is always one of the four built-in statuses, and `statusKey`
   names the reader's own status built on it, if any, so stats, goals and

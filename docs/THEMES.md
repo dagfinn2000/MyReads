@@ -37,13 +37,13 @@ Good to know:
 - **One light and one dark.** Turn on **Match system light/dark** in the
   palette menu, then pick one light and one dark theme. MyReads switches
   between them when your device does.
-- **Your own accent colour.** Preferences > Appearance > Accent colour
+- **Your own accent colour.** Look > Colours and page > Accent colour
   puts a colour of your choice on top of any theme.
-- **A theme for one part of the app.** Preferences > Theme can give
+- **A theme for one part of the app.** Look > Theme can give
   Stats, the reading room or another part a theme of its own.
 - **Some themes bring a picture.** A theme with a picture of its own
   (a desktop, a forest, a sky) shows it instead of the background you
-  picked in Preferences. Your background comes back when you change
+  picked in Look > Colours and page. Your background comes back when you change
   theme.
 - **Some themes restyle the whole app.** Forty of them change more than
   colours: the top bar, cards, buttons, menus, dialogs and type all take

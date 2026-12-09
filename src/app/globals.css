@@ -9836,7 +9836,7 @@ html[data-daylight="dawn"] .room-scene {
 
 /* ── Weather outside ───────────────────────────────────────────────────────
    Rain or snow while it's coming down where the reader is (lib/weather.ts,
-   components/weather-outside.tsx; Preferences > Appearance > Weather
+   components/weather-outside.tsx; Look > Colours and page > Weather
    outside). The Rain and Snow backgrounds turn to it themselves; over the
    other scenes it falls in this layer, just above the scene and behind the
    page, drawn with the same drops and flakes as those two backgrounds, and
@@ -10678,7 +10678,7 @@ html.dark .cover-dogear {
    a curl in each corner, an open book, the name in italics and the
    number, all in Literata, as a plate is printed once
    whatever the page is set in. It sits a hair off straight, as pasted by
-   hand. Preferences › Appearance › Bookplate turns it off (the page leaves
+   hand. Look › Covers and books › Bookplate turns it off (the page leaves
    it out). */
 .bookplate {
   /* Printing ink: the theme's colour taken towards the text's, and a little
@@ -12199,6 +12199,32 @@ html[data-motion="off"] *::after {
 @keyframes setting-found {
   from {
     background-color: color-mix(in oklab, var(--primary) 14%, transparent);
+  }
+}
+
+/* ── Settings groups ───────────────────────────────────────────────────────
+   The Account page's groups (components/settings-shell.tsx). Narrower than
+   the side menu, the tabs are one row to swipe along, fading out at its
+   ends, with no scrollbar. A group that's switched to rises into place,
+   with motion on. */
+@media (width < 64rem) {
+  .settings-tabs {
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 2rem), transparent);
+  }
+  .settings-tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .settings-switched > .settings-panel:not([hidden]) {
+    animation: settings-panel 0.22s ease-out;
+  }
+}
+@keyframes settings-panel {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 
