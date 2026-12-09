@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { BookFormat, ReadingStatus } from "@/lib/enums";
-import { auth } from "@/auth";
+import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import {
   BULK_CHUNK,
@@ -88,7 +88,7 @@ async function resolveTarget(
  * books that match").
  */
 export async function bulkUpdateBooks(input: BulkInput): Promise<BulkResult> {
-  const session = await auth();
+  const session = await authOrUnavailable();
   if (!session?.user?.id) return { error: "Not authenticated" };
   const userId = session.user.id;
 
@@ -303,7 +303,7 @@ export async function bulkUpdateBooks(input: BulkInput): Promise<BulkResult> {
  * added or changed in the meantime must not quietly join the delete.
  */
 export async function bulkDeleteBooks(input: BulkDeleteInput): Promise<BulkResult> {
-  const session = await auth();
+  const session = await authOrUnavailable();
   if (!session?.user?.id) return { error: "Not authenticated" };
   const userId = session.user.id;
 

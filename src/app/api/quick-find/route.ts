@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import {
@@ -42,7 +43,7 @@ const json = (body: QuickFindResult) =>
 export async function GET(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return noSessionResponse();
   }
   const userId = session.user.id;
   const q = parseQuickQuery(new URL(req.url).searchParams.get("q"));

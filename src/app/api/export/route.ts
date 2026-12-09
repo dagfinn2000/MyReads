@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { buildBackupZip, recordBackupDownload } from "@/lib/backup-zip";
 
 /**
@@ -14,7 +15,7 @@ import { buildBackupZip, recordBackupDownload } from "@/lib/backup-zip";
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return noSessionResponse();
   }
   const userId = session.user.id;
 

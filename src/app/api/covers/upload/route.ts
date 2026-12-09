@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped } from "@/lib/capped-read";
 import { coverFilePath, coversDir } from "@/lib/covers";
 import { sniffImageKind } from "@/lib/image-type";
@@ -18,7 +19,7 @@ const MAX_BYTES = 10 * 1024 * 1024;
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return noSessionResponse();
   }
 
   const key = `upload:${session.user.id}`;

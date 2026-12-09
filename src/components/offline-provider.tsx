@@ -210,6 +210,9 @@ export function OfflineProvider({
           return;
         }
         if (res.type === "opaqueredirect" || res.status === 401) return setState("signed-out");
+        // The server is up but its database isn't: as good as unreachable,
+        // and worth trying again (lib/database-health.ts).
+        if (res.status === 503) return setState("unreachable");
         const body: unknown = res.ok ? await res.json().catch(() => null) : null;
         const results = (body as { results?: unknown } | null)?.results;
         if (!Array.isArray(results)) return setState("server");

@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { authOrUnavailable } from "@/lib/database-health";
 
 /** Result shape shared by every form-backed server action. */
 export interface ActionState {
@@ -12,9 +12,11 @@ export interface ActionState {
   added?: { id: string; title: string };
 }
 
-/** All actions require a session; returns the user id or throws. */
+/** All actions require a session; returns the user id or throws. A session
+ *  the database couldn't check throws DatabaseUnavailableError, which the
+ *  page reports as that rather than as being signed out. */
 export async function requireUserId(): Promise<string> {
-  const session = await auth();
+  const session = await authOrUnavailable();
   if (!session?.user?.id) throw new Error("Not authenticated");
   return session.user.id;
 }

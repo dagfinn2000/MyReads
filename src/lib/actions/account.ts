@@ -1,7 +1,8 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { auth, signOut } from "@/auth";
+import { signOut } from "@/auth";
+import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { deleteCachedCovers } from "@/lib/covers";
 import { checkPassword } from "@/lib/password-check";
@@ -18,7 +19,7 @@ import type { ActionState } from "@/lib/actions/helpers";
 
 /** The signed-in user, fetched fresh (not from the JWT). */
 async function requireUser() {
-  const session = await auth();
+  const session = await authOrUnavailable();
   if (!session?.user?.id) throw new Error("Not authenticated");
   const user = await prisma.user.findUnique({ where: { id: session.user.id } });
   if (!user) throw new Error("Not authenticated");

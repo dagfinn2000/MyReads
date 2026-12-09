@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped, readZipEntryCapped } from "@/lib/capped-read";
 import { importLibrary, type CoverFileReader } from "@/lib/import";
 
@@ -35,7 +36,7 @@ function isZip(bytes: Uint8Array): boolean {
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return noSessionResponse();
   }
 
   // Refused at the declared size, or as soon as the body passes it, rather

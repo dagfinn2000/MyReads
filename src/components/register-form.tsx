@@ -40,23 +40,50 @@ export function RegisterForm() {
       return;
     }
 
-    const res = await fetch("/api/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-
-    if (!res.ok) {
-      const data = await res.json().catch(() => null);
-      setError(data?.error ?? "Registration failed");
+    let res: Response;
+    try {
+      res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+    } catch {
+      // Nothing answered: the account wasn't made, and that's no fault of
+      // what was typed, so no shake.
+      setError(
+        navigator.onLine
+          ? "MyReads can’t be reached right now. Check your connection and try again."
+          : "You’re offline. Connect and try again.",
+      );
       setBusy(false);
-      shakeNo(card.current);
       return;
     }
 
-    // Account created — sign straight in.
-    await signIn("credentials", { username, password, redirect: false });
-    router.push("/");
+    if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as { error?: unknown } | null;
+      if (typeof data?.error === "string") {
+        setError(data.error);
+        shakeNo(card.current);
+      } else {
+        // A failure that isn't about the name or password (the server, or
+        // its database, in trouble), so it says nothing about either.
+        const database = await fetch("/api/health", { cache: "no-store" })
+          .then((h) => h.status === 503)
+          .catch(() => false);
+        setError(
+          database
+            ? "MyReads can’t reach its database right now, so the account wasn’t made. Try again in a moment."
+            : "Something went wrong on the server, so the account wasn’t made. Try again in a moment.",
+        );
+      }
+      setBusy(false);
+      return;
+    }
+
+    // Account created — sign straight in. If that fails, the sign-in page
+    // takes it from there: the account exists either way.
+    const signedIn = await signIn("credentials", { username, password, redirect: false }).catch(() => null);
+    router.push(signedIn && !signedIn.error ? "/" : "/login");
     router.refresh();
   }
 
@@ -97,7 +124,11 @@ export function RegisterForm() {
             <Label htmlFor="confirm">Confirm password</Label>
             <Input id="confirm" name="confirm" type="password" required minLength={8} />
           </div>
-          {error && <p className="auth-error text-sm text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="auth-error text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <Button
             type="submit"
             disabled={busy}

@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
+import { getProviders, signIn } from "next-auth/react";
 import { KeyRound } from "lucide-react";
 import { shakeNo } from "@/lib/motion";
+import { isConnectionError } from "@/lib/outbox";
 import { passkeySignInOptions } from "@/lib/actions/passkeys";
 import { getPasskey, passkeyAutofill, passkeyErrorText, usePasskeySupport } from "@/lib/passkey-client";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,58 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
+type SignInAnswer = Awaited<ReturnType<typeof signIn>>;
+
+/**
+ * Asks Auth.js to sign in, saying in words what went wrong when it didn't:
+ * the server out of reach, or failing (its database down, say), isn't a
+ * wrong password. Answers null when it worked.
+ *
+ * Auth.js first fetches its list of ways to sign in, and when that fails it
+ * leaves the page for its own bare error page; asking for the list first
+ * keeps the reader here instead.
+ */
+async function trySignIn(
+  provider: "credentials" | "passkey",
+  fields: Record<string, unknown>,
+): Promise<{ error: string; wrong: boolean } | null> {
+  const unreachable = {
+    error: navigator.onLine
+      ? "MyReads can’t be reached right now. Check your connection and try again."
+      : "You’re offline. Connect and try again.",
+    wrong: false,
+  };
+  let res: SignInAnswer;
+  try {
+    if (!(await getProviders())) return unreachable;
+    res = await signIn(provider, { ...fields, redirect: false });
+  } catch {
+    return unreachable;
+  }
+  if (!res?.error) return null;
+  if (res.error === "CredentialsSignin") {
+    return res.code === "rate-limited"
+      ? { error: "Too many failed attempts — wait a few minutes and try again.", wrong: true }
+      : {
+          error:
+            provider === "passkey"
+              ? "That passkey didn’t sign you in. It may have been removed from your account."
+              : "Invalid username or password",
+          wrong: true,
+        };
+  }
+  // Not an answer about the password: the server failed to check it.
+  const database = await fetch("/api/health", { cache: "no-store" })
+    .then((h) => h.status === 503)
+    .catch(() => false);
+  return {
+    error: database
+      ? "MyReads can’t reach its database right now, so it couldn’t check that. Try again in a moment."
+      : "Something went wrong on the server, so MyReads couldn’t check that. Try again in a moment.",
+    wrong: false,
+  };
+}
 
 /** Changing your password invalidates every session, including this browser's
  *  — say so, otherwise being bounced here looks like a bug.
@@ -36,10 +89,11 @@ export function LoginForm() {
   // The passkey offered in the username box's suggestions, waiting.
   const autofill = useRef<{ stop: AbortController; done: Promise<unknown> } | null>(null);
 
-  const failed = useCallback((text: string) => {
+  // The card shakes "no" at a wrong answer, not at a server in trouble.
+  const failed = useCallback((text: string, shake = true) => {
     setError(text);
     setBusy(false);
-    shakeNo(card.current);
+    if (shake) shakeNo(card.current);
   }, []);
 
   /** Signs in with a passkey's answer (from either way of asking). */
@@ -47,13 +101,9 @@ export function LoginForm() {
     async (response: string) => {
       setBusy(true);
       setError(null);
-      const res = await signIn("passkey", { response, redirect: false });
-      if (res?.error) {
-        failed(
-          res.code === "rate-limited"
-            ? "Too many failed attempts — wait a few minutes and try again."
-            : "That passkey didn’t sign you in. It may have been removed from your account.",
-        );
+      const failure = await trySignIn("passkey", { response });
+      if (failure) {
+        failed(failure.error, failure.wrong);
       } else {
         router.push("/");
         router.refresh();
@@ -104,6 +154,11 @@ export function LoginForm() {
       if (response) await finishPasskey(response);
       else setBusy(false);
     } catch (e) {
+      // Asking the server for a challenge can fail on the way, too.
+      if (!(e instanceof DOMException) && isConnectionError(e)) {
+        failed("MyReads can’t be reached right now. Check your connection and try again.", false);
+        return;
+      }
       const text = passkeyErrorText(e);
       if (text) failed(text);
       else setBusy(false);
@@ -116,20 +171,13 @@ export function LoginForm() {
     setError(null);
 
     const form = new FormData(e.currentTarget);
-    const res = await signIn("credentials", {
+    const failure = await trySignIn("credentials", {
       username: form.get("username"),
       password: form.get("password"),
-      redirect: false,
     });
 
-    if (res?.error) {
-      setError(
-        res.code === "rate-limited"
-          ? "Too many failed attempts — wait a few minutes and try again."
-          : "Invalid username or password",
-      );
-      setBusy(false);
-      shakeNo(card.current);
+    if (failure) {
+      failed(failure.error, failure.wrong);
     } else {
       router.push("/");
       router.refresh();
@@ -167,7 +215,11 @@ export function LoginForm() {
               required
             />
           </div>
-          {error && <p className="auth-error text-sm text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="auth-error text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <Button
             type="submit"
             disabled={busy}

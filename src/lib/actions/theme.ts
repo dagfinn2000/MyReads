@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/auth";
+import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
 
@@ -12,7 +12,7 @@ import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
  * not requireUserId, which would throw.
  */
 export async function saveTheme(value: string): Promise<void> {
-  const session = await auth();
+  const session = await authOrUnavailable();
   if (!session?.user?.id) return;
   const setting = parseThemeSetting(value);
   if (!setting) return;

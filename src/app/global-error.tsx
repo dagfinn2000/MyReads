@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { isDatabaseUnavailable } from "@/lib/save-failure";
 
 /**
  * Last-resort boundary: catches failures in the root layout itself, which the
@@ -18,6 +19,7 @@ export default function GlobalError({
   useEffect(() => {
     console.error("Root layout error:", error);
   }, [error]);
+  const database = isDatabaseUnavailable(error);
 
   return (
     <html lang="en">
@@ -33,13 +35,14 @@ export default function GlobalError({
       >
         <div style={{ textAlign: "center", maxWidth: "34rem" }}>
           <h1 style={{ fontSize: "1.25rem", fontWeight: 600, margin: "0 0 .5rem" }}>
-            MyReads couldn’t start
+            {database ? "MyReads can’t reach its database" : "MyReads couldn’t start"}
           </h1>
           <p style={{ color: "#666", margin: "0 0 1rem", lineHeight: 1.5 }}>
-            Something failed before the page could render. If this persists,
-            check the server logs — the database may be unreachable.
+            {database
+              ? "Your books are safe in it; the server just can’t read them right now. That usually clears up on its own. If it doesn’t, check that the database is running."
+              : "Something failed before the page could render. If this persists, check the server logs — the database may be unreachable."}
           </p>
-          {error.digest && (
+          {error.digest && !database && (
             <p style={{ color: "#888", fontSize: ".8rem", fontFamily: "monospace" }}>
               Reference: {error.digest}
             </p>
