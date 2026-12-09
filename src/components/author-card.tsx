@@ -117,7 +117,7 @@ export function AuthorCard({
 
         <AuthorBar books={author.books} />
 
-        <ol className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pt-1 pb-2">
+        <ol data-focus-inside="" className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pt-1 pb-2">
           {shown.map((b) => (
             <li key={b.id} className="shrink-0">
               <Cover book={b} next={b === author.next && !author.current} />
