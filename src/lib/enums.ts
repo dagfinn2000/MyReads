@@ -46,3 +46,10 @@ export const GoalSpan = {
   MONTH: "MONTH",
 } as const;
 export type GoalSpan = (typeof GoalSpan)[keyof typeof GoalSpan];
+
+export const ShelfSharing = {
+  PRIVATE: "PRIVATE",
+  FRIENDS: "FRIENDS",
+  CHOSEN: "CHOSEN",
+} as const;
+export type ShelfSharing = (typeof ShelfSharing)[keyof typeof ShelfSharing];

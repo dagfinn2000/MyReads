@@ -114,9 +114,12 @@ export async function removeFriendship(friendshipId: string): Promise<void> {
   const userId = await requireUserId();
   const id = idSchema.safeParse(friendshipId);
   if (!id.success) return;
-  await prisma.friendship.deleteMany({
+  const row = await prisma.friendship.findFirst({
     where: { id: id.data, OR: [{ userAId: userId }, { userBId: userId }] },
+    select: { userAId: true, userBId: true },
   });
+  if (!row) return;
+  await unfriend(row.userAId, row.userBId);
   refresh();
 }
 
@@ -126,8 +129,26 @@ export async function removeFriend(friendId: string): Promise<void> {
   const userId = await requireUserId();
   const id = idSchema.safeParse(friendId);
   if (!id.success || id.data === userId) return;
-  await prisma.friendship.deleteMany({ where: friendPair(userId, id.data) });
+  await unfriend(userId, id.data);
   refresh();
+}
+
+/** The pair's row goes, and with it the shelves either chose to share
+ *  with the other, so being friends again starts from nothing shared but
+ *  what's shared with every friend. */
+async function unfriend(a: string, b: string) {
+  const ownedBy = (owner: string) => [{ shelf: { userId: owner } }, { smartShelf: { userId: owner } }];
+  await prisma.$transaction([
+    prisma.friendship.deleteMany({ where: friendPair(a, b) }),
+    prisma.shelfShare.deleteMany({
+      where: {
+        OR: [
+          { friendId: b, OR: ownedBy(a) },
+          { friendId: a, OR: ownedBy(b) },
+        ],
+      },
+    }),
+  ]);
 }
 
 /** Make an invite link. Answers with its secret, which the page turns into

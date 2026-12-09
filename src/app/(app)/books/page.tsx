@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
-import { ReadingStatus } from "@/lib/enums";
+import { ReadingStatus, ShelfSharing } from "@/lib/enums";
 import { LibraryBig, Plus, Sparkles, Trash2 } from "lucide-react";
 import { JustDeletedNotice } from "@/components/just-deleted-notice";
 import { LibraryWelcome } from "@/components/library-welcome";
@@ -237,7 +237,7 @@ export default async function BooksPage({
     }),
     prisma.smartShelf.findMany({
       where: { userId },
-      select: { id: true, name: true, rules: true },
+      select: { id: true, name: true, rules: true, sharing: true },
       orderBy: { name: "asc" },
     }),
     cookies(),
@@ -465,7 +465,12 @@ export default async function BooksPage({
 
   // Shelves of both kinds, by name, for the chip row (which applies the
   // reader's order). Without smart shelves, exactly the database's order.
-  const handShelves = shelves.map((s) => ({ id: s.id, name: s.name, bookCount: s._count.books }));
+  const handShelves = shelves.map((s) => ({
+    id: s.id,
+    name: s.name,
+    bookCount: s._count.books,
+    shared: s.sharing !== ShelfSharing.PRIVATE,
+  }));
   const chipShelves =
     smartShelves.length === 0
       ? handShelves
@@ -476,6 +481,7 @@ export default async function BooksPage({
             name: s.name,
             bookCount: smartCounts.get(s.id) ?? 0,
             rules: s.rules,
+            shared: s.sharing !== ShelfSharing.PRIVATE,
           })),
         ].sort((a, b) => a.name.localeCompare(b.name, prefs.sortAlphabet || undefined));
 

@@ -99,6 +99,8 @@ model User {
   friendshipsA     Friendship[]  @relation("FriendshipA")
   friendshipsB     Friendship[]  @relation("FriendshipB")
   invites          Invite[]
+  /// Shelves of friends' this reader was chosen to see.
+  shelfShares      ShelfShare[]
 }
 
 /// Two readers on this server who are friends, or one asking the other.
@@ -264,6 +266,35 @@ model Challenge {
   @@index([userId, year])
 }
 
+/// Who a shelf is shared with (Friends › Shelves you share).
+enum ShelfSharing {
+  /// No one: the default.
+  PRIVATE
+  /// Every friend, now and later.
+  FRIENDS
+  /// The friends listed in its ShelfShare rows.
+  CHOSEN
+}
+
+/// A friend a shelf is shared with, for a shelf shared with chosen friends
+/// (ShelfSharing.CHOSEN). Names a hand shelf or a smart one, never both.
+/// The friendship is still checked every time: a row left from a friend
+/// since removed lets them see nothing, and removing a friend deletes the
+/// rows either way (lib/actions/friends.ts).
+model ShelfShare {
+  id           String      @id @default(cuid())
+  shelfId      String?
+  shelf        Shelf?      @relation(fields: [shelfId], references: [id], onDelete: Cascade)
+  smartShelfId String?
+  smartShelf   SmartShelf? @relation(fields: [smartShelfId], references: [id], onDelete: Cascade)
+  friendId     String
+  friend       User        @relation(fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@unique([shelfId, friendId])
+  @@unique([smartShelfId, friendId])
+  @@index([friendId])
+}
+
 /// A user-defined shelf ("Sanderson", "Fantasy") — freeform grouping
 /// independent of reading status. Books can sit on many shelves at once;
 /// deleting a shelf only removes the grouping, never the books.
@@ -274,6 +305,9 @@ model Shelf {
   name      String
   createdAt DateTime @default(now())
   books     Book[]
+  /// Who sees it besides the reader (lib/shelf-sharing.ts).
+  sharing   ShelfSharing @default(PRIVATE)
+  shares    ShelfShare[]
 
   @@unique([userId, name])
 }
@@ -293,6 +327,10 @@ model SmartShelf {
   /// sort or grouping. A `shelfId` in it names a shelf of the reader's own.
   rules     String
   createdAt DateTime @default(now())
+  /// As a hand shelf's. Friends see the books its rules pick from the
+  /// reader's library as it is when they look.
+  sharing   ShelfSharing @default(PRIVATE)
+  shares    ShelfShare[]
 
   @@unique([userId, name])
 }

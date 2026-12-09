@@ -2,7 +2,8 @@
 
 import { useActionState, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Link2, UserPlus, X } from "lucide-react";
+import { BookmarkPlus, Check, Copy, Link2, Sparkles, UserPlus, X } from "lucide-react";
+import Link from "next/link";
 import {
   acceptFriendRequest,
   acceptInvite,
@@ -16,11 +17,14 @@ import {
 import type { ActionState } from "@/lib/actions/helpers";
 import { invitePath } from "@/lib/friends-rules";
 import type { Sharing, SharingKey } from "@/lib/sharing";
+import { ShelfSharing } from "@/lib/enums";
+import { addFriendBook, setShelfSharing } from "@/lib/actions/shelf-sharing";
 import { keepOnFailure, saved, saving } from "@/lib/save-failure";
 import { submitKeepingInput } from "@/lib/submit-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /**
  * The working parts of the Friends pages (app/(app)/friends): asking
@@ -295,6 +299,18 @@ const SHARING_LABELS: Record<SharingKey, { label: string; hint: string }> = {
     label: "What I’m reading",
     hint: "The books you’re reading now and the last few you finished, with how far along you are.",
   },
+  library: {
+    label: "My whole library",
+    hint: "Every book you have, to browse and search. Without it, friends see only the shelves you share below.",
+  },
+  ratings: {
+    label: "My ratings",
+    hint: "Your stars, on any of your books a friend can see.",
+  },
+  reviews: {
+    label: "My reviews",
+    hint: "What you wrote about a book, the same way.",
+  },
 };
 
 /** The "What friends can see" switches. */
@@ -327,5 +343,163 @@ export function SharingSettings({ initial }: { initial: Sharing }) {
         </label>
       ))}
     </div>
+  );
+}
+
+export interface ShelfToShare {
+  id: string;
+  name: string;
+  smart: boolean;
+  sharing: ShelfSharing;
+  /** With CHOSEN: the friends it's shared with. */
+  chosen: string[];
+}
+
+const SHELF_SHARING_LABELS: Record<ShelfSharing, string> = {
+  PRIVATE: "Not shared",
+  FRIENDS: "All friends",
+  CHOSEN: "Chosen friends",
+};
+
+/**
+ * "Shelves you share": each of the reader's shelves, either kind, with who
+ * sees it, and for chosen friends a tick for each friend. Every change
+ * saves at once.
+ */
+export function ShelfSharingList({
+  shelves,
+  friends,
+}: {
+  shelves: ShelfToShare[];
+  friends: { id: string; username: string }[];
+}) {
+  if (shelves.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        You have no shelves yet. Shelves you make in the Library can be shared here.
+      </p>
+    );
+  }
+  return (
+    <ul className="grid gap-2" aria-label="Shelves you share">
+      {shelves.map((shelf) => (
+        <ShelfSharingRow key={shelf.id} shelf={shelf} friends={friends} />
+      ))}
+    </ul>
+  );
+}
+
+function ShelfSharingRow({
+  shelf,
+  friends,
+}: {
+  shelf: ShelfToShare;
+  friends: { id: string; username: string }[];
+}) {
+  const [sharing, setLocalSharing] = useState(shelf.sharing);
+  const [chosen, setChosen] = useState(shelf.chosen);
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  function save(next: ShelfSharing, picked: string[]) {
+    const before = { sharing, chosen };
+    setLocalSharing(next);
+    setChosen(picked);
+    setError(null);
+    startTransition(async () => {
+      const result = await saved(setShelfSharing(shelf.id, next, picked));
+      if (result.error) {
+        setLocalSharing(before.sharing);
+        setChosen(before.chosen);
+        setError(result.error);
+      }
+    });
+  }
+
+  const labelId = `share-${shelf.id}`;
+  return (
+    <li className="grid gap-2 rounded-lg border p-2 pl-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span id={labelId} className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+          {shelf.smart && <Sparkles aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+          {shelf.smart && <span className="sr-only">Smart shelf: </span>}
+          <span className="truncate">{shelf.name}</span>
+        </span>
+        <Select
+          value={sharing}
+          // Chosen with no one ticked yet is just the start of choosing:
+          // it saves once someone is.
+          onValueChange={(v) => {
+            const next = v as ShelfSharing;
+            if (next === ShelfSharing.CHOSEN) {
+              setLocalSharing(next);
+              if (chosen.length) save(next, chosen);
+            } else save(next, []);
+          }}
+          disabled={friends.length === 0}
+        >
+          <SelectTrigger className="w-40" aria-labelledby={labelId}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.values(ShelfSharing).map((v) => (
+              <SelectItem key={v} value={v}>
+                {SHELF_SHARING_LABELS[v]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {sharing === ShelfSharing.CHOSEN && (
+        <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+          <legend className="sr-only">Friends who see “{shelf.name}”</legend>
+          {friends.map((f) => (
+            <label key={f.id} className="flex items-center gap-1.5 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={chosen.includes(f.id)}
+                onChange={(e) => {
+                  const picked = e.target.checked ? [...chosen, f.id] : chosen.filter((id) => id !== f.id);
+                  if (picked.length) save(ShelfSharing.CHOSEN, picked);
+                  else save(ShelfSharing.PRIVATE, []);
+                }}
+              />
+              {f.username}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    </li>
+  );
+}
+
+/** "Add to my Want to read" on a friend's book: a copy of its details in
+ *  the reader's own library, then a way to it. */
+export function AddFriendBook({ friend, bookId }: { friend: string; bookId: string }) {
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<{ id?: string; existing?: boolean; error?: string } | null>(null);
+  if (result?.id) {
+    return (
+      <span className="flex flex-wrap items-center gap-2 text-sm" role="status">
+        {result.existing ? "It’s in your library already." : "Added to your Want to read."}
+        <Button asChild variant="outline" size="sm">
+          <Link href={`/books/${result.id}`}>Open it</Link>
+        </Button>
+      </span>
+    );
+  }
+  return (
+    <span className="grid gap-1">
+      <Button
+        disabled={pending}
+        onClick={() => startTransition(async () => setResult(await saved(addFriendBook(friend, bookId))))}
+      >
+        <BookmarkPlus data-slot="icon" />
+        Add to my Want to read
+      </Button>
+      {result?.error && <span role="alert" className="text-sm text-destructive">{result.error}</span>}
+    </span>
   );
 }

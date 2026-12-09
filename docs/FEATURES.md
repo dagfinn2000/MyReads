@@ -528,9 +528,23 @@ shared with anyone who isn't your friend.
   The person who uses it becomes your friend as soon as their account is
   made. Each link works once, for a week, and you can cancel it.
 - **A friend's page** shows what they share: the books they're reading
-  now, how far along they are, and the last ones they finished.
+  now and how far along they are, the last ones they finished, the
+  shelves they share with you, and their whole library to browse and
+  search if they share that.
+- **A friend's book** opens on a page of its own, with where your friend
+  is in it, and their rating and review if they share those. **Add to my
+  Want to read** puts the book in your library, with its details and
+  cover but none of their reading. If you have it already, you get a link
+  to yours instead.
 - **What friends can see**, on the Friends page, is where you choose what
-  you share.
+  you share: what you're reading (on unless you turn it off), your whole
+  library, your ratings and your reviews.
+- **Share a shelf.** Under **Shelves you share**, each of your shelves,
+  smart ones too, can be shared with all your friends or only the ones
+  you tick. A friend sees a smart shelf with the books its rules pick from
+  your library when they look. In the Library, a shared shelf's chip has
+  a small two-person icon. A shelf you share with chosen friends stops
+  being shared with anyone you stop being friends with.
 - Once you have a friend, a two-person icon joins the top bar. A number
   on it counts the requests waiting for you. On phones and tablets it
   takes the place of the backup download, which is also on the Account
