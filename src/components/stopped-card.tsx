@@ -84,7 +84,9 @@ export function StoppedCard({ summary: s, fmt }: { summary: StopSummary; fmt: (n
                     <Link
                       href={`${DNF_HREF}&tag=${encodeURIComponent(t.tag)}`}
                       prefetch={false}
-                      className="text-foreground underline-offset-4 hover:underline"
+                      // Underlined, faintly: in a sentence, colour alone
+                      // doesn't mark a link out in every theme.
+                      className="text-foreground underline decoration-foreground/35 underline-offset-4 hover:decoration-foreground"
                     >
                       {t.tag}
                     </Link>{" "}

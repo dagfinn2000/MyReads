@@ -187,7 +187,8 @@ export function LoginForm() {
   return (
     <Card ref={card} className="auth-card w-full max-w-sm">
       <CardHeader className="auth-row">
-        <CardTitle>Sign in</CardTitle>
+        {/* The page's own heading: the wordmark above is only a picture. */}
+        <CardTitle aria-level={1}>Sign in</CardTitle>
         <CardDescription>Personal self-hosted library and reading tracker</CardDescription>
       </CardHeader>
       <CardContent>
@@ -215,11 +216,7 @@ export function LoginForm() {
               required
             />
           </div>
-          {error && (
-            <p role="alert" className="auth-error text-sm text-destructive">
-              {error}
-            </p>
-          )}
+          {error && <p role="alert" className="auth-error text-sm text-destructive">{error}</p>}
           <Button
             type="submit"
             disabled={busy}

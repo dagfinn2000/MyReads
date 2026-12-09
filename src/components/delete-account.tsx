@@ -58,7 +58,7 @@ export function DeleteAccount({ bookCount }: { bookCount: number }) {
           autoFocus
         />
       </div>
-      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       <div className="flex gap-2">
         <Button type="submit" variant="destructive" disabled={pending}>
           {pending ? "Deleting…" : "Delete my account"}

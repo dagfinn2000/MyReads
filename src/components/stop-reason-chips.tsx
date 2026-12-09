@@ -53,7 +53,7 @@ export function StopReasonChips({ bookId }: { bookId: string }) {
           </button>
         ))}
       </div>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

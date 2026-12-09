@@ -121,7 +121,7 @@ export function SaveViewDialog({ query }: { query: string }) {
             autoFocus
             aria-label={smart ? "Shelf name" : "View name"}
           />
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="submit" disabled={pending || !name.trim()}>
               {pending ? "Saving…" : smart ? "Create smart shelf" : "Save view"}

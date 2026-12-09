@@ -164,7 +164,7 @@ export function LendingCard({
               />
             </div>
             {state.error && (
-              <p className="text-sm text-destructive">{state.error}</p>
+              <p role="alert" className="text-sm text-destructive">{state.error}</p>
             )}
             <div className="flex gap-2">
               <Button type="submit" size="sm" disabled={pending}>
@@ -326,7 +326,7 @@ function DueLine({
         <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
           Cancel
         </Button>
-        {error && <p className="w-full text-destructive">{error}</p>}
+        {error && <p role="alert" className="w-full text-destructive">{error}</p>}
       </form>
     );
   }

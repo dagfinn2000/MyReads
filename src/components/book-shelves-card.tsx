@@ -208,7 +208,7 @@ export function BookShelvesCard({
           </Button>
         </form>
         {createState.error && (
-          <p className="text-sm text-destructive">{createState.error}</p>
+          <p role="alert" className="text-sm text-destructive">{createState.error}</p>
         )}
       </CardContent>
     </Card>

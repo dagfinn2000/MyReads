@@ -159,7 +159,7 @@ export function SmartShelfDraftBar({
           <span>No filters yet: pick a status tab, tags or More filters to start.</span>
         )}
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </section>
   );
 }

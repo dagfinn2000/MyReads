@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { radioGroupKeyDown, rovingTabIndex } from "@/lib/radio-group";
 
 /** The controls of the Decorate panel on the Room page (room-view.tsx,
  *  avatar-maker.tsx). */
@@ -52,13 +53,19 @@ export function Swatches<T extends string>({
   const small = options.length > 15;
   return (
     <Row label={label} hint={hint}>
-      <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-1.5">
-        {options.map((o) => (
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="flex flex-wrap items-center gap-1.5"
+        onKeyDown={radioGroupKeyDown}
+      >
+        {options.map((o, i) => (
           <button
             key={o}
             type="button"
             role="radio"
             aria-checked={value === o}
+            tabIndex={rovingTabIndex(value === o, i === 0, options.includes(value))}
             aria-label={labels[o] ?? o}
             title={labels[o] ?? o}
             onClick={() => onChange(o)}

@@ -67,7 +67,7 @@ export function SyncStatus() {
           <span className="sr-only sm:hidden">{label}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="grid w-80 gap-3 text-sm">
+      <PopoverContent align="end" aria-label="Saving" className="grid w-80 gap-3 text-sm">
         <div className="grid gap-1">
           <p className="font-medium">
             {!online

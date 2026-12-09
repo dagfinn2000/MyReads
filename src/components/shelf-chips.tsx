@@ -9,6 +9,7 @@ import { deleteSmartShelf, startSmartShelfDraft } from "@/lib/actions/smart-shel
 import type { ActionState } from "@/lib/actions/helpers";
 import { orderByIds } from "@/lib/library-order";
 import { cn } from "@/lib/utils";
+import { radioGroupKeyDown } from "@/lib/radio-group";
 import { submitKeepingInput } from "@/lib/submit-form";
 import { saved, saving } from "@/lib/save-failure";
 import { ManageShelvesDialog } from "@/components/manage-shelves-dialog";
@@ -282,10 +283,10 @@ export function ShelfChips({
               autoFocus
             />
             {kind === "shelf" && createState.error && (
-              <p className="text-sm text-destructive">{createState.error}</p>
+              <p role="alert" className="text-sm text-destructive">{createState.error}</p>
             )}
             {kind === "smart" && smartError && (
-              <p className="text-sm text-destructive">{smartError}</p>
+              <p role="alert" className="text-sm text-destructive">{smartError}</p>
             )}
             <DialogFooter>
               <DialogClose asChild>
@@ -327,7 +328,7 @@ export function ShelfChips({
           >
             Change rules
           </button>
-          {editError && <span className="w-full text-destructive">{editError}</span>}
+          {editError && <span role="alert" className="w-full text-destructive">{editError}</span>}
         </div>
       )}
     </div>
@@ -356,6 +357,7 @@ export function ShelfKindChoice({
         type="button"
         role="radio"
         aria-checked={on}
+        tabIndex={on ? 0 : -1}
         disabled={value === "smart" && smartDisabled}
         onClick={() => onChange(value)}
         className={cn(
@@ -372,7 +374,12 @@ export function ShelfKindChoice({
     );
   };
   return (
-    <div role="radiogroup" aria-label="Kind of shelf" className="grid grid-cols-2 gap-2">
+    <div
+      role="radiogroup"
+      aria-label="Kind of shelf"
+      className="grid grid-cols-2 gap-2"
+      onKeyDown={radioGroupKeyDown}
+    >
       {option("shelf")}
       {option("smart")}
     </div>

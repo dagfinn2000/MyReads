@@ -86,7 +86,12 @@ export function BookMoods({ bookId, moods }: { bookId: string; moods: string[] }
             </Button>
           )}
         </PopoverTrigger>
-        <PopoverContent align="start" collisionPadding={16} className="grid w-[22rem] gap-3">
+        <PopoverContent
+          align="start"
+          collisionPadding={16}
+          aria-label="Moods"
+          className="grid w-[22rem] gap-3"
+        >
           <p className="text-sm font-medium">How does it feel?</p>
           {choices.length === 0 && (
             <p className="text-sm text-muted-foreground">Every mood is turned off in Preferences.</p>

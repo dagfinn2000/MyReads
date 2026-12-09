@@ -467,7 +467,7 @@ function DeleteEntryButton({ entryId }: { entryId: string }) {
   }
   return (
     <span className="flex items-center gap-1">
-      {error && <span className="text-xs text-destructive">{error}</span>}
+      {error && <span role="alert" className="text-xs text-destructive">{error}</span>}
       <Button
         type="button"
         variant="destructive"

@@ -48,6 +48,7 @@ import { statusName } from "@/lib/statuses";
 import { THEMES } from "@/lib/themes";
 import { applyFont, type FontSlot } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
+import { radioGroupKeyDown, rovingTabIndex } from "@/lib/radio-group";
 import { saveError, saved } from "@/lib/save-failure";
 import { BookPageCardList, FindLinksEditor } from "@/components/book-page-preferences";
 import { ShortcutsDialog } from "@/components/keyboard-shortcuts";
@@ -172,13 +173,19 @@ function AccentPicker({ value, onChange }: { value: Accent; onChange: (a: Accent
         <p className="text-sm font-medium">Accent colour</p>
         <p className="text-xs text-muted-foreground">Buttons, links, progress bars and focus rings.</p>
       </div>
-      <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap items-center gap-1.5">
-        {ACCENTS.map((a) => (
+      <div
+        role="radiogroup"
+        aria-label="Accent colour"
+        className="flex flex-wrap items-center gap-1.5"
+        onKeyDown={radioGroupKeyDown}
+      >
+        {ACCENTS.map((a, i) => (
           <button
             key={a}
             type="button"
             role="radio"
             aria-checked={value === a}
+            tabIndex={rovingTabIndex(value === a, i === 0, ACCENTS.includes(value))}
             aria-label={ACCENT_LABELS[a]}
             title={ACCENT_LABELS[a]}
             onClick={() => onChange(a)}
@@ -276,13 +283,14 @@ function BackgroundPicker({
           </p>
         )}
       </div>
-      <div role="radiogroup" aria-label="Background" className="flex flex-wrap gap-2">
-        {BACKGROUNDS.map((b) => (
+      <div role="radiogroup" aria-label="Background" className="flex flex-wrap gap-2" onKeyDown={radioGroupKeyDown}>
+        {BACKGROUNDS.map((b, i) => (
           <button
             key={b}
             type="button"
             role="radio"
             aria-checked={value === b}
+            tabIndex={rovingTabIndex(value === b, i === 0, BACKGROUNDS.includes(value))}
             onClick={() => onChange(b)}
             className="group grid w-16 justify-items-center gap-1 text-[11px] text-muted-foreground"
           >

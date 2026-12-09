@@ -127,7 +127,7 @@ export function CoverPicker({
         />
       </div>
 
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
 
       {shown !== null && shown.length === 0 && !error && (
         <p className="text-xs text-muted-foreground">

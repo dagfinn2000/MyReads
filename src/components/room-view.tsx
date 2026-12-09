@@ -55,6 +55,7 @@ import {
   WOOD_SWATCHES,
 } from "@/lib/room-styles";
 import { cn } from "@/lib/utils";
+import { radioGroupKeyDown, rovingTabIndex } from "@/lib/radio-group";
 import { reportSaveFailure } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import {
@@ -537,13 +538,19 @@ export function RoomView({
           {tab === "house" && (
             <div id="decorate-house" role="tabpanel" aria-labelledby="decorate-tab-house" className="grid gap-5">
               <Group title="House">
-                <div role="radiogroup" aria-label="House style" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                  {ROOM_STYLES.map((style) => (
+                <div
+                  role="radiogroup"
+                  aria-label="House style"
+                  className="grid grid-cols-3 gap-2 sm:grid-cols-5"
+                  onKeyDown={radioGroupKeyDown}
+                >
+                  {ROOM_STYLES.map((style, i) => (
                     <button
                       key={style}
                       type="button"
                       role="radio"
                       aria-checked={decor.style === style}
+                      tabIndex={rovingTabIndex(decor.style === style, i === 0, ROOM_STYLES.includes(decor.style))}
                       title={ROOM_STYLE_LABELS[style].blurb}
                       onClick={() => change({ style })}
                       className="group grid gap-1 rounded-lg p-1 text-center text-xs text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
