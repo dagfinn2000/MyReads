@@ -4,9 +4,11 @@ import {
   isAllowedCoverUrl,
   kindleQuotesSchema,
   loanSchema,
+  passwordSchema,
   pastReadSchema,
   readingSchema,
 } from "@/lib/validation";
+import bcrypt from "bcryptjs";
 
 const minimalForm = {
   title: "T",
@@ -217,5 +219,32 @@ describe("loanSchema", () => {
     expect(loanSchema.safeParse({ borrower: "Kari", lentAt: day(0) }).success).toBe(true);
     expect(loanSchema.safeParse({ borrower: "Kari", lentAt: day(-30), dueAt: day(10) }).success).toBe(true);
     expect(loanSchema.safeParse({ borrower: "Kari", lentAt: "" }).success).toBe(true);
+  });
+});
+
+describe("passwordSchema", () => {
+  const ok = (p: string) => passwordSchema.safeParse(p).success;
+
+  it("takes 8 to 72 plain characters", () => {
+    expect(ok("1234567")).toBe(false);
+    expect(ok("12345678")).toBe(true);
+    expect(ok("x".repeat(72))).toBe(true);
+    expect(ok("x".repeat(73))).toBe(false);
+  });
+
+  // bcrypt reads only the first 72 bytes, so a longer password would match
+  // any other that starts the same way.
+  it("counts letters like æ, ø and å, and emoji, as bcrypt does", () => {
+    const long = "blåbærsyltetøy på brødskiva hver søndag før påske, år etter år, så klart";
+    expect(long.length).toBeLessThanOrEqual(72);
+    expect(new TextEncoder().encode(long).length).toBeGreaterThan(72);
+    expect(bcrypt.compareSync(`${long.slice(0, 62)}, something else`, bcrypt.hashSync(long, 4))).toBe(true);
+    expect(ok(long)).toBe(false);
+    expect(passwordSchema.safeParse(long).error?.issues[0]?.message).toMatch(/æ, ø and å count as two/);
+
+    expect(ok("ø".repeat(36))).toBe(true);
+    expect(ok("ø".repeat(37))).toBe(false);
+    expect(ok("📚".repeat(18))).toBe(true);
+    expect(ok("📚".repeat(19))).toBe(false);
   });
 });

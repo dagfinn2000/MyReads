@@ -131,13 +131,27 @@ export function markdownFileName(book: Pick<MarkdownBook, "title" | "authors">):
   return `${safe || "Notes"}.md`;
 }
 
-/** File names made unique within one zip: "Dune.md", "Dune (2).md". */
+/** File names made unique within one zip: "Dune.md", "Dune (2).md".
+ *  A number is never one another book's own name already has ("Dune (2)"
+ *  is a title too), since a zip keeps only the last file of a name. */
 export function uniqueNames(names: readonly string[]): string[] {
-  const seen = new Map<string, number>();
+  const taken = new Set(names.map((name) => name.toLowerCase()));
+  const used = new Set<string>();
+  const counts = new Map<string, number>();
   return names.map((name) => {
     const key = name.toLowerCase();
-    const n = (seen.get(key) ?? 0) + 1;
-    seen.set(key, n);
-    return n === 1 ? name : name.replace(/\.md$/, ` (${n}).md`);
+    if (!used.has(key)) {
+      used.add(key);
+      return name;
+    }
+    let n = counts.get(key) ?? 1;
+    let next: string;
+    do {
+      n++;
+      next = name.replace(/\.md$/, ` (${n}).md`);
+    } while (taken.has(next.toLowerCase()) || used.has(next.toLowerCase()));
+    counts.set(key, n);
+    used.add(next.toLowerCase());
+    return next;
   });
 }

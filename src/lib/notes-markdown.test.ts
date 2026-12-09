@@ -113,4 +113,19 @@ describe("file names", () => {
       "Dune (3).md",
     ]);
   });
+
+  // A zip keeps one file per name, so a clash loses a book's notes.
+  it("never numbers a name into one another book already has", () => {
+    for (const names of [
+      ["Dune.md", "Dune.md", "Dune (2).md"],
+      ["Dune (2).md", "Dune.md", "Dune.md"],
+      ["Dune.md", "dune (2).md", "Dune.md", "Dune.md", "Dune (3).md"],
+    ]) {
+      const out = uniqueNames(names);
+      expect(new Set(out.map((n) => n.toLowerCase())).size).toBe(names.length);
+      // The first of each name keeps it as it was.
+      expect(out[names.findIndex((n) => n === "Dune.md")]).toBe("Dune.md");
+    }
+    expect(uniqueNames(["Dune.md", "Dune.md", "Dune (2).md"])).toEqual(["Dune.md", "Dune (3).md", "Dune (2).md"]);
+  });
 });

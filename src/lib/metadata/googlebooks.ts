@@ -99,11 +99,14 @@ export async function getGoogleBooksDetails(params: {
 }): Promise<BookDetails | null> {
   if (!googleBooksEnabled()) return null;
 
+  // A quote inside a title would end Google's quoted phrase early and
+  // turn the rest into loose words that match other books.
+  const phrase = (s: string) => `"${s.replace(/"/g, "").replace(/\s+/g, " ").trim()}"`;
   let q: string;
   if (params.isbn) {
     q = `isbn:${params.isbn}`;
   } else if (params.title) {
-    q = `intitle:"${params.title}"${params.author ? ` inauthor:"${params.author}"` : ""}`;
+    q = `intitle:${phrase(params.title)}${params.author ? ` inauthor:${phrase(params.author)}` : ""}`;
   } else {
     return null;
   }
