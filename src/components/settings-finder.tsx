@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import { matchScore } from "@/lib/quick-find";
 import { SETTINGS, queryForms } from "@/lib/settings-index";
 import { motionAllowed } from "@/lib/motion";
+import { showSettingsGroupOf } from "@/lib/settings-groups";
 import { cn } from "@/lib/utils";
 
 /**
@@ -78,8 +79,10 @@ function rank(all: Omit<Found, "score">[], q: string): Found[] {
     .slice(0, LIMIT);
 }
 
-/** Scrolls to a setting, marks it for a moment and puts focus on it. */
+/** Brings up the group a setting is in, scrolls to it, marks it for a
+ *  moment and puts focus on it. */
 function goTo(row: HTMLElement) {
+  showSettingsGroupOf(row);
   row.scrollIntoView({ block: "center", behavior: motionAllowed() ? "smooth" : "auto" });
   row.classList.remove("setting-found");
   // Restart the mark when the same setting is found again.
