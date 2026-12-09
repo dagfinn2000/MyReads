@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/current-user";
+import { signedInUser } from "@/lib/current-user";
 import { CheckBookClient } from "@/components/check-book-client";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +10,7 @@ export const metadata = { title: "Do I own this? · MyReads" };
  * or the same title as a different edition via the metadata sources.
  */
 export default async function CheckBookPage() {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
+  await signedInUser();
 
   return (
     <div className="mx-auto grid grid-cols-1 max-w-xl gap-4">

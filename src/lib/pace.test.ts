@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BookFormat, ReadingStatus } from "@/lib/enums";
 import {
-  DAY_MS,
   chartPaceText,
   forecast,
   nowReadingPaceText,
@@ -9,6 +8,7 @@ import {
   pagesPerDay,
 } from "@/lib/pace";
 import { unitFor } from "@/lib/progress-units";
+import { DAY_MS } from "@/lib/dates";
 
 const TZ = "Europe/Oslo";
 const p = (page: number, iso: string) => ({ page, date: new Date(iso) });

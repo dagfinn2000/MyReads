@@ -26,14 +26,7 @@ import { dayKey } from "@/lib/dates";
 import { formatDayMonth, formatNumber } from "@/lib/display";
 import { unitWord } from "@/lib/goals";
 import { motionAllowed, subscribeMotion } from "@/lib/motion";
-import {
-  canSharePictures,
-  canvasPicture,
-  downloadPicture,
-  pictureFonts,
-  sharePicture,
-  useCoverImages,
-} from "@/lib/picture-share";
+import { pictureFonts, useCoverImages, usePictureActions, useSavedChoice } from "@/lib/picture-share";
 import { cn } from "@/lib/utils";
 import { radioGroupKeyDown } from "@/lib/radio-group";
 import {
@@ -47,6 +40,7 @@ import {
   type YearCardLook,
   type YearCardShape,
 } from "@/lib/year-card";
+import { QUOTE_CARD_SHAPES } from "@/lib/quote-card";
 import {
   busiestMonth,
   daysBetween,
@@ -817,21 +811,6 @@ function GoalSlide({ w }: { w: YearWrapped }) {
 
 // ── The picture at the end ────────────────────────────────────────────────
 
-function loadChoice(): { look: YearCardLook; shape: YearCardShape } {
-  const fallback = { look: "paper" as YearCardLook, shape: "tall" as YearCardShape };
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? "{}");
-    if (!saved || typeof saved !== "object") return fallback;
-    const { look, shape } = saved as Record<string, unknown>;
-    return {
-      look: YEAR_CARD_LOOKS.includes(look as YearCardLook) ? (look as YearCardLook) : fallback.look,
-      shape: shape === "square" || shape === "tall" ? shape : fallback.shape,
-    };
-  } catch {
-    return fallback;
-  }
-}
-
 /** The theme's colours as a canvas can use them, read off the page. */
 function themeInk(): ThemeInk | null {
   const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -868,12 +847,15 @@ function headingFace(): string {
 
 function PictureSlide({ w, onReplay }: { w: YearWrapped; onReplay: () => void }) {
   const prefs = usePreferences();
-  const [choice, setChoice] = useState(loadChoice);
+  const [choice, choose] = useSavedChoice(
+    CHOICE_KEY,
+    { look: "paper" as YearCardLook, shape: "tall" as YearCardShape },
+    { look: YEAR_CARD_LOOKS, shape: QUOTE_CARD_SHAPES },
+  );
   const [fonts, setFonts] = useState<{ book: YearCardFonts; theme: YearCardFonts } | null>(null);
   const [theme] = useState(themeInk);
-  const [canShare] = useState(canSharePictures);
-  const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { canShare, busy, download, share } = usePictureActions(canvasRef, yearCardFileName(w.year), `${w.year} in books`);
 
   const coverUrls = useMemo(
     () => [...new Set(w.finishes.flatMap((f) => (f.book.coverUrl ? [f.book.coverUrl] : [])))],
@@ -938,30 +920,6 @@ function PictureSlide({ w, onReplay }: { w: YearWrapped; onReplay: () => void })
       theme,
     );
   }, [fonts, choice, w, prefs, known, images, rowBooks, theme]);
-
-  function choose(next: Partial<typeof choice>) {
-    const value = { ...choice, ...next };
-    setChoice(value);
-    try {
-      localStorage.setItem(CHOICE_KEY, JSON.stringify(value));
-    } catch {
-      // Not kept: it starts on Paper next time.
-    }
-  }
-
-  async function download() {
-    setBusy(true);
-    const blob = await canvasPicture(canvasRef.current);
-    setBusy(false);
-    if (blob) downloadPicture(blob, yearCardFileName(w.year));
-  }
-
-  async function share() {
-    setBusy(true);
-    const blob = await canvasPicture(canvasRef.current);
-    setBusy(false);
-    if (blob) await sharePicture(blob, yearCardFileName(w.year), `${w.year} in books`);
-  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-center gap-4 pt-2">

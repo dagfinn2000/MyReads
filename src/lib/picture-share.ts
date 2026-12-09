@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 /**
  * What the pictures made in the browser share: the quote pictures
@@ -55,6 +55,63 @@ export async function sharePicture(blob: Blob, name: string, title: string): Pro
   } catch {
     // Cancelled, or the other app said no: nothing to do.
   }
+}
+
+/**
+ * The look last chosen for a picture, kept in this browser only, under
+ * `key`: each part as it was saved if it is still one of `allowed`, else as
+ * in `fallback`. `choose` changes some parts and keeps the whole for next
+ * time.
+ */
+export function useSavedChoice<T extends Record<string, string>>(
+  key: string,
+  fallback: T,
+  allowed: { readonly [K in keyof T]: readonly T[K][] },
+): [T, (next: Partial<T>) => void] {
+  const [choice, setChoice] = useState<T>(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+      if (!saved || typeof saved !== "object") return fallback;
+      const out = { ...fallback };
+      for (const part of Object.keys(fallback) as (keyof T)[]) {
+        const value = (saved as Record<keyof T, unknown>)[part];
+        if (allowed[part].includes(value as T[keyof T])) out[part] = value as T[keyof T];
+      }
+      return out;
+    } catch {
+      return fallback;
+    }
+  });
+  function choose(next: Partial<T>) {
+    const value = { ...choice, ...next };
+    setChoice(value);
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Not kept: it starts on the fallback next time.
+    }
+  }
+  return [choice, choose];
+}
+
+/** Download and, where the device can (`canShare`), Share for the picture
+ *  on `canvas`, as a file called `name`; `busy` while it is being made. */
+export function usePictureActions(canvas: RefObject<HTMLCanvasElement | null>, name: string, title: string) {
+  const [canShare] = useState(canSharePictures);
+  const [busy, setBusy] = useState(false);
+  async function download() {
+    setBusy(true);
+    const blob = await canvasPicture(canvas.current);
+    setBusy(false);
+    if (blob) downloadPicture(blob, name);
+  }
+  async function share() {
+    setBusy(true);
+    const blob = await canvasPicture(canvas.current);
+    setBusy(false);
+    if (blob) await sharePicture(blob, name, title);
+  }
+  return { canShare, busy, download, share };
 }
 
 /** The cover image, if it can be drawn: covers on this server always can,

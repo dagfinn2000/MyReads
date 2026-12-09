@@ -19,19 +19,12 @@ import {
   floorLampArt,
   grid,
   lazyTable,
+  noise,
   rugArt,
   type Art,
   type Paint,
   type Rect,
 } from "@/components/room-art";
-
-/** A steady pseudo-random number in [0, 1) for a place, so brickwork and
- *  fleece look the same on every visit. */
-function noise(x: number, y: number, seed = 0): number {
-  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed + 1, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
 
 /** A text grid that must be `w` wide on every row. */
 function sheet(w: number, rows: readonly string[], key?: Record<string, Paint>): Rect[] {

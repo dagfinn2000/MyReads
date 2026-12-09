@@ -1,0 +1,320 @@
+# Running your server
+
+How to install MyReads, open it safely from your phone, change its
+settings, keep your books backed up, and fix the usual problems. The
+[README](../README.md) has the short version.
+
+- [What you need](#what-you-need)
+- [Install](#install)
+- [First steps](#first-steps)
+- [HTTPS, for your phone](#https-for-your-phone)
+- [All settings](#all-settings)
+- [Email](#email)
+- [Backups](#backups)
+- [Updating](#updating)
+- [Where your data is](#where-your-data-is)
+- [Cleaning up cover images](#cleaning-up-cover-images)
+- [When something goes wrong](#when-something-goes-wrong)
+
+## What you need
+
+- A computer or server that stays on, such as a home server, a NAS that
+  runs Docker, or a small cloud server.
+- [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
+- For the phone features (barcode camera, reminders, installing the app,
+  working offline): an address with **https**. See
+  [HTTPS, for your phone](#https-for-your-phone).
+
+MyReads runs as two containers: the app, and a PostgreSQL database.
+
+## Install
+
+1. Get the code and make a settings file:
+
+   ```bash
+   git clone https://github.com/dagfinn2000/MyReads.git
+   cd MyReads
+   cp .env.example .env
+   ```
+
+2. Open `.env` in a text editor and change two values:
+   - `POSTGRES_PASSWORD`: any long random string. Pick it now: the
+     database keeps the password it was first started with.
+   - `AUTH_SECRET`: paste the output of `openssl rand -base64 32`.
+
+3. Start MyReads:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   The first start builds the app, which takes a few minutes. The database
+   is set up by itself.
+
+4. Open <http://localhost:3000> (or `http://<the server's address>:3000`),
+   register an account, and add your first book.
+
+To see whether it's ready, run `docker compose ps`: the app says
+`healthy` once it answers.
+
+## First steps
+
+- **Close registration.** Once you have your account, add
+  `DISABLE_REGISTRATION=true` to `.env` and run `docker compose up -d`
+  again, so nobody else can sign up. Each account has its own library, so
+  if others in your home want one, let them register first.
+- **Set up HTTPS** if you want the phone features. See below.
+- **Download a backup** from the Account page now and then, and keep it
+  somewhere other than the server. See [Backups](#backups).
+
+## HTTPS, for your phone
+
+Browsers only allow the barcode camera, reading reminders, installing the
+app, opening it offline and passkeys on an **https** address, or on
+`localhost`. On a plain `http://192.168.1.20:3000` they won't work.
+
+The usual way is a **reverse proxy**: a small web server in front of
+MyReads that adds https. You need a domain name (such as
+`books.example.com`) that points at your server.
+
+### With Caddy
+
+[Caddy](https://caddyserver.com/) gets a certificate by itself. Its whole
+`Caddyfile` for MyReads is:
+
+```
+books.example.com {
+	reverse_proxy localhost:3000
+}
+```
+
+Ports 80 and 443 need to reach the server for the certificate.
+
+### With nginx
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name books.example.com;
+
+    ssl_certificate     /path/to/fullchain.pem;
+    ssl_certificate_key /path/to/privkey.pem;
+
+    # Backups and phone photos are bigger than nginx's 1 MB default.
+    client_max_body_size 200m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Without `client_max_body_size`, nginx refuses uploads over 1 MB, which
+stops most backups from being restored and most phone photos from being
+uploaded as covers.
+
+### Good to know
+
+- **Only through the proxy.** When the proxy runs on the same machine,
+  set `APP_PORT=127.0.0.1:3000` in `.env` so MyReads itself can only be
+  reached through the proxy.
+- **More than one proxy** in front (a CDN and then nginx, say)? Set
+  `TRUSTED_PROXY_HOPS=2`. Otherwise everyone shares one limit on wrong
+  passwords.
+- **The address changes on the way?** If the proxy sends MyReads a
+  different address from the one you open, set `AUTH_URL` to the one you
+  open, such as `https://books.example.com`. Passkeys and the links in
+  the monthly email use it.
+- **Home network only?** Caddy can give a local name a certificate of its
+  own (`tls internal`), but each phone then has to be told to trust
+  Caddy's certificate first.
+
+## All settings
+
+Settings live in `.env`. After changing one, run `docker compose up -d`
+to apply it. [.env.example](../.env.example) explains each in more
+detail. Your own choices, such as date formats, time zone and theme, are
+made in the app instead (Preferences on the Account page).
+
+**Needed**
+
+| Setting | What it does |
+| --- | --- |
+| `POSTGRES_PASSWORD` | The database's password. Set it before the first start. |
+| `AUTH_SECRET` | Signs logins. Make one with `openssl rand -base64 32`. Changing it signs everyone out. |
+
+**Often changed**
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `DISABLE_REGISTRATION` | `false` | `true` stops new accounts from being made. |
+| `APP_PORT` | `3000` | The port MyReads is on. `127.0.0.1:3000` keeps it to this machine. |
+| `GOOGLE_BOOKS_API_KEY` | none | Adds Google Books to search, which often has better descriptions and page counts. |
+| `BACKUP_HOUR` | `3` | The hour (UTC) the server saves each night's backups. |
+| `BACKUP_KEEP` | `7` | How many nightly backups to keep for each account. |
+
+**Behind a proxy**
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `AUTH_URL` | none | The address you open MyReads at, such as `https://books.example.com`. Only needed when the proxy changes the address. |
+| `TRUSTED_PROXY_HOPS` | `1` | How many proxies sit in front of MyReads. |
+
+**Email** (see [Email](#email))
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `SMTP_HOST` | none | Your mail server. Without it, no email is ever sent. |
+| `SMTP_PORT` | `587` | `587` (STARTTLS) or `465` (TLS). |
+| `SMTP_SECURE` | from the port | `true` or `false` to override what the port suggests. |
+| `SMTP_USER`, `SMTP_PASSWORD` | none | The login, if your mail server wants one. |
+| `SMTP_FROM` | `SMTP_USER` | Who the email comes from, such as `"MyReads <books@example.com>"`. |
+
+**Rarely needed**
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `READING_REMINDERS` | `on` | `off` stops the server sending reading reminders. |
+| `VAPID_SUBJECT` | the project page | A `mailto:` or `https:` address push services can contact about your reminders. |
+| `COVER_FETCH_ALLOW_PRIVATE` | `false` | `true` lets MyReads fetch cover images from your own network. Leave it off unless you host covers there. |
+| `POSTGRES_USER`, `POSTGRES_DB` | `myreads` | The database's user and name. Set before the first start. |
+
+Reading reminders need no setup: the server makes its own key the first
+time and keeps it in the database.
+
+## Email
+
+The monthly reading email needs a mail server. Each reader then turns it
+on for themselves, with their own address, in Preferences > Monthly email.
+
+Any mail service with SMTP works: your own email provider (Gmail and
+others want an app password), a sending service such as Postmark or
+Mailgun, or a relay on your network. For example:
+
+```bash
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=books@example.com
+SMTP_PASSWORD=your-app-password
+SMTP_FROM="MyReads <books@example.com>"
+```
+
+Then run `docker compose up -d`, and press **Send it to me** under
+Preferences > Monthly email to try it.
+
+## Backups
+
+There are two kinds, and it's worth having both.
+
+- **Download backup**, on the Account page, saves one reader's whole
+  library as a zip: books, reading history, notes, quotes, settings and
+  covers. **Restore backup** loads it into any MyReads server. Books
+  already there are skipped, so restoring twice is safe.
+- **Nightly copies.** Every night the server saves the same zip for every
+  account, in the `backups` volume, and keeps the newest 7. Each reader
+  sees and downloads their own on the Account page's Backup card.
+
+The nightly copies sit on the same machine as everything else, so they
+don't help if that disk dies. Download a backup now and then and keep it
+somewhere else, or copy the whole folder of nightly copies off the
+server:
+
+```bash
+docker compose cp app:/app/data/backups ./myreads-backups
+```
+
+### Moving to another server
+
+Install MyReads on the new server, register, and use **Restore backup**
+on the Account page with a zip from the old one. Each reader does the
+same with their own backup.
+
+## Updating
+
+```bash
+cd MyReads
+git pull
+docker compose up -d --build
+```
+
+Database changes are applied by themselves when the app starts. Read the
+"Before you upgrade" part of the
+[release notes](https://github.com/dagfinn2000/MyReads/releases) first.
+
+## Where your data is
+
+Everything lives in three Docker volumes:
+
+| Volume | What's in it |
+| --- | --- |
+| `pgdata` | The database: every book, note and setting |
+| `covers` | Cover images |
+| `backups` | The nightly copies, a folder for each account |
+
+`docker compose down` stops MyReads and keeps them. **`docker compose
+down -v` deletes them**, and with them your whole library.
+
+## Cleaning up cover images
+
+Cover images that no book uses any more, for example from an upload you
+never saved, stay on disk. To see how many there are, then delete them:
+
+```bash
+docker compose exec app node scripts/prune-covers.mjs        # report only
+docker compose exec app node scripts/prune-covers.mjs --yes  # delete
+```
+
+Files less than a day old are always kept. Old book-search results are
+cleaned up by themselves every time the app starts.
+
+## When something goes wrong
+
+Start with what the app says:
+
+```bash
+docker compose ps            # is it running, and healthy?
+docker compose logs -f app   # what it's doing (Ctrl+C to stop watching)
+```
+
+**`docker compose up` stops with "Set POSTGRES_PASSWORD in .env" or "Set
+AUTH_SECRET in .env".** The value is missing from `.env`, or `.env` isn't
+in the folder you ran the command in.
+
+**The page doesn't open after the first start.** The first build takes a
+few minutes. Wait until `docker compose ps` says `healthy`.
+
+**The app keeps restarting, and its log says authentication failed.**
+`POSTGRES_PASSWORD` was changed after the first start, but the database
+keeps the password it was made with. Put the old one back in `.env`, or
+change it in the database to match (with your `POSTGRES_USER`, if you
+changed that too):
+
+```bash
+docker compose exec db psql -U myreads -c "ALTER USER myreads PASSWORD 'the-new-password'"
+```
+
+**The barcode camera, reminders, installing or offline don't work.** They
+need https: see [HTTPS, for your phone](#https-for-your-phone). The camera
+also needs Chrome or Edge; in other browsers, type the ISBN instead.
+
+**Restoring a backup or uploading a cover fails behind nginx.** Add
+`client_max_body_size 200m;` (see [With nginx](#with-nginx)).
+
+**Passkeys won't work.** They need https, and they belong to the address
+they were made on. If the proxy changes the address, set `AUTH_URL`.
+
+**Everyone gets "Too many failed attempts" after a few wrong passwords.**
+More than one proxy sits in front of MyReads; set `TRUSTED_PROXY_HOPS` to
+how many there are.
+
+**Search finds nothing.** The book catalogues are on the internet, so the
+server needs to reach them. Answers are kept for a week, and when a
+catalogue is down MyReads uses the last answer it got, so a search that
+worked before keeps working.
+
+**The monthly email doesn't arrive.** Check that `SMTP_HOST` is set, then
+press **Send it to me** in Preferences > Monthly email: it says what went
+wrong. Look in the spam folder too.

@@ -11,14 +11,7 @@
  * `noise`, a fixed function of position, so nothing repeats like a tile and
  * the snow lies the same way on every visit.
  */
-import type { Paint, Rect } from "@/components/room-art";
-
-/** A steady pseudo-random number in [0, 1) for a place (as room-shells.ts). */
-function noise(x: number, y: number, seed = 0): number {
-  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed + 1, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
+import { noise, type Paint, type Rect } from "@/components/room-art";
 
 /** Noise along a line that changes gently, `cell` dots from one knot to
  *  the next. In [0, 1). */

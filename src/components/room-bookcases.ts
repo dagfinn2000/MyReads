@@ -17,7 +17,7 @@ import {
   SHELVES_PER_CASE,
   dressShelf,
 } from "@/lib/room";
-import { BOOKEND, ORNAMENT_ART, bookcaseArt, lazyTable, type Art, type Rect } from "@/components/room-art";
+import { BOOKEND, ORNAMENT_ART, bookcaseArt, lazyTable, shift, type Art, type Rect } from "@/components/room-art";
 
 export interface BookcaseDesign {
   /** CASE_WIDTH × (CASE_HEIGHT + rise); the case itself starts `rise`
@@ -31,8 +31,6 @@ export interface BookcaseDesign {
 const W = CASE_WIDTH;
 const slotTop = (j: number) => CASE_CROWN + j * (SHELF_SLOT + SHELF_BOARD);
 
-const shift = (rects: readonly Rect[], dx: number, dy: number): Rect[] =>
-  rects.map(([x, y, w, h, p]): Rect => [x + dx, y + dy, w, h, p]);
 const lift = (rects: readonly Rect[], dy: number) => shift(rects, 0, dy);
 
 /** Open shelves: boards between slim uprights on little feet, with no

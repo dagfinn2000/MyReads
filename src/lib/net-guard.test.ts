@@ -85,6 +85,23 @@ describe("isBlockedAddress", () => {
     }
   });
 
+  it("blocks the IETF, documentation and benchmarking blocks", () => {
+    for (const ip of ["192.0.0.1", "192.0.2.10", "198.18.0.1", "198.19.255.254"]) {
+      expect(isBlockedAddress(ip), ip).toBe(true);
+    }
+    // Their public neighbours are fine.
+    for (const ip of ["192.0.3.1", "192.0.77.2", "198.17.0.1", "198.20.0.1", "172.15.0.1", "172.32.0.1", "100.63.0.1", "100.128.0.1"]) {
+      expect(isBlockedAddress(ip), ip).toBe(false);
+    }
+  });
+
+  it("blocks the IPv4-translated form (::ffff:0:0:0/96) of a private address", () => {
+    expect(isBlockedAddress("::ffff:0:7f00:1")).toBe(true);
+    expect(isBlockedAddress("::ffff:0:a9fe:a9fe")).toBe(true);
+    expect(isBlockedAddress("::ffff:0:10.0.0.1")).toBe(true);
+    expect(isBlockedAddress("::ffff:0:808:808")).toBe(false);
+  });
+
   it("refuses anything that is not an IP", () => {
     expect(isBlockedAddress("not-an-ip")).toBe(true);
     expect(isBlockedAddress("")).toBe(true);
@@ -159,6 +176,11 @@ describe("checkUrlAllowed", () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ] as any);
     expect((await checkUrlAllowed("https://mixed.example.com/a.jpg")).ok).toBe(false);
+  });
+
+  it("rejects a host that resolves to no address at all", async () => {
+    vi.spyOn(dns, "lookup").mockResolvedValue([] as never);
+    expect(await checkUrlAllowed("https://empty.example/x.jpg")).toMatchObject({ ok: false });
   });
 
   it("rejects a host that does not resolve", async () => {

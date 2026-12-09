@@ -1,4 +1,4 @@
-import { dayKey, keyToUtcDate, shiftDayKey, zoneOffset } from "@/lib/dates";
+import { DAY_MS, dayKey, keyToUtcDate, shiftDayKey, zoneOffset } from "@/lib/dates";
 import { MONTHS_LONG } from "@/lib/display";
 import { GoalUnit } from "@/lib/enums";
 import { goalPace, describePace, monthEnd, unitWord, yearClock } from "@/lib/goals";
@@ -261,7 +261,7 @@ export function summarizeMonth<B extends SummaryBook>(input: MonthSummaryInput<B
       const started = p.dateStarted;
       const days =
         started && p.date && started <= p.date
-          ? Math.max(1, Math.round((p.date.getTime() - started.getTime()) / 86_400_000))
+          ? Math.max(1, Math.round((p.date.getTime() - started.getTime()) / DAY_MS))
           : null;
       return {
         ...emailBook(p.book),

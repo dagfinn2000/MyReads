@@ -436,7 +436,6 @@ export type FindLink = { name: string; url: string };
 export const MAX_FIND_LINKS = 6;
 export const FIND_LINK_NAME_MAX = 40;
 export const FIND_LINK_URL_MAX = 500;
-export const FIND_LINK_PLACEHOLDERS = ["isbn", "title", "author"] as const;
 
 /** A tag rule from imported subjects: always rename `from` to `to`. */
 export type TagRename = { from: string; to: string };

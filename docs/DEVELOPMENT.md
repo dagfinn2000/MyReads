@@ -4,6 +4,16 @@ How to run MyReads from source, run the tests, and find your way around the
 code. To just use the app, follow the install steps in the
 [README](../README.md) instead.
 
+- [Run it locally](#run-it-locally)
+- [Scripts](#scripts)
+- [Tests](#tests)
+- [Changing the database](#changing-the-database)
+- [Keeping the docs current](#keeping-the-docs-current)
+- [Publishing a release](#publishing-a-release)
+- [Tech stack](#tech-stack)
+- [Project layout](#project-layout)
+- [Design decisions](#design-decisions)
+
 ## Run it locally
 
 You need Node 22.13 or newer and a Postgres database. Older 22.x releases
@@ -94,18 +104,28 @@ A new setting usually needs no migration: settings are JSON (see
 
 ## Keeping the docs current
 
-The [README](../README.md) is a short overview for someone deciding
-whether to install MyReads. [FEATURES.md](FEATURES.md) lists everything
-the app can do, and [THEMES.md](THEMES.md) every theme. When a change adds
-or changes something a reader can see, update FEATURES.md (THEMES.md for a
-theme), and the README only when its overview no longer fits.
-Screenshots live in `docs/`, next to FEATURES.md.
+Each doc has one reader in mind:
+
+| Doc | For | Update it when |
+| --- | --- | --- |
+| [README](../README.md) | Someone deciding whether to install MyReads | Its short overview no longer fits |
+| [FEATURES.md](FEATURES.md) | Someone using the app | A change adds or changes something a reader can see |
+| [THEMES.md](THEMES.md) | Someone choosing a theme | A theme is added, changed or retired |
+| [SELF-HOSTING.md](SELF-HOSTING.md) | Whoever runs the server | A setting, the install or the Docker setup changes |
+| DEVELOPMENT.md (this page) | Someone changing the code | How the code works changes |
+| [PERFORMANCE.md](PERFORMANCE.md) | Someone making the app faster | Speed is measured again, or a speed rule is added |
+
+Write for someone new: short sentences, and where to find a setting in
+the app (Preferences > Motion). Screenshots
+live in `docs/`, next to FEATURES.md. A new setting in `.env` goes in
+[.env.example](../.env.example), in `docker-compose.yml`'s `environment`
+(or the app never sees it), and in SELF-HOSTING.md.
 
 ## Publishing a release
 
 1. Set the new `version` in `package.json` and `package-lock.json`.
-2. Write the notes from what changed since the last tag
-   (`git log v2.1.0..main`): "Before you upgrade" first, for anything a
+2. Write the notes from what changed since the last tag (for example
+   `git log v2.4.0..main`): "Before you upgrade" first, for anything a
    reader has to know or do, then New, and under Fixed only bugs that the
    last release had.
 3. Publish it from the Releases page on GitHub, or run the Release
@@ -193,16 +213,19 @@ The reading room's files:
 
 ## Design decisions
 
-- **Pages run only the scripts the server marked.** Every page is sent with
-  a Content-Security-Policy ([csp.ts](../src/lib/csp.ts)) that lets scripts
-  run from the app's own files and from inline scripts carrying that
-  response's nonce, which [proxy.ts](../src/proxy.ts) makes fresh for each
-  one. Next marks its own scripts; an inline `<script>` of ours needs
-  `nonce={(await headers()).get("x-nonce")}`, as the theme's pre-paint script
-  in the root layout has. `eval` and `onclick="…"`-style handlers don't run.
-  A request to another site from the browser needs its address in
-  `connect-src` (Open-Meteo is there for the weather). Styles, pictures and
-  fonts may come from anywhere, for covers and Your own CSS.
+The choices behind the code, and the traps they avoid, grouped by part.
+
+- [Data and settings](#data-and-settings)
+- [Security](#security)
+- [Themes](#themes)
+- [Motion and speed](#motion-and-speed)
+- [The reading room](#the-reading-room)
+- [Jobs the server runs](#jobs-the-server-runs)
+- [Offline](#offline)
+
+### Data and settings
+
+How books, settings and dates are stored.
 
 - **Reading data lives on the Book row.** Each book belongs to one user, so
   a separate "reading entry" table would add nothing. The Book row holds the
@@ -218,6 +241,59 @@ The reading room's files:
   that fills in a default for anything missing or wrong. Adding a setting
   means adding it there; older rows just get the default. Saves merge the
   changed keys in SQL, so two quick changes can't undo each other.
+- **Own statuses and fields sit on top of the built-in ones.** A book's
+  `status` is always one of the four built-in statuses, and `statusKey`
+  names the reader's own status built on it, if any, so stats, goals and
+  every query keep counting by the four
+  ([statuses.ts](../src/lib/statuses.ts)). Own fields are defined in
+  Preferences and a book's values are one JSON column, `Book.fields`,
+  checked against the fields as they stand
+  ([book-fields.ts](../src/lib/book-fields.ts)). Their text and choices
+  are copied into `fieldSearchText` so the library search finds them.
+- **Typed dates and moments are read differently.** A date typed into a date
+  field is stored as midnight UTC and means that day everywhere. Anything
+  else, like "finished today" or a reading-log entry, is a moment, and
+  counts on the day it was in the reader's time zone. `calendarDay` in
+  [dates.ts](../src/lib/dates.ts) applies the rule. The time zone is taken
+  from the browser on the first visit and can be changed in Preferences.
+- **Catalogue lookups are cached** in the `MetadataCache` table for a week,
+  keyed by source and query. If a source is down, the last good answer is
+  used, so a flaky Open Library doesn't break lookups that worked before.
+- **Cover images are stored locally.** After a save, the cover is downloaded
+  to `COVERS_DIR` in the background (with `after()`, so saving never waits
+  for it) and the book is pointed at `/api/covers/<id>-<hash>.<ext>`. The
+  hash in the name means a changed cover gets a new URL, so browsers can
+  cache covers forever. A slow host gets one retry. If the download fails,
+  the book keeps the remote URL. A cover file is deleted only when no book
+  uses it any more.
+- **Changes go through server actions** that check ownership, and pages
+  are server components that query Prisma directly. API routes are used
+  only where the browser has to call the server itself: sign-in and
+  registration, metadata search, the "Do I own this?" check, cover upload
+  and serving, backup download and restore, and the reminders' service
+  worker passing on a browser's new push address.
+- **Migrations run when the container starts** (`prisma migrate deploy` in
+  [docker-entrypoint.sh](../docker-entrypoint.sh)). The first start creates
+  the tables, later starts apply anything new, and an up-to-date database is
+  left alone.
+
+### Security
+
+- **Pages run only the scripts the server marked.** Every page is sent with
+  a Content-Security-Policy ([csp.ts](../src/lib/csp.ts)) that lets scripts
+  run from the app's own files and from inline scripts carrying that
+  response's nonce, which [proxy.ts](../src/proxy.ts) makes fresh for each
+  one. Next marks its own scripts; an inline `<script>` of ours needs
+  `nonce={(await headers()).get("x-nonce")}`, as the theme's pre-paint script
+  in the root layout has. `eval` and `onclick="…"`-style handlers don't run.
+  A request to another site from the browser needs its address in
+  `connect-src` (Open-Meteo is there for the weather). Styles, pictures and
+  fonts may come from anywhere, for covers and Your own CSS.
+
+### Themes
+
+How a theme is made. [THEMES.md](THEMES.md) lists them all.
+
 - **Appearance settings are attributes on `<html>`.** The root layout
   writes the theme, accent, fonts, corners, card style, background, cover
   style, book page backdrop and animation setting as `data-*` attributes,
@@ -257,148 +333,165 @@ The reading room's files:
   Before adding one, check it doesn't look like a theme we already have:
   the hues are nearly all taken, so a new theme should differ in kind,
   not shade.
-- **A few themes restyle everything.** Desktop 95, Terminal, Newsprint,
-  Blueprint, Notebook, Quest, Pinstripe, Aero, Golden Gate, KDE Plasma,
-  GNOME, Hyprland, Fluent, visionOS, Porcelain, Material You, Mojave,
-  Big Sur, Ventura, Luna, Metro, Card Catalogue, Comic, Editor, Ubuntu,
-  Haiku, Bitmap, Dot Matrix, 8-Bit, Departures and Teletext start from a
-  colour block like any theme, and [restyles.css](../src/app/restyles.css) reshapes the
-  app for them, one section per theme. A theme's other side shares its
-  section (Graphite with Porcelain, Terminal Light with Terminal,
-  Whiteprint with Blueprint, Newsprint Dark and Notebook Dark with
-  theirs): every selector names both themes, and each colour the
-  section would hard-code is a custom property set on both themes'
-  `:root`, with the twin's own values in a block of its own after it. A
-  test fails if a twin misses a selector its original has. Its rules aim at shadcn's
-  `data-slot` attributes and buttons by `data-size` and `data-variant`:
-  a button inside a Radix trigger (`asChild`) wears the trigger's
-  `data-slot` (`dialog-trigger`, `popover-trigger`) instead of
-  "button". The rules aren't in a layer, so they beat Tailwind's
-  utilities without `!important`, which also means each theme sets its
-  own hover and pressed states. Generated text such as window titles
-  uses `content: "…" / ""` so screen readers skip it. A rule that styles
-  something inside the page starts from the theme's class on `<html>`
-  (`.theme-is-quest .card`), never `[data-theme="quest"] .card`: the
-  browser skips a rule whose class isn't there without looking, but it
-  checks an attribute's value up the tree from every element, and with
-  all these rules that was 40% of the time spent styling the library. A
-  test fails on the attribute form. Fonts only these
-  themes use are loaded with `preload: false` in
-  [layout.tsx](../src/app/layout.tsx), so no one else downloads them.
-  Their `@font-face` rules are in the CSS every page loads, though, so a
-  face with many slices costs everyone: Quest's DotGothic16 is Japanese,
-  and next/font/google wrote 124 of them (94 KB). It is its Latin slice
-  alone, in [fonts](../src/app/fonts) with its licence.
-  After changing one, look at every page at phone width too, and check
-  the other themes still match main pixel for pixel.
-- **A theme's big picture is a file, and its glass is cheap.** A picture
-  more than a few hundred bytes (Aero's desktop, Golden Gate's, the
-  Linux desktops') is an SVG in `public/themes`, named by `--page-gradient`, so only a
-  reader on that theme downloads it; the sign-in proxy leaves that
-  folder alone, as the sign-in pages show the theme too. Glass that
-  blurs what is behind it (`backdrop-filter`) is kept to small or
-  passing things: the top bar, menus, popovers, dialogs. A large pane
-  over the page would blur again on every frame of a scroll. Aero's
-  window frame is tinted glass with nothing blurred, which over so soft
-  a desktop looks the same. Golden Gate's window is a fixed layer under
-  the page drawn from a softened copy of the picture
-  (`golden-gate-frosted.png`), laid exactly over the sharp one; a second
-  fixed layer over the page repeats the picture with the window's shape
-  masked out, so what scrolls past the window's edge goes behind it.
-  That copy is frosted: white laid over it as opaque as the colour
-  beneath is dark, so the glass is never darker than a set luminance
-  (0.6) and its text keeps AA contrast anywhere on it. Both Golden Gate
-  pictures come from
-  [golden-gate-pictures.mjs](../scripts/golden-gate-pictures.mjs), which
-  draws their blurs once (see below why); change the picture there and
-  run it. The glass over the page does the same with
-  `contrast()` and `brightness()` in its `backdrop-filter`, so black
-  beneath it comes out light enough. Keep both when changing the
-  picture or the glass. KDE Plasma, GNOME and Hyprland draw their
-  windows the same way: a fixed layer under the page for the window, a
-  fixed layer over it with the window cut out, and their panels and bars
-  on fixed layers too, with `scroll-padding` on `<html>` so keyboard
-  focus never lands under them. KDE Plasma cuts its window out with a
-  `clip-path` rather than a mask: that layer takes clicks, so nothing
-  hidden behind the panel can be clicked, and only a clip-path shapes
-  where clicks land. Each section's comments name the variables that
-  hold its geometry; change those, not the layers one by one. The
-  desktops are our own drawings after each one's wallpaper: KDE
-  Plasma's after Hanabi by Krystian Zajdel, GNOME's after Roundhex,
-  Hyprland's after its wall0. visionOS's window works like Golden
-  Gate's, from `vision-glass.svg`, but its copy is darkened rather than
-  frosted, as its text is white. An SVG filter that changes colours
-  needs `color-interpolation-filters="sRGB"`; without it the filter works
-  in linear light and barely darkens. Fluent's window is Mica, a flat
-  tint of its wallpaper's colours, so it needs no second picture. A big
-  gradient on something as tall as the page is repainted as it scrolls,
-  so keep such washes in small boxes of their own (the retired Leadlight
-  painted its pane's washes in the corners, which made scrolling the
-  library a third cheaper). Porcelain draws everything with paired
-  shadows, white to the upper left and grey to the lower right, outside
-  for what stands up and inset for what is pressed in (`--pc-raise`,
-  `--pc-press`); its cards are the page's own colour, so with flat cards
-  `--surface-shadow` becomes a hairline instead. Material You draws its
-  containers from `--primary` with relative colours
-  (`oklch(from var(--primary) …)`), and with an accent colour picked its
-  page and card tones follow too; hovering lays a state layer, a
-  translucent `background-image`, over a control's own fill. Mojave, Big
-  Sur and Ventura share one section for their window, menu bar and page
-  titles (`--mac-top`, `--mac-left`, `--mac-right`, `--mac-bottom`,
-  `--mac-bar` and `--mac-title`), each theme placing the window and
-  shaping its toolbar after it. Their menu bars and toolbars don't blur:
-  a `backdrop-filter` on the menu bar, though nothing scrolls through it,
-  still cost Ventura 4 ms a frame (at 4x CPU throttling) while the page
-  scrolled, so the menu bar is a tint (Big Sur's laid over a softened
-  copy of its waves, `big-sur-frost.svg`, as is its sidebar) and the
-  toolbars are solid. Their pictures draw soft shadows as stacks of faint
-  strokes rather than with `feGaussianBlur`: a blur filter on each of
-  Ventura's thirteen blades held up the page's first load by about a
-  second and a half while the browser drew the picture. The browser runs
-  a picture's filters again for every tile of every layer it is on, each
-  time it repaints, so a big blur per shape is never cheap. Golden Gate's
-  five fold shadows made picking the theme stall for half a second;
-  there, stacked strokes weren't close enough (very faint strokes lose
-  their colour in 8-bit drawing), so its script draws each blurred
-  shadow once as a small image laid under its fold, whose sharp edge
-  hides the image's soft one, and its frosted copy as a small picture,
-  both within 3 of 255 levels of the filtered picture. One filter over a
-  whole group, as Mojave's grain and Big Sur's frosted copy use, is
-  cheap. Ventura's Stage
-  Manager thumbnails are drawn with
-  gradients in units of a tenth of their height (`--vt-u`), a sketch for
-  each page link by its `href`. Card Catalogue's oak and Ink Wash's
-  mountains are drawn by [card-catalogue-picture.mjs](../scripts/card-catalogue-picture.mjs)
-  and [ink-wash-picture.mjs](../scripts/ink-wash-picture.mjs) from a
-  seeded random generator, so they never repeat across a wide screen and
-  come out the same each run; change the picture there and run the
-  script. Card Catalogue's text laid straight on the oak wears a halo of
-  the page colour (`text-shadow`), so the grain never runs through a
-  letter; Ink Wash needs none, as its nearest ink is kept pale enough for
-  muted text to read on it. Metro colours the library's tiles by their place in the
-  grid; each tile sits in a wrapper (`.card-in`), so the rule counts the
-  wrapper (`:nth-child(8n + 2) > .surface`), not the tile.
-  The pictures of Balloons, Lemon Tree, Dunes, Poppies, Deep Sea,
-  Constellations, Vaporwave and Bowling Alley all come from
-  [scene-pictures.mjs](../scripts/scene-pictures.mjs), seeded the same
-  way. The scenes keep to an edge or a corner of the window, where the
-  page's margin is, because the selects and the tab bar are see-through
-  and a picture behind them crowds the controls; Bowling Alley's carpet
-  is a tile, kept dim enough to read over. Wildwood and Birchwood are
-  drawn by [forest-pictures.mjs](../scripts/forest-pictures.mjs) in
-  layers (far trunks, nearer trunks, light, floor, the nearest trunks at
-  each edge, leaves overhead), which `--page-size` and the
-  `.theme-is-<id> body::before` rule size and place one by one; the
-  strips repeat across the window, each a different width. Their
-  fireflies and falling leaves are elements of their own
-  ([background-scene.tsx](../src/components/background-scene.tsx)), set
-  by `scene` on the theme in `lib/themes.ts`, and run on the same rules as
-  the moving backgrounds.
 - **A theme is retired, never just deleted.** Take out its block and
   entry and add it to `RETIRED_THEMES` in
   [themes.ts](../src/lib/themes.ts) with the theme that replaces it, of
   the same mode. Saved settings (the account's, a device's, a part's)
   then read as the replacement, before the first paint too.
+- **Forty themes restyle everything.** The ones marked **Whole app** in
+  [THEMES.md](THEMES.md) start from a colour block like any theme, and
+  [restyles.css](../src/app/restyles.css) reshapes the app for them, one
+  section per theme.
+  - **Twins share a section.** A theme's other side shares its section
+    (Graphite with Porcelain, Terminal Light with Terminal, Whiteprint
+    with Blueprint, Newsprint Dark and Notebook Dark with theirs): every
+    selector names both themes, and each colour the section would
+    hard-code is a custom property set on both themes' `:root`, with the
+    twin's own values in a block of its own after it. A test fails if a
+    twin misses a selector its original has.
+  - **What the rules aim at.** shadcn's `data-slot` attributes, and
+    buttons by `data-size` and `data-variant`. A button inside a Radix
+    trigger (`asChild`) wears the trigger's `data-slot`
+    (`dialog-trigger`, `popover-trigger`) instead of "button". The rules
+    aren't in a layer, so they beat Tailwind's utilities without
+    `!important`, which also means each theme sets its own hover and
+    pressed states. Generated text such as window titles uses
+    `content: "…" / ""` so screen readers skip it.
+  - **Start from the class, never the attribute.** A rule that styles
+    something inside the page starts from the theme's class on `<html>`
+    (`.theme-is-quest .card`), never `[data-theme="quest"] .card`: the
+    browser skips a rule whose class isn't there without looking, but it
+    checks an attribute's value up the tree from every element, and with
+    all these rules that was 40% of the time spent styling the library.
+    A test fails on the attribute form.
+  - **Fonts.** Fonts only these themes use are loaded with
+    `preload: false` in [layout.tsx](../src/app/layout.tsx), so no one
+    else downloads them. Their `@font-face` rules are in the CSS every
+    page loads, though, so a face with many slices costs everyone:
+    Quest's DotGothic16 is Japanese, and next/font/google wrote 124 of
+    them (94 KB). It is its Latin slice alone, in
+    [fonts](../src/app/fonts) with its licence.
+  - After changing one, look at every page at phone width too, and check
+    the other themes still match main pixel for pixel.
+- **A theme's big picture is a file, and its glass is cheap.**
+  - **Pictures are files.** A picture more than a few hundred bytes
+    (Aero's desktop, Golden Gate's, the Linux desktops') is an SVG in
+    `public/themes`, named by `--page-gradient`, so only a reader on that
+    theme downloads it; the sign-in proxy leaves that folder alone, as
+    the sign-in pages show the theme too.
+  - **Blur only small things.** Glass that blurs what is behind it
+    (`backdrop-filter`) is kept to small or passing things: the top bar,
+    menus, popovers, dialogs. A large pane over the page would blur again
+    on every frame of a scroll. Aero's window frame is tinted glass with
+    nothing blurred, which over so soft a desktop looks the same.
+  - **Golden Gate's window** is a fixed layer under the page drawn from a
+    softened copy of the picture (`golden-gate-frosted.png`), laid
+    exactly over the sharp one; a second fixed layer over the page
+    repeats the picture with the window's shape masked out, so what
+    scrolls past the window's edge goes behind it. That copy is frosted:
+    white laid over it as opaque as the colour beneath is dark, so the
+    glass is never darker than a set luminance (0.6) and its text keeps
+    AA contrast anywhere on it. Both Golden Gate pictures come from
+    [golden-gate-pictures.mjs](../scripts/golden-gate-pictures.mjs),
+    which draws their blurs once (see below why); change the picture
+    there and run it. The glass over the page does the same with
+    `contrast()` and `brightness()` in its `backdrop-filter`, so black
+    beneath it comes out light enough. Keep both when changing the
+    picture or the glass.
+  - **KDE Plasma, GNOME and Hyprland** draw their windows the same way: a
+    fixed layer under the page for the window, a fixed layer over it
+    with the window cut out, and their panels and bars on fixed layers
+    too, with `scroll-padding` on `<html>` so keyboard focus never lands
+    under them. KDE Plasma cuts its window out with a `clip-path` rather
+    than a mask: that layer takes clicks, so nothing hidden behind the
+    panel can be clicked, and only a clip-path shapes where clicks land.
+    Each section's comments name the variables that hold its geometry;
+    change those, not the layers one by one. The desktops are our own
+    drawings after each one's wallpaper: KDE Plasma's after Hanabi by
+    Krystian Zajdel, GNOME's after Roundhex, Hyprland's after its wall0.
+  - **visionOS's window** works like Golden Gate's, from
+    `vision-glass.svg`, but its copy is darkened rather than frosted, as
+    its text is white. An SVG filter that changes colours needs
+    `color-interpolation-filters="sRGB"`; without it the filter works in
+    linear light and barely darkens.
+  - **Fluent's window** is Mica, a flat tint of its wallpaper's colours,
+    so it needs no second picture.
+  - **Keep big gradients in small boxes.** A big gradient on something as
+    tall as the page is repainted as it scrolls, so keep such washes in
+    small boxes of their own (the retired Leadlight painted its pane's
+    washes in the corners, which made scrolling the library a third
+    cheaper).
+  - **Porcelain** draws everything with paired shadows, white to the
+    upper left and grey to the lower right, outside for what stands up
+    and inset for what is pressed in (`--pc-raise`, `--pc-press`); its
+    cards are the page's own colour, so with flat cards
+    `--surface-shadow` becomes a hairline instead.
+  - **Material You** draws its containers from `--primary` with relative
+    colours (`oklch(from var(--primary) …)`), and with an accent colour
+    picked its page and card tones follow too; hovering lays a state
+    layer, a translucent `background-image`, over a control's own fill.
+  - **Mojave, Big Sur and Ventura** share one section for their window,
+    menu bar and page titles (`--mac-top`, `--mac-left`, `--mac-right`,
+    `--mac-bottom`, `--mac-bar` and `--mac-title`), each theme placing
+    the window and shaping its toolbar after it. Their menu bars and
+    toolbars don't blur: a `backdrop-filter` on the menu bar, though
+    nothing scrolls through it, still cost Ventura 4 ms a frame (at 4x
+    CPU throttling) while the page scrolled, so the menu bar is a tint
+    (Big Sur's laid over a softened copy of its waves,
+    `big-sur-frost.svg`, as is its sidebar) and the toolbars are solid.
+    Ventura's Stage Manager thumbnails are drawn with gradients in units
+    of a tenth of their height (`--vt-u`), a sketch for each page link by
+    its `href`.
+  - **No blur filters in pictures.** The Mac pictures draw soft shadows
+    as stacks of faint strokes rather than with `feGaussianBlur`: a blur
+    filter on each of Ventura's thirteen blades held up the page's first
+    load by about a second and a half while the browser drew the
+    picture. The browser runs a picture's filters again for every tile
+    of every layer it is on, each time it repaints, so a big blur per
+    shape is never cheap. Golden Gate's five fold shadows made picking
+    the theme stall for half a second; there, stacked strokes weren't
+    close enough (very faint strokes lose their colour in 8-bit
+    drawing), so its script draws each blurred shadow once as a small
+    image laid under its fold, whose sharp edge hides the image's soft
+    one, and its frosted copy as a small picture, both within 3 of 255
+    levels of the filtered picture. One filter over a whole group, as
+    Mojave's grain and Big Sur's frosted copy use, is cheap.
+  - **Seeded pictures.** Card Catalogue's oak and Ink Wash's mountains
+    are drawn by
+    [card-catalogue-picture.mjs](../scripts/card-catalogue-picture.mjs)
+    and [ink-wash-picture.mjs](../scripts/ink-wash-picture.mjs) from a
+    seeded random generator, so they never repeat across a wide screen
+    and come out the same each run; change the picture there and run the
+    script. Card Catalogue's text laid straight on the oak wears a halo
+    of the page colour (`text-shadow`), so the grain never runs through a
+    letter; Ink Wash needs none, as its nearest ink is kept pale enough
+    for muted text to read on it. The pictures of Balloons, Lemon Tree,
+    Dunes, Poppies, Deep Sea, Constellations, Vaporwave and Bowling Alley
+    all come from [scene-pictures.mjs](../scripts/scene-pictures.mjs),
+    seeded the same way.
+  - **Scenes keep to the margins.** The scenes keep to an edge or a
+    corner of the window, where the page's margin is, because the selects
+    and the tab bar are see-through and a picture behind them crowds the
+    controls; Bowling Alley's carpet is a tile, kept dim enough to read
+    over.
+  - **The forests.** Wildwood and Birchwood are drawn by
+    [forest-pictures.mjs](../scripts/forest-pictures.mjs) in layers (far
+    trunks, nearer trunks, light, floor, the nearest trunks at each edge,
+    leaves overhead), which `--page-size` and the
+    `.theme-is-<id> body::before` rule size and place one by one; the
+    strips repeat across the window, each a different width. Their
+    fireflies and falling leaves are elements of their own
+    ([background-scene.tsx](../src/components/background-scene.tsx)),
+    set by `scene` on the theme in `lib/themes.ts`, and run on the same
+    rules as the moving backgrounds.
+  - **Metro** colours the library's tiles by their place in the grid;
+    each tile sits in a wrapper (`.card-in`), so the rule counts the
+    wrapper (`:nth-child(8n + 2) > .surface`), not the tile.
+
+### Motion and speed
+
+What keeps the app quick on a slow phone. [PERFORMANCE.md](PERFORMANCE.md) has the numbers.
+
 - **Motion always has an off switch.** One CSS rule stops every animation
   and transition when the device asks for reduced motion or Animations is
   off, and animations started from script (celebrations, the theme reveal,
@@ -426,9 +519,6 @@ The reading room's files:
   its widest child's longest word, and one long series name, a monospace
   theme or a large text size then pushed the whole page past a phone's
   edge.
-- **Speed has its own page.** [PERFORMANCE.md](PERFORMANCE.md) says how
-  the app is measured, the rules that keep it quick, and the numbers from
-  the last measuring.
 - **A slow phone only draws what it shows.** Measured on a phone-sized
   page with the CPU slowed six times and slow 4G:
   - Library cards and Now reading rows off screen are skipped
@@ -483,6 +573,24 @@ The reading room's files:
   aurora drifting) also step together a few times a second rather than
   every frame, so in between the browser has nothing to redraw. By day the
   Sky background doesn't draw its stars at all.
+- **The browser only downloads what it runs.** Three habits keep pages
+  light. Enum values come from [enums.ts](../src/lib/enums.ts), not
+  `@prisma/client`, whose browser build is 40 KB of code nothing here uses;
+  `npm run lint` refuses the Prisma import, and a test checks the two lists
+  still match. Zod schemas stay in files only the server imports
+  (`validation.ts`, `reading-log-input.ts`), never next to helpers that
+  client components use. And `package.json` says only CSS files have side
+  effects (`"sideEffects": ["*.css"]`), so the bundler can leave out a
+  module a page imports but never calls.
+- **Icons a page repeats are drawn once.** Ratings and the plain cover's
+  book use `SpriteIcon` from [icon-sprite.tsx](../src/components/icon-sprite.tsx),
+  which points at a symbol the root layout renders instead of repeating the
+  icon's path. The repeated star paths were a quarter of the library's HTML.
+  Add an icon there when a page shows it dozens of times; a test checks the
+  paths still match lucide's.
+
+### The reading room
+
 - **The reading room is drawn in code**, with no image files.
   - Its pixel art is rectangles, each naming a paint whose colour lives in
     [reading-room.css](../src/components/reading-room.css): a day palette
@@ -520,52 +628,9 @@ The reading room's files:
   - The avatar's walk is the one part of the room moved by script rather
     than CSS, so it checks [motion.ts](../src/lib/motion.ts) and stands
     still when animations are off.
-- **Own statuses and fields sit on top of the built-in ones.** A book's
-  `status` is always one of the four built-in statuses, and `statusKey`
-  names the reader's own status built on it, if any, so stats, goals and
-  every query keep counting by the four
-  ([statuses.ts](../src/lib/statuses.ts)). Own fields are defined in
-  Preferences and a book's values are one JSON column, `Book.fields`,
-  checked against the fields as they stand
-  ([book-fields.ts](../src/lib/book-fields.ts)). Their text and choices
-  are copied into `fieldSearchText` so the library search finds them.
-- **Typed dates and moments are read differently.** A date typed into a date
-  field is stored as midnight UTC and means that day everywhere. Anything
-  else, like "finished today" or a reading-log entry, is a moment, and
-  counts on the day it was in the reader's time zone. `calendarDay` in
-  [dates.ts](../src/lib/dates.ts) applies the rule. The time zone is taken
-  from the browser on the first visit and can be changed in Preferences.
-- **Catalogue lookups are cached** in the `MetadataCache` table for a week,
-  keyed by source and query. If a source is down, the last good answer is
-  used, so a flaky Open Library doesn't break lookups that worked before.
-- **Cover images are stored locally.** After a save, the cover is downloaded
-  to `COVERS_DIR` in the background (with `after()`, so saving never waits
-  for it) and the book is pointed at `/api/covers/<id>-<hash>.<ext>`. The
-  hash in the name means a changed cover gets a new URL, so browsers can
-  cache covers forever. A slow host gets one retry. If the download fails,
-  the book keeps the remote URL. A cover file is deleted only when no book
-  uses it any more.
-- **Changes go through server actions** that check ownership, and pages
-  are server components that query Prisma directly. API routes are used
-  only where the browser has to call the server itself: sign-in and
-  registration, metadata search, the "Do I own this?" check, cover upload
-  and serving, backup download and restore, and the reminders' service
-  worker passing on a browser's new push address.
-- **The browser only downloads what it runs.** Three habits keep pages
-  light. Enum values come from [enums.ts](../src/lib/enums.ts), not
-  `@prisma/client`, whose browser build is 40 KB of code nothing here uses;
-  `npm run lint` refuses the Prisma import, and a test checks the two lists
-  still match. Zod schemas stay in files only the server imports
-  (`validation.ts`, `reading-log-input.ts`), never next to helpers that
-  client components use. And `package.json` says only CSS files have side
-  effects (`"sideEffects": ["*.css"]`), so the bundler can leave out a
-  module a page imports but never calls.
-- **Icons a page repeats are drawn once.** Ratings and the plain cover's
-  book use `SpriteIcon` from [icon-sprite.tsx](../src/components/icon-sprite.tsx),
-  which points at a symbol the root layout renders instead of repeating the
-  icon's path. The repeated star paths were a quarter of the library's HTML.
-  Add an icon there when a page shows it dozens of times; a test checks the
-  paths still match lucide's.
+
+### Jobs the server runs
+
 - **Nightly backups run inside the app server.** With `BACKUP_DIR` set,
   [instrumentation.ts](../src/instrumentation.ts) starts one timer for the
   server's own jobs ([server-jobs.ts](../src/lib/server-jobs.ts)). It ticks
@@ -613,6 +678,9 @@ The reading room's files:
   To try it, run a mail catcher such as
   [Mailpit](https://mailpit.axllent.org/) (`SMTP_HOST=localhost`,
   `SMTP_PORT=1025`, `SMTP_FROM=books@example.com`) and press Send it to me.
+
+### Offline
+
 - **Offline is two halves.** Opening the app without a connection is the
   service worker's: [public/sw.js](../public/sw.js), registered as
   `/sw.js?v=<build id>` by
@@ -636,7 +704,3 @@ The reading room's files:
   npm start`, open a page, then go offline in the browser's developer
   tools. `public/push-sw.js` is the reminders' worker from before, kept so
   browsers that still have it registered move over.
-- **Migrations run when the container starts** (`prisma migrate deploy` in
-  [docker-entrypoint.sh](../docker-entrypoint.sh)). The first start creates
-  the tables, later starts apply anything new, and an up-to-date database is
-  left alone.

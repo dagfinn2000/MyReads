@@ -1,5 +1,5 @@
 import { ReadingStatus } from "@/lib/enums";
-import { calendarDay, dayKey, keyToUtcDate } from "@/lib/dates";
+import { calendarDay, dayKey, daysFrom } from "@/lib/dates";
 import { formatShortDay, type FormatPrefs } from "@/lib/display";
 import type { UnitInfo } from "@/lib/progress-units";
 
@@ -10,8 +10,6 @@ import type { UnitInfo } from "@/lib/progress-units";
  * there. A finished or put-down book has no such day: finishing or
  * stopping clears it.
  */
-
-const DAY_MS = 86_400_000;
 
 export interface FinishByBook {
   status: ReadingStatus;
@@ -60,7 +58,7 @@ export function finishByState(
   const today = dayKey(now, timeZone);
   // The day reads the way it's shown, so the words and the date agree.
   const due = calendarDay(book.finishBy, timeZone);
-  const until = Math.round((keyToUtcDate(due).getTime() - keyToUtcDate(today).getTime()) / DAY_MS);
+  const until = daysFrom(today, due);
   const pagesLeft = book.pageCount ? Math.max(book.pageCount - (book.currentPage ?? 0), 0) : null;
   if (pagesLeft === 0 && book.status === ReadingStatus.READING) return { kind: "done", due };
   if (until < 0) return { kind: "late", due, daysLate: -until };

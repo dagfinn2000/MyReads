@@ -16,8 +16,9 @@ import { formatNumber } from "@/lib/display";
 import { BULK_MAX_IDS } from "@/lib/bulk";
 import { orderByIds } from "@/lib/library-order";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser, getPreferences, getSession } from "@/lib/current-user";
+import { getCurrentUser, getPreferences, signedInUser } from "@/lib/current-user";
 import { calendarDay } from "@/lib/dates";
+import { searchParam } from "@/lib/utils";
 import {
   groupBooks,
   seriesHeading,
@@ -60,10 +61,6 @@ export const metadata = { title: "Library · MyReads" };
  *  "Select all" after Show more always fits. */
 const DEFAULT_PAGE_SIZE = 200;
 const MAX_PAGE_SIZE = BULK_MAX_IDS;
-
-function param(v: string | string[] | undefined): string {
-  return typeof v === "string" ? v : "";
-}
 
 /** What the library page fetches per book: the card fields plus the sort
  *  and group keys (toCardBook drops the ones cards don't render before they
@@ -141,9 +138,7 @@ export default async function BooksPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
 
   const sp = await searchParams;
   const prefs = await getPreferences();
@@ -177,7 +172,7 @@ export default async function BooksPage({
   // books are serialized into the client payload. "Show more" raises it via
   // the URL, like every other bit of view state in this app.
   const limit = Math.min(
-    Math.max(parseInt(param(sp.limit), 10) || DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZE),
+    Math.max(parseInt(searchParam(sp.limit), 10) || DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZE),
     MAX_PAGE_SIZE,
   );
 
@@ -255,14 +250,14 @@ export default async function BooksPage({
   // display settings (card size, layout, card details) always apply.
   const savedView = hasViewParams ? parseLibraryView(null) : accountView;
 
-  const sortParam = param(sp.sort);
+  const sortParam = searchParam(sp.sort);
   const values: FilterValues = {
     ...filters,
-    group: param(sp.group) || savedView.group,
+    group: searchParam(sp.group) || savedView.group,
     sort: sortParam || savedView.sort,
     // A link with a sort but no direction (an old bookmark, say) opens that
     // sort the natural way round, as picking it in the menu would.
-    dir: param(sp.dir) || (sortParam ? naturalDir(sortParam) : savedView.dir),
+    dir: searchParam(sp.dir) || (sortParam ? naturalDir(sortParam) : savedView.dir),
   };
 
   // "Finished in" offers this year back to the first year anything was
