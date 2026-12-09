@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { SCENE_BACKGROUNDS, SCENE_THEMES, daylightAt, daylightStyle } from "@/lib/daylight";
+import { everyMinute, subscribeBackground } from "@/lib/page-background";
 
 /**
  * The light of the time of day (lib/daylight.ts) on the scenes behind the
@@ -19,14 +20,6 @@ import { SCENE_BACKGROUNDS, SCENE_THEMES, daylightAt, daylightStyle } from "@/li
  * takes the light from the same properties in CSS.
  */
 
-const subscribe = (fn: () => void) => {
-  const observer = new MutationObserver(fn);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-background", "data-own-background", "data-theme"],
-  });
-  return () => observer.disconnect();
-};
 const overScene = () => {
   const root = document.documentElement;
   if (root.hasAttribute("data-own-background")) return SCENE_THEMES.has(root.dataset.theme ?? "");
@@ -34,28 +27,16 @@ const overScene = () => {
 };
 
 export function Daylight({ timeZone, scene }: { timeZone: string; scene: boolean }) {
-  const shows = useSyncExternalStore(subscribe, overScene, () => scene);
+  const shows = useSyncExternalStore(subscribeBackground, overScene, () => scene);
 
   useEffect(() => {
     const zone = timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     const root = document.documentElement;
-    const update = () => {
+    return everyMinute(() => {
       const light = daylightAt(new Date(), zone);
       root.dataset.daylight = light.phase;
       for (const [name, value] of Object.entries(daylightStyle(light))) root.style.setProperty(name, value);
-    };
-    update();
-    // Once a minute is plenty: the light changes over the better part of
-    // an hour.
-    const timer = setInterval(update, 60_000);
-    const onShow = () => {
-      if (document.visibilityState === "visible") update();
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onShow);
-    };
+    });
   }, [timeZone]);
 
   return shows ? <div className="daylight" aria-hidden="true" /> : null;

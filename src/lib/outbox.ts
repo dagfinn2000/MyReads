@@ -211,6 +211,17 @@ export function pendingPage(items: OutboxItem[], bookId: string, currentPage: nu
   return page;
 }
 
+/** Calls `onChange` when the browser goes on or off line; returns an
+ *  unsubscribe. For useSyncExternalStore, with `navigator.onLine`. */
+export function subscribeOnline(onChange: () => void): () => void {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
 /**
  * True for a server action that didn't reach MyReads' code, so what it
  * carried is worth keeping and sending through the outbox instead: the

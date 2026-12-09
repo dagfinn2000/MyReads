@@ -17,6 +17,7 @@ import {
 } from "@/lib/reading-time";
 import { Hourglass } from "@/components/hourglass";
 import type { TimerLook } from "@/lib/preferences";
+import { useNow } from "@/lib/use-now";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -123,39 +124,6 @@ export function useAnyReadingTimer(): TimerState | null {
   return useMemo(() => parseTimer(raw), [raw]);
 }
 
-/** The current moment, refreshed every second while `ticking` and the page
- *  is in view. */
-function useNow(ticking: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!ticking) return;
-    let id: number | undefined;
-    const tick = () => setNow(Date.now());
-    const start = () => {
-      if (id === undefined && !document.hidden) id = window.setInterval(tick, 1000);
-    };
-    const stop = () => {
-      if (id !== undefined) window.clearInterval(id);
-      id = undefined;
-    };
-    const onVisibility = () => {
-      if (document.hidden) stop();
-      else {
-        tick();
-        start();
-      }
-    };
-    tick();
-    start();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      stop();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [ticking]);
-  return now;
-}
-
 export type TimedMinutes = { minutes?: number } | { error: string };
 
 export interface ReadingTimerControl {
@@ -193,7 +161,8 @@ export function useReadingTimer(bookId: string, readStartedAt?: number | null): 
     if (stale) writeTimer(bookId, null);
   }, [stale, bookId]);
   const [typed, setTyped] = useState<string | null>(null);
-  const now = useNow(timer?.runningSince != null);
+  // Each second while the timer runs.
+  const now = useNow(timer?.runningSince != null, 1000);
   // A stopped timer shows its minutes in the box until they're logged, also
   // after a reload; once typed over, the typing wins.
   const box = typed ?? (timer?.stopped ? String(timerMinutes(timer.banked)) : null);

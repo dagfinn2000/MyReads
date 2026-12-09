@@ -23,14 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  canSharePictures,
-  canvasPicture,
-  downloadPicture,
-  pictureFonts,
-  sharePicture,
-  useCoverImage,
-} from "@/lib/picture-share";
+import { pictureFonts, useCoverImage, usePictureActions, useSavedChoice } from "@/lib/picture-share";
 import { cn } from "@/lib/utils";
 import { fineText } from "@/lib/fine-type";
 
@@ -84,28 +77,20 @@ export function QuoteCardButton({ quote, book }: { quote: CardQuote; book: CardB
   );
 }
 
-function loadChoice(): { style: QuoteCardStyle; shape: QuoteCardShape } {
-  const fallback = { style: "paper" as QuoteCardStyle, shape: "square" as QuoteCardShape };
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? "{}");
-    if (!saved || typeof saved !== "object") return fallback;
-    const { style, shape } = saved as Record<string, unknown>;
-    return {
-      style: QUOTE_CARD_STYLES.includes(style as QuoteCardStyle) ? (style as QuoteCardStyle) : fallback.style,
-      shape: QUOTE_CARD_SHAPES.includes(shape as QuoteCardShape) ? (shape as QuoteCardShape) : fallback.shape,
-    };
-  } catch {
-    return fallback;
-  }
-}
-
 function QuoteCardDialog({ quote, book }: { quote: CardQuote; book: CardBook }) {
-  const [choice, setChoice] = useState(loadChoice);
+  const [choice, choose] = useSavedChoice(
+    CHOICE_KEY,
+    { style: "paper" as QuoteCardStyle, shape: "square" as QuoteCardShape },
+    { style: QUOTE_CARD_STYLES, shape: QUOTE_CARD_SHAPES },
+  );
   const [fonts, setFonts] = useState<CardFonts | null>(null);
-  // Only ever rendered in the browser, once the dialog opens.
-  const [canShare] = useState(canSharePictures);
-  const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Only ever rendered in the browser, once the dialog opens.
+  const { canShare, busy, download, share } = usePictureActions(
+    canvasRef,
+    quoteCardFileName(book.title),
+    book.title,
+  );
   const known = useCoverColours(book.coverUrl ? [book.coverUrl] : []);
   const colour = (book.coverUrl && known[book.coverUrl]) || drawnSpineHex(book.title);
   const cover = useCoverImage(book.coverUrl);
@@ -136,30 +121,6 @@ function QuoteCardDialog({ quote, book }: { quote: CardQuote; book: CardBook }) 
       fonts,
     );
   }, [fonts, choice, quote, book, colour, cover]);
-
-  function choose(next: Partial<typeof choice>) {
-    const value = { ...choice, ...next };
-    setChoice(value);
-    try {
-      localStorage.setItem(CHOICE_KEY, JSON.stringify(value));
-    } catch {
-      // Not kept: it starts on Paper next time.
-    }
-  }
-
-  async function download() {
-    setBusy(true);
-    const blob = await canvasPicture(canvasRef.current);
-    setBusy(false);
-    if (blob) downloadPicture(blob, quoteCardFileName(book.title));
-  }
-
-  async function share() {
-    setBusy(true);
-    const blob = await canvasPicture(canvasRef.current);
-    setBusy(false);
-    if (blob) await sharePicture(blob, quoteCardFileName(book.title), book.title);
-  }
 
   return (
     <DialogContent className="sm:max-w-lg">

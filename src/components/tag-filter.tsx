@@ -1,17 +1,16 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { setTagState, tagList, type TagSelection } from "@/lib/library-filters";
 import { cn, foldForSearch } from "@/lib/utils";
+import { MatchToggle, type Match } from "@/components/match-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 /** Past this many tags the list gets a box to narrow it down. */
 const FIND_FROM = 12;
-
-type Match = "any" | "all";
 
 const UNUSABLE_HINT = "Tags with a comma can’t be filtered. Rename it in Manage tags.";
 
@@ -58,7 +57,6 @@ export function TagFilter({
     setSel(fromProps());
   }
   const [find, setFind] = useState("");
-  const matchLabel = useId();
 
   function apply(next: TagSelection & { match: Match }) {
     setSel(next);
@@ -105,48 +103,7 @@ export function TagFilter({
         aria-label="Filter by tag"
         className="grid gap-3"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span id={matchLabel} className="text-sm font-medium">
-            Match
-          </span>
-          <div
-            role="radiogroup"
-            aria-labelledby={matchLabel}
-            className="inline-flex rounded-lg border p-0.5"
-            onKeyDown={(e) => {
-              const to: Match | null =
-                e.key === "ArrowLeft" || e.key === "ArrowUp"
-                  ? "any"
-                  : e.key === "ArrowRight" || e.key === "ArrowDown"
-                    ? "all"
-                    : null;
-              if (!to) return;
-              e.preventDefault();
-              setMatch(to);
-              e.currentTarget.querySelector<HTMLElement>(`[data-match="${to}"]`)?.focus();
-            }}
-          >
-            {(["any", "all"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                data-match={m}
-                aria-checked={sel.match === m}
-                tabIndex={sel.match === m ? 0 : -1}
-                onClick={() => setMatch(m)}
-                className={cn(
-                  "rounded-md px-2.5 py-0.5 text-sm",
-                  sel.match === m
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {m === "any" ? "Any" : "All"}
-              </button>
-            ))}
-          </div>
-        </div>
+        <MatchToggle value={sel.match} onChange={setMatch} />
 
         {allTags.length > FIND_FROM && (
           <Input
