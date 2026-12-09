@@ -1,11 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, FileSpreadsheet, LoaderCircle, Undo2 } from "lucide-react";
+import { Check, FileSpreadsheet, ImageIcon, LoaderCircle, Undo2 } from "lucide-react";
 import { BookOwnership } from "@/lib/enums";
-import { csvImportLibrary, importCsvBooks, undoCsvImport } from "@/lib/actions/csv-import";
+import {
+  csvImportLibrary,
+  fillFromCatalogues,
+  finishCatalogueFill,
+  importCsvBooks,
+  undoCsvImport,
+} from "@/lib/actions/csv-import";
 import {
   CsvImportError,
   SOURCE_NAMES,
@@ -60,6 +66,15 @@ type Stage =
     }
   | { step: "undone"; count: number };
 
+/** Finding the new books in the catalogues, after the import. */
+type Fill =
+  | { phase: "off" }
+  | { phase: "running"; total: number; done: number; found: number; covers: number; waiting: boolean }
+  | { phase: "done"; total: number; done: number; found: number; covers: number; stopped: boolean; failed: string | null };
+
+/** Books a minute the lookup budget allows: 90 units, 3 a book. */
+const FILLS_PER_MINUTE = 30;
+
 /** Kept well under a server action's 1 MB, even in letters UTF-8 writes
  *  in three bytes. */
 const BATCH_COUNT = 250;
@@ -105,7 +120,68 @@ export function CsvImport() {
   const [statuses, setStatuses] = useState<Record<string, string>>({});
   const [shelvesAs, setShelvesAs] = useState<CsvImportOptions["shelvesAs"]>("shelves");
   const [unowned, setUnowned] = useState<BookOwnership>(prefs.newBookOwnership);
+  const [findDetails, setFindDetails] = useState(true);
+  const [fill, setFill] = useState<Fill>({ phase: "off" });
+  const stopFill = useRef(false);
   const n = (count: number) => formatNumber(count, prefs);
+
+  // Leaving the page stops the lookups; Tidy up can carry on later.
+  useEffect(
+    () => () => {
+      stopFill.current = true;
+    },
+    [],
+  );
+
+  /**
+   * Asks the catalogues about each new book in turn (fillFromCatalogues),
+   * filling in covers, page counts and descriptions. When the lookup budget
+   * runs out it waits and carries on; Stop ends the run.
+   */
+  async function runFill(ids: string[]) {
+    stopFill.current = false;
+    let done = 0;
+    let found = 0;
+    let covers = 0;
+    let failed: string | null = null;
+    const total = ids.length;
+    setFill({ phase: "running", total, done, found, covers, waiting: false });
+    for (let i = 0; i < ids.length && !stopFill.current; ) {
+      let res: Awaited<ReturnType<typeof fillFromCatalogues>>;
+      try {
+        res = await fillFromCatalogues(ids[i]);
+      } catch (err) {
+        failed = saveFailedText(err);
+        break;
+      }
+      if (res.kind === "paused") {
+        setFill({ phase: "running", total, done, found, covers, waiting: true });
+        // In short steps, so Stop doesn't wait out the minute.
+        const until = Date.now() + res.retryInMs + 250;
+        while (Date.now() < until && !stopFill.current) await new Promise((r) => setTimeout(r, 250));
+        continue; // the same book again
+      }
+      if (res.kind === "error") {
+        failed = res.message;
+        // The catalogues being out of reach won't change for the next book.
+        if (res.message.startsWith("Couldn’t reach")) break;
+      }
+      if (res.kind === "filled") {
+        found++;
+        if (res.cover) covers++;
+      }
+      done++;
+      i++;
+      setFill({ phase: "running", total, done, found, covers, waiting: false });
+    }
+    try {
+      await finishCatalogueFill();
+    } catch {
+      // The refresh below shows what landed all the same.
+    }
+    setFill({ phase: "done", total, done, found, covers, stopped: done < total && !failed, failed });
+    router.refresh();
+  }
 
   async function readFile(file: File | undefined) {
     if (!file) return;
@@ -170,9 +246,12 @@ export function CsvImport() {
     }
     setStage({ step: "done", source: review.source, ids, skipped, invalid, newShelves, error });
     router.refresh();
+    if (findDetails && ids.length > 0) void runFill(ids);
   }
 
   async function undo(ids: string[], shelves: string[]) {
+    stopFill.current = true;
+    setFill({ phase: "off" });
     try {
       const res = await undoCsvImport({ ids, shelves });
       if ("error" in res) return;
@@ -191,6 +270,8 @@ export function CsvImport() {
         onStatus={(shelf, value) => setStatuses((s) => ({ ...s, [shelf]: value }))}
         shelvesAs={shelvesAs}
         onShelvesAs={setShelvesAs}
+        findDetails={findDetails}
+        onFindDetails={setFindDetails}
         unowned={unowned}
         onUnowned={setUnowned}
         onImport={() => stage.step === "review" && void runImport(stage.review)}
@@ -219,16 +300,19 @@ export function CsvImport() {
               .join(" ") || `Everything from ${SOURCE_NAMES[stage.source]} is in your library now.`}
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button asChild>
-            <Link href="/books">Open your library</Link>
-          </Button>
-          {added > 0 && (
-            <Button variant="outline" onClick={() => void undo(stage.ids, stage.newShelves)}>
-              <Undo2 data-slot="icon" />
-              Undo this import
+        <CardContent className="grid gap-4">
+          {fill.phase !== "off" && <FillProgress fill={fill} onStop={() => (stopFill.current = true)} />}
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/books">Open your library</Link>
             </Button>
-          )}
+            {added > 0 && (
+              <Button variant="outline" onClick={() => void undo(stage.ids, stage.newShelves)}>
+                <Undo2 data-slot="icon" />
+                Undo this import
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
     );
@@ -345,6 +429,8 @@ function ReviewStep({
   onStatus,
   shelvesAs,
   onShelvesAs,
+  findDetails,
+  onFindDetails,
   unowned,
   onUnowned,
   onImport,
@@ -355,6 +441,8 @@ function ReviewStep({
   onStatus: (shelf: string, value: string) => void;
   shelvesAs: CsvImportOptions["shelvesAs"];
   onShelvesAs: (v: CsvImportOptions["shelvesAs"]) => void;
+  findDetails: boolean;
+  onFindDetails: (v: boolean) => void;
   unowned: BookOwnership;
   onUnowned: (v: BookOwnership) => void;
   onImport: () => void;
@@ -514,6 +602,26 @@ function ReviewStep({
                 </Select>
               </section>
             )}
+
+            <section className="grid gap-1">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={findDetails}
+                  onChange={(e) => onFindDetails(e.target.checked)}
+                  disabled={busy}
+                  aria-describedby="csv-find-hint"
+                  className="size-4 accent-primary"
+                />
+                Find covers, descriptions and page counts in the catalogues
+              </label>
+              <p id="csv-find-hint" className="pl-6 text-xs text-muted-foreground">
+                {app}’s export has no covers. Open Library and your other catalogues (Preferences &gt; Book
+                search) are asked about each book after the import, about {FILLS_PER_MINUTE} a minute
+                {fresh.length > FILLS_PER_MINUTE * 2 && `, so about ${n(Math.ceil(fresh.length / FILLS_PER_MINUTE))} minutes for these`}
+                . Keep the page open while it runs.
+              </p>
+            </section>
           </CardContent>
         )}
       </Card>
@@ -615,4 +723,71 @@ function countBy(values: string[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+/** How finding the new books in the catalogues is going, with Stop. */
+function FillProgress({ fill, onStop }: { fill: Exclude<Fill, { phase: "off" }>; onStop: () => void }) {
+  const prefs = usePreferences();
+  const n = (count: number) => formatNumber(count, prefs);
+  const left = fill.total - fill.done;
+  const minutes = Math.ceil(left / FILLS_PER_MINUTE);
+  const found =
+    fill.found === 0
+      ? "nothing found yet"
+      : `${n(fill.found)} filled in${fill.covers > 0 ? `, ${n(fill.covers)} with a cover` : ""}`;
+
+  if (fill.phase === "done") {
+    return (
+      <p className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm" role="status">
+        <ImageIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span>
+          {fill.found === 0
+            ? "The catalogues had nothing to add for these books."
+            : `Found ${n(fill.found)} ${fill.found === 1 ? "book" : "books"} in the catalogues${
+                fill.covers > 0 ? `, ${n(fill.covers)} with a cover` : ""
+              }.`}
+          {fill.stopped && ` Stopped with ${n(left)} still to look up.`}
+          {fill.failed && ` ${fill.failed}`}
+          {(fill.stopped || fill.failed || fill.covers < fill.total) && (
+            <>
+              {" "}
+              <Link href="/books/tidy" className="underline underline-offset-2">
+                Tidy up
+              </Link>{" "}
+              can look for missing covers later.
+            </>
+          )}
+        </span>
+      </p>
+    );
+  }
+
+  return (
+    <div className="grid gap-2 rounded-lg border bg-muted/40 p-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <LoaderCircle className="size-4 animate-spin text-muted-foreground" aria-hidden />
+        <span role="status" className="min-w-0 flex-1">
+          {fill.waiting ? "Waiting a moment for the catalogues" : "Looking up covers and details"}:{" "}
+          {n(fill.done)} of {n(fill.total)}, {found}.
+          {minutes > 1 && <span className="text-muted-foreground"> About {n(minutes)} minutes left; keep this page open.</span>}
+        </span>
+        <Button type="button" variant="ghost" size="sm" onClick={onStop}>
+          Stop
+        </Button>
+      </div>
+      <div
+        className="h-1.5 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label="Looking up covers and details"
+        aria-valuemin={0}
+        aria-valuemax={fill.total}
+        aria-valuenow={fill.done}
+      >
+        <div
+          className="h-full rounded-full bg-primary transition-[width]"
+          style={{ width: `${fill.total ? (fill.done / fill.total) * 100 : 0}%` }}
+        />
+      </div>
+    </div>
+  );
 }

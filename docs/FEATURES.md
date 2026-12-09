@@ -77,6 +77,13 @@ server, or pick a theme.
   from StoryGraph), how many times you read it, the day you added it, its
   series (from the Goodreads title), moods from StoryGraph and private
   notes from Goodreads.
+- Neither app's export has covers, so MyReads then asks Open Library and
+  your other catalogues (Preferences > Book search) about each new book,
+  and fills in its cover, page count, description, year and tags. A book
+  without an ISBN is only filled in when a catalogue has the same title by
+  the same author. The catalogues allow about 30 books a minute, so keep
+  the page open; **Stop** ends it, and Tidy up can look for missing covers
+  later. Untick **Find covers…** before importing to skip it.
 - **Undo this import** puts the books in Recently deleted, and removes the
   shelves the import made.
 
@@ -93,8 +100,9 @@ server, or pick a theme.
   of them, only tags you already use, or none (Preferences > New books).
   Renaming or removing a tag in Manage tags can apply to future imports
   too.
-- **Look up details** on a book's Edit page fills in what's missing, such
-  as a page count.
+- **Look up details** on a book's Edit page, and on Add book's Manual
+  entry, fills in what's missing from an ISBN, or a title and author: the
+  cover, page count, description and more. You see each value first.
 
 ![Search and import](add-book.png)
 

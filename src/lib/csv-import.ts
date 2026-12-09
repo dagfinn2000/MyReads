@@ -642,3 +642,27 @@ export function csvBookToBackup(
     createdAt: atMidnight(book.added),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Finding an imported book in the catalogues
+
+/**
+ * Whether a catalogue's search row is the book, for a book without an ISBN
+ * (a Kindle edition on Goodreads, a StoryGraph book known by its own id):
+ * the same title, or the same title before a subtitle, by an author with
+ * the same surname. A near miss is no match, so no book gets another's
+ * cover.
+ */
+export function sameWork(
+  row: { title: string; authors: readonly string[] },
+  book: { title: string; authors: readonly string[] },
+): boolean {
+  const main = (t: string) => sameKey(t.split(/[:(]/)[0] ?? t);
+  const titled =
+    sameKey(row.title) === sameKey(book.title) ||
+    (main(book.title).length >= 3 && main(row.title) === main(book.title));
+  if (!titled) return false;
+  const surname = sameKey(book.authors[0]?.trim().split(/\s+/).pop() ?? "");
+  if (!surname) return true;
+  return row.authors.some((a) => sameKey(a).includes(surname));
+}

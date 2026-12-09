@@ -209,6 +209,9 @@ export function AddBookClient({
               action={createBook}
               initial={defaults}
               showStatus
+              // Type an ISBN, or a title and author, and fill in the rest
+              // from the catalogues.
+              lookup={tagImport}
               seriesNames={seriesNames}
               onAdded={handleAdded}
               soundOnSave="added"

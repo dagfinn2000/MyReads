@@ -6,8 +6,9 @@ import { readExport } from "@/lib/csv-import";
 /**
  * Import from Goodreads and StoryGraph against a real database: books land
  * with their readings, shelves and notes, books already here are left as
- * they are, only the signed-in reader's library is touched, and Undo takes
- * the books and the shelves the import made away again.
+ * they are, only the signed-in reader's library is touched, Undo takes
+ * the books and the shelves the import made away again, and the
+ * catalogues fill in only what's missing, and only for the right book.
  */
 
 let currentUserId: string | null = null;
@@ -17,8 +18,20 @@ vi.mock("@/auth", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/navigation", () => ({ redirect: () => {} }));
+// The cover download runs after the response; nothing to fetch here.
+vi.mock("@/lib/cover-localize", () => ({ localizeCoverAfterResponse: () => {} }));
+const searchBooks = vi.fn();
+const getBookDetails = vi.fn();
+vi.mock("@/lib/metadata", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/metadata")>()),
+  searchBooks: (...args: unknown[]) => searchBooks(...args),
+  getBookDetails: (...args: unknown[]) => getBookDetails(...args),
+}));
 
-const { csvImportLibrary, importCsvBooks, undoCsvImport } = await import("@/lib/actions/csv-import");
+const { csvImportLibrary, importCsvBooks, undoCsvImport, fillFromCatalogues } = await import(
+  "@/lib/actions/csv-import"
+);
+const { CataloguesUnreachableError } = await import("@/lib/metadata");
 
 const GOODREADS = [
   "Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies",
@@ -135,5 +148,98 @@ describe("undoCsvImport", () => {
     expect(await prisma.book.count({ where: { id: theirs.id } })).toBe(1);
     // The shelf the reader had stays; the one the import made goes.
     expect((await prisma.shelf.findMany({ where: { userId } })).map((s) => s.id)).toEqual([kept.id]);
+  });
+});
+
+describe("fillFromCatalogues", () => {
+  const row = (over: Record<string, unknown> = {}) => ({
+    title: "The Martian",
+    authors: ["Andy Weir"],
+    isbn: "9780553418026",
+    coverUrl: "https://covers.openlibrary.org/b/id/1-L.jpg",
+    description: null,
+    pageCount: 369,
+    publishedDate: "2011",
+    tags: [],
+    openLibraryId: "OL17091839W",
+    source: "openlibrary" as const,
+    ...over,
+  });
+
+  beforeEach(() => {
+    searchBooks.mockReset().mockResolvedValue([]);
+    getBookDetails.mockReset().mockResolvedValue({
+      description: "Stranded on Mars.",
+      pageCount: 384,
+      tags: ["science fiction"],
+      coverUrl: null,
+      openLibraryId: "OL17091839W",
+    });
+  });
+
+  it("fills in a book found by its ISBN, only where it's empty", async () => {
+    const book = await prisma.book.create({
+      data: { userId, title: "The Martian", authors: ["Andy Weir"], isbn: "0553418025", pageCount: 400, searchText: "x" },
+    });
+    searchBooks.mockResolvedValue([row({ isbn: "9780000000002" }), row()]);
+    expect(await fillFromCatalogues(book.id)).toEqual({ kind: "filled", cover: true });
+    expect(searchBooks).toHaveBeenCalledWith("0553418025", expect.anything());
+    const after = await prisma.book.findUniqueOrThrow({ where: { id: book.id } });
+    expect(after).toMatchObject({
+      coverUrl: "https://covers.openlibrary.org/b/id/1-L.jpg",
+      pageCount: 400,
+      description: "Stranded on Mars.",
+      publishedDate: "2011",
+      openLibraryId: "OL17091839W",
+      isbn: "0553418025",
+      tags: ["science fiction"],
+    });
+    // Nothing left to find: no lookup at all.
+    searchBooks.mockClear();
+    expect(await fillFromCatalogues(book.id)).toEqual({ kind: "nothing" });
+    expect(searchBooks).not.toHaveBeenCalled();
+  });
+
+  it("finds a book without an ISBN by title and author, and never takes another book's", async () => {
+    const book = await prisma.book.create({
+      data: { userId, title: "The Martian", authors: ["Andy Weir"], searchText: "x" },
+    });
+    searchBooks.mockResolvedValue([row({ title: "The Martian Chronicles", authors: ["Ray Bradbury"] })]);
+    expect(await fillFromCatalogues(book.id)).toEqual({ kind: "nothing" });
+    expect(getBookDetails).not.toHaveBeenCalled();
+
+    searchBooks.mockResolvedValue([row({ title: "The Martian Chronicles", authors: ["Ray Bradbury"] }), row()]);
+    expect(await fillFromCatalogues(book.id)).toEqual({ kind: "filled", cover: true });
+    expect(searchBooks).toHaveBeenLastCalledWith("The Martian Andy Weir", expect.anything());
+    const after = await prisma.book.findUniqueOrThrow({ where: { id: book.id } });
+    // The row's ISBN may be any edition's: it isn't taken.
+    expect(after).toMatchObject({ isbn: null, pageCount: 384, coverUrl: "https://covers.openlibrary.org/b/id/1-L.jpg" });
+  });
+
+  it("leaves another reader's book alone", async () => {
+    const theirs = await prisma.book.create({
+      data: { userId: otherUserId, title: "The Martian", authors: ["Andy Weir"], isbn: "9780553418026", searchText: "x" },
+    });
+    searchBooks.mockResolvedValue([row()]);
+    expect(await fillFromCatalogues(theirs.id)).toEqual({ kind: "nothing" });
+    expect((await prisma.book.findUniqueOrThrow({ where: { id: theirs.id } })).coverUrl).toBeNull();
+    expect(await fillFromCatalogues({ not: "" })).toEqual({ kind: "error", message: "Book not found" });
+  });
+
+  it("says when the catalogues can't be reached, and pauses when the budget is spent", async () => {
+    const book = await prisma.book.create({
+      data: { userId, title: "The Martian", authors: ["Andy Weir"], isbn: "9780553418026", searchText: "x" },
+    });
+    searchBooks.mockRejectedValue(new CataloguesUnreachableError());
+    expect(await fillFromCatalogues(book.id)).toEqual({ kind: "error", message: "Couldn’t reach the book catalogues." });
+
+    searchBooks.mockResolvedValue([]);
+    getBookDetails.mockResolvedValue({ description: null, pageCount: null, tags: [], coverUrl: null });
+    let last;
+    for (let i = 0; i < 40; i++) {
+      last = await fillFromCatalogues(book.id);
+      if (last.kind === "paused") break;
+    }
+    expect(last).toMatchObject({ kind: "paused" });
   });
 });

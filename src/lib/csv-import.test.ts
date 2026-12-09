@@ -15,6 +15,7 @@ import {
   readPasses,
   readRating,
   sameBookKeys,
+  sameWork,
   splitSeries,
   type CsvBook,
   type CsvImportOptions,
@@ -321,5 +322,19 @@ describe("sameBookKeys", () => {
     expect(a.some((k) => b.includes(k))).toBe(true);
     expect(a.some((k) => c.includes(k))).toBe(true);
     expect(b.some((k) => c.includes(k))).toBe(false);
+  });
+});
+
+describe("sameWork", () => {
+  const martian = { title: "The Martian", authors: ["Andy Weir"] };
+  it("takes a row with the same title by the same author", () => {
+    expect(sameWork({ title: "The martian", authors: ["Andy  Weir"] }, martian)).toBe(true);
+    expect(sameWork({ title: "The Martian: A Novel", authors: ["Weir, Andy"] }, martian)).toBe(true);
+    expect(sameWork({ title: "Sult", authors: ["Knut Hamsun"] }, { title: "Sult", authors: [] })).toBe(true);
+  });
+  it("refuses another book, or the same title by someone else", () => {
+    expect(sameWork({ title: "The Martian Chronicles", authors: ["Ray Bradbury"] }, martian)).toBe(false);
+    expect(sameWork({ title: "The Martian", authors: ["Someone Else"] }, martian)).toBe(false);
+    expect(sameWork({ title: "The Martian", authors: [] }, martian)).toBe(false);
   });
 });

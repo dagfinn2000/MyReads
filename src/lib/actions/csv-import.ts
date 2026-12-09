@@ -5,10 +5,18 @@ import { z } from "zod";
 import { BookFormat, BookOwnership } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
+import { takeMetadataBudget } from "@/lib/api-guard";
+import { catalogueBookValues } from "@/lib/catalogue-values";
+import { localizeCoverAfterResponse } from "@/lib/cover-localize";
 import { getPreferences } from "@/lib/current-user";
 import { importLibrary } from "@/lib/import";
+import { isbnVariants, normalizeIsbn } from "@/lib/isbn";
+import { CataloguesUnreachableError, getBookDetails, searchBooks, type BookMetadata } from "@/lib/metadata";
+import { idSchema } from "@/lib/reading-log-input";
 import { binBooks } from "@/lib/recently-deleted";
-import { CSV_LIMITS, csvBookToBackup, sameBookKeys, type CsvBook } from "@/lib/csv-import";
+import { tagImportFor } from "@/lib/user-tags";
+import { isAllowedCoverUrl } from "@/lib/validation";
+import { CSV_LIMITS, csvBookToBackup, sameBookKeys, sameWork, type CsvBook } from "@/lib/csv-import";
 
 /**
  * The server side of Import from Goodreads and StoryGraph (/books/import,
@@ -139,4 +147,121 @@ export async function undoCsvImport(input: unknown): Promise<{ count: number } |
   revalidatePath("/stats");
   revalidatePath("/reading");
   return { count };
+}
+
+/** What asking the catalogues about one imported book came to. */
+export type CatalogueFillResult =
+  | { kind: "filled"; cover: boolean }
+  | { kind: "nothing" }
+  /** The lookup budget is spent: ask again after the wait. */
+  | { kind: "paused"; retryInMs: number }
+  | { kind: "error"; message: string };
+
+/** A search, then the work, the exact edition and Google Books: the
+ *  budget units one book costs, as the shelf scan counts them. */
+const FILL_COST = 3;
+
+/**
+ * After an import: asks the catalogues about one of the new books and fills
+ * in what the export didn't have: its cover, page count, description, year,
+ * Open Library id and, by the reader's tag settings, tags. A book with an
+ * ISBN is found by it; one without, by its title and author, and only a
+ * row with the same title by the same author counts (lib/csv-import.ts
+ * sameWork). Only what's still empty is filled, and a book changed since
+ * it was read here is left alone. Spends the reader's lookup budget like
+ * the add page; nothing is revalidated, the page refreshes once at the end.
+ */
+export async function fillFromCatalogues(bookId: unknown): Promise<CatalogueFillResult> {
+  const userId = await requireUserId();
+  const id = idSchema.safeParse(bookId);
+  if (!id.success) return { kind: "error", message: "Book not found" };
+  const book = await prisma.book.findFirst({
+    where: { id: id.data, userId },
+    select: {
+      title: true,
+      authors: true,
+      isbn: true,
+      openLibraryId: true,
+      coverUrl: true,
+      pageCount: true,
+      description: true,
+      publishedDate: true,
+      tags: true,
+      format: true,
+      updatedAt: true,
+    },
+  });
+  if (!book) return { kind: "nothing" };
+  const wantPages = book.pageCount == null && book.format !== BookFormat.AUDIOBOOK;
+  if (book.coverUrl && !wantPages && book.description && book.publishedDate && book.openLibraryId) {
+    return { kind: "nothing" };
+  }
+
+  const budget = takeMetadataBudget(userId, FILL_COST);
+  if (!budget.ok) return { kind: "paused", retryInMs: budget.retryInMs };
+  const prefs = await getPreferences();
+  const author = book.authors[0] ?? "";
+
+  let row: BookMetadata | null = null;
+  try {
+    if (book.isbn) {
+      const variants = isbnVariants(book.isbn);
+      row =
+        (await searchBooks(book.isbn, prefs.catalogues)).find(
+          (r) => r.isbn && variants.includes(normalizeIsbn(r.isbn)),
+        ) ?? null;
+    }
+    // No ISBN, or none the catalogues know: by title and author, when
+    // there's budget for the extra search.
+    if (!row && !book.openLibraryId && (!book.isbn || takeMetadataBudget(userId).ok)) {
+      const rows = await searchBooks(`${book.title} ${author}`.trim(), prefs.catalogues);
+      row = rows.find((r) => sameWork(r, book)) ?? null;
+    }
+  } catch (e) {
+    if (e instanceof CataloguesUnreachableError) return { kind: "error", message: "Couldn’t reach the book catalogues." };
+    throw e;
+  }
+  if (!row && !book.isbn && !book.openLibraryId) return { kind: "nothing" };
+
+  const details = await getBookDetails(
+    {
+      openLibraryId: book.openLibraryId ?? row?.openLibraryId ?? null,
+      // A row found by title may be any edition: its ISBN isn't this copy's.
+      isbn: book.isbn,
+      title: book.title,
+      author,
+    },
+    prefs.catalogues,
+  ).catch(() => null);
+  if (!row && !details) return { kind: "nothing" };
+
+  const values = catalogueBookValues(row, details, await tagImportFor(userId, prefs), book.isbn ?? undefined);
+  const cover =
+    !book.coverUrl && /^https?:\/\//i.test(values.coverUrl) && values.coverUrl.length <= 2000 && isAllowedCoverUrl(values.coverUrl)
+      ? values.coverUrl
+      : null;
+  const pages = wantPages && /^[1-9]\d{0,4}$|^100000$/.test(values.pageCount) ? Number(values.pageCount) : null;
+  const data = {
+    ...(cover && { coverUrl: cover }),
+    ...(pages && { pageCount: pages }),
+    ...(!book.description && values.description && { description: values.description.slice(0, 10_000) }),
+    ...(!book.publishedDate && values.publishedDate && { publishedDate: values.publishedDate.slice(0, 20) }),
+    ...(!book.openLibraryId && values.openLibraryId && { openLibraryId: values.openLibraryId.slice(0, 50) }),
+    ...(book.tags.length === 0 &&
+      values.tags && { tags: [...new Set(values.tags.split(",").map((t) => t.trim()).filter(Boolean))].slice(0, 20) }),
+  };
+  if (Object.keys(data).length === 0) return { kind: "nothing" };
+
+  // Unless the reader saved the book in the meantime.
+  const updated = await prisma.book.updateMany({ where: { id: id.data, userId, updatedAt: book.updatedAt }, data });
+  if (updated.count === 0) return { kind: "nothing" };
+  if (cover) localizeCoverAfterResponse(id.data, cover);
+  return { kind: "filled", cover: !!cover };
+}
+
+/** Called when a run of fills is done, so the library shows them. */
+export async function finishCatalogueFill(): Promise<void> {
+  await requireUserId();
+  revalidatePath("/books");
+  revalidatePath("/reading");
 }

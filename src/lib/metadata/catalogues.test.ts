@@ -120,6 +120,9 @@ describe("Open Library", () => {
       tags: ["science fiction", "deserts", "ecology", "messiahs", "politics"],
       coverUrl: null,
     });
+    // Its first cover that's still there, by id.
+    routes = () => ({ json: { covers: [-1, 8231856, 99] } });
+    expect((await getOpenLibraryDetails("OL45883W")).coverUrl).toBe("https://covers.openlibrary.org/b/id/8231856-L.jpg");
     routes = () => ({ json: { description: "Plain text." } });
     expect((await getOpenLibraryDetails("OL45883W")).description).toBe("Plain text.");
     routes = () => ({ status: 404 });
@@ -134,12 +137,16 @@ describe("Open Library", () => {
 
   it("reads one edition's own page count and its work, by ISBN", async () => {
     routes = (url) => (url.pathname === "/isbn/9780441013593.json" ? { json: { number_of_pages: 896, works: [{ key: "/works/OL45883W" }] } } : { status: 404 });
-    expect(await getOpenLibraryEdition("978-0-441-01359-3")).toEqual({ pageCount: 896, workId: "OL45883W" });
+    expect(await getOpenLibraryEdition("978-0-441-01359-3")).toEqual({ pageCount: 896, workId: "OL45883W", coverUrl: null });
 
-    routes = () => ({ json: { number_of_pages: -3, works: [] } });
-    expect(await getOpenLibraryEdition("9780441013593")).toEqual({ pageCount: null, workId: null });
-    routes = () => ({ json: { number_of_pages: "lots" } });
-    expect(await getOpenLibraryEdition("9780441013593")).toEqual({ pageCount: null, workId: null });
+    routes = () => ({ json: { number_of_pages: -3, works: [], covers: ["x", 0] } });
+    expect(await getOpenLibraryEdition("9780441013593")).toEqual({ pageCount: null, workId: null, coverUrl: null });
+    routes = () => ({ json: { number_of_pages: "lots", covers: [12] } });
+    expect(await getOpenLibraryEdition("9780441013593")).toEqual({
+      pageCount: null,
+      workId: null,
+      coverUrl: "https://covers.openlibrary.org/b/id/12-L.jpg",
+    });
     routes = () => ({ status: 404 });
     expect(await getOpenLibraryEdition("9780441013593")).toBeNull();
 

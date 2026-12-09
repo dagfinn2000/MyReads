@@ -129,6 +129,19 @@ describe("getBookDetails", () => {
     expect((await getBookDetails({ isbn: "9780261103344" })).pageCount).toBe(320);
   });
 
+  it("takes a cover from Google, then the Open Library edition, then its work", async () => {
+    gbEnabled = false;
+    olWork.mockResolvedValue({ ...work([]), coverUrl: "https://covers.openlibrary.org/b/id/1-L.jpg" });
+    olEdition.mockResolvedValue({ pageCount: null, workId: "OL1W", coverUrl: null });
+    expect((await getBookDetails({ isbn: "9780261103344" })).coverUrl).toBe("https://covers.openlibrary.org/b/id/1-L.jpg");
+    olEdition.mockResolvedValue({ pageCount: null, workId: "OL1W", coverUrl: "https://covers.openlibrary.org/b/id/2-L.jpg" });
+    expect((await getBookDetails({ isbn: "9780261103344" })).coverUrl).toBe("https://covers.openlibrary.org/b/id/2-L.jpg");
+    gbEnabled = true;
+    gbDetails.mockResolvedValue({ description: null, pageCount: null, tags: [], coverUrl: "https://books.google.com/x" });
+    expect((await getBookDetails({ isbn: "9780261103344" })).coverUrl).toBe("https://books.google.com/x");
+    gbEnabled = false;
+  });
+
   it("finds the work through the edition when no id was given, and fetches its subjects", async () => {
     olEdition.mockResolvedValue({ pageCount: null, workId: "OL27482W" });
     const details = await getBookDetails({ isbn: "9788205530102" });

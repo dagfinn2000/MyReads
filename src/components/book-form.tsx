@@ -238,7 +238,7 @@ export function BookForm({
 
       {/* Bibliographic fields */}
       <div className="grid content-start gap-4">
-        {lookup && <LookupDetails settings={lookup} read={readForm} onFill={fillFields} />}
+        {lookup && <LookupDetails settings={lookup} read={readForm} onFill={fillFields} adding={showStatus} />}
         <div className="grid gap-2">
           <Label htmlFor="title">Title *</Label>
           <Input
