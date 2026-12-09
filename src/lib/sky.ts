@@ -1,5 +1,5 @@
 import { isValidTimeZone } from "@/lib/preferences";
-import { zoneOffset } from "@/lib/dates";
+import { DAY_MS, zoneOffset } from "@/lib/dates";
 
 /**
  * The Sky background (globals.css): a wash of colour behind the pages that
@@ -109,7 +109,7 @@ export interface Sun {
  *  The usual textbook approximation; good to a degree or so. */
 export function sunAt(at: Date, lat: number, lon: number): Sun {
   const start = Date.UTC(at.getUTCFullYear(), 0, 1);
-  const day = (at.getTime() - start) / 86_400_000;
+  const day = (at.getTime() - start) / DAY_MS;
   const declination = -23.44 * Math.cos(((2 * Math.PI) / 365) * (day + 10));
   const utcHours = at.getUTCHours() + at.getUTCMinutes() / 60 + at.getUTCSeconds() / 3600;
   let hourAngle = 15 * (utcHours + lon / 15 - 12);

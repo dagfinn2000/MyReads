@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useWeather } from "@/components/weather-outside";
 import { SCENE_THEMES } from "@/lib/daylight";
+import { everyMinute, subscribeBackground } from "@/lib/page-background";
 import { handOverSceneMotion } from "@/lib/scene-motion";
 import { skyAt, skyStyle } from "@/lib/sky";
 import { THEME_SCENES } from "@/lib/themes";
@@ -48,14 +49,6 @@ import type { Weather, WeatherAmount } from "@/lib/weather";
  * The textures, which aren't scenes, stay dry.
  */
 
-const subscribe = (fn: () => void) => {
-  const observer = new MutationObserver(fn);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-background", "data-own-background", "data-theme"],
-  });
-  return () => observer.disconnect();
-};
 const readBackground = () => {
   const root = document.documentElement;
   if (root.hasAttribute("data-own-background")) return THEME_SCENES[root.dataset.theme ?? ""] ?? "plain";
@@ -240,8 +233,8 @@ export function BackgroundScene({
   /** The sky as the server worked it out, so the first paint is right. */
   sky?: Record<string, string>;
 }) {
-  const chosen = useSyncExternalStore(subscribe, readBackground, () => background);
-  const sceneTheme = useSyncExternalStore(subscribe, readSceneTheme, () => false);
+  const chosen = useSyncExternalStore(subscribeBackground, readBackground, () => background);
+  const sceneTheme = useSyncExternalStore(subscribeBackground, readSceneTheme, () => false);
   const weather = useWeather();
   // Rain and Snow become the weather while it's coming down; it falls over
   // the other scenes.
@@ -259,19 +252,7 @@ export function BackgroundScene({
   useEffect(() => {
     if (current !== "sky") return;
     const zone = timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    const update = () => setSky(skyStyle(skyAt(new Date(), zone)));
-    update();
-    // Once a minute is plenty: nothing in the sky changes faster.
-    const timer = setInterval(update, 60_000);
-    // A tab coming back after hours in the background catches up at once.
-    const onShow = () => {
-      if (document.visibilityState === "visible") update();
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onShow);
-    };
+    return everyMinute(() => setSky(skyStyle(skyAt(new Date(), zone))));
   }, [current, timeZone]);
 
   let scene: React.ReactNode;

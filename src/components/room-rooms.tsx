@@ -21,6 +21,7 @@ import {
   grid,
   lazy,
   lazyTable,
+  line,
   type Art,
   type Paint,
   type Rect,
@@ -64,16 +65,6 @@ const scatter = (a: number, b: number) => {
   const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return h - Math.floor(h);
 };
-
-/** A line of dots from one point to another, `thick` dots across. */
-function line(R: Rect[], x0: number, y0: number, x1: number, y1: number, paint: Paint, thick = 1) {
-  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  for (let i = 0; i <= steps; i++) {
-    const x = Math.round(x0 + ((x1 - x0) * i) / steps);
-    const y = Math.round(y0 + ((y1 - y0) * i) / steps);
-    R.push([x, y, thick, 1, paint]);
-  }
-}
 
 // ── Kitchen ──────────────────────────────────────────────────────────────
 

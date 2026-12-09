@@ -57,6 +57,7 @@ import {
   gramophoneArt,
   ladderArt,
   paintingArt,
+  shift,
   windowArt,
   type Art,
   type HouseGeometry,
@@ -123,6 +124,7 @@ import {
 import { useCoverColours } from "@/lib/cover-colours";
 import { drawnSpineColour } from "@/lib/spine-colour";
 import { fineText } from "@/lib/fine-type";
+import { useNow } from "@/lib/use-now";
 
 /** Stone and grass under the house. */
 const FOUNDATION = 6;
@@ -1343,7 +1345,8 @@ const Falling = memo(function Falling({
 function TimerCandle({ x, base, scale: s, minutes }: { x: number; base: number; scale: number; minutes: number }) {
   const timer = useAnyReadingTimer();
   const lit = timer?.runningSince != null;
-  const now = useCandleClock(lit);
+  // A row of wax goes in minutes, so a tick each quarter minute is plenty.
+  const now = useNow(lit, 15_000);
   // Snuffed while the room is open: smoke, once per snuffing.
   const [wasLit, setWasLit] = useState(lit);
   const [snuffed, setSnuffed] = useState(0);
@@ -1378,39 +1381,6 @@ function TimerCandle({ x, base, scale: s, minutes }: { x: number; base: number; 
       )}
     </>
   );
-}
-
-/** Now, every so often while the candle burns and the page is in view: a
- *  row of wax goes in minutes, so a tick each quarter minute is plenty. */
-function useCandleClock(lit: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!lit) return;
-    let id: number | undefined;
-    const tick = () => setNow(Date.now());
-    const start = () => {
-      if (id === undefined && !document.hidden) id = window.setInterval(tick, 15_000);
-    };
-    const stop = () => {
-      if (id !== undefined) window.clearInterval(id);
-      id = undefined;
-    };
-    const onVisibility = () => {
-      if (document.hidden) stop();
-      else {
-        tick();
-        start();
-      }
-    };
-    tick();
-    start();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      stop();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [lit]);
-  return now;
 }
 
 function Furniture({
@@ -1657,9 +1627,6 @@ export function decorData(decor: RoomDecor): Record<string, string | undefined> 
     "data-dog": decor.dog === "brown" ? undefined : decor.dog,
   };
 }
-
-const shift = (rects: readonly Rect[], dx: number, dy: number): Rect[] =>
-  rects.map(([x, y, w, h, p]): Rect => [x + dx, y + dy, w, h, p]);
 
 const PREVIEW_SPINES = sampleSpines(Array(SHELVES_PER_CASE).fill(SHELF_WIDTH - 6)).rects;
 

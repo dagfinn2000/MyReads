@@ -1,11 +1,11 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { BookFormat, BookOwnership, ReadingStatus } from "@/lib/enums";
 import { Library, Pencil, Repeat } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { seriesAnchor } from "@/lib/series-list";
-import { getPreferences, getSession } from "@/lib/current-user";
+import { getPreferences, getSession, signedInUser } from "@/lib/current-user";
 import { arrangeBookCards, FORCED_CARD_NOTES, takesDropCap } from "@/lib/book-page";
 import { similarBooks } from "@/lib/similar-books";
 import { orderByIds } from "@/lib/library-order";
@@ -65,10 +65,9 @@ export default async function BookDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
+  const user = await signedInUser();
   const { id } = await params;
-  const userId = session.user.id;
+  const userId = user.id;
   const prefs = await getPreferences();
 
   // Kicked off before the book fetch so the two round-trips overlap. The
@@ -189,7 +188,7 @@ export default async function BookDetailPage({
   const plate =
     plateNumber !== null ? (
       <Bookplate
-        name={prefs.bookplateName || session.user.name || "This reader"}
+        name={prefs.bookplateName || user.name || "This reader"}
         number={plateNumber}
         year={Number(dayKey(book.createdAt, prefs.timeZone || undefined).slice(0, 4))}
       />

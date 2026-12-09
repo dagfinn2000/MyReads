@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getPreferences, getSession } from "@/lib/current-user";
+import { getPreferences, signedInUser } from "@/lib/current-user";
 import { ownershipParam } from "@/lib/check-verdict";
 import { tagImportFor } from "@/lib/user-tags";
 import { AddBookClient } from "@/components/add-book-client";
@@ -13,15 +12,14 @@ export default async function NewBookPage({
 }: {
   searchParams: Promise<{ isbn?: string; ownership?: string | string[] }>;
 }) {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
+  const { id: userId } = await signedInUser();
   // Handoff from the "do I own this?" page: ?isbn= seeds the import search,
   // and "Add to wishlist" adds ?ownership=WISHLIST over the usual default.
   const { isbn, ownership } = await searchParams;
 
   // Existing series names, for the form's autocomplete suggestions.
   const seriesRows = await prisma.book.findMany({
-    where: { userId: session.user.id, seriesName: { not: null } },
+    where: { userId, seriesName: { not: null } },
     select: { seriesName: true },
     distinct: ["seriesName"],
     orderBy: { seriesName: "asc" },
@@ -32,7 +30,7 @@ export default async function NewBookPage({
   const prefs = await getPreferences();
   // How catalogue subjects become tags: the import mode and tag rules, plus
   // the library's own tags when only those are wanted.
-  const tagImport = await tagImportFor(session.user.id, prefs);
+  const tagImport = await tagImportFor(userId, prefs);
 
   return (
     <div className="mx-auto grid grid-cols-1 max-w-3xl gap-4">

@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getPreferences, getSession } from "@/lib/current-user";
+import { getPreferences, signedInUser } from "@/lib/current-user";
 import { formatNumber } from "@/lib/display";
 import { titleSortKey } from "@/lib/library-sort";
 import {
@@ -28,9 +27,7 @@ export default async function SeriesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
   const [sp, prefs] = await Promise.all([searchParams, getPreferences()]);
   const show = parseSeriesShow(sp.show);
 

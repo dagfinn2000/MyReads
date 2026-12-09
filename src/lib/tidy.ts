@@ -1,6 +1,7 @@
 import { BookFormat, ReadingStatus } from "@/lib/enums";
 import { isbnVariants, looksLikeIsbn } from "@/lib/isbn";
 import { foldForSearch } from "@/lib/utils";
+import { DAY_MS } from "@/lib/dates";
 
 /**
  * Tidy up (/books/tidy): books that could use a little care. Missing covers,
@@ -154,8 +155,6 @@ export function dupKey(group: TidyBook[]): string {
     .sort()
     .join("+")}`;
 }
-
-const DAY_MS = 86_400_000;
 
 /** Everything there is to tidy, less what the reader left alone. */
 export function tidyReport<B extends TidyBook>(books: B[], skipped: readonly string[], now: Date): TidyReport<B> {

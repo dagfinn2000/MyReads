@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { GoalUnit } from "@/lib/enums";
 import {
   ArrowLeft,
@@ -11,8 +11,8 @@ import {
   Star,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getPreferences, getSession } from "@/lib/current-user";
-import { dayKey } from "@/lib/dates";
+import { getPreferences, signedInUser } from "@/lib/current-user";
+import { DAY_MS, dayKey } from "@/lib/dates";
 import { formatDate, formatDayKey, formatNumber } from "@/lib/display";
 import { formatLength } from "@/lib/progress-units";
 import { describePace, goalPace, unitWord, yearClock } from "@/lib/goals";
@@ -109,9 +109,7 @@ export default async function YearInReviewPage({
 }: {
   params: Promise<{ year: string }>;
 }) {
-  const session = await getSession();
-  if (!session?.user?.id) redirect("/login"); // revoked session (see auth.ts)
-  const userId = session.user.id;
+  const { id: userId } = await signedInUser();
 
   const { year: rawYear } = await params;
   const year = parseYear(rawYear);
@@ -325,7 +323,7 @@ export default async function YearInReviewPage({
           ? Math.max(
               1,
               Math.round(
-                (f.dateFinished.getTime() - f.dateStarted.getTime()) / 86_400_000,
+                (f.dateFinished.getTime() - f.dateStarted.getTime()) / DAY_MS,
               ),
             )
           : null,
@@ -399,7 +397,7 @@ export default async function YearInReviewPage({
   // The year as a story (components/year-story.tsx), from the same numbers.
   const daysToRead = (f: Finish) =>
     f.dateStarted && f.dateStarted <= f.dateFinished
-      ? Math.max(1, Math.round((f.dateFinished.getTime() - f.dateStarted.getTime()) / 86_400_000))
+      ? Math.max(1, Math.round((f.dateFinished.getTime() - f.dateStarted.getTime()) / DAY_MS))
       : null;
   const storyBook = (b: StatsBook): WrappedBook => ({
     id: b.id,

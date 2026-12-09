@@ -1,4 +1,6 @@
 import { cache } from "react";
+import { redirect } from "next/navigation";
+import type { Session } from "next-auth";
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { parseLibraryView, type LibraryView } from "@/lib/library-view";
@@ -23,6 +25,17 @@ import {
  * the database isn't answering, rather than sending the reader to sign in.
  */
 export const getSession = cache(() => authOrUnavailable());
+
+/**
+ * The signed-in user, for a page. The proxy sends anyone signed out to
+ * sign in before a page renders; a session revoked since (auth.ts) still
+ * reaches the page, empty, and goes there from here.
+ */
+export async function signedInUser(): Promise<Session["user"]> {
+  const session = await getSession();
+  if (!session?.user?.id) redirect("/login");
+  return session.user;
+}
 
 /**
  * The signed-in user's id plus the bits the shell needs, fetched once per

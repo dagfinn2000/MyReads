@@ -96,7 +96,7 @@ describe("keepOnFailure", () => {
 
 describe("saved and saveError", () => {
   it("answer as the action did when it went through", async () => {
-    expect(await saved(Promise.resolve({ count: 2 }))).toEqual({ count: 2 });
+    expect(await saved(Promise.resolve<{ count?: number; error?: string }>({ count: 2 }))).toEqual({ count: 2 });
     expect(await saved(Promise.resolve({ error: "Name taken" }))).toEqual({ error: "Name taken" });
     expect(await saveError(Promise.resolve())).toBeNull();
   });

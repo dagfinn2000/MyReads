@@ -1,15 +1,14 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { setTagState, type TagSelection } from "@/lib/library-filters";
 import { moodList, type Mood } from "@/lib/moods";
 import { cn } from "@/lib/utils";
 import { MoodIcon } from "@/components/mood-icon";
+import { MatchToggle, type Match } from "@/components/match-toggle";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-
-type Match = "any" | "all";
 
 /**
  * The library's mood filter, the tag filter's twin: every mood the reader
@@ -52,7 +51,6 @@ export function MoodFilter({
     setSynced(propsKey);
     setSel(fromProps());
   }
-  const matchLabel = useId();
 
   function apply(next: TagSelection & { match: Match }) {
     setSel(next);
@@ -98,48 +96,7 @@ export function MoodFilter({
         aria-label="Filter by mood"
         className="grid gap-3"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span id={matchLabel} className="text-sm font-medium">
-            Match
-          </span>
-          <div
-            role="radiogroup"
-            aria-labelledby={matchLabel}
-            className="inline-flex rounded-lg border p-0.5"
-            onKeyDown={(e) => {
-              const to: Match | null =
-                e.key === "ArrowLeft" || e.key === "ArrowUp"
-                  ? "any"
-                  : e.key === "ArrowRight" || e.key === "ArrowDown"
-                    ? "all"
-                    : null;
-              if (!to) return;
-              e.preventDefault();
-              setMatch(to);
-              e.currentTarget.querySelector<HTMLElement>(`[data-match="${to}"]`)?.focus();
-            }}
-          >
-            {(["any", "all"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                data-match={m}
-                aria-checked={sel.match === m}
-                tabIndex={sel.match === m ? 0 : -1}
-                onClick={() => setMatch(m)}
-                className={cn(
-                  "rounded-md px-2.5 py-0.5 text-sm",
-                  sel.match === m
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {m === "any" ? "Any" : "All"}
-              </button>
-            ))}
-          </div>
-        </div>
+        <MatchToggle value={sel.match} onChange={setMatch} />
 
         {!anyBooks && (
           <p className="text-xs text-muted-foreground">

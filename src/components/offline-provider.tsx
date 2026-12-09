@@ -19,6 +19,7 @@ import {
   readOutboxRaw,
   saveOutbox,
   settle,
+  subscribeOnline,
   subscribeOutbox,
   toSend,
   wireItem,
@@ -72,15 +73,6 @@ export function useOffline(): OfflineState | null {
 /** Sent when a send wrote items: `{ written, results }`. Now reading uses
  *  it to offer Undo on a book finished offline. */
 export const SENT_EVENT = "myreads-sent";
-
-function subscribeOnline(onChange: () => void) {
-  window.addEventListener("online", onChange);
-  window.addEventListener("offline", onChange);
-  return () => {
-    window.removeEventListener("online", onChange);
-    window.removeEventListener("offline", onChange);
-  };
-}
 
 /** Runs `fn` unless another tab is sending; without Web Locks (plain
  *  http), runs it anyway: the server writes each item once. */

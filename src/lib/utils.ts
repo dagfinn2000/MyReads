@@ -76,3 +76,10 @@ export function searchWords(q: string): string[] {
 export function searchTerms(q: string): string[] {
   return searchWords(q).map(escapeLike);
 }
+
+/** A URL parameter as one string: "" when it's missing or given twice.
+ *  Null bytes are dropped: Postgres refuses them in text, so `?tag=%00`
+ *  used to crash the page. */
+export function searchParam(v: string | string[] | undefined): string {
+  return typeof v === "string" ? v.replace(/\0/g, "") : "";
+}

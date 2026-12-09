@@ -3,18 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CloudOff, DatabaseZap, TriangleAlert } from "lucide-react";
-import { isConnectionError } from "@/lib/outbox";
+import { isConnectionError, subscribeOnline } from "@/lib/outbox";
 import { isDatabaseUnavailable } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
-
-function subscribeOnline(onChange: () => void) {
-  window.addEventListener("online", onChange);
-  window.addEventListener("offline", onChange);
-  return () => {
-    window.removeEventListener("online", onChange);
-    window.removeEventListener("offline", onChange);
-  };
-}
 
 /**
  * What an error page says, for the app's pages (app/(app)/error.tsx) and

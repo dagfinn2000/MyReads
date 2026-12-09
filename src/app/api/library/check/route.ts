@@ -7,7 +7,7 @@ import { getPreferences } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { searchBooks } from "@/lib/metadata";
 import { isbnWhere, looksLikeIsbn, normalizeIsbn } from "@/lib/isbn";
-import { escapeLike, foldForSearch } from "@/lib/utils";
+import { sameTitleWhere } from "@/lib/library-match";
 
 /** What the check UI needs to show a hit — no reading data beyond the badge bits. */
 const bookSelect = {
@@ -112,22 +112,8 @@ export async function GET(req: Request) {
   }
 
   if (title) {
-    // Both conditions substring-match searchText (title + authors + series).
-    // Requiring the author's surname too keeps short titles from matching
-    // half the library.
-    // Folded like searchText, so an edition titled "Brontë" still matches
-    // a catalogue that spells it "Bronte".
-    const surname = author.split(/\s+/).filter(Boolean).pop();
-    const book = await prisma.book.findFirst({
-      where: {
-        userId,
-        AND: [
-          { searchText: { contains: escapeLike(foldForSearch(title)) } },
-          ...(surname ? [{ searchText: { contains: escapeLike(foldForSearch(surname)) } }] : []),
-        ],
-      },
-      select: bookSelect,
-    });
+    // Same title by the same author's surname, in any edition.
+    const book = await prisma.book.findFirst({ where: sameTitleWhere(userId, title, author), select: bookSelect });
     if (book) {
       return NextResponse.json({
         match: "title",

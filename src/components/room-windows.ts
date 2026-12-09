@@ -12,7 +12,7 @@
  * frames are lit on their top and left edges, outlined in their darkest
  * shade, and cast a faint shadow down and to the right.
  */
-import type { Art, Paint, Rect } from "@/components/room-art";
+import { noise, type Art, type Paint, type Rect } from "@/components/room-art";
 import type { RoomWindow, Season } from "@/lib/room-styles";
 
 /** Every window, frame, sill, curtains or shutters and all, fits a box
@@ -27,13 +27,6 @@ export const WINDOW_DROP = 32;
 export const WINDOW_VIEWS = 3;
 
 type Kind = Exclude<RoomWindow, "none">;
-
-/** A steady pseudo-random number in [0, 1) for a place (as room-shells.ts). */
-function noise(x: number, y: number, seed = 0): number {
-  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed + 1, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
 
 // ── The canvas ───────────────────────────────────────────────────────────
 
