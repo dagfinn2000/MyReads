@@ -14,16 +14,9 @@
  * would (lib/room.ts: planHouse), the rest hangs from the ceilings and the
  * mantelpiece or stands outside.
  */
-import { grid, type Art, type HouseGeometry, type Paint, type Rect } from "@/components/room-art";
+import { grid, noise, shift, type Art, type HouseGeometry, type Paint, type Rect } from "@/components/room-art";
 import type { Shell } from "@/components/room-shells";
 import type { Holiday, RoomHoliday } from "@/lib/room-styles";
-
-/** A steady pseudo-random number in [0, 1) for a place (as room-shells.ts). */
-function noise(x: number, y: number, seed = 0): number {
-  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed + 1, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
 
 /** The characters the drawings below use, over room-art.tsx's own. */
 const KEY: Record<string, Paint> = {
@@ -55,9 +48,6 @@ const draw = (rows: readonly string[], key: Record<string, Paint> = {}): Art => 
   h: rows.length,
   rects: grid(rows, 0, 0, { ...KEY, ...key }),
 });
-
-const shift = (rects: readonly Rect[], dx: number, dy: number): Rect[] =>
-  rects.map(([x, y, w, h, p]): Rect => [x + dx, y + dy, w, h, p]);
 
 // ── Christmas ────────────────────────────────────────────────────────────
 

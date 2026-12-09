@@ -13,7 +13,7 @@
  * Each is drawn dot by dot on a little canvas and then gathered into
  * rectangles. Light comes from the upper left, as everywhere in the house.
  */
-import type { Paint, Rect } from "@/components/room-art";
+import { noise, type Paint, type Rect } from "@/components/room-art";
 import { PARTITION } from "@/lib/room";
 import type { RoomStyle } from "@/lib/room-styles";
 
@@ -34,13 +34,6 @@ export interface Door {
   open: Rect[];
   /** Drawn over either: the frame, head or arch round the doorway. */
   frame: Rect[];
-}
-
-/** A steady pseudo-random number in [0, 1) for a place (as room-shells.ts). */
-function noise(x: number, y: number, seed = 0): number {
-  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed + 1, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
 // ── The canvas ───────────────────────────────────────────────────────────

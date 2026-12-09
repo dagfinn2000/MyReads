@@ -9,7 +9,7 @@
  * house's colours.
  */
 import { useMemo } from "react";
-import { FLAMES_A, LOGS, Rects, type Art, type Rect } from "@/components/room-art";
+import { FLAMES_A, LOGS, Rects, shift, type Art, type Rect } from "@/components/room-art";
 import { bookcaseSample } from "@/components/room-bookcases";
 import { CHAIRS, FIREPLACES, LAMPS, rugFor } from "@/components/room-fireside";
 import { ceilingSample, floorSample, styleFloor, stylePaper, wallSample } from "@/components/room-shells";
@@ -150,9 +150,6 @@ function onFloor(a: Art | null, w: number, extra: readonly Rect[] = []): Art {
   rects.push([0, h - 2, w, 1, "floor-hi"], [0, h - 1, w, 1, "floor"]);
   return { w, h, rects };
 }
-
-const shift = (rects: readonly Rect[], dx: number, dy: number): Rect[] =>
-  rects.map(([x, y, w, h, p]): Rect => [x + dx, y + dy, w, h, p]);
 
 /** The fireplace, what hangs over it, the armchair, the rug and the lamp
  *  (Decorate › House). */

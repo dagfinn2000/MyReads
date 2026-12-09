@@ -57,6 +57,7 @@ import {
   gramophoneArt,
   ladderArt,
   paintingArt,
+  shift,
   windowArt,
   type Art,
   type HouseGeometry,
@@ -1657,9 +1658,6 @@ export function decorData(decor: RoomDecor): Record<string, string | undefined> 
     "data-dog": decor.dog === "brown" ? undefined : decor.dog,
   };
 }
-
-const shift = (rects: readonly Rect[], dx: number, dy: number): Rect[] =>
-  rects.map(([x, y, w, h, p]): Rect => [x + dx, y + dy, w, h, p]);
 
 const PREVIEW_SPINES = sampleSpines(Array(SHELVES_PER_CASE).fill(SHELF_WIDTH - 6)).rects;
 
