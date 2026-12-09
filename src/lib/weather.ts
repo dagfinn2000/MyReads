@@ -1,5 +1,5 @@
 /**
- * The weather outside (Preferences > Appearance > Weather outside): rain or
+ * The weather outside (Look > Colours and page > Weather outside): rain or
  * snow falling over the scenes behind the pages and round the reading room
  * when it is raining or snowing where the reader is. Off unless turned on.
  *
