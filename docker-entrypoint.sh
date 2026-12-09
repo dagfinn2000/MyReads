@@ -13,6 +13,10 @@ if [ -z "${AUTH_URL:-}" ]; then
 fi
 
 echo "[myreads] applying database migrations…"
+# A database from MyReads 2.5 gets its 2.x migrations counted as the 3.0
+# baseline first; one from before 2.5 stops here, saying what to do
+# (docs/UPGRADING.md).
+node scripts/upgrade-database.mjs
 prisma migrate deploy --config /app/prisma.config.ts
 
 # Housekeeping: drop expired third-party metadata lookups. Cheap, and the

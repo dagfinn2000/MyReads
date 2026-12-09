@@ -99,6 +99,19 @@ and the app reaches its database.
    migration still misses.
 4. Run `npm run db:generate` and `npm run db:migrate`.
 
+`0_baseline` and `1_search_trigram` are the 3.0 baseline: the 38
+migrations of 2.x squashed into one, which makes the database 2.5 left.
+Never edit them; a change goes in a new folder after them. On a database
+that 2.5 made, [scripts/upgrade-database.mjs](../scripts/upgrade-database.mjs)
+records the baseline as applied instead of running it, so use `npm run
+db:migrate` (which runs that first) rather than `npx prisma migrate
+deploy`, which would try to make tables that already exist. CI checks the
+upgrade with [scripts/check-upgrade-from-2.sh](../scripts/check-upgrade-from-2.sh):
+a database built by 2.5's own migrations, then upgraded, must match a new
+one exactly. Run it yourself with a Postgres server's address, for example
+`scripts/check-upgrade-from-2.sh postgresql://myreads:myreads@localhost:5432`
+(it makes and drops two scratch databases there).
+
 A new setting usually needs no migration: settings are JSON (see
 [Design decisions](#design-decisions)).
 
@@ -112,6 +125,7 @@ Each doc has one reader in mind:
 | [FEATURES.md](FEATURES.md) | Someone using the app | A change adds or changes something a reader can see |
 | [THEMES.md](THEMES.md) | Someone choosing a theme | A theme is added, changed or retired |
 | [SELF-HOSTING.md](SELF-HOSTING.md) | Whoever runs the server | A setting, the install or the Docker setup changes |
+| [UPGRADING.md](UPGRADING.md) | Whoever runs a 2.x server | 3.0 drops or changes something a 2.x server relied on |
 | DEVELOPMENT.md (this page) | Someone changing the code | How the code works changes |
 | [PERFORMANCE.md](PERFORMANCE.md) | Someone making the app faster | Speed is measured again, or a speed rule is added |
 
@@ -281,9 +295,10 @@ How books, settings and dates are stored.
   and serving, backup download and restore, and the reminders' service
   worker passing on a browser's new push address.
 - **Migrations run when the container starts** (`prisma migrate deploy` in
-  [docker-entrypoint.sh](../docker-entrypoint.sh)). The first start creates
-  the tables, later starts apply anything new, and an up-to-date database is
-  left alone.
+  [docker-entrypoint.sh](../docker-entrypoint.sh), after
+  `scripts/upgrade-database.mjs` has recognised a 2.5 database). The first
+  start creates the tables, later starts apply anything new, and an
+  up-to-date database is left alone.
 
 ### Security
 
