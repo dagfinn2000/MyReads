@@ -1,21 +1,25 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ChevronRight, LibraryBig, Search, Sparkles } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
-import { formatDate } from "@/lib/display";
+import { formatDate, formatNumber } from "@/lib/display";
 import { ReadingStatus } from "@/lib/enums";
 import { friendByName } from "@/lib/friends";
+import { FINISHED_SHOWN, sharedShelves, sharesAnything } from "@/lib/shelf-sharing";
+import { BookCover } from "@/components/book-card";
 import { FriendAvatar } from "@/components/friend-avatar";
 import { FriendBookGrid, FriendBookTile } from "@/components/friend-books";
+import { FriendCrumb, friendHref } from "@/components/friend-header";
 import { RemoveFriendButton } from "@/components/friends-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 export const dynamic = "force-dynamic";
 
-/** How many of the books a friend finished last their page shows. */
-const FINISHED_SHOWN = 6;
+/** How many covers a shared shelf shows on the friend's page. */
+const SHELF_PEEK = 5;
 
 const BOOK_SELECT = {
   id: true,
@@ -32,43 +36,54 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
 }
 
 /**
- * One friend's page: what they share and nothing else (lib/sharing.ts).
- * Anyone who isn't the reader's friend, or no reader at all, is "not
- * found", so the address says nothing about who uses this server.
+ * One friend's page: what they share and nothing else (lib/sharing.ts,
+ * lib/shelf-sharing.ts). Anyone who isn't the reader's friend, or no reader
+ * at all, is "not found", so the address says nothing about who uses this
+ * server.
  */
 export default async function FriendPage({ params }: { params: Promise<{ username: string }> }) {
   const { id: userId } = await signedInUser();
   const friend = await friendByName(userId, decodeURIComponent((await params).username));
   if (!friend) notFound();
-  const prefs = await getPreferences();
+  const [prefs, shelves] = await Promise.all([getPreferences(), sharedShelves(userId, friend)]);
+  const href = (id: string) => friendHref.book(friend.username, id);
 
-  const [reading, finished] = friend.sharing.reading
-    ? await Promise.all([
-        prisma.book.findMany({
+  const [reading, finished, libraryCount, peeks] = await Promise.all([
+    friend.sharing.reading
+      ? prisma.book.findMany({
           where: { userId: friend.id, status: ReadingStatus.READING },
           select: BOOK_SELECT,
           orderBy: [{ dateStarted: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }],
-        }),
-        prisma.book.findMany({
+        })
+      : [],
+    friend.sharing.reading
+      ? prisma.book.findMany({
           where: { userId: friend.id, status: ReadingStatus.READ, dateFinished: { not: null } },
           select: { ...BOOK_SELECT, dateFinished: true },
           orderBy: { dateFinished: "desc" },
           take: FINISHED_SHOWN,
-        }),
-      ])
-    : [[], []];
-  const sharesNothing = !friend.sharing.reading;
+        })
+      : [],
+    friend.sharing.library ? prisma.book.count({ where: { userId: friend.id } }) : 0,
+    Promise.all(
+      shelves.map(async (shelf) => {
+        const [count, books] = await Promise.all([
+          prisma.book.count({ where: shelf.where }),
+          prisma.book.findMany({
+            where: shelf.where,
+            select: { id: true, title: true, coverUrl: true, authors: true },
+            orderBy: { updatedAt: "desc" },
+            take: SHELF_PEEK,
+          }),
+        ]);
+        return { ...shelf, count, books };
+      }),
+    ),
+  ]);
 
   return (
     <div className="mx-auto grid max-w-4xl gap-6">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link href="/friends">
-            <ArrowLeft data-slot="icon" />
-            Friends
-          </Link>
-        </Button>
-      </div>
+      <FriendCrumb href="/friends" label="Friends" />
       <div className="flex flex-wrap items-center gap-4">
         <FriendAvatar username={friend.username} className="size-14 text-xl" />
         <div className="grid min-w-0 flex-1 gap-0.5">
@@ -78,9 +93,9 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
         <RemoveFriendButton friendId={friend.id} username={friend.username} />
       </div>
 
-      {sharesNothing && (
+      {!sharesAnything(friend, shelves) && (
         <p className="text-sm text-muted-foreground">
-          {friend.username} isn’t sharing any of their reading with friends just now.
+          {friend.username} isn’t sharing any of their reading with you just now.
         </p>
       )}
 
@@ -96,7 +111,7 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
               <FriendBookGrid label={`${friend.username} is reading`}>
                 {reading.map((book) => (
                   <li key={book.id}>
-                    <FriendBookTile book={book} reading />
+                    <FriendBookTile book={book} reading href={href(book.id)} />
                   </li>
                 ))}
               </FriendBookGrid>
@@ -114,10 +129,86 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
             <FriendBookGrid label={`${friend.username} finished lately`}>
               {finished.map((book) => (
                 <li key={book.id}>
-                  <FriendBookTile book={book} note={`Finished ${formatDate(book.dateFinished, prefs)}`} />
+                  <FriendBookTile
+                    book={book}
+                    href={href(book.id)}
+                    note={`Finished ${formatDate(book.dateFinished, prefs)}`}
+                  />
                 </li>
               ))}
             </FriendBookGrid>
+          </CardContent>
+        </Card>
+      )}
+
+      {peeks.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Shelves {friend.username} shares</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid gap-1 sm:grid-cols-2">
+              {peeks.map((shelf) => (
+                <li key={shelf.id}>
+                  <Link
+                    href={friendHref.shelf(friend.username, shelf.id)}
+                    className="friend-link flex items-center gap-3 rounded-lg p-2 hover:bg-accent/60 focus-visible:bg-accent/60"
+                  >
+                    <span className="flex h-14 w-24 shrink-0 items-end" aria-hidden>
+                      {shelf.books.map((book, i) => (
+                        // A little row of covers, each tucked under the one before.
+                        <span
+                          key={book.id}
+                          className="relative w-9 shrink-0"
+                          style={{ marginLeft: i === 0 ? 0 : "-1.45rem", zIndex: SHELF_PEEK - i }}
+                        >
+                          <BookCover book={book} className="cover-shadow aspect-[2/3] w-full rounded-[3px]" />
+                        </span>
+                      ))}
+                    </span>
+                    <span className="grid min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 truncate font-medium">
+                        {shelf.smart && <Sparkles aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+                        <span className="truncate">{shelf.name}</span>
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatNumber(shelf.count, prefs)} book{shelf.count === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      {friend.sharing.library && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{friend.username}’s library</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <form action={friendHref.library(friend.username)} className="flex flex-wrap gap-2" role="search">
+              <Input
+                name="q"
+                type="search"
+                aria-label={`Search ${friend.username}’s library`}
+                placeholder="Title or author"
+                className="max-w-64"
+              />
+              <Button type="submit" variant="outline">
+                <Search data-slot="icon" />
+                Search
+              </Button>
+              <Button asChild variant="ghost">
+                <Link href={friendHref.library(friend.username)}>
+                  <LibraryBig data-slot="icon" />
+                  All {formatNumber(libraryCount, prefs)} book{libraryCount === 1 ? "" : "s"}
+                </Link>
+              </Button>
+            </form>
           </CardContent>
         </Card>
       )}

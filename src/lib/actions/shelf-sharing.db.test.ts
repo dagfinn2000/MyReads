@@ -1,0 +1,190 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { prisma } from "@/lib/prisma";
+import { friendPair } from "@/lib/friends-rules";
+
+/**
+ * Shared shelves: a friend sees a shelf shared with every friend or with
+ * them, never one that's private, shared with someone else, or anyone's
+ * once they stop being friends; a smart shelf shows what its rules pick
+ * from the owner's library; a book opens only through something shared;
+ * and taking a book copies its details, not the friend's reading.
+ */
+
+let currentUserId: string | null = null;
+vi.mock("@/auth", () => ({
+  auth: async () => (currentUserId ? { user: { id: currentUserId } } : null),
+  signOut: async () => {},
+}));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+
+const { setShelfSharing, addFriendBook } = await import("@/lib/actions/shelf-sharing");
+const { removeFriend } = await import("@/lib/actions/friends");
+const { friendByName } = await import("@/lib/friends");
+const { sharedShelves, canSeeFriendBook } = await import("@/lib/shelf-sharing");
+
+type U = { id: string; username: string };
+let ann: U, bob: U, cat: U;
+
+const as = (u: U) => {
+  currentUserId = u.id;
+};
+const befriend = (a: U, b: U) =>
+  prisma.friendship.create({ data: { ...friendPair(a.id, b.id), requestedById: a.id, acceptedAt: new Date() } });
+const book = (owner: U, data: Record<string, unknown> = {}) =>
+  prisma.book.create({
+    data: { userId: owner.id, title: "A Book", authors: ["Some Author"], searchText: "a book some author", ...data },
+  });
+/** How `viewer` sees `owner`: as a friend, or not at all. */
+const seen = async (viewer: U, owner: U) => (await friendByName(viewer.id, owner.username))!;
+
+beforeEach(async () => {
+  const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  [ann, bob, cat] = await Promise.all(
+    ["ann", "bob", "cat"].map((n) =>
+      prisma.user.create({ data: { username: `ss${n}-${stamp}`, passwordHash: "x" }, select: { id: true, username: true } }),
+    ),
+  );
+  await Promise.all([befriend(ann, bob), befriend(ann, cat)]);
+  as(ann);
+});
+
+afterEach(async () => {
+  await prisma.user.deleteMany({ where: { id: { in: [ann.id, bob.id, cat.id] } } });
+});
+
+describe("sharing a shelf", () => {
+  it("shows it to every friend, chosen friends, or no one", async () => {
+    const shelf = await prisma.shelf.create({ data: { userId: ann.id, name: "Favourites" } });
+    expect(await sharedShelves(bob.id, ann)).toEqual([]);
+
+    expect(await setShelfSharing(shelf.id, "FRIENDS")).toEqual({});
+    expect((await sharedShelves(bob.id, ann)).map((s) => s.name)).toEqual(["Favourites"]);
+    expect((await sharedShelves(cat.id, ann)).map((s) => s.name)).toEqual(["Favourites"]);
+
+    // Chosen: only friends count, and only those chosen see it.
+    const stranger = await prisma.user.create({ data: { username: `${bob.username}-x`, passwordHash: "x" } });
+    await setShelfSharing(shelf.id, "CHOSEN", [bob.id, stranger.id, bob.id]);
+    expect(await prisma.shelfShare.findMany({ where: { shelfId: shelf.id }, select: { friendId: true } })).toEqual([
+      { friendId: bob.id },
+    ]);
+    expect((await sharedShelves(bob.id, ann)).length).toBe(1);
+    expect(await sharedShelves(cat.id, ann)).toEqual([]);
+    await prisma.user.delete({ where: { id: stranger.id } });
+
+    // Chosen with no one is not shared.
+    await setShelfSharing(shelf.id, "CHOSEN", []);
+    expect((await prisma.shelf.findUniqueOrThrow({ where: { id: shelf.id } })).sharing).toBe("PRIVATE");
+    expect(await sharedShelves(bob.id, ann)).toEqual([]);
+  });
+
+  it("refuses someone else's shelf", async () => {
+    const theirs = await prisma.shelf.create({ data: { userId: bob.id, name: "Bob's" } });
+    expect(await setShelfSharing(theirs.id, "FRIENDS")).toEqual({ error: "Shelf not found" });
+    expect((await prisma.shelf.findUniqueOrThrow({ where: { id: theirs.id } })).sharing).toBe("PRIVATE");
+  });
+
+  it("shares a smart shelf as the books its rules pick from the owner's library", async () => {
+    await book(ann, { title: "Short", pageCount: 100, searchText: "short" });
+    await book(ann, { title: "Long", pageCount: 900, searchText: "long" });
+    await book(bob, { title: "Bob's short", pageCount: 90, searchText: "bob's short" });
+    const smart = await prisma.smartShelf.create({ data: { userId: ann.id, name: "Quick reads", rules: "pages=..200" } });
+    await setShelfSharing(smart.id, "FRIENDS");
+    const [shelf] = await sharedShelves(bob.id, ann);
+    expect(shelf).toMatchObject({ name: "Quick reads", smart: true });
+    const titles = (await prisma.book.findMany({ where: shelf.where, select: { title: true } })).map((b) => b.title);
+    expect(titles).toEqual(["Short"]);
+  });
+
+  it("stops when the two stop being friends, and stays stopped if they're friends again", async () => {
+    const shelf = await prisma.shelf.create({ data: { userId: ann.id, name: "For Bob" } });
+    await setShelfSharing(shelf.id, "CHOSEN", [bob.id]);
+    await removeFriend(bob.id);
+    expect(await prisma.shelfShare.count({ where: { shelfId: shelf.id } })).toBe(0);
+    await befriend(ann, bob);
+    expect(await sharedShelves(bob.id, ann)).toEqual([]);
+  });
+});
+
+describe("opening a friend's book", () => {
+  it("only through what's shared", async () => {
+    await prisma.user.update({ where: { id: ann.id }, data: { sharing: { reading: false } } });
+    const onShelf = await book(ann, { title: "On a shelf" });
+    const hidden = await book(ann, { title: "Hidden" });
+    const shelf = await prisma.shelf.create({ data: { userId: ann.id, name: "Shared", books: { connect: { id: onShelf.id } } } });
+    await setShelfSharing(shelf.id, "CHOSEN", [bob.id]);
+
+    expect(await canSeeFriendBook(bob.id, await seen(bob, ann), onShelf.id)).toBe(true);
+    expect(await canSeeFriendBook(bob.id, await seen(bob, ann), hidden.id)).toBe(false);
+    expect(await canSeeFriendBook(cat.id, await seen(cat, ann), onShelf.id)).toBe(false);
+
+    await prisma.user.update({ where: { id: ann.id }, data: { sharing: { reading: false, library: true } } });
+    expect(await canSeeFriendBook(cat.id, await seen(cat, ann), hidden.id)).toBe(true);
+    // Never someone else's book under the friend's name.
+    const bobs = await book(bob);
+    expect(await canSeeFriendBook(cat.id, await seen(cat, ann), bobs.id)).toBe(false);
+  });
+
+  it("shares the books being read and the last six finished with What I'm reading", async () => {
+    const reading = await book(ann, { status: "READING" });
+    const finished = [];
+    for (let i = 0; i < 7; i++) {
+      finished.push(await book(ann, { status: "READ", dateFinished: new Date(Date.UTC(2026, 0, 1 + i)) }));
+    }
+    const wanted = await book(ann, { status: "WANT_TO_READ" });
+    const friend = await seen(bob, ann);
+    expect(await canSeeFriendBook(bob.id, friend, reading.id)).toBe(true);
+    expect(await canSeeFriendBook(bob.id, friend, finished[6].id)).toBe(true);
+    expect(await canSeeFriendBook(bob.id, friend, finished[1].id)).toBe(true);
+    expect(await canSeeFriendBook(bob.id, friend, finished[0].id)).toBe(false);
+    expect(await canSeeFriendBook(bob.id, friend, wanted.id)).toBe(false);
+  });
+});
+
+describe("taking a friend's book", () => {
+  it("copies its details as a book to read and to get, not the friend's reading", async () => {
+    await prisma.user.update({ where: { id: bob.id }, data: { sharing: { library: true } } });
+    const theirs = await book(bob, {
+      title: "Piranesi",
+      authors: ["Susanna Clarke"],
+      isbn: "9781526622426",
+      pageCount: 272,
+      seriesName: null,
+      status: "READ",
+      rating: 9,
+      review: "Loved it",
+      currentPage: 272,
+      tags: ["private"],
+      coverUrl: "/api/covers/abc.jpg",
+    });
+    const result = await addFriendBook(bob.username, theirs.id);
+    expect(result.existing).toBeUndefined();
+    const mine = await prisma.book.findUniqueOrThrow({ where: { id: result.id } });
+    expect(mine).toMatchObject({
+      userId: ann.id,
+      title: "Piranesi",
+      authors: ["Susanna Clarke"],
+      isbn: "9781526622426",
+      pageCount: 272,
+      coverUrl: "/api/covers/abc.jpg",
+      status: "WANT_TO_READ",
+      ownership: "WISHLIST",
+      rating: null,
+      review: null,
+      currentPage: null,
+      tags: [],
+    });
+    expect(mine.searchText).toContain("piranesi");
+
+    // Asking again finds the one already there.
+    expect(await addFriendBook(bob.username, theirs.id)).toEqual({ id: mine.id, existing: true });
+  });
+
+  it("refuses a book that isn't shared, or a stranger's", async () => {
+    const theirs = await book(bob);
+    expect(await addFriendBook(bob.username, theirs.id)).toEqual({ error: "Book not found" });
+    await prisma.user.update({ where: { id: bob.id }, data: { sharing: { library: true } } });
+    await removeFriend(bob.id);
+    expect(await addFriendBook(bob.username, theirs.id)).toEqual({ error: "Book not found" });
+    expect(await prisma.book.count({ where: { userId: ann.id } })).toBe(0);
+  });
+});

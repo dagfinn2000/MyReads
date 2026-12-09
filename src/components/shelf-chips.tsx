@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { CrossfadeLink } from "@/components/crossfade-link";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Sparkles, X } from "lucide-react";
+import { Pencil, Plus, Sparkles, UsersRound, X } from "lucide-react";
 import { createShelf, deleteShelf } from "@/lib/actions/shelves";
 import { deleteSmartShelf, startSmartShelfDraft } from "@/lib/actions/smart-shelves";
 import type { ActionState } from "@/lib/actions/helpers";
@@ -35,6 +35,8 @@ export interface ShelfInfo {
   /** A smart shelf's rules (lib/smart-shelves.ts); unset for a shelf of
    *  the reader's own. */
   rules?: string;
+  /** Shared with friends (Friends › Shelves you share). */
+  shared?: boolean;
 }
 
 /**
@@ -173,6 +175,15 @@ export function ShelfChips({
               )}
               {smart && <span className="sr-only">Smart shelf: </span>}
               {shelf.name}
+              {shelf.shared && (
+                <>
+                  <UsersRound
+                    aria-hidden
+                    className={cn("ml-1.5 size-3.5", on ? "text-primary" : "text-muted-foreground")}
+                  />
+                  <span className="sr-only"> (shared with friends)</span>
+                </>
+              )}
               <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
                 {shelf.bookCount}
               </span>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // The one place that compares against Prisma's own values.
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { $Enums } from "@prisma/client";
-import { BookFormat, BookOwnership, GoalSpan, GoalUnit, ReadingStatus } from "@/lib/enums";
+import { BookFormat, BookOwnership, GoalSpan, GoalUnit, ReadingStatus, ShelfSharing } from "@/lib/enums";
 
 describe("enums", () => {
   it("match the schema's enums exactly", () => {
@@ -11,11 +11,12 @@ describe("enums", () => {
     expect(BookOwnership).toEqual($Enums.BookOwnership);
     expect(GoalUnit).toEqual($Enums.GoalUnit);
     expect(GoalSpan).toEqual($Enums.GoalSpan);
+    expect(ShelfSharing).toEqual($Enums.ShelfSharing);
   });
 
   it("cover every enum in the schema", () => {
     expect(Object.keys($Enums).sort()).toEqual(
-      ["BookFormat", "BookOwnership", "GoalSpan", "GoalUnit", "ReadingStatus"],
+      ["BookFormat", "BookOwnership", "GoalSpan", "GoalUnit", "ReadingStatus", "ShelfSharing"],
     );
   });
 });

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { friendPair } from "@/lib/friends-rules";
+import { DEFAULT_SHARING } from "@/lib/sharing";
 
 /**
  * Friends: one row per pair however it came about, a request is a yes only
@@ -175,10 +176,11 @@ describe("invite links", () => {
 describe("what friends can see", () => {
   it("turns one switch at a time and ignores what isn't a switch", async () => {
     await actions.setSharing("reading", false);
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: ann.id } })).sharing).toEqual({ reading: false });
+    const after = (await prisma.user.findUniqueOrThrow({ where: { id: ann.id } })).sharing;
+    expect(after).toEqual({ ...DEFAULT_SHARING, reading: false });
     // @ts-expect-error: not a switch
     await actions.setSharing("passwordHash", true);
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: ann.id } })).sharing).toEqual({ reading: false });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: ann.id } })).sharing).toEqual(after);
     expect((await friendsOf(bob.id)).length).toBe(0);
   });
 });

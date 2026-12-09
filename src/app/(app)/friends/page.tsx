@@ -17,6 +17,7 @@ import {
   InviteLinks,
   InviteOffer,
   SharingSettings,
+  ShelfSharingList,
 } from "@/components/friends-controls";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -37,7 +38,8 @@ export default async function FriendsPage({
   const token = searchParam((await searchParams).invite);
   const now = new Date();
 
-  const [friends, requests, me, invites, offer, prefs] = await Promise.all([
+  const shelfSelect = { id: true, name: true, sharing: true, shares: { select: { friendId: true } } } as const;
+  const [friends, requests, me, invites, offer, prefs, hand, smart] = await Promise.all([
     friendsOf(userId),
     friendRequests(userId),
     prisma.user.findUnique({ where: { id: userId }, select: { sharing: true } }),
@@ -50,7 +52,21 @@ export default async function FriendsPage({
       : null,
     token ? usableInvite(token) : null,
     getPreferences(),
+    prisma.shelf.findMany({ where: { userId }, select: shelfSelect }),
+    prisma.smartShelf.findMany({ where: { userId }, select: shelfSelect }),
   ]);
+  const shelves = [
+    ...hand.map((s) => ({ ...s, smart: false })),
+    ...smart.map((s) => ({ ...s, smart: true })),
+  ]
+    .sort((a, b) => a.name.localeCompare(b.name, prefs.sortAlphabet || undefined))
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      smart: s.smart,
+      sharing: s.sharing,
+      chosen: s.shares.map((share) => share.friendId),
+    }));
 
   // What each friend who shares it is reading, newest start first.
   const sharingReading = friends.filter((f) => f.sharing.reading).map((f) => f.id);
@@ -208,8 +224,22 @@ export default async function FriendsPage({
             Only your friends, never anyone else on this server.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="grid gap-6">
           <SharingSettings initial={parseSharing(me?.sharing)} />
+          <section className="grid gap-3" data-setting="Shelves you share">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Shelves you share
+            </h3>
+            {friends.length === 0 && shelves.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Once you have a friend, you can share shelves with them here.
+              </p>
+            )}
+            <ShelfSharingList
+              shelves={shelves}
+              friends={friends.map((f) => ({ id: f.id, username: f.username }))}
+            />
+          </section>
         </CardContent>
       </Card>
     </div>

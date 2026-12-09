@@ -11,10 +11,20 @@ export interface Sharing {
   /** The books being read now and the last few finished, on the reader's
    *  page in their friends' Friends. */
   reading: boolean;
+  /** Every book in the library, to browse and search. Shelves can be
+   *  shared on their own instead (Shelf.sharing). */
+  library: boolean;
+  /** The reader's star ratings, wherever a friend sees one of their books. */
+  ratings: boolean;
+  /** The reader's reviews, the same way. */
+  reviews: boolean;
 }
 
 export const DEFAULT_SHARING: Sharing = {
   reading: true,
+  library: false,
+  ratings: true,
+  reviews: false,
 };
 
 export type SharingKey = keyof Sharing;
