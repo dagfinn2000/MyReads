@@ -9,7 +9,12 @@ import { inviteLeft } from "@/lib/friends-rules";
 import { parseSharing } from "@/lib/sharing";
 import { searchParam } from "@/lib/utils";
 import { fineText } from "@/lib/fine-type";
+import { lendingWithFriends } from "@/lib/friend-loans";
+import { dueText, loanDue } from "@/lib/loans";
+import { cn } from "@/lib/utils";
 import { FriendAvatar } from "@/components/friend-avatar";
+import { BookCover } from "@/components/book-card";
+import { AnswerBorrowAsk, CancelBorrowAsk } from "@/components/borrow-controls";
 import {
   AddFriendForm,
   AnswerRequest,
@@ -26,8 +31,9 @@ export const metadata = { title: "Friends · MyReads" };
 
 /**
  * Friends: the readers on this server this reader shares with, the requests
- * waiting either way, invite links for someone new, and what friends can
- * see. Each friend opens their own page (friends/[username]).
+ * and asks to borrow waiting either way, books lent between them, invite
+ * links for someone new, and what friends can see. Each friend opens their
+ * own page (friends/[username]).
  */
 export default async function FriendsPage({
   searchParams,
@@ -39,7 +45,7 @@ export default async function FriendsPage({
   const now = new Date();
 
   const shelfSelect = { id: true, name: true, sharing: true, shares: { select: { friendId: true } } } as const;
-  const [friends, requests, me, invites, offer, prefs, hand, smart] = await Promise.all([
+  const [friends, requests, me, invites, offer, prefs, hand, smart, lending] = await Promise.all([
     friendsOf(userId),
     friendRequests(userId),
     prisma.user.findUnique({ where: { id: userId }, select: { sharing: true } }),
@@ -54,7 +60,15 @@ export default async function FriendsPage({
     getPreferences(),
     prisma.shelf.findMany({ where: { userId }, select: shelfSelect }),
     prisma.smartShelf.findMany({ where: { userId }, select: shelfSelect }),
+    lendingWithFriends(userId),
   ]);
+  const timeZone = prefs.timeZone || undefined;
+  const due = (dueAt: Date | null) => {
+    if (!dueAt) return null;
+    const d = loanDue(dueAt, now, timeZone);
+    return { text: `due back ${formatDate(dueAt, prefs)}, ${dueText(d)}`, overdue: d.kind === "overdue" };
+  };
+  const anyLending = lending.lentToMe.length + lending.lentOut.length + lending.asksOut.length > 0;
   const shelves = [
     ...hand.map((s) => ({ ...s, smart: false })),
     ...smart.map((s) => ({ ...s, smart: true })),
@@ -103,7 +117,7 @@ export default async function FriendsPage({
         </Card>
       )}
 
-      {requests.incoming.length > 0 && (
+      {requests.incoming.length + lending.asksIn.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Waiting for you</CardTitle>
@@ -120,6 +134,32 @@ export default async function FriendsPage({
                   <AnswerRequest id={r.id} username={r.username} />
                 </li>
               ))}
+              {lending.asksIn.map((ask) => {
+                const out = ask.book.loans[0];
+                return (
+                  <li key={ask.id} className="flex flex-wrap items-center gap-3">
+                    <FriendAvatar username={ask.requester.username} />
+                    <span className="min-w-40 flex-1">
+                      <span className="font-medium">{ask.requester.username}</span>{" "}
+                      <span className="text-muted-foreground">would like to borrow</span>{" "}
+                      <Link href={`/books/${ask.book.id}`} className="font-medium underline-offset-2 hover:underline">
+                        {fineText(ask.book.title)}
+                      </Link>
+                      {out && (
+                        <span className="block text-xs text-muted-foreground">
+                          It’s lent to {out.borrower} right now.
+                        </span>
+                      )}
+                    </span>
+                    <AnswerBorrowAsk
+                      id={ask.id}
+                      username={ask.requester.username}
+                      title={ask.book.title}
+                      lentOut={!!out}
+                    />
+                  </li>
+                );
+              })}
             </ul>
           </CardContent>
         </Card>
@@ -164,6 +204,64 @@ export default async function FriendsPage({
           </CardContent>
         )}
       </Card>
+
+      {anyLending && (
+        <Card id="lending" className="scroll-mt-20">
+          <CardHeader>
+            <CardTitle>Lent between friends</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-5">
+            {lending.lentToMe.length > 0 && (
+              <LoanList heading="Lent to you">
+                {lending.lentToMe.map((loan) => {
+                  const d = due(loan.dueAt);
+                  const owner = loan.book.user.username;
+                  return (
+                    <LoanRow
+                      key={loan.id}
+                      book={loan.book}
+                      href={
+                        loan.borrowerBookId
+                          ? `/books/${loan.borrowerBookId}`
+                          : `/friends/${encodeURIComponent(owner)}/books/${loan.book.id}`
+                      }
+                      line={`from ${owner}, since ${formatDate(loan.lentAt, prefs)}`}
+                      due={d}
+                    />
+                  );
+                })}
+              </LoanList>
+            )}
+            {lending.lentOut.length > 0 && (
+              <LoanList heading="You lent">
+                {lending.lentOut.map((loan) => (
+                  <LoanRow
+                    key={loan.id}
+                    book={loan.book}
+                    href={`/books/${loan.book.id}`}
+                    line={`to ${loan.borrowerUser?.username ?? loan.borrower}, since ${formatDate(loan.lentAt, prefs)}`}
+                    due={due(loan.dueAt)}
+                  />
+                ))}
+              </LoanList>
+            )}
+            {lending.asksOut.length > 0 && (
+              <LoanList heading="You asked to borrow">
+                {lending.asksOut.map((ask) => (
+                  <LoanRow
+                    key={ask.id}
+                    book={ask.book}
+                    href={`/friends/${encodeURIComponent(ask.book.user.username)}/books/${ask.book.id}`}
+                    line={`from ${ask.book.user.username}, asked ${formatDate(ask.createdAt, prefs)}`}
+                  >
+                    <CancelBorrowAsk bookId={ask.book.id} title={ask.book.title} />
+                  </LoanRow>
+                ))}
+              </LoanList>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -243,5 +341,52 @@ export default async function FriendsPage({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** One part of "Lent between friends", under its own heading. */
+function LoanList({ heading, children }: { heading: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-2">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{heading}</h3>
+      <ul className="grid gap-2">{children}</ul>
+    </section>
+  );
+}
+
+/** A book lent or asked for: a small cover, its title, who and since when,
+ *  and the day it's due back (red once that's gone by). */
+function LoanRow({
+  book,
+  href,
+  line,
+  due,
+  children,
+}: {
+  book: { title: string; authors: string[]; coverUrl: string | null };
+  href: string;
+  line: string;
+  due?: { text: string; overdue: boolean } | null;
+  children?: React.ReactNode;
+}) {
+  return (
+    <li className="flex items-center gap-3">
+      <Link href={href} className="group flex min-w-0 flex-1 items-center gap-3">
+        <BookCover book={book} className="cover-shadow aspect-[2/3] w-9 shrink-0" />
+        <span className="grid min-w-0 text-sm">
+          <span className="truncate font-medium group-hover:underline">{fineText(book.title)}</span>
+          <span className="truncate text-muted-foreground">
+            {line}
+            {due && (
+              <span className={cn(due.overdue && "font-medium text-red-700 dark:text-red-300")}>
+                {" · "}
+                {due.text}
+              </span>
+            )}
+          </span>
+        </span>
+      </Link>
+      {children}
+    </li>
   );
 }

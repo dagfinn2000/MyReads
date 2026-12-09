@@ -40,7 +40,7 @@ changes which links it shows and in what order.
 | **Series** | Every series you have and how far you are (off by default) |
 | **Authors** | Every author in your library (off by default) |
 | **Account** | Settings, password, passkeys, backups (the person icon) |
-| **Friends** | Other people on your server: what they're reading, requests, and invite links (the two-person icon, once you have a friend) |
+| **Friends** | Other people on your server: what they're reading, requests, books lent between you, and invite links (the two-person icon, once you have a friend) |
 
 The top bar also has quick find (the magnifier), a backup download, the
 palette for themes, and the person icon for the Account page.
@@ -290,6 +290,11 @@ search and **More filters** can find them. Library > Book fields.
   you who has it.
 - **Borrowed.** Mark a book as Borrowed and say who it's from. Its
   Finish by day then reads as the day it's due back.
+- **Between friends.** With friends on your server (see
+  [Friends](#friends)), the Lending card can lend a book to one of them.
+  It shows up in their library as borrowed from you, with the due day as
+  its Finish by day, and when you mark it returned their copy becomes
+  "No longer have it".
 
 ### Finding a book
 
@@ -537,18 +542,24 @@ shared with anyone who isn't your friend.
   cover but none of their reading. If you have it already, you get a link
   to yours instead.
 - **What friends can see**, on the Friends page, is where you choose what
-  you share: what you're reading (on unless you turn it off), your whole
-  library, your ratings and your reviews.
+  you share: what you're reading and your ratings (both on to start),
+  your whole library and your reviews (both off to start).
 - **Share a shelf.** Under **Shelves you share**, each of your shelves,
   smart ones too, can be shared with all your friends or only the ones
   you tick. A friend sees a smart shelf with the books its rules pick from
   your library when they look. In the Library, a shared shelf's chip has
   a small two-person icon. A shelf you share with chosen friends stops
   being shared with anyone you stop being friends with.
+- **Ask to borrow.** A friend's book that they own has an **Ask to
+  borrow** button. They see your ask on their Friends page and on the
+  book's Lending card, and answer with **Lend it** (it's lent from today,
+  due back after their usual lending time) or **Not now**. **Lent between
+  friends**, on the Friends page, lists the books friends lent you, the
+  ones you lent them, and what you asked for.
 - Once you have a friend, a two-person icon joins the top bar. A number
-  on it counts the requests waiting for you. On phones and tablets it
-  takes the place of the backup download, which is also on the Account
-  page.
+  on it counts the friend requests and asks to borrow waiting for you. On
+  phones and tablets it takes the place of the backup download, which is
+  also on the Account page.
 
 ## Look and feel
 

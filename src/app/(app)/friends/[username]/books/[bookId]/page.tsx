@@ -12,6 +12,8 @@ import { BookCover } from "@/components/book-card";
 import { BookDescription } from "@/components/book-description";
 import { FriendCrumb, friendHref } from "@/components/friend-header";
 import { AddFriendBook } from "@/components/friends-controls";
+import { AskToBorrow } from "@/components/borrow-controls";
+import { friendBookLending } from "@/lib/friend-loans";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,8 +27,9 @@ export async function generateMetadata() {
 /**
  * One of a friend's books, when they share it (lib/shelf-sharing.ts
  * canSeeFriendBook): its catalogue details, where the friend is with it,
- * their rating and review if they share those, and a way to put it in the
- * reader's own library.
+ * their rating and review if they share those, a way to put it in the
+ * reader's own library, and for a copy the friend owns, a way to ask to
+ * borrow it (lib/friend-loans.ts).
  */
 export default async function FriendBookPage({
   params,
@@ -39,8 +42,9 @@ export default async function FriendBookPage({
   const id = decodeURIComponent(bookId);
   if (!friend || !(await canSeeFriendBook(userId, friend, id))) notFound();
 
-  const [prefs, book] = await Promise.all([
+  const [prefs, lending, book] = await Promise.all([
     getPreferences(),
+    friendBookLending(userId, id),
     prisma.book.findUniqueOrThrow({
       where: { id },
       select: {
@@ -93,7 +97,7 @@ export default async function FriendBookPage({
               <Stars value={book.rating} />
             </div>
           ) : null}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-start gap-2">
             {mine ? (
               <Button asChild variant="outline">
                 <Link href={`/books/${mine.id}`}>In your library</Link>
@@ -101,7 +105,19 @@ export default async function FriendBookPage({
             ) : (
               <AddFriendBook friend={friend.username} bookId={book.id} />
             )}
+            {lending.lendable && !lending.out?.toMe && (
+              <AskToBorrow friend={friend.username} bookId={book.id} asked={lending.asked} />
+            )}
           </div>
+          {lending.out?.toMe ? (
+            <p className="text-sm">
+              {friend.username} lent it to you on {formatDate(lending.out.lentAt, prefs)}
+              {lending.out.dueAt ? `, to have back by ${formatDate(lending.out.dueAt, prefs)}.` : "."}
+            </p>
+          ) : (
+            lending.lendable &&
+            lending.out && <p className="text-sm text-muted-foreground">It’s lent out at the moment.</p>
+          )}
         </div>
       </div>
 

@@ -124,8 +124,9 @@ export type RestoreResult = { restored: number; error?: string };
 /**
  * Puts the reader's entries with these ids back in the library, as they
  * were when deleted, and removes the entries. Shelves deleted since are
- * left out. A book whose id is somehow in the library already stays in the
- * bin.
+ * left out, and so is a loan's link to a friend, or to the copy in their
+ * library, that has gone since (the borrower's name stays). A book whose
+ * id is somehow in the library already stays in the bin.
  */
 export async function restoreBooks(userId: string, ids: readonly string[]): Promise<RestoreResult> {
   const entries = await prisma.deletedBook.findMany({
@@ -144,6 +145,26 @@ export async function restoreBooks(userId: string, ids: readonly string[]): Prom
       })
     ).map((b) => b.id),
   );
+
+  // Loans to friends name the friend and their copy; either may be gone.
+  const loanRows = entries.flatMap((e) => (e.data as unknown as BookCopy | null)?.loans ?? []);
+  const named = (key: string) => [
+    ...new Set(loanRows.map((l) => l[key]).filter((v): v is string => typeof v === "string")),
+  ];
+  const [people, copies] = await Promise.all([
+    prisma.user.findMany({ where: { id: { in: named("borrowerId") } }, select: { id: true } }),
+    prisma.book.findMany({
+      where: { id: { in: named("borrowerBookId") }, lentToMe: { is: null } },
+      select: { id: true },
+    }),
+  ]);
+  const friendsThere = new Set(people.map((r) => r.id));
+  const copiesThere = new Set(copies.map((r) => r.id));
+  const loanLinks = (r: Record<string, unknown>) => ({
+    ...r,
+    borrowerId: friendsThere.has(r.borrowerId as string) ? r.borrowerId : null,
+    borrowerBookId: copiesThere.has(r.borrowerBookId as string) ? r.borrowerBookId : null,
+  });
 
   let restored = 0;
   await prisma.$transaction(
@@ -168,7 +189,9 @@ export async function restoreBooks(userId: string, ids: readonly string[]): Prom
             progress: {
               createMany: { data: rows(copy.progress, Prisma.ProgressEntryScalarFieldEnum) as never },
             },
-            loans: { createMany: { data: rows(copy.loans, Prisma.LoanScalarFieldEnum) as never } },
+            loans: {
+              createMany: { data: rows(copy.loans?.map(loanLinks), Prisma.LoanScalarFieldEnum) as never },
+            },
             quotes: { createMany: { data: rows(copy.quotes, Prisma.QuoteScalarFieldEnum) as never } },
             notes: { createMany: { data: rows(copy.notes, Prisma.BookNoteScalarFieldEnum) as never } },
           },

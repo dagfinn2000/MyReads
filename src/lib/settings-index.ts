@@ -87,7 +87,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Status tabs to show", section: "Tabs and search" },
   { label: "Only books I have", section: "Pick for me" },
   { label: "Only the next book in a series", section: "Pick for me" },
-  { label: "Lend books for", section: "Lending", hint: "Fills in the date a lent book is due back." },
+  { label: "Lend books for", section: "Lending", hint: "Fills in the date a lent book is due back, also when a friend asked to borrow it." },
   { label: "Remind me when a lent book is overdue", section: "Lending" },
   { label: "Rate books with", section: "Ratings", aka: ["stars", "rating style"] },
   { label: "Rate the plot, characters and writing too", section: "Ratings" },

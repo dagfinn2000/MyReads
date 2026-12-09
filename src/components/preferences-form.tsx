@@ -1438,7 +1438,7 @@ export function PreferencesForm({
             <Section title="Lending" id="lending">
               <Choice
                 label="Lend books for"
-                hint="Fills in the date a lent book is due back."
+                hint="Fills in the date a lent book is due back, also when a friend asked to borrow it."
                 value={prefs.loanPeriod}
                 options={[
                   { value: "none", label: "No set time" },

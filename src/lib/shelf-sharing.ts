@@ -86,12 +86,16 @@ export async function sharedShelf(
 /**
  * Whether this reader may open one of a friend's books: the friend shares
  * their whole library, or a shelf the book is on, or what they're reading
- * and it's being read or one of the last ones finished.
+ * and it's being read or one of the last ones finished, or lent it to
+ * this reader and hasn't had it back.
  */
 export async function canSeeFriendBook(viewerId: string, owner: Friend, bookId: string): Promise<boolean> {
-  const book = await prisma.book.findFirst({ where: { id: bookId, userId: owner.id }, select: { id: true } });
+  const book = await prisma.book.findFirst({
+    where: { id: bookId, userId: owner.id },
+    select: { id: true, loans: { where: { borrowerId: viewerId, returnedAt: null }, select: { id: true } } },
+  });
   if (!book) return false;
-  if (owner.sharing.library) return true;
+  if (owner.sharing.library || book.loans.length > 0) return true;
 
   if (owner.sharing.reading) {
     const reading = await prisma.book.count({ where: { id: bookId, status: ReadingStatus.READING } });

@@ -135,7 +135,8 @@ export async function removeFriend(friendId: string): Promise<void> {
 
 /** The pair's row goes, and with it the shelves either chose to share
  *  with the other, so being friends again starts from nothing shared but
- *  what's shared with every friend. */
+ *  what's shared with every friend. Asks to borrow go too; books already
+ *  lent stay lent until they come back. */
 async function unfriend(a: string, b: string) {
   const ownedBy = (owner: string) => [{ shelf: { userId: owner } }, { smartShelf: { userId: owner } }];
   await prisma.$transaction([
@@ -145,6 +146,14 @@ async function unfriend(a: string, b: string) {
         OR: [
           { friendId: b, OR: ownedBy(a) },
           { friendId: a, OR: ownedBy(b) },
+        ],
+      },
+    }),
+    prisma.borrowRequest.deleteMany({
+      where: {
+        OR: [
+          { requesterId: b, book: { userId: a } },
+          { requesterId: a, book: { userId: b } },
         ],
       },
     }),
