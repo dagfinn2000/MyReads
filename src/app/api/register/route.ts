@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { usableInvite } from "@/lib/friends";
+import { friendPair } from "@/lib/friends-rules";
 import { clientIp, registerLimiter } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validation";
 
@@ -12,15 +14,14 @@ import { registerSchema } from "@/lib/validation";
  * once your own account exists if the instance is reachable from the internet.
  * Rate-limited per IP either way, so an open instance can't be flooded with
  * junk accounts.
+ *
+ * With an `invite` (the secret from a member's invite link, lib/friends.ts)
+ * the account is made even while registration is closed, unless
+ * DISABLE_INVITES=true, and starts out as the inviter's friend. The link
+ * works once: making the account deletes it, in the same transaction, so two
+ * sign-ups racing on one link make one account.
  */
 export async function POST(req: Request) {
-  if (process.env.DISABLE_REGISTRATION === "true") {
-    return NextResponse.json(
-      { error: "Registration is disabled on this instance" },
-      { status: 403 },
-    );
-  }
-
   const ipKey = `register:${clientIp(req.headers)}`;
   if (registerLimiter.blocked(ipKey)) {
     return NextResponse.json(
@@ -30,6 +31,22 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => null);
+  const inviteToken = body && typeof body === "object" ? (body as { invite?: unknown }).invite : undefined;
+  const invite = inviteToken === undefined || inviteToken === "" ? null : await usableInvite(inviteToken);
+  if (inviteToken !== undefined && inviteToken !== "" && !invite) {
+    return NextResponse.json(
+      { error: "This invite link has been used, cancelled or has expired. Ask for a new one." },
+      { status: 410 },
+    );
+  }
+
+  if (process.env.DISABLE_REGISTRATION === "true" && !invite) {
+    return NextResponse.json(
+      { error: "Registration is closed on this server. Ask someone who uses it for an invite link." },
+      { status: 403 },
+    );
+  }
+
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -54,8 +71,28 @@ export async function POST(req: Request) {
 
   const passwordHash = await bcrypt.hash(parsed.data.password, 12);
   try {
-    await prisma.user.create({ data: { username, passwordHash } });
+    await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({ data: { username, passwordHash }, select: { id: true } });
+      if (!invite) return;
+      const used = await tx.invite.deleteMany({
+        where: { id: invite.id, expiresAt: { gt: new Date() } },
+      });
+      if (used.count !== 1) throw new InviteGone();
+      await tx.friendship.create({
+        data: {
+          ...friendPair(invite.userId, user.id),
+          requestedById: invite.userId,
+          acceptedAt: new Date(),
+        },
+      });
+    });
   } catch (err) {
+    if (err instanceof InviteGone) {
+      return NextResponse.json(
+        { error: "This invite link was used a moment ago. Ask for a new one." },
+        { status: 410 },
+      );
+    }
     // The check above is not atomic: two concurrent signups for the same name
     // both pass it, and the unique index rejects the loser. That's the
     // constraint doing its job — report it as the same conflict rather than
@@ -71,3 +108,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ ok: true }, { status: 201 });
 }
+
+/** The invite went between the look and the sign-up: another sign-up on the
+ *  same link, or its inviter cancelled it. Rolls the account back. */
+class InviteGone extends Error {}

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { HardDriveDownload } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getPreferences, signedInUser } from "@/lib/current-user";
@@ -112,6 +113,14 @@ export default async function AccountPage() {
                   Member since {formatDate(user.createdAt, prefs)} ·{" "}
                   {formatNumber(bookCount, prefs)} book{bookCount === 1 ? "" : "s"} in
                   the library
+                </p>
+                <p className="mt-2 text-sm">
+                  <Link href="/friends" className="underline underline-offset-4">
+                    Friends and sharing
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}· other readers on this server, invite links, and what they can see
+                  </span>
                 </p>
               </CardContent>
             </Card>
