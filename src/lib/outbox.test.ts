@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { clientIdSchema } from "@/lib/reading-log-input";
 import {
   SEND_LIMIT,
@@ -132,5 +132,122 @@ describe("isConnectionError", () => {
     expect(isConnectionError(new Error("Server Action unavailable."))).toBe(true);
     expect(isConnectionError(new Error("Not authenticated"))).toBe(false);
     expect(isConnectionError("nope")).toBe(false);
+  });
+});
+
+/**
+ * The outbox in the browser's storage: what's logged offline must survive
+ * a reload, reach every tab, and still be held (for this visit) when
+ * storage refuses, as in a private window or a full disk.
+ */
+describe("the outbox in storage", () => {
+  type Listener = (e: Event) => void;
+
+  /** A browser window with localStorage; `refuse` makes storage throw. */
+  function browser(refuse: { read?: boolean; write?: boolean } = {}) {
+    const store = new Map<string, string>();
+    const listeners = new Map<string, Set<Listener>>();
+    const localStorage = {
+      getItem: (k: string) => {
+        if (refuse.read) throw new DOMException("denied", "SecurityError");
+        return store.get(k) ?? null;
+      },
+      setItem: (k: string, v: string) => {
+        if (refuse.write) throw new DOMException("full", "QuotaExceededError");
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        if (refuse.write) throw new DOMException("full", "QuotaExceededError");
+        store.delete(k);
+      },
+    };
+    const win = {
+      localStorage,
+      addEventListener: (type: string, fn: Listener) => {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(fn);
+      },
+      removeEventListener: (type: string, fn: Listener) => listeners.get(type)?.delete(fn),
+      dispatchEvent: (e: Event) => {
+        for (const fn of listeners.get(e.type) ?? []) fn(e);
+        return true;
+      },
+    };
+    vi.stubGlobal("window", win);
+    return { store, win, refuse };
+  }
+
+  /** A fresh copy of the module, as a page load gets. */
+  const load = async () => {
+    vi.resetModules();
+    return import("@/lib/outbox");
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps items in order across a reload, and empties the key when the last goes", async () => {
+    const { store } = browser();
+    let outbox = await load();
+    outbox.addToOutbox(log("a"));
+    outbox.addToOutbox(log("b", { page: 130 }));
+    expect(JSON.parse(store.get("myreads-outbox")!).map((i: OutboxItem) => i.id)).toEqual(["a", "b"]);
+
+    outbox = await load();
+    expect(outbox.readOutbox().map((i) => i.id)).toEqual(["a", "b"]);
+    expect(outbox.removeFromOutbox("a")?.id).toBe("a");
+    expect(outbox.removeFromOutbox("a")).toBeNull();
+    expect(outbox.readOutbox().map((i) => i.id)).toEqual(["b"]);
+    outbox.removeFromOutbox("b");
+    expect(store.has("myreads-outbox")).toBe(false);
+  });
+
+  it("tells this tab at once, and other tabs through the storage event", async () => {
+    const { win } = browser();
+    const outbox = await load();
+    const onChange = vi.fn();
+    const stop = outbox.subscribeOutbox(onChange);
+
+    outbox.addToOutbox(log("a"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    // Another tab wrote it; or cleared all storage (key null).
+    win.dispatchEvent(Object.assign(new Event("storage"), { key: "myreads-outbox" }));
+    win.dispatchEvent(Object.assign(new Event("storage"), { key: null }));
+    win.dispatchEvent(Object.assign(new Event("storage"), { key: "something-else" }));
+    expect(onChange).toHaveBeenCalledTimes(3);
+
+    stop();
+    outbox.addToOutbox(log("b"));
+    expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
+  it("holds items for the visit when storage is full, rather than losing them", async () => {
+    const { store } = browser({ write: true });
+    const outbox = await load();
+    outbox.addToOutbox(log("a"));
+    outbox.addToOutbox(log("b"));
+    expect(outbox.readOutbox().map((i) => i.id)).toEqual(["a", "b"]);
+    expect(store.size).toBe(0);
+    outbox.removeFromOutbox("a");
+    expect(outbox.readOutbox().map((i) => i.id)).toEqual(["b"]);
+  });
+
+  it("holds items for the visit when storage can't even be read (a private window)", async () => {
+    browser({ read: true, write: true });
+    const outbox = await load();
+    expect(outbox.readOutbox()).toEqual([]);
+    outbox.addToOutbox(log("a"));
+    expect(outbox.readOutbox().map((i) => i.id)).toEqual(["a"]);
+  });
+
+  it("leaves out what it can't read, without losing the rest", async () => {
+    const { store } = browser();
+    store.set("myreads-outbox", JSON.stringify([log("a"), { kind: "log" }, "junk", log("b")]));
+    const outbox = await load();
+    expect(outbox.readOutbox().map((i) => i.id)).toEqual(["a", "b"]);
+    store.set("myreads-outbox", "{not json");
+    expect(outbox.readOutbox()).toEqual([]);
   });
 });

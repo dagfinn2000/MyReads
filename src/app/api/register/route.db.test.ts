@@ -1,0 +1,123 @@
+import bcrypt from "bcryptjs";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { prisma } from "@/lib/prisma";
+import { registerLimiter } from "@/lib/rate-limit";
+import { POST } from "@/app/api/register/route";
+
+/**
+ * POST /api/register makes an account, open to anyone who can reach the
+ * server: names are stored in lower case so "Ann" and "ann" are one
+ * account, the password is only ever kept as a bcrypt hash, a taken name
+ * is a 409 (also when two sign-ups race), and one address can't make
+ * accounts, or probe for taken names, without limit.
+ */
+
+let ip: string;
+let stamp: string;
+const made: string[] = [];
+
+function register(body: unknown, from = ip) {
+  return POST(
+    new Request("http://localhost/api/register", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": from },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    }),
+  );
+}
+
+/** A fresh name for this test, that the cleanup knows to remove. */
+const name = (n = "") => {
+  const s = `reg${n}-${stamp}`;
+  made.push(s.toLowerCase());
+  return s;
+};
+
+beforeEach(() => {
+  delete process.env.DISABLE_REGISTRATION;
+  stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  ip = `198.51.100.${stamp}`;
+});
+
+afterEach(async () => {
+  delete process.env.DISABLE_REGISTRATION;
+  registerLimiter.clear(`register:${ip}`);
+  await prisma.user.deleteMany({ where: { username: { in: made.splice(0) } } });
+});
+
+describe("POST /api/register", () => {
+  it("makes an account under the lower-case name, keeping only a hash of the password", async () => {
+    const typed = name().toUpperCase();
+    const res = await register({ username: `  ${typed} `, password: "a long enough password" });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true });
+
+    const user = await prisma.user.findUniqueOrThrow({ where: { username: typed.toLowerCase() } });
+    expect(user.passwordHash).not.toContain("a long enough password");
+    expect(await bcrypt.compare("a long enough password", user.passwordHash)).toBe(true);
+    expect(user.tokenVersion).toBe(0);
+  });
+
+  it("answers 409 for a name that's taken, in any case", async () => {
+    const n = name();
+    expect((await register({ username: n, password: "a long enough password" })).status).toBe(201);
+    const again = await register({ username: n.toUpperCase(), password: "another long password" });
+    expect(again.status).toBe(409);
+    expect(await again.json()).toEqual({ error: "That username is already taken" });
+    expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(1);
+  });
+
+  it("answers 409, not a crash, when two sign-ups for one name race", async () => {
+    const n = name();
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () => register({ username: n, password: "a long enough password" })),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409, 409]);
+    expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(1);
+  });
+
+  it("explains what's wrong with a name or password, and makes nothing", async () => {
+    const cases: [unknown, RegExp][] = [
+      [{ username: "ab", password: "a long enough password" }, /at least 3/],
+      [{ username: "x".repeat(33), password: "a long enough password" }, /at most 32/],
+      [{ username: "has space", password: "a long enough password" }, /only contain/],
+      [{ username: "../admin", password: "a long enough password" }, /only contain/],
+      [{ username: name("p"), password: "short" }, /at least/],
+      [{ username: name("q") }, /./],
+      ["not json", /./],
+      [null, /./],
+    ];
+    for (const [body, message] of cases) {
+      const res = await register(body);
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatch(message);
+    }
+    expect(await prisma.user.count({ where: { username: { in: made } } })).toBe(0);
+  });
+
+  it("is closed with DISABLE_REGISTRATION=true", async () => {
+    process.env.DISABLE_REGISTRATION = "true";
+    const n = name();
+    const res = await register({ username: n, password: "a long enough password" });
+    expect(res.status).toBe(403);
+    expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
+  });
+
+  it("lets one address try ten names an hour, taken or not, but not malformed requests", async () => {
+    // Malformed requests make nothing, so they cost nothing.
+    for (let i = 0; i < 12; i++) expect((await register({ username: "x" })).status).toBe(400);
+
+    const taken = name("t");
+    expect((await register({ username: taken, password: "a long enough password" })).status).toBe(201);
+    // Probing for taken names spends the budget too.
+    for (let i = 0; i < 9; i++) {
+      expect((await register({ username: taken, password: "a long enough password" })).status).toBe(409);
+    }
+    const blocked = await register({ username: name("u"), password: "a long enough password" });
+    expect(blocked.status).toBe(429);
+    // Another address is still welcome.
+    const elsewhere = await register({ username: name("v"), password: "a long enough password" }, `${ip}-b`);
+    expect(elsewhere.status).toBe(201);
+    registerLimiter.clear(`register:${ip}-b`);
+  });
+});
