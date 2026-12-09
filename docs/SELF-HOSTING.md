@@ -244,6 +244,9 @@ Database changes are applied by themselves when the app starts. Read the
 "Before you upgrade" part of the
 [release notes](https://github.com/dagfinn2000/MyReads/releases) first.
 
+**From 2.x to 3.0**, read [Upgrading to 3.0](UPGRADING.md) first: the
+database can only be upgraded from 2.5.
+
 ## Where your data is
 
 Everything lives in three Docker volumes:
