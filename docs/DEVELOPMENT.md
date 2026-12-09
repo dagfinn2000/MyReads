@@ -126,6 +126,8 @@ Each doc has one reader in mind:
 | [THEMES.md](THEMES.md) | Someone choosing a theme | A theme is added, changed or retired |
 | [SELF-HOSTING.md](SELF-HOSTING.md) | Whoever runs the server | A setting, the install or the Docker setup changes |
 | [UPGRADING.md](UPGRADING.md) | Whoever runs a 2.x server | 3.0 drops or changes something a 2.x server relied on |
+| [BACKUP-FORMAT.md](BACKUP-FORMAT.md) | Someone reading or writing a backup with a tool | A field is added to `library.json` (and to [backup-format.ts](../src/lib/backup-format.ts)'s versions when one is removed or changes meaning) |
+| [API.md](API.md) | Someone calling the server from a script | A stable address changes, or one becomes stable |
 | DEVELOPMENT.md (this page) | Someone changing the code | How the code works changes |
 | [PERFORMANCE.md](PERFORMANCE.md) | Someone making the app faster | Speed is measured again, or a speed rule is added |
 
@@ -293,7 +295,9 @@ How books, settings and dates are stored.
   only where the browser has to call the server itself: sign-in and
   registration, metadata search, the "Do I own this?" check, cover upload
   and serving, backup download and restore, and the reminders' service
-  worker passing on a browser's new push address.
+  worker passing on a browser's new push address. The ones scripts may
+  rely on are listed in [API.md](API.md), and keep working through 3.x;
+  the rest can change in any release.
 - **Migrations run when the container starts** (`prisma migrate deploy` in
   [docker-entrypoint.sh](../docker-entrypoint.sh), after
   `scripts/upgrade-database.mjs` has recognised a 2.5 database). The first

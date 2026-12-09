@@ -6,6 +6,7 @@ import JSZip from "jszip";
 import { prisma } from "@/lib/prisma";
 import { coverFilePath } from "@/lib/covers";
 import { parsePreferences } from "@/lib/preferences";
+import { BACKUP_FORMAT, BACKUP_VERSION } from "@/lib/backup-format";
 
 /**
  * An account's backup zip, made in one place for the Download backup
@@ -16,16 +17,9 @@ import { parsePreferences } from "@/lib/preferences";
  * library view and preferences) plus `covers/<file>` for each locally cached cover
  * image, so a restore into a fresh instance brings the covers back too.
  *
- * The JSON inside is still the version-1 export format — quotes, notes,
- * reads, progress, loans, settings, saved views, pages goals, reading-days
- * and monthly goals (`moreGoals`), challenges and smart shelves are additive
- * fields (as are a goal's `countRereads`, a book's `lengthMinutes`,
- * `upNextRank`, `moods`, `stickers`, `finishBy`, `borrowedFrom`, `stopReason` and plot, characters
- * and writing ratings, a past
- * read's `note`, a log entry's `minutes`, a quote's `chapter` and a loan's
- * `dueAt`), and `owned` is still written alongside the newer `ownership` —
- * so unzipping and feeding `library.json` to an older instance keeps
- * working.
+ * `library.json` is in the backup format of lib/backup-format.ts,
+ * described field by field in docs/BACKUP-FORMAT.md. A field added here
+ * goes in that description too, and in lib/import.ts to be restored.
  */
 
 export interface BackupZip {
@@ -89,8 +83,8 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
     }),
     prisma.readingGoal.findMany({
       where: { userId },
-      orderBy: { year: "asc" },
-      select: { year: true, span: true, target: true, unit: true, countRereads: true },
+      orderBy: [{ year: "asc" }, { span: "asc" }],
+      select: { year: true, span: true, unit: true, target: true, countRereads: true },
     }),
     prisma.user.findUnique({
       where: { id: userId },
@@ -125,24 +119,15 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
     ids.flatMap((id) => names.get(id) ?? []);
 
   const payload = {
-    format: "myreads-export",
-    version: 1,
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     // Read from the account rather than the session, so a copy made on
     // the server, with no one signed in, says the same.
     username: user?.username ?? null,
     counts: { books: books.length, shelves: shelves.length },
     shelves: shelves.map(({ id: _id, ...shelf }) => shelf),
-    // Pages goals get a list of their own: an older MyReads reads every
-    // entry of readingGoals as a number of books. Reading-days and monthly
-    // goals go in a third, which an older MyReads leaves alone.
-    readingGoals: readingGoals
-      .filter((g) => g.unit === "BOOKS" && g.span === "YEAR")
-      .map(({ unit: _unit, span: _span, ...goal }) => goal),
-    pageGoals: readingGoals
-      .filter((g) => g.unit === "PAGES" && g.span === "YEAR")
-      .map(({ unit: _unit, span: _span, ...goal }) => goal),
-    moreGoals: readingGoals.filter((g) => g.unit === "DAYS" || g.span !== "YEAR"),
+    goals: readingGoals,
     // Challenges, with the shelf (of either kind) named like a saved view's.
     challenges: challenges.map((c) => {
       const shelfName = anyShelfNames.get(new URLSearchParams(c.query).get("shelfId") ?? "");
@@ -167,7 +152,6 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
       return shelfName ? { name, query, shelfName } : { name, query };
     }),
     // Smart shelves, by name, with the shelf their rules keep to named too.
-    // A list of its own: an older MyReads leaves it alone.
     smartShelves: smartShelves.map(({ name, rules }) => {
       const shelfName = shelfNames.get(new URLSearchParams(rules).get("shelfId") ?? "");
       return shelfName ? { name, rules, shelfName } : { name, rules };
@@ -180,13 +164,6 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
       ...book
     }) => ({
       ...book,
-      // `owned` no longer exists on the row, but the export format promises
-      // that an older instance can still read this file. Emitting the boolean
-      // alongside the richer field keeps that promise: an old build sees the
-      // shelf/wishlist split it understands, a current one prefers
-      // `ownership`. A borrowed or given-away book reads as "not owned"
-      // there, which is the closest true statement that vocabulary has.
-      owned: book.ownership === "OWNED",
       shelves: book.shelves.map((s) => s.name),
     })),
   };

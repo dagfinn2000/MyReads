@@ -67,6 +67,18 @@ the database on its first start and then stops reading the old forms:
 - "Copy subjects from the catalogue as tags", if it was turned off before
   it had three choices, is saved as **Off**.
 
+**Backups are in a new format, version 2.** A backup made by 3.0 can't
+be restored into 2.x. Backups made by 2.x, and older ones, restore into
+3.0 as before. What's inside is described in
+[BACKUP-FORMAT.md](BACKUP-FORMAT.md); only a script that reads backups
+itself needs to know: goals are in one `goals` list, and a book's `owned`
+field is gone (`ownership` says the same and more).
+
+**The API is stable now.** The addresses in [API.md](API.md) keep working
+through 3.x. One change for scripts: a request to `/api` without a
+session now gets a `401` with `{ "error": "Unauthorized" }`, rather than
+being sent to the sign-in page.
+
 **Reminders from before 2.3 need turning on again.** Browsers that turned
 reading reminders on before 2.3 used a separate helper file, which 2.3
 replaced the next time the app was opened. 3.0 removes that file. A
@@ -91,8 +103,9 @@ backup into it on the Account page.
 
 ## Going back to 2.5
 
-The safe way back is the backup you downloaded: start 2.5.0 with a new,
-empty database and restore the backup into it on the Account page.
+The safe way back is the backup you downloaded before upgrading: start
+2.5.0 with a new, empty database and restore that backup into it on the
+Account page. (A backup made by 3.0 can't be restored into 2.5.)
 
 2.5.0 also starts on a database 3.0 has upgraded, because the 2.x steps
 stay in its history. It knows nothing of what 3.0 added, though, so use
