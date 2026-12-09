@@ -110,8 +110,12 @@ const form = (fields: Record<string, string>) => {
   return data;
 };
 
+// Session proofs are signed with AUTH_SECRET; CI's database job sets none.
+const savedSecret = process.env.AUTH_SECRET;
+
 beforeEach(async () => {
   delete process.env.TRUSTED_PROXY_HOPS;
+  process.env.AUTH_SECRET = "auth-db-test-secret";
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const [a, b] = await Promise.all([
     prisma.user.create({ data: { username: `auth-${stamp}`, passwordHash } }),
@@ -128,6 +132,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  if (savedSecret === undefined) delete process.env.AUTH_SECRET;
+  else process.env.AUTH_SECRET = savedSecret;
   loginLimiter.clear(`login:u:${username}`);
   await prisma.user.deleteMany({ where: { id: { in: [userId, otherId] } } });
 });
@@ -288,16 +294,11 @@ describe("signing out everywhere else", () => {
   });
 
   it("signs this one out too when the server has no secret to vouch for it", async () => {
-    const secret = process.env.AUTH_SECRET;
-    process.env.AUTH_SECRET = "";
-    try {
-      state.token = await sessionFor(userId);
-      await signOutEverywhereElse();
-      expect(state.signOuts).toEqual([{ redirectTo: "/login" }]);
-      expect(state.token).toBeNull();
-    } finally {
-      process.env.AUTH_SECRET = secret;
-    }
+    delete process.env.AUTH_SECRET;
+    state.token = await sessionFor(userId);
+    await signOutEverywhereElse();
+    expect(state.signOuts).toEqual([{ redirectTo: "/login" }]);
+    expect(state.token).toBeNull();
   });
 });
 
