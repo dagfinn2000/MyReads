@@ -90,6 +90,7 @@ function ThemeChoice({
       </PopoverTrigger>
       <PopoverContent
         align="start"
+        aria-label={`Theme for ${label}`}
         className="max-h-(--radix-popover-content-available-height) overflow-y-auto"
       >
         <button

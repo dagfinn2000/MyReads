@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import { motionAllowed } from "@/lib/motion";
+import { radioGroupKeyDown, rovingTabIndex } from "@/lib/radio-group";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/components/preferences-provider";
 import { useSound } from "@/components/sounds";
@@ -22,11 +23,11 @@ function pop(el: Element | null | undefined) {
  * Interactive 1–5 star rating input with half-star steps.
  *
  * Three ways to pick a value:
- *  - click a half-star hitbox (hovering previews, clicking commits),
+ *  - click a star's left or right half (hovering previews, clicking commits),
  *  - scrub: press or touch anywhere on the stars and drag — the value
  *    tracks the pointer with live preview and commits on release, which is
  *    what makes half-star precision workable on a phone,
- *  - keyboard: the ten hitboxes are focusable buttons.
+ *  - keyboard: the stars are one slider, moved with the arrow keys.
  *
  * The chosen value (half-star units, 0 = unrated) is submitted through a
  * hidden input so the surrounding form can stay a plain <form action={…}>.
@@ -36,7 +37,7 @@ function pop(el: Element | null | undefined) {
  * a row of 1–10 buttons, or — with ratings switched off — just the hidden
  * input, so saving the form keeps whatever rating the book already had.
  *
- * `label` names what is rated for screen readers ("Plot: 4 stars"), and
+ * `label` names what is rated for screen readers ("Plot", else "Rating"), and
  * `small` draws the stars a size down on wider screens, for the plot,
  * characters and writing under a book's own rating. On a phone they keep
  * the full size, which the scrub needs.
@@ -68,11 +69,6 @@ export function StarRatingInput({
   );
 }
 
-/** "Plot: 4 stars", or "4 stars" for the rating itself. */
-function named(label: string | undefined, what: string): string {
-  return label ? `${label}: ${what}` : what;
-}
-
 function StarInput({
   name,
   defaultValue,
@@ -92,15 +88,11 @@ function StarInput({
   const sound = useSound();
   const rowRef = useRef<HTMLDivElement>(null);
   const scrubbing = useRef(false);
-  // Pointer capture retargets the post-gesture click to the row, but some
-  // browsers still deliver it to the hitbox under the finger — swallow it
-  // so a scrub isn't followed by a stray button commit.
-  const suppressClick = useRef(false);
 
   const preview = hover ?? value;
 
   const steps = whole ? 5 : 10;
-  const unit = 10 / steps; // half-star units per hitbox
+  const unit = 10 / steps; // half-star units per step
 
   /** Pointer x → value 1–10 (clamped; can't scrub to 0), whole stars
    *  rounding up to the next even value. */
@@ -123,15 +115,13 @@ function StarInput({
   }
 
   function onPointerMove(e: React.PointerEvent) {
-    if (!scrubbing.current) return;
-    setHover(valueAt(e.clientX));
+    // A mouse over the stars previews where a click would land.
+    if (scrubbing.current || e.pointerType === "mouse") setHover(valueAt(e.clientX));
   }
 
   function onPointerUp(e: React.PointerEvent) {
     if (!scrubbing.current) return;
     scrubbing.current = false;
-    suppressClick.current = true;
-    setTimeout(() => (suppressClick.current = false), 0);
     setValue(valueAt(e.clientX));
     setHover(null);
     pop(rowRef.current);
@@ -145,47 +135,69 @@ function StarInput({
     setHover(null);
   }
 
+  /** Arrows a step (half a star, or a whole one), Page Up and Down a
+   *  whole star, Home to no rating and End to five stars. */
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    let next: number;
+    switch (e.key) {
+      case "ArrowRight":
+      case "ArrowUp":
+        next = Math.floor(value / unit) * unit + unit;
+        break;
+      case "ArrowLeft":
+      case "ArrowDown":
+        next = Math.ceil(value / unit) * unit - unit;
+        break;
+      case "PageUp":
+        next = value + 2;
+        break;
+      case "PageDown":
+        next = value - 2;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = 10;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    setHover(null);
+    setValue(Math.min(10, Math.max(0, next)));
+  }
+
   return (
     <div className="flex items-center gap-2">
       <input type="hidden" name={name} value={value} />
+      {/* One control, a slider from no rating to five stars: Tab stops on
+          it once, and the arrows move it. A click or a touch lands where
+          it falls, and pressing and dragging scrubs across the stars,
+          which is what makes half-star precision workable on a phone. */}
       <div
         ref={rowRef}
+        role="slider"
+        tabIndex={0}
+        aria-label={label ?? "Rating"}
+        aria-valuemin={0}
+        aria-valuemax={5}
+        aria-valuenow={value / 2}
+        aria-valuetext={value > 0 ? `${value / 2} ${value === 2 ? "star" : "stars"}` : "Not rated"}
         // touch-pan-y: vertical swipes still scroll the page; horizontal
         // movement belongs to the scrub.
-        className="relative w-fit cursor-pointer select-none touch-pan-y"
+        className="relative w-fit cursor-pointer touch-pan-y rounded-sm outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50"
         onMouseLeave={() => setHover(null)}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
+        onKeyDown={onKeyDown}
       >
         <StarGraphic value={preview} starClassName={small ? "size-8 sm:size-5" : "size-8 sm:size-6"} />
-        {/* one hitbox per step — half stars, or whole ones (keyboard
-            access + hover preview) */}
-        <div className="absolute inset-0 flex">
-          {Array.from({ length: steps }, (_, i) => {
-            const v = (i + 1) * unit;
-            return (
-              <button
-                key={i}
-                type="button"
-                className={whole ? "h-full w-[20%]" : "h-full w-[10%]"}
-                aria-label={named(label, `${v / 2} stars`)}
-                onMouseEnter={() => setHover(v)}
-                onFocus={() => setHover(v)}
-                onBlur={() => setHover(null)}
-                onClick={() => {
-                  if (suppressClick.current) return;
-                  setValue(v);
-                  pop(rowRef.current);
-                  sound("rated");
-                }}
-              />
-            );
-          })}
-        </div>
       </div>
-      <span className="w-8 text-sm text-muted-foreground tabular-nums">
+      <span className="w-8 text-sm text-muted-foreground tabular-nums" aria-hidden="true">
         {preview > 0 ? preview / 2 : "–"}
       </span>
       {value > 0 && (
@@ -194,7 +206,11 @@ function StarInput({
           variant="ghost"
           size="icon-sm"
           title={label ? `Clear ${label.toLowerCase()} rating` : "Clear rating"}
-          onClick={() => setValue(0)}
+          onClick={() => {
+            setValue(0);
+            // This button goes with the rating: focus stays on the stars.
+            rowRef.current?.focus();
+          }}
         >
           <X data-slot="icon" />
         </Button>
@@ -203,7 +219,8 @@ function StarInput({
   );
 }
 
-/** "Out of 10": ten numbered buttons, the chosen one highlighted. */
+/** "Out of 10": ten numbered buttons, the chosen one highlighted. A radio
+ *  group: Tab stops on it once, and the arrows move the choice. */
 function TenPointInput({
   name,
   defaultValue,
@@ -215,36 +232,51 @@ function TenPointInput({
 }) {
   const [value, setValue] = useState(defaultValue);
   const sound = useSound();
+  const groupRef = useRef<HTMLDivElement>(null);
   return (
     <div className="flex flex-wrap items-center gap-1">
       <input type="hidden" name={name} value={value} />
-      {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={value === v}
-          aria-label={named(label, `${v} out of 10`)}
-          onClick={(e) => {
-            setValue(v);
-            pop(e.currentTarget);
-            sound("rated");
-          }}
-          className={cn(
-            "size-8 rounded-md border text-sm tabular-nums transition-colors hover:border-ring/60 sm:size-7",
-            value === v && "border-primary bg-primary text-primary-foreground",
-            value > v && "bg-muted",
-          )}
-        >
-          {v}
-        </button>
-      ))}
+      <div
+        ref={groupRef}
+        role="radiogroup"
+        aria-label={label ?? "Rating"}
+        className="flex flex-wrap items-center gap-1"
+        onKeyDown={radioGroupKeyDown}
+      >
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={value === v}
+            tabIndex={rovingTabIndex(value === v, v === 1, value > 0)}
+            aria-label={`${v} out of 10`}
+            onClick={(e) => {
+              setValue(v);
+              pop(e.currentTarget);
+              sound("rated");
+            }}
+            className={cn(
+              "size-8 rounded-md border text-sm tabular-nums transition-colors hover:border-ring/60 sm:size-7",
+              value === v && "border-primary bg-primary text-primary-foreground",
+              value > v && "bg-muted",
+            )}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
       {value > 0 && (
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
           title={label ? `Clear ${label.toLowerCase()} rating` : "Clear rating"}
-          onClick={() => setValue(0)}
+          onClick={() => {
+            setValue(0);
+            // This button goes with the rating: focus stays on the numbers.
+            groupRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus();
+          }}
         >
           <X data-slot="icon" />
         </Button>

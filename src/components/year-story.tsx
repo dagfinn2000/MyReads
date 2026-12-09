@@ -35,6 +35,7 @@ import {
   useCoverImages,
 } from "@/lib/picture-share";
 import { cn } from "@/lib/utils";
+import { radioGroupKeyDown } from "@/lib/radio-group";
 import {
   YEAR_CARD_LOOKS,
   YEAR_CARD_LOOK_LABELS,
@@ -982,13 +983,14 @@ function PictureSlide({ w, onReplay }: { w: YearWrapped; onReplay: () => void })
       </div>
       <div className="story-rise grid gap-3" style={delay(300)}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="radiogroup" aria-label="Look" className="flex flex-wrap gap-1.5">
+          <div role="radiogroup" aria-label="Look" className="flex flex-wrap gap-1.5" onKeyDown={radioGroupKeyDown}>
             {YEAR_CARD_LOOKS.map((look) => (
               <button
                 key={look}
                 type="button"
                 role="radio"
                 aria-checked={choice.look === look}
+                tabIndex={choice.look === look ? 0 : -1}
                 onClick={() => choose({ look })}
                 className={cn(
                   "flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors hover:border-ring/60",
@@ -1000,13 +1002,19 @@ function PictureSlide({ w, onReplay }: { w: YearWrapped; onReplay: () => void })
               </button>
             ))}
           </div>
-          <div role="radiogroup" aria-label="Shape" className="flex gap-1 rounded-md border p-0.5">
+          <div
+            role="radiogroup"
+            aria-label="Shape"
+            className="flex gap-1 rounded-md border p-0.5"
+            onKeyDown={radioGroupKeyDown}
+          >
             {(["tall", "square"] as const).map((s) => (
               <button
                 key={s}
                 type="button"
                 role="radio"
                 aria-checked={choice.shape === s}
+                tabIndex={choice.shape === s ? 0 : -1}
                 onClick={() => choose({ shape: s })}
                 className={cn(
                   "rounded px-2 py-0.5 text-xs text-muted-foreground",

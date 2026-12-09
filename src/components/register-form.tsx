@@ -63,7 +63,7 @@ export function RegisterForm() {
   return (
     <Card ref={card} className="auth-card w-full max-w-sm">
       <CardHeader className="auth-row">
-        <CardTitle>Create account</CardTitle>
+        <CardTitle aria-level={1}>Create account</CardTitle>
         <CardDescription>Set up your library</CardDescription>
       </CardHeader>
       <CardContent>
@@ -97,7 +97,7 @@ export function RegisterForm() {
             <Label htmlFor="confirm">Confirm password</Label>
             <Input id="confirm" name="confirm" type="password" required minLength={8} />
           </div>
-          {error && <p className="auth-error text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="auth-error text-sm text-destructive">{error}</p>}
           <Button
             type="submit"
             disabled={busy}

@@ -371,7 +371,9 @@ export function ReadingHeatmap({
                   pick(everYear);
                   setPinned("longest");
                 }}
-                className="mt-0.5 rounded-sm text-left text-xs text-muted-foreground underline decoration-dotted underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                // 24px tall to the pointer, laid out as the 16px line it
+                // shows (the padding and margins cancel out).
+                className="-mt-0.5 -mb-1 rounded-sm py-1 text-left text-xs text-muted-foreground underline decoration-dotted underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 Best ever {fmt(ever!.days)} days, in {everYear}
               </button>

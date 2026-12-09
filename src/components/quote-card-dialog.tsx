@@ -32,6 +32,7 @@ import {
   useCoverImage,
 } from "@/lib/picture-share";
 import { cn } from "@/lib/utils";
+import { radioGroupKeyDown } from "@/lib/radio-group";
 import { fineText } from "@/lib/fine-type";
 
 /** The look and shape last used, kept in this browser only. */
@@ -186,6 +187,7 @@ function QuoteCardDialog({ quote, book }: { quote: CardQuote; book: CardBook }) 
           aria-label="Look"
           className="flex flex-wrap gap-2"
           style={{ "--quote-cover": colour } as React.CSSProperties}
+          onKeyDown={radioGroupKeyDown}
         >
           {QUOTE_CARD_STYLES.map((s) => (
             <button
@@ -193,6 +195,7 @@ function QuoteCardDialog({ quote, book }: { quote: CardQuote; book: CardBook }) 
               type="button"
               role="radio"
               aria-checked={choice.style === s}
+              tabIndex={choice.style === s ? 0 : -1}
               onClick={() => choose({ style: s })}
               className={cn(
                 "flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs transition-colors hover:border-ring/60",
@@ -209,13 +212,19 @@ function QuoteCardDialog({ quote, book }: { quote: CardQuote; book: CardBook }) 
           ))}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="radiogroup" aria-label="Shape" className="flex gap-1 rounded-md border p-0.5">
+          <div
+            role="radiogroup"
+            aria-label="Shape"
+            className="flex gap-1 rounded-md border p-0.5"
+            onKeyDown={radioGroupKeyDown}
+          >
             {QUOTE_CARD_SHAPES.map((s) => (
               <button
                 key={s}
                 type="button"
                 role="radio"
                 aria-checked={choice.shape === s}
+                tabIndex={choice.shape === s ? 0 : -1}
                 onClick={() => choose({ shape: s })}
                 className={cn(
                   "rounded px-2.5 py-1 text-xs text-muted-foreground",

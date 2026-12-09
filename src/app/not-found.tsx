@@ -10,9 +10,9 @@ import { Button } from "@/components/ui/button";
  */
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <main className="flex min-h-screen items-center justify-center px-4">
       <div className="flex flex-col items-center gap-4 text-center">
-        <BookX className="size-12 text-muted-foreground/40" />
+        <BookX className="size-12 text-muted-foreground/40" aria-hidden="true" />
         <div className="grid gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Not found</h1>
           <p className="max-w-prose text-sm text-muted-foreground">
@@ -23,6 +23,6 @@ export default function NotFound() {
           <Link href="/books">Back to library</Link>
         </Button>
       </div>
-    </div>
+    </main>
   );
 }
