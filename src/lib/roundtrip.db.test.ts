@@ -282,9 +282,7 @@ describe("export -> import round trip", () => {
     ]);
   });
 
-  it("still writes the legacy `owned` boolean for older instances", async () => {
-    // The export format promises an older build can read this file, and
-    // `owned` is the only ownership vocabulary such a build has.
+  it("writes backup format 2: ownership alone, no `owned`", async () => {
     await prisma.book.create({
       data: {
         userId: sourceUserId,
@@ -295,8 +293,59 @@ describe("export -> import round trip", () => {
     });
 
     const payload = await exportLibrary();
+    expect(payload).toMatchObject({ format: "myreads-export", version: 2 });
     expect(payload.books[0].ownership).toBe("BORROWED");
-    expect(payload.books[0].owned).toBe(false);
+    expect(payload.books[0]).not.toHaveProperty("owned");
+  });
+
+  it("still restores a version-1 backup from MyReads 2.x", async () => {
+    const summary = await importLibrary(targetUserId, {
+      format: "myreads-export",
+      version: 1,
+      shelves: [],
+      readingGoals: [{ year: 2026, target: 24 }],
+      pageGoals: [{ year: 2026, target: 9000, countRereads: false }],
+      moreGoals: [{ year: 2026, target: 20, unit: "DAYS", span: "MONTH", countRereads: true }],
+      settings: { theme: null, defaultViewName: null, preferences: { importTags: false } },
+      books: [
+        // Written before ownership had four states: owned only.
+        { title: "Wanted", authors: [], owned: false },
+        { title: "Kept", authors: [], owned: true },
+        { title: "Given away", authors: [], owned: false, ownership: "GIVEN_AWAY" },
+      ],
+    });
+    expect(summary).toMatchObject({ booksCreated: 3, goalsRestored: 2, settingsRestored: true });
+
+    const books = await prisma.book.findMany({
+      where: { userId: targetUserId },
+      orderBy: { title: "asc" },
+      select: { title: true, ownership: true },
+    });
+    expect(books).toEqual([
+      { title: "Given away", ownership: "GIVEN_AWAY" },
+      { title: "Kept", ownership: "OWNED" },
+      { title: "Wanted", ownership: "WISHLIST" },
+    ]);
+    // A year has one goal for the year, so of the books and pages goals
+    // for 2026 the later list wins, as it did in 2.x.
+    const goals = await prisma.readingGoal.findMany({
+      where: { userId: targetUserId },
+      orderBy: { span: "asc" },
+      select: { span: true, unit: true, target: true, countRereads: true },
+    });
+    expect(goals).toEqual([
+      { span: "YEAR", unit: "PAGES", target: 9000, countRereads: false },
+      { span: "MONTH", unit: "DAYS", target: 20, countRereads: true },
+    ]);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: targetUserId } });
+    expect(user.preferences).toMatchObject({ importTagsMode: "off" });
+    expect(user.preferences).not.toHaveProperty("importTags");
+  });
+
+  it("refuses a backup from a newer MyReads, saying so", async () => {
+    expect(await importLibrary(targetUserId, { format: "myreads-export", version: 3, books: [] })).toEqual({
+      error: "This backup was made by a newer MyReads (backup format 3). Update this server to restore it.",
+    });
   });
 
   it("does not leak the internal columns into the backup", async () => {
@@ -390,9 +439,9 @@ describe("export -> import round trip", () => {
     });
 
     const payload = await exportLibrary();
-    // An older MyReads reads every readingGoals entry as a book count.
-    expect(payload.readingGoals).toEqual([]);
-    expect(payload.pageGoals).toEqual([{ year: 2026, target: 9000, countRereads: false }]);
+    expect(payload.goals).toEqual([
+      { year: 2026, span: "YEAR", unit: "PAGES", target: 9000, countRereads: false },
+    ]);
 
     const summary = await importLibrary(targetUserId, payload);
     expect(summary).toMatchObject({
@@ -516,11 +565,13 @@ describe("export -> import round trip", () => {
     });
 
     const payload = await exportLibrary();
-    // An older MyReads only reads yearly book and page goals, so only those
-    // go in the old lists.
-    expect(payload.readingGoals).toEqual([{ year: 2026, target: 24, countRereads: true }]);
-    expect(payload.pageGoals).toEqual([]);
-    expect(payload.moreGoals).toHaveLength(3);
+    // Every goal in one list, in year order, the year's goal first.
+    expect(payload.goals.map((g: { year: number; span: string; unit: string }) => [g.year, g.span, g.unit])).toEqual([
+      [2025, "YEAR", "DAYS"],
+      [2025, "MONTH", "PAGES"],
+      [2026, "YEAR", "BOOKS"],
+      [2026, "MONTH", "BOOKS"],
+    ]);
     expect(payload.challenges).toEqual([
       { name: "Classics", year: 2026, target: 6, query: "tag=classics" },
       {
@@ -564,11 +615,9 @@ describe("export -> import round trip", () => {
   it("drops a bad goal or challenge without losing the rest", async () => {
     const summary = await importLibrary(targetUserId, {
       format: "myreads-export",
-      version: 1,
+      version: 2,
       shelves: [],
-      readingGoals: [],
-      pageGoals: [],
-      moreGoals: [
+      goals: [
         { year: 2026, target: 20, unit: "DAYS", span: "MONTH" },
         // A month can't have 40 reading days.
         { year: 2027, target: 40, unit: "DAYS", span: "MONTH" },

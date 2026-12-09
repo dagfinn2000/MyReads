@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { NextRequest, type NextFetchEvent } from "next/server";
 
 /**
- * The proxy: signed-out visitors go to /login, and every page it lets
+ * The proxy: signed-out visitors go to /login (an API request gets a
+ * 401), and every page it lets
  * through gets a Content-Security-Policy with a nonce of its own, which
  * Next also sees on the request (to mark its scripts) along with x-nonce
  * (for the root layout's pre-paint script).
@@ -29,11 +30,19 @@ describe("proxy", () => {
     expect(a.headers.get("content-security-policy")).not.toBe(b.headers.get("content-security-policy"));
   });
 
-  it("still sends a signed-out visitor to /login, and leaves API routes their own headers", async () => {
+  it("still sends a signed-out visitor to /login", async () => {
     const page = await visit("/books");
     expect(page.status).toBe(307);
     expect(new URL(page.headers.get("location")!).pathname).toBe("/login");
-    const api = await visit("/api/quick-find?q=a");
-    expect(api.headers.get("content-security-policy")).toBeNull();
+  });
+
+  it("answers a signed-out API request with 401, not the sign-in page", async () => {
+    for (const path of ["/api/quick-find?q=a", "/api/export", "/api/covers/a.jpg"]) {
+      const api = await visit(path);
+      expect(api.status, path).toBe(401);
+      expect(api.headers.get("location")).toBeNull();
+      expect(api.headers.get("content-security-policy")).toBeNull();
+      expect(await api.json()).toEqual({ error: "Unauthorized" });
+    }
   });
 });

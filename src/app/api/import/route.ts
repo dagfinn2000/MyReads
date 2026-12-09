@@ -29,9 +29,10 @@ function isZip(bytes: Uint8Array): boolean {
 
 /**
  * POST /api/import — restores a MyReads backup into the signed-in user's
- * library: either a zip export (library.json + bundled cover images) or a
- * legacy plain-JSON export, detected by content. Merge semantics with
- * duplicate skipping; see lib/import.ts.
+ * library: the backup zip (library.json + bundled cover images) or its
+ * library.json alone, told apart by content. Merge semantics with
+ * duplicate skipping; see lib/import.ts. Part of the stable API
+ * (docs/API.md).
  */
 export async function POST(req: Request) {
   const session = await auth();

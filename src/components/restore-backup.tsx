@@ -7,9 +7,9 @@ import type { ImportSummary } from "@/lib/import";
 import { Button } from "@/components/ui/button";
 
 /**
- * "Restore backup" button on the account page: picks a MyReads export (zip
- * with covers, or a legacy JSON), posts it to /api/import, and reports what
- * was merged in.
+ * "Restore backup" button on the account page: picks a MyReads backup (the
+ * zip with covers, or the library.json from one), posts it to /api/import,
+ * and reports what was merged in.
  */
 export function RestoreBackup() {
   const router = useRouter();
