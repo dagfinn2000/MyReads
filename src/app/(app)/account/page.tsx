@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Suspense } from "react";
+import Link from "next/link";
 import { HardDriveDownload } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getPreferences, signedInUser } from "@/lib/current-user";
@@ -114,6 +114,14 @@ export default async function AccountPage() {
                   {formatNumber(bookCount, prefs)} book{bookCount === 1 ? "" : "s"} in
                   the library
                 </p>
+                <p className="mt-2 text-sm">
+                  <Link href="/friends" className="underline underline-offset-4">
+                    Friends and sharing
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}· other readers on this server, invite links, and what they can see
+                  </span>
+                </p>
               </CardContent>
             </Card>
 
@@ -159,8 +167,8 @@ export default async function AccountPage() {
               <CardContent className="grid gap-3">
                 <p className="text-sm text-muted-foreground">
                   Download your library (books, notes, quotes, shelves, goals — cover
-                  images included) as a zip, or restore a backup (zip, or JSON
-                  from older versions). Restoring merges: books you already have
+                  images included) as a zip, or restore a backup made by any
+                  version of MyReads. Restoring merges: books you already have
                   are skipped. Coming from Goodreads or StoryGraph?{" "}
                   <Link href="/books/import" className="underline underline-offset-2">
                     Import their export file

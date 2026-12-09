@@ -18,8 +18,9 @@
  * pair, the second sharing the first's rules: Terminal and Terminal
  * Light, Blueprint and Whiteprint, Newsprint, Notebook, E-Paper and
  * Letterpress and their Dark sides. Themes that turned out
- * to be lookalikes of another, or too busy to live with, were retired;
- * RETIRED_THEMES sends their readers to the closest one left.
+ * to be lookalikes of another, or too busy to live with, were retired: a
+ * migration moved saved choices of them to the closest one left
+ * (prisma/migrations/20261209153000_update_old_settings).
  * Dark-mode themes additionally get the `dark` class on <html> so Tailwind
  * `dark:` variants (status badges etc.) follow along.
  */
@@ -1629,38 +1630,6 @@ export const THEMES: ThemeDef[] = [
   },
 ];
 
-/**
- * Themes retired, as lookalikes of another or as too busy (Sea Glass,
- * Contour and Leadlight, whose pictures crowded the page), and the theme
- * each one's readers get instead: the closest one left, or the simpler
- * theme that took its place. Kept so a choice stored before (on the
- * account, in this browser, for a part of the app, in a backup) still shows
- * something like what was picked.
- */
-export const RETIRED_THEMES: Record<string, string> = {
-  "catppuccin-mocha": "dracula",
-  kanagawa: "dracula",
-  "rose-pine": "synthwave",
-  zenburn: "dark",
-  gruvbox: "dark",
-  obsidian: "high-contrast-dark",
-  evergreen: "everforest",
-  "catppuccin-latte": "lilac",
-  "rose-pine-dawn": "lilac",
-  "selenized-light": "solarized-light",
-  "everforest-light": "sage",
-  "kanagawa-lotus": "kraft",
-  "gruvbox-light": "solarized-light",
-  apricot: "solarized-light",
-  "sea-glass": "porcelain",
-  contour: "ink-wash",
-  leadlight: "material-you",
-};
-
-/** A theme id, or the one that replaced it if it was retired. */
-const currentId = (id: string) =>
-  Object.hasOwn(RETIRED_THEMES, id) ? RETIRED_THEMES[id] : id;
-
 export const DARK_THEME_IDS = THEMES.filter((t) => t.mode === "dark").map(
   (t) => t.id,
 );
@@ -1693,19 +1662,18 @@ export type ThemeSetting =
 
 export const DEFAULT_AUTO_THEMES = { light: "light", dark: "dark" } as const;
 
-/** Stored string → a setting whose ids all exist, or null. A retired theme
- *  reads as the one that replaced it. An auto pair has to be one light and
- *  one dark theme, or the switch would do nothing. */
+/** Stored string → a setting whose ids all exist, or null. An auto pair
+ *  has to be one light and one dark theme, or the switch would do
+ *  nothing. */
 export function parseThemeSetting(raw: string | null | undefined): ThemeSetting | null {
   if (!raw) return null;
   const mode = (id: string) => THEMES.find((t) => t.id === id)?.mode;
   if (raw.startsWith("auto:")) {
-    const [light, dark] = raw.slice(5).split(":").map(currentId);
+    const [light, dark] = raw.slice(5).split(":");
     if (mode(light) !== "light" || mode(dark) !== "dark") return null;
     return { kind: "auto", light, dark };
   }
-  const id = currentId(raw);
-  return mode(id) ? { kind: "fixed", id } : null;
+  return mode(raw) ? { kind: "fixed", id: raw } : null;
 }
 
 export function serializeThemeSetting(setting: ThemeSetting): string {
@@ -1892,9 +1860,9 @@ export function applyThemeSetting(
  * <html> as `data-theme-account`, this device's own theme (if it has one)
  * as `data-theme-device`, and the page's section as `data-section` (and
  * `data-page`, pageOf); then
- * the page's theme (pageThemeSetting) is applied. A retired theme kept in
- * this browser reads as the one that replaced it (`retired`), as
- * parseThemeSetting does on the server. Also listens for the system
+ * the page's theme (pageThemeSetting) is applied. A setting kept in this
+ * browser that names a theme no longer here (one retired in 2.x, say) is
+ * passed over. Also listens for the system
  * switching between light and dark, which only matters while an automatic
  * pair is showing. Same self-contained rule as applyThemeSetting.
  */
@@ -1905,7 +1873,6 @@ function themeInit(
   darkIds: string[],
   backgrounds: Record<string, string>,
   ownBackgroundIds: string[],
-  retired: Record<string, string>,
   apply: typeof applyThemeSetting,
   sectionFor: typeof sectionOf,
   pageFor: typeof pageOf,
@@ -1922,26 +1889,17 @@ function themeInit(
       else account = localStorage.getItem(storageKey);
       device = localStorage.getItem(deviceKey);
     } catch {}
-    const upgrade = function (setting: string | null) {
-      if (!setting) return setting;
-      const auto = setting.indexOf("auto:") === 0;
-      const ids = (auto ? setting.slice(5) : setting).split(":").map(function (id) {
-        return Object.prototype.hasOwnProperty.call(retired, id) ? retired[id] : id;
-      });
-      return (auto ? "auto:" : "") + ids.join(":");
-    };
-    account = upgrade(account);
-    device = upgrade(device);
-    // Nothing stored anywhere means the default theme, applied all the
-    // same so the title bar gets its colour.
-    root.setAttribute("data-theme-account", account || "light");
-    // A device theme naming a theme that no longer exists is ignored.
-    const known = function (setting: string) {
+    // A setting naming a theme that no longer exists is passed over.
+    const known = function (setting: string | null) {
+      if (!setting) return false;
       const ids = setting.indexOf("auto:") === 0 ? setting.slice(5).split(":") : [setting];
       return ids.every(function (id) {
         return Object.prototype.hasOwnProperty.call(backgrounds, id);
       });
     };
+    // Nothing stored anywhere means the default theme, applied all the
+    // same so the title bar gets its colour.
+    root.setAttribute("data-theme-account", account && known(account) ? account : "light");
     if (device && known(device)) root.setAttribute("data-theme-device", device);
     const section = sectionFor(location.pathname);
     if (section) root.setAttribute("data-section", section);
@@ -1994,7 +1952,6 @@ export const THEME_INIT_SCRIPT = `(${themeInit.toString()})(${[
   DARK_THEME_IDS,
   THEME_BACKGROUNDS,
   OWN_BACKGROUND_IDS,
-  RETIRED_THEMES,
 ]
   .map((value) => JSON.stringify(value))
   .join(",")},${applyThemeSetting.toString()},${sectionOf.toString()},${pageOf.toString()},${pageThemeSetting.toString()});`;

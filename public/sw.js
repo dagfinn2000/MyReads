@@ -41,8 +41,9 @@ const PATIENCE_MS = 5000;
 // A page saved this recently isn't fetched again to save it.
 const FRESH_MS = 30_000;
 
-// Pages never kept: forms, sign-in, and the offline page itself.
-const NOT_KEPT = /^\/(account|login|register|offline|api)(\/|$)|^\/books\/(new|check)(\/|$)|\/edit$/;
+// Pages never kept: forms, sign-in, the offline page itself, and Friends
+// (other readers' books, and invite links, which are secrets).
+const NOT_KEPT = /^\/(account|friends|login|register|offline|api)(\/|$)|^\/books\/(new|check)(\/|$)|\/edit$/;
 
 // Navigations answered from a saved copy, by the page they made, for the
 // page to ask about ("copy?"). Lost if the worker stops, which only

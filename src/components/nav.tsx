@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { BookOpen, HardDriveDownload, LogOut, UserRound } from "lucide-react";
+import { BookOpen, HardDriveDownload, LogOut, UserRound, UsersRound } from "lucide-react";
 import { signOut } from "@/auth";
 import { getPreferences, getSession } from "@/lib/current-user";
+import { friendsBadge } from "@/lib/friends";
 import { NAV_LINKS, ROOMY_NAV_LINKS, topBarLinks } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,9 @@ import { ThemePicker } from "@/components/theme-picker";
  *  page chosen there. */
 export async function Nav() {
   const [session, prefs] = await Promise.all([getSession(), getPreferences()]);
+  // Only for readers with friends, or a request either way: on a server
+  // of one, the bar is as it always was.
+  const friends = session?.user?.id ? await friendsBadge(session.user.id) : null;
   const links = topBarLinks(prefs);
   const crowded = links.length > ROOMY_NAV_LINKS;
   // A ninth link (Series and Authors both on) needs a few pixels more again.
@@ -102,7 +106,16 @@ export async function Nav() {
             size="sm"
             // The Account page's Backup card has it too, for the narrowest
             // phones, where nine links leave no room for it.
-            className={cn("backup-link", packed && "max-[339px]:hidden")}
+            // With the Friends button there too, Friends takes its place
+            // wherever the bar has no room for both: below 1120px, and at
+            // any width with eight links or more, as the bar never grows
+            // past max-w-6xl. So the bar never holds more buttons than it
+            // always has.
+            className={cn(
+              "backup-link",
+              packed && "max-[339px]:hidden",
+              friends?.show && (crowded ? "hidden" : "max-[1119px]:hidden"),
+            )}
             title="Download library backup (zip incl. covers)"
           >
             {/* Plain <a>: this is a file download, not a client navigation. */}
@@ -111,6 +124,32 @@ export async function Nav() {
               <span className="sr-only">Download library backup</span>
             </a>
           </Button>
+          {/* Takes the backup download's place on phones and tablets
+              (above), which the Account page has as well. */}
+          {friends?.show && (
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className={cn("friends-link relative", packed && "max-[339px]:hidden")}
+              title={friends.waiting ? `Friends: ${friends.waiting} waiting for you` : "Friends"}
+            >
+              <Link href="/friends">
+                <UsersRound data-slot="icon" />
+                <span className="sr-only">
+                  Friends{friends.waiting ? `, ${friends.waiting} waiting for you` : ""}
+                </span>
+                {friends.waiting > 0 && (
+                  <span
+                    aria-hidden
+                    className="friends-badge pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums"
+                  >
+                    {friends.waiting > 9 ? "9+" : friends.waiting}
+                  </span>
+                )}
+              </Link>
+            </Button>
+          )}
           <ThemePicker />
           <Button asChild variant="ghost" size="sm" title="Account">
             <Link href="/account">

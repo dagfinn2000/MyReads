@@ -6,6 +6,7 @@ import { BookFormat, BookOwnership } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { takeMetadataBudget } from "@/lib/api-guard";
+import { BACKUP_FORMAT, BACKUP_VERSION } from "@/lib/backup-format";
 import { catalogueBookValues } from "@/lib/catalogue-values";
 import { localizeCoverAfterResponse } from "@/lib/cover-localize";
 import { getPreferences } from "@/lib/current-user";
@@ -98,11 +99,10 @@ export async function importCsvBooks(input: unknown): Promise<CsvImportResult> {
 
   const prefs = await getPreferences();
   const payload = {
-    format: "myreads-export",
-    version: 1,
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
     shelves: [],
-    readingGoals: [],
-    pageGoals: [],
+    goals: [],
     books: books.map((b) => csvBookToBackup(b, options, prefs)),
   };
   const ids: string[] = [];

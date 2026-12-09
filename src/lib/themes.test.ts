@@ -5,7 +5,6 @@ import {
   DARK_THEME_IDS,
   DEVICE_THEME_STORAGE_KEY,
   OWN_BACKGROUND_IDS,
-  RETIRED_THEMES,
   THEME_CLASS_PREFIX,
   THEME_INIT_SCRIPT,
   THEME_BACKGROUNDS,
@@ -37,15 +36,10 @@ describe("parseThemeSetting", () => {
     });
   });
 
-  it("reads a retired theme as the one that replaced it", () => {
-    expect(parseThemeSetting("gruvbox")).toEqual({ kind: "fixed", id: "dark" });
-    expect(parseThemeSetting("auto:catppuccin-latte:catppuccin-mocha")).toEqual({
-      kind: "auto",
-      light: "lilac",
-      dark: "dracula",
-    });
-    // Only the map's own keys: an id that happens to name an Object
-    // property is still unknown.
+  it("refuses a theme retired in 2.x, whose saved choices a migration moved", () => {
+    expect(parseThemeSetting("gruvbox")).toBeNull();
+    expect(parseThemeSetting("auto:catppuccin-latte:dark")).toBeNull();
+    // An id that happens to name an Object property is unknown too.
     expect(parseThemeSetting("constructor")).toBeNull();
   });
 
@@ -276,7 +270,14 @@ describe("THEMES", () => {
     for (const f of forest) expect(readFileSync(path.join(dir, f), "utf8"), f).not.toContain("<filter");
   });
 
-  it("replaces each retired theme with one of its own kind that exists", () => {
+  it("moves each retired theme's saved choices to one of its own kind that exists", () => {
+    // The 3.0 migration that rewrote saved settings, read back.
+    const sql = readFileSync(
+      path.resolve(__dirname, "../../prisma/migrations/20261209153000_update_old_settings/migration.sql"),
+      "utf8",
+    );
+    const retired = Object.fromEntries([...sql.matchAll(/^  \('([a-z-]+)', '([a-z-]+)'\)/gm)].map((m) => [m[1], m[2]]));
+    expect(Object.keys(retired)).toHaveLength(17);
     const retiredLights = new Set([
       "catppuccin-latte",
       "rose-pine-dawn",
@@ -289,7 +290,7 @@ describe("THEMES", () => {
       "contour",
       "leadlight",
     ]);
-    for (const [old, replacement] of Object.entries(RETIRED_THEMES)) {
+    for (const [old, replacement] of Object.entries(retired)) {
       expect(THEMES.some((t) => t.id === old), old).toBe(false);
       expect(blocks.has(old), old).toBe(false);
       const mode = THEMES.find((t) => t.id === replacement)?.mode;
@@ -423,10 +424,9 @@ describe("parsePartThemes", () => {
     ).toEqual({ stats: "dracula", room: "auto:sage:terminal" });
   });
 
-  it("moves a part on a retired theme to its replacement", () => {
-    expect(parsePartThemes({ library: "kanagawa-lotus", room: "auto:apricot:obsidian" })).toEqual({
-      library: "kraft",
-      room: "auto:solarized-light:high-contrast-dark",
+  it("drops a part on a theme retired in 2.x", () => {
+    expect(parsePartThemes({ library: "kanagawa-lotus", room: "auto:apricot:obsidian", stats: "kraft" })).toEqual({
+      stats: "kraft",
     });
   });
 
@@ -578,18 +578,19 @@ describe("THEME_INIT_SCRIPT", () => {
     expect(page.html.has("data-section")).toBe(false);
   });
 
-  it("reads a retired theme kept in this browser as its replacement", () => {
+  it("passes over a theme kept in this browser that is no longer here", () => {
     const signedOut = fakePage({ stored: { [THEME_STORAGE_KEY]: "gruvbox" }, path: "/login" });
     runInitScript(signedOut);
-    expect(signedOut.html.get("data-theme")).toBe("dark");
+    expect(signedOut.html.get("data-theme-account")).toBe("light");
+    expect(signedOut.html.get("data-theme")).toBe("light");
 
     const device = fakePage({
       attrs: { "data-theme": "dracula" },
       stored: { [DEVICE_THEME_STORAGE_KEY]: "auto:apricot:obsidian" },
     });
     runInitScript(device);
-    expect(device.html.get("data-theme-device")).toBe("auto:solarized-light:high-contrast-dark");
-    expect(device.html.get("data-theme")).toBe("solarized-light");
+    expect(device.html.has("data-theme-device")).toBe(false);
+    expect(device.html.get("data-theme")).toBe("dracula");
   });
 });
 

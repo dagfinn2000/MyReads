@@ -33,12 +33,14 @@ import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
 import { MAX_SMART_SHELVES, smartRulesQuery } from "@/lib/smart-shelves";
 import { keepsFinishBy } from "@/lib/finish-by";
 import { parseStopReason } from "@/lib/stop-reasons";
+import { BACKUP_FORMAT, BACKUP_VERSION, readBackup } from "@/lib/backup-format";
 import { sameBookKeys } from "@/lib/csv-import";
 
 /**
- * Restore of a MyReads export — either the `library.json` from a zip backup
- * (with `getCoverFile` supplying the bundled cover images) or a legacy plain
- * JSON export.
+ * Restore of a MyReads backup: the `library.json` from a backup zip (with
+ * `getCoverFile` supplying the bundled cover images), or that file on its
+ * own. Any version of it restores: lib/backup-format.ts reads an older one
+ * as the current one first.
  *
  * Semantics: merge into the current user's library. Books already present —
  * same ISBN, or same title + first author (case-insensitive) — are skipped,
@@ -92,7 +94,7 @@ const importedChapter = z
   .refine((s) => s === null || s.length <= CHAPTER_MAX)
   .catch(null);
 
-/** Quotes are additive (version-1 exports without them parse to []). */
+/** Quotes are additive (early backups without them parse to []). */
 const importedQuoteSchema = z.object({
   text: z.string().trim().min(1).max(5000),
   page: z.number().int().min(0).max(100000).nullable().optional().catch(null),
@@ -170,10 +172,7 @@ const importedBookSchema = z.object({
    *  ones are dropped. */
   stickers: z.array(z.unknown()).max(200).catch([]),
   format: z.enum(BookFormat).catch(BookFormat.PHYSICAL),
-  /** Legacy field, still written by exports for older instances to read. */
-  owned: z.boolean().nullable().optional().catch(null),
-  /** Present in exports from this version onward. */
-  ownership: z.enum(BookOwnership).nullable().optional().catch(null),
+  ownership: z.enum(BookOwnership).catch(BookOwnership.OWNED),
   seriesName: z.string().trim().max(200).nullable().optional(),
   seriesNumber: z.number().min(0).max(10000).nullable().optional().catch(null),
   openLibraryId: z.string().trim().max(50).nullable().optional(),
@@ -221,22 +220,15 @@ const importedBookSchema = z.object({
   createdAt: dateField,
 });
 
-const goalSchema = z.object({
-  year: z.number().int().min(1900).max(2200),
-  target: z.number().int().min(1).max(1_000_000),
-  // Additive: goals from older exports count re-reads.
-  countRereads: z.boolean().catch(true),
-});
-
-/** Goals counted in reading days, or set for each month: a list of their
- *  own, since an older MyReads knows neither. Each is checked on its own,
- *  so one bad entry doesn't lose the rest. */
-const moreGoalSchema = z
+/** A reading goal: for a year or each month of it, counted in books,
+ *  pages or reading days. */
+const goalSchema = z
   .object({
     year: z.number().int().min(1900).max(2200),
     target: z.number().int().min(1).max(1_000_000),
     unit: z.enum([GoalUnit.BOOKS, GoalUnit.PAGES, GoalUnit.DAYS]),
     span: z.enum([GoalSpan.YEAR, GoalSpan.MONTH]),
+    // Additive: early goals count re-reads.
     countRereads: z.boolean().catch(true),
   })
   .refine((g) => g.unit !== GoalUnit.DAYS || g.target <= maxGoalDays(g.year, g.span));
@@ -268,22 +260,14 @@ function eachOf<T extends z.ZodType>(schema: T) {
 const nameList = z.array(z.string().max(100)).max(500).optional().catch([]);
 
 const exportPayloadSchema = z.object({
-  format: z.literal("myreads-export"),
-  version: z.literal(1),
+  format: z.literal(BACKUP_FORMAT),
+  version: z.literal(BACKUP_VERSION),
   shelves: z
     .array(z.unknown())
     .catch([])
     .transform((list) => shelfNames.parse(list.map((s) => (s as { name?: unknown } | null)?.name))),
-  /** Goals counted in books. */
-  readingGoals: z.array(goalSchema).catch([]),
-  /** Goals counted in pages. Additive, and kept apart so an older MyReads
-   *  doesn't read them as book counts. */
-  pageGoals: z.array(goalSchema).catch([]),
-  /** Reading-days and monthly goals. Additive. */
-  moreGoals: eachOf(moreGoalSchema),
-  /** Challenges. Additive. */
+  goals: eachOf(goalSchema),
   challenges: eachOf(challengeSchema),
-  /** Additive, like everything after `books` was in version 1. */
   settings: z
     .object({
       theme: z.string().max(100).nullable().catch(null),
@@ -299,7 +283,6 @@ const exportPayloadSchema = z.object({
     .nullable()
     .optional()
     .catch(null),
-  /** Smart shelves. Additive. */
   smartShelves: eachOf(
     z.object({
       name: shelfNameSchema,
@@ -397,24 +380,6 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-/**
- * Ownership from a backup, whichever era it came from.
- *
- * Exports written before the ownership states existed carry only
- * `owned: boolean`, and that boolean meant exactly two things: true = on my
- * shelf, false = on the wishlist. Reading it that way keeps an old backup
- * restoring to what it said, and never invents BORROWED or GIVEN_AWAY for a
- * library that had no way to express them.
- */
-function resolveOwnership(b: {
-  ownership?: BookOwnership | null;
-  owned?: boolean | null;
-}): BookOwnership {
-  if (b.ownership) return b.ownership;
-  if (b.owned === false) return BookOwnership.WISHLIST;
-  return BookOwnership.OWNED;
-}
-
 /** Reads a cover image bundled with the backup (zip imports supply this). */
 export type CoverFileReader = (filename: string) => Promise<Uint8Array | null>;
 
@@ -468,9 +433,11 @@ export async function importLibrary(
    *  be undone (lib/actions/csv-import.ts). */
   opts: { createdIds?: string[] } = {},
 ): Promise<ImportSummary | { error: string }> {
-  const parsed = exportPayloadSchema.safeParse(payload);
+  const read = readBackup(payload);
+  if ("error" in read) return read;
+  const parsed = exportPayloadSchema.safeParse(read.payload);
   if (!parsed.success) {
-    return { error: "Not a MyReads export file (or an unsupported version)." };
+    return { error: "Not a MyReads backup, or a damaged one." };
   }
   const data = parsed.data;
 
@@ -548,13 +515,7 @@ export async function importLibrary(
   // Reading goals: upsert per year and span, concurrently — they're
   // independent. A year has one goal for the year and one for each month;
   // where a backup lists two for the same, the last wins.
-  const goalsBySlot = new Map(
-    [
-      ...data.readingGoals.map((g) => ({ ...g, unit: GoalUnit.BOOKS, span: GoalSpan.YEAR })),
-      ...data.pageGoals.map((g) => ({ ...g, unit: GoalUnit.PAGES, span: GoalSpan.YEAR })),
-      ...data.moreGoals,
-    ].map((g) => [`${g.year}|${g.span}`, g]),
-  );
+  const goalsBySlot = new Map(data.goals.map((g) => [`${g.year}|${g.span}`, g]));
   const goals = [...goalsBySlot.values()];
   await mapWithConcurrency(goals, IMPORT_CONCURRENCY, (goal) =>
     prisma.readingGoal.upsert({
@@ -747,7 +708,7 @@ export async function importLibrary(
         moods: cleanBookMoods(b.moods, account),
         stickers: cleanStickers(b.stickers),
         format: b.format,
-        ownership: resolveOwnership(b),
+        ownership: b.ownership,
         seriesName: b.seriesName ?? null,
         seriesNumber: b.seriesNumber ?? null,
         openLibraryId: b.openLibraryId ?? null,

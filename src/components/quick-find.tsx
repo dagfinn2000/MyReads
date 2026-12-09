@@ -13,6 +13,7 @@ import {
   Settings2,
   SlidersHorizontal,
   Sparkles,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import { topBarLinks } from "@/lib/nav";
@@ -492,7 +493,7 @@ function Key({ children }: { children: string }) {
 const KIND_ICONS: Record<"author" | "series", LucideIcon> = { author: Feather, series: BookCopy };
 
 /** Icons for the pages that aren't top-bar links. */
-const PAGE_ICONS: Record<string, LucideIcon> = { account: Settings2, year: CalendarHeart };
+const PAGE_ICONS: Record<string, LucideIcon> = { account: Settings2, friends: UsersRound, year: CalendarHeart };
 
 function OptionBody({ option }: { option: Option }) {
   switch (option.kind) {

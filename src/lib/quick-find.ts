@@ -173,8 +173,8 @@ export interface QuickPage {
 }
 
 /** Every page quick find can open: the top-bar pages (a hidden one too),
- *  Preferences, Tidy up, the Goodreads import, Recently deleted, and this
- *  year's review. */
+ *  Preferences, Friends, Tidy up, the Goodreads import, Recently deleted,
+ *  and this year's review. */
 export function quickPages(year: number): QuickPage[] {
   const aka: Partial<Record<string, string[]>> = {
     library: ["books", "shelves"],
@@ -192,6 +192,7 @@ export function quickPages(year: number): QuickPage[] {
       aka: aka[item] ?? [],
     })),
     { key: "account", label: "Preferences", href: "/account", aka: ["account", "settings", "theme", "backup"] },
+    { key: "friends", label: "Friends", href: "/friends", aka: ["sharing", "invite", "people", "members"] },
     {
       key: "tidy",
       label: "Tidy up",

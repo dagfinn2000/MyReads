@@ -14,6 +14,7 @@ import { makeNonce, pagePolicy } from "@/lib/csp";
  * cookie reaches the page handler. It is stopped one layer in, where every
  * page calls `auth()` — which does run the DB-backed `jwt` callback — and
  * redirects to /login; API routes do their own `auth()` check and return 401.
+ * An API request with no session at all gets that 401 here.
  * Keeping the DB out of the proxy is deliberate: it runs on every matched
  * request, and the check it would duplicate already happens where the data
  * is actually read.
@@ -32,8 +33,15 @@ const authProxy = NextAuth(authConfig).auth as unknown as (
  */
 export default async function proxy(req: NextRequest, ev: NextFetchEvent): Promise<Response> {
   const res = await authProxy(req, ev);
+  const api = req.nextUrl.pathname.startsWith("/api/");
+  // An API request without a session is told so, as the routes themselves
+  // tell one whose session was revoked (docs/API.md), rather than sent to
+  // the sign-in page.
+  if (api && res.headers.get("location")) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
   // A redirect to /login renders nothing here, and an API route isn't a page.
-  if (res.headers.get("x-middleware-next") !== "1" || req.nextUrl.pathname.startsWith("/api/")) return res;
+  if (res.headers.get("x-middleware-next") !== "1" || api) return res;
 
   const nonce = makeNonce();
   const policy = pagePolicy(nonce);
@@ -64,12 +72,12 @@ export const config = {
   //    a mail app with no session and checks a key of its own instead
   //  - the health check, which says only whether the database answers and
   //    is asked by the sign-in page and by monitors without a session
-  //  - the service worker (and push-sw.js, its old name), which a redirect
-  //    to /login would keep from installing, and the list of the build's
-  //    files it keeps: neither holds anything private. (The page it shows
+  //  - the service worker, which a redirect to /login would keep from
+  //    installing, and the list of the build's files it keeps: neither
+  //    holds anything private. (The page it shows
   //    offline is let through by auth.config.ts instead, so it gets its
   //    Content-Security-Policy here like every other page.)
   matcher: [
-    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|apple-icon.png|icons/|themes/|sw.js$|push-sw.js$).*)",
+    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|apple-icon.png|icons/|themes/|sw.js$).*)",
   ],
 };

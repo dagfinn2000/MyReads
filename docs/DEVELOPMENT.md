@@ -126,6 +126,8 @@ Each doc has one reader in mind:
 | [THEMES.md](THEMES.md) | Someone choosing a theme | A theme is added, changed or retired |
 | [SELF-HOSTING.md](SELF-HOSTING.md) | Whoever runs the server | A setting, the install or the Docker setup changes |
 | [UPGRADING.md](UPGRADING.md) | Whoever runs a 2.x server | 3.0 drops or changes something a 2.x server relied on |
+| [BACKUP-FORMAT.md](BACKUP-FORMAT.md) | Someone reading or writing a backup with a tool | A field is added to `library.json` (and to [backup-format.ts](../src/lib/backup-format.ts)'s versions when one is removed or changes meaning) |
+| [API.md](API.md) | Someone calling the server from a script | A stable address changes, or one becomes stable |
 | DEVELOPMENT.md (this page) | Someone changing the code | How the code works changes |
 | [PERFORMANCE.md](PERFORMANCE.md) | Someone making the app faster | Speed is measured again, or a speed rule is added |
 
@@ -293,7 +295,9 @@ How books, settings and dates are stored.
   only where the browser has to call the server itself: sign-in and
   registration, metadata search, the "Do I own this?" check, cover upload
   and serving, backup download and restore, and the reminders' service
-  worker passing on a browser's new push address.
+  worker passing on a browser's new push address. The ones scripts may
+  rely on are listed in [API.md](API.md), and keep working through 3.x;
+  the rest can change in any release.
 - **Migrations run when the container starts** (`prisma migrate deploy` in
   [docker-entrypoint.sh](../docker-entrypoint.sh), after
   `scripts/upgrade-database.mjs` has recognised a 2.5 database). The first
@@ -357,10 +361,11 @@ How a theme is made. [THEMES.md](THEMES.md) lists them all.
   the hues are nearly all taken, so a new theme should differ in kind,
   not shade.
 - **A theme is retired, never just deleted.** Take out its block and
-  entry and add it to `RETIRED_THEMES` in
-  [themes.ts](../src/lib/themes.ts) with the theme that replaces it, of
-  the same mode. Saved settings (the account's, a device's, a part's)
-  then read as the replacement, before the first paint too.
+  entry, and add a migration that moves saved choices of it to a theme of
+  the same mode, in `User.theme` and in the `partThemes` preference, as
+  `20261209153000_update_old_settings` does. Add it to the table in
+  [THEMES.md](THEMES.md#retired-themes). A device's own choice, kept only
+  in its browser, falls back to the account's theme.
 - **Forty themes restyle everything.** The ones marked **Whole app** in
   [THEMES.md](THEMES.md) start from a colour block like any theme, and
   [restyles.css](../src/app/restyles.css) reshapes the app for them, one
@@ -733,5 +738,4 @@ What keeps the app quick on a slow phone. [PERFORMANCE.md](PERFORMANCE.md) has t
   (`ProgressEntry.clientId`), so one sent twice, say after the answer was
   lost on the way back, is written once. To try it, run `npm run build &&
   npm start`, open a page, then go offline in the browser's developer
-  tools. `public/push-sw.js` is the reminders' worker from before, kept so
-  browsers that still have it registered move over.
+  tools.

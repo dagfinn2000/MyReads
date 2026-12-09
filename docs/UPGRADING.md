@@ -55,6 +55,37 @@ the same database in one step, the *baseline*. On a 2.5 database nothing
 is rebuilt and no data is touched: the baseline is only recorded as done,
 next to the 38 steps that are already there.
 
+**Settings from before 2.x's last changes are updated once.** 2.x still
+understood a few settings saved by older versions. 3.0 updates them in
+the database on its first start and then stops reading the old forms:
+
+- An account, or a part of the app, still set to one of the
+  [themes retired in 2.x](THEMES.md#retired-themes) is set to the theme
+  that replaced it, the one 2.x already showed. A theme picked for one
+  device only, on that device, isn't moved: it shows the account's theme
+  until you pick again.
+- "Copy subjects from the catalogue as tags", if it was turned off before
+  it had three choices, is saved as **Off**.
+
+**Backups are in a new format, version 2.** A backup made by 3.0 can't
+be restored into 2.x. Backups made by 2.x, and older ones, restore into
+3.0 as before. What's inside is described in
+[BACKUP-FORMAT.md](BACKUP-FORMAT.md); only a script that reads backups
+itself needs to know: goals are in one `goals` list, and a book's `owned`
+field is gone (`ownership` says the same and more).
+
+**The API is stable now.** The addresses in [API.md](API.md) keep working
+through 3.x. One change for scripts: a request to `/api` without a
+session now gets a `401` with `{ "error": "Unauthorized" }`, rather than
+being sent to the sign-in page.
+
+**Reminders from before 2.3 need turning on again.** Browsers that turned
+reading reminders on before 2.3 used a separate helper file, which 2.3
+replaced the next time the app was opened. 3.0 removes that file. A
+browser that hasn't opened MyReads since may stop showing reminders: open
+MyReads there and turn them on again under Preferences > Reading
+reminders.
+
 ## If the app won't start
 
 `docker compose logs app` says why.
@@ -72,8 +103,9 @@ backup into it on the Account page.
 
 ## Going back to 2.5
 
-The safe way back is the backup you downloaded: start 2.5.0 with a new,
-empty database and restore the backup into it on the Account page.
+The safe way back is the backup you downloaded before upgrading: start
+2.5.0 with a new, empty database and restore that backup into it on the
+Account page. (A backup made by 3.0 can't be restored into 2.5.)
 
 2.5.0 also starts on a database 3.0 has upgraded, because the 2.x steps
 stay in its history. It knows nothing of what 3.0 added, though, so use
