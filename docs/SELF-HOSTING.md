@@ -296,6 +296,13 @@ changed that too):
 docker compose exec db psql -U myreads -c "ALTER USER myreads PASSWORD 'the-new-password'"
 ```
 
+**Pages say "MyReads can't reach its database".** MyReads is running, but
+the database isn't answering. `docker compose ps` shows whether `db` is up,
+and `docker compose logs db` says why not. Nobody is signed out: pages come
+back by themselves once the database answers. For an uptime monitor,
+`/api/health` answers 200 when MyReads and its database are both up, and
+503 when the database isn't.
+
 **The barcode camera, reminders, installing or offline don't work.** They
 need https: see [HTTPS, for your phone](#https-for-your-phone). The camera
 also needs Chrome or Edge; in other browsers, type the ISBN instead.
