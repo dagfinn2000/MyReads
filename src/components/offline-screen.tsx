@@ -71,7 +71,7 @@ export function OfflineScreen() {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="flex w-full max-w-md flex-col items-center gap-5 text-center">
         <CloudOff className="size-12 text-muted-foreground/40" aria-hidden="true" />
         <div className="grid gap-1">
@@ -113,6 +113,6 @@ export function OfflineScreen() {
           </section>
         )}
       </div>
-    </div>
+    </main>
   );
 }

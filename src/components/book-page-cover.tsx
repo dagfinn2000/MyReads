@@ -127,6 +127,7 @@ export function BookPageCover({
             align={beside ? "end" : "start"}
             sideOffset={beside ? past : 4}
             collisionPadding={beside ? 16 : { top: 16, right: 16, left: 16, bottom: -100_000 }}
+            aria-label="Stickers"
             className="grid w-[22rem] max-w-[calc(100vw-2rem)] gap-3"
           >
             <div>

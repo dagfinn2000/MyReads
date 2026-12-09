@@ -255,14 +255,16 @@ export function ReadingCard({
             />
           </div>
 
-          {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+          {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
           <div className="flex items-center gap-3">
             <Button ref={saveButton} type="submit" disabled={pending}>
               {pending ? "Saving…" : "Save reading data"}
             </Button>
-            {state.success && (
-              <span className="text-sm text-muted-foreground">Saved ✓</span>
-            )}
+            {/* Always there, so a screen reader hears "Saved" when it
+                fills in. */}
+            <span role="status" className="text-sm text-muted-foreground">
+              {state.success ? "Saved ✓" : null}
+            </span>
           </div>
         </form>
 

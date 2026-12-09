@@ -69,7 +69,7 @@ export function StaleActions({ bookId }: { bookId: string }) {
       >
         Back to Want to Read
       </Button>
-      {error && <span className="w-full text-xs text-destructive">{error}</span>}
+      {error && <span role="alert" className="w-full text-xs text-destructive">{error}</span>}
     </span>
   );
 }

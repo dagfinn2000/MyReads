@@ -170,7 +170,7 @@ export function CheckBookClient() {
           <Loader2 className="size-4 animate-spin" /> Checking your library…
         </p>
       )}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       {!checking && book && verdict && (
         <MatchVerdict
@@ -252,7 +252,7 @@ function MatchVerdict({
           )}
         </div>
       )}
-      {markError && <p className="text-sm text-destructive">{markError}</p>}
+      {markError && <p role="alert" className="text-sm text-destructive">{markError}</p>}
     </div>
   );
 }

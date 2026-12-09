@@ -301,6 +301,7 @@ export function ThemePicker() {
       </PopoverTrigger>
       <PopoverContent
         align="end"
+        aria-label="Themes"
         className="max-h-(--radix-popover-content-available-height) overflow-y-auto"
       >
         <div className="-mx-1.5 -mt-1.5 mb-2 grid gap-0.5 border-b pb-2">

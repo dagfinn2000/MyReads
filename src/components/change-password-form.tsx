@@ -59,10 +59,11 @@ export function ChangePasswordForm() {
           required
         />
       </div>
-      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
-      {state.success && (
-        <p className="text-sm text-muted-foreground">Password changed.</p>
-      )}
+      {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
+      {/* Always there (empty until then), so a screen reader hears it. */}
+      <p role="status" className="text-sm text-muted-foreground empty:sr-only">
+        {state.success ? "Password changed." : null}
+      </p>
       <div>
         <Button type="submit" variant="outline" disabled={pending}>
           {pending ? "Changing…" : "Change password"}

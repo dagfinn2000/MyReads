@@ -360,7 +360,7 @@ function MovedRow({ moved, onUndone }: { moved: Moved; onUndone: () => void }) {
       >
         {pending ? "Undoing…" : "Undo"}
       </Button>
-      {error && <span className="w-full text-destructive">{error}</span>}
+      {error && <span role="alert" className="w-full text-destructive">{error}</span>}
       {moved.undo.from === "DNF" && <StopReasonChips bookId={moved.bookId} />}
     </div>
   );

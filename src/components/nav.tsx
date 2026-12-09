@@ -52,8 +52,11 @@ export async function Nav() {
               : "max-sm:[&_[data-slot=button]]:px-[5px]",
         )}
       >
+        {/* Named for screen readers on phones too, where only the
+            book shows. */}
         <Link
           href="/"
+          aria-label="MyReads"
           className="wordmark mr-1 flex items-center gap-2 text-lg sm:mr-4"
         >
           <BookOpen className="size-5" />
