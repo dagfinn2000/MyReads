@@ -542,8 +542,8 @@ shared with anyone who isn't your friend.
   cover but none of their reading. If you have it already, you get a link
   to yours instead.
 - **What friends can see**, on the Friends page, is where you choose what
-  you share: what you're reading (on unless you turn it off), your whole
-  library, your ratings and your reviews.
+  you share: what you're reading and your ratings (both on to start),
+  your whole library and your reviews (both off to start).
 - **Share a shelf.** Under **Shelves you share**, each of your shelves,
   smart ones too, can be shared with all your friends or only the ones
   you tick. A friend sees a smart shelf with the books its rules pick from
