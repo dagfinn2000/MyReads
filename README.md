@@ -105,7 +105,8 @@ The first start builds the app, so it takes a few minutes.
 
 - **Close registration.** Once everyone has an account, set
   `DISABLE_REGISTRATION=true` in `.env` and run `docker compose up -d`
-  again.
+  again. Anyone with an account can still invite someone with a link
+  from their Friends page.
 - **Add HTTPS for your phone.** The barcode camera, reminders, installing
   the app and working offline need an `https://` address.
   [Here's how](docs/SELF-HOSTING.md#https-for-your-phone), with examples

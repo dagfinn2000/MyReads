@@ -16,8 +16,23 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-/** Moves like the sign-in card: "Sign-in page motion" in globals.css. */
-export function RegisterForm() {
+/** Moves like the sign-in card: "Sign-in page motion" in globals.css.
+ *
+ *  With an invite (a member's invite link, lib/friends.ts) it says who sent
+ *  it and sends it along, so the account is made even while registration
+ *  is closed. Closed with no invite, it says so instead of offering a form
+ *  that can only fail. */
+export function RegisterForm({
+  invite = null,
+  inviteGone = false,
+  closed = false,
+}: {
+  invite?: { token: string; inviter: string } | null;
+  /** The address had an invite that no longer works. */
+  inviteGone?: boolean;
+  /** DISABLE_REGISTRATION is set on the server. */
+  closed?: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,7 +60,7 @@ export function RegisterForm() {
       res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(invite ? { username, password, invite: invite.token } : { username, password }),
       });
     } catch {
       // Nothing answered: the account wasn't made, and that's no fault of
@@ -83,17 +98,55 @@ export function RegisterForm() {
     // Account created — sign straight in. If that fails, the sign-in page
     // takes it from there: the account exists either way.
     const signedIn = await signIn("credentials", { username, password, redirect: false }).catch(() => null);
-    router.push(signedIn && !signedIn.error ? "/" : "/login");
+    // Invited: Friends, where the one who sent the link already is.
+    router.push(signedIn && !signedIn.error ? (invite ? "/friends" : "/") : "/login");
     router.refresh();
+  }
+
+  const goneNote = inviteGone && (
+    <p role="status" className="auth-row text-sm text-muted-foreground">
+      That invite link has been used, cancelled or has expired. Ask whoever
+      sent it for a new one.
+    </p>
+  );
+
+  if (closed && !invite) {
+    return (
+      <Card ref={card} className="auth-card w-full max-w-sm">
+        <CardHeader className="auth-row">
+          <CardTitle aria-level={1}>Create account</CardTitle>
+          <CardDescription>Registration is closed on this server</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          {goneNote}
+          <p className="auth-row text-sm" style={{ "--i": 1 } as React.CSSProperties}>
+            New accounts need an invite link from someone who already uses
+            this MyReads. They can make one on their Friends page.
+          </p>
+          <p
+            className="auth-row text-center text-sm text-muted-foreground"
+            style={{ "--i": 2 } as React.CSSProperties}
+          >
+            Already registered?{" "}
+            <Link href="/login" className="underline underline-offset-4 hover:text-foreground">
+              Sign in
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
     <Card ref={card} className="auth-card w-full max-w-sm">
       <CardHeader className="auth-row">
         <CardTitle aria-level={1}>Create account</CardTitle>
-        <CardDescription>Set up your library</CardDescription>
+        <CardDescription>
+          {invite ? `${invite.inviter} invited you. You’ll be friends as soon as your account is made.` : "Set up your library"}
+        </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className={inviteGone ? "grid gap-4" : undefined}>
+        {goneNote}
         <form onSubmit={handleSubmit} className="grid gap-4" aria-busy={busy}>
           <div className="auth-row grid gap-2" style={{ "--i": 1 } as React.CSSProperties}>
             <Label htmlFor="username">Username</Label>

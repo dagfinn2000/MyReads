@@ -15,6 +15,7 @@ a setting, its place is given like this: Preferences > Motion.
 - [The library](#the-library)
 - [Stats](#stats)
 - [The reading room](#the-reading-room)
+- [Friends](#friends)
 - [Look and feel](#look-and-feel)
 - [Preferences](#preferences)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -38,6 +39,7 @@ changes which links it shows and in what order.
 | **Series** | Every series you have and how far you are (off by default) |
 | **Authors** | Every author in your library (off by default) |
 | **Account** | Preferences, password, passkeys, backups (the person icon) |
+| **Friends** | Other people on your server: what they're reading, requests, and invite links (the two-person icon, once you have a friend) |
 
 The top bar also has quick find (the magnifier), a backup download, the
 palette for themes, and the person icon for the Account page.
@@ -508,6 +510,29 @@ it. With animations off they stand still by the fire.
 - Preferences > Reading room can keep the house and leave the avatar out.
 
 ![The reading room as a castle in winter, in a dark theme](room-dark.png)
+
+## Friends
+
+Everyone with an account on your server has a library of their own.
+Friends lets two of them see some of each other's reading. Nothing is
+shared with anyone who isn't your friend.
+
+- **Add a friend.** On the **Friends** page, type their username. They
+  get a request, and you're friends once they say yes. Either of you can
+  stop being friends at any time. Open the page from Account > Friends and
+  sharing, or type "friends" in quick find.
+- **Invite someone new.** **Make an invite link** gives you a link to the
+  sign-up page that works even when sign-ups are closed on your server.
+  The person who uses it becomes your friend as soon as their account is
+  made. Each link works once, for a week, and you can cancel it.
+- **A friend's page** shows what they share: the books they're reading
+  now, how far along they are, and the last ones they finished.
+- **What friends can see**, on the Friends page, is where you choose what
+  you share.
+- Once you have a friend, a two-person icon joins the top bar. A number
+  on it counts the requests waiting for you. On phones and tablets it
+  takes the place of the backup download, which is also on the Account
+  page.
 
 ## Look and feel
 

@@ -1,0 +1,33 @@
+/**
+ * What a reader lets their friends see (Friends › What friends can see),
+ * kept in User.sharing. One JSON object of switches rather than a column
+ * each, so adding one needs no migration: parseSharing fills in the default
+ * for anything missing, and drops anything it doesn't know.
+ *
+ * Nothing here reaches anyone who isn't a friend: every page that shows
+ * another reader's books checks the friendship first (lib/friends.ts).
+ */
+export interface Sharing {
+  /** The books being read now and the last few finished, on the reader's
+   *  page in their friends' Friends. */
+  reading: boolean;
+}
+
+export const DEFAULT_SHARING: Sharing = {
+  reading: true,
+};
+
+export type SharingKey = keyof Sharing;
+
+export const SHARING_KEYS = Object.keys(DEFAULT_SHARING) as SharingKey[];
+
+/** The switches as stored, with a default for each one missing or not a
+ *  boolean. */
+export function parseSharing(value: unknown): Sharing {
+  const obj = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  const out = { ...DEFAULT_SHARING };
+  for (const key of SHARING_KEYS) {
+    if (typeof obj[key] === "boolean") out[key] = obj[key];
+  }
+  return out;
+}

@@ -1,0 +1,202 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { invitesEnabled, newInviteToken, usableInvite } from "@/lib/friends";
+import { INVITE_DAYS, INVITE_MAX, PENDING_REQUESTS_MAX, friendPair } from "@/lib/friends-rules";
+import { DAY_MS } from "@/lib/dates";
+import { idSchema } from "@/lib/reading-log-input";
+import { SHARING_KEYS, parseSharing, type SharingKey } from "@/lib/sharing";
+import { requireUserId } from "@/lib/actions/helpers";
+import type { ActionState } from "@/lib/actions/helpers";
+
+/**
+ * Friends: asking, saying yes, letting go, and invite links. See
+ * lib/friends.ts for what a friendship is.
+ *
+ * Every change re-renders the whole shell, since the top bar's Friends
+ * button shows how many requests wait.
+ */
+
+function refresh() {
+  revalidatePath("/", "layout");
+}
+
+const usernameSchema = z
+  .string()
+  .trim()
+  .min(1, "Whose username?")
+  .max(32, "Usernames are at most 32 characters")
+  .transform((s) => s.toLowerCase().replace(/^@/, ""));
+
+/**
+ * Ask another reader on this server to be friends, by username. If they
+ * already asked this reader, that's a yes and the two are friends at once.
+ */
+export async function sendFriendRequest(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const userId = await requireUserId();
+  const parsed = usernameSchema.safeParse(formData.get("username"));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Whose username?" };
+
+  const other = await prisma.user.findUnique({
+    where: { username: parsed.data },
+    select: { id: true, username: true },
+  });
+  if (!other) return { error: `No one is called “${parsed.data}” on this server.` };
+  if (other.id === userId) return { error: "That’s you." };
+
+  const pair = friendPair(userId, other.id);
+  const existing = await prisma.friendship.findUnique({
+    where: { userAId_userBId: pair },
+    select: { id: true, acceptedAt: true, requestedById: true },
+  });
+  if (existing?.acceptedAt) return { error: `You and ${other.username} are already friends.` };
+  if (existing && existing.requestedById === userId) {
+    return { error: `You’ve asked ${other.username} already. It’s waiting on them.` };
+  }
+  if (existing) {
+    // They asked first: asking back is a yes.
+    await prisma.friendship.update({ where: { id: existing.id }, data: { acceptedAt: new Date() } });
+    refresh();
+    return { success: true };
+  }
+
+  const waiting = await prisma.friendship.count({
+    where: { requestedById: userId, acceptedAt: null },
+  });
+  if (waiting >= PENDING_REQUESTS_MAX) {
+    return { error: `You have ${waiting} requests waiting. Wait for some answers, or cancel a few, first.` };
+  }
+
+  try {
+    await prisma.friendship.create({ data: { ...pair, requestedById: userId } });
+  } catch (err) {
+    // Both asked at the same moment: the other request won the row, and
+    // this one is now a yes to it.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      await prisma.friendship.updateMany({
+        where: { ...pair, acceptedAt: null, requestedById: other.id },
+        data: { acceptedAt: new Date() },
+      });
+    } else {
+      throw err;
+    }
+  }
+  refresh();
+  return { success: true };
+}
+
+/** Say yes to a request someone sent this reader. */
+export async function acceptFriendRequest(requestId: string): Promise<void> {
+  const userId = await requireUserId();
+  const id = idSchema.safeParse(requestId);
+  if (!id.success) return;
+  await prisma.friendship.updateMany({
+    where: {
+      id: id.data,
+      acceptedAt: null,
+      // Only the one who was asked can say yes.
+      requestedById: { not: userId },
+      OR: [{ userAId: userId }, { userBId: userId }],
+    },
+    data: { acceptedAt: new Date() },
+  });
+  refresh();
+}
+
+/**
+ * End a friendship, say no to a request, or take back one this reader
+ * sent: all three remove the row, so either can ask again later.
+ */
+export async function removeFriendship(friendshipId: string): Promise<void> {
+  const userId = await requireUserId();
+  const id = idSchema.safeParse(friendshipId);
+  if (!id.success) return;
+  await prisma.friendship.deleteMany({
+    where: { id: id.data, OR: [{ userAId: userId }, { userBId: userId }] },
+  });
+  refresh();
+}
+
+/** Stop being friends with someone, found by their id (their page's
+ *  "Remove friend"). */
+export async function removeFriend(friendId: string): Promise<void> {
+  const userId = await requireUserId();
+  const id = idSchema.safeParse(friendId);
+  if (!id.success || id.data === userId) return;
+  await prisma.friendship.deleteMany({ where: friendPair(userId, id.data) });
+  refresh();
+}
+
+/** Make an invite link. Answers with its secret, which the page turns into
+ *  the whole link, or why it couldn't. */
+export async function createInvite(): Promise<{ token?: string; error?: string }> {
+  const userId = await requireUserId();
+  if (!invitesEnabled()) return { error: "Invite links are turned off on this server." };
+
+  const now = new Date();
+  await prisma.invite.deleteMany({ where: { userId, expiresAt: { lte: now } } });
+  const open = await prisma.invite.count({ where: { userId } });
+  if (open >= INVITE_MAX) {
+    return { error: `You have ${open} unused invite links. Cancel one to make another.` };
+  }
+
+  const token = newInviteToken();
+  await prisma.invite.create({
+    data: { id: token, userId, expiresAt: new Date(now.getTime() + INVITE_DAYS * DAY_MS) },
+  });
+  revalidatePath("/friends");
+  return { token };
+}
+
+/**
+ * Someone already signed in opened an invite link: be friends with whoever
+ * sent it. The link is used up, as it would be by a sign-up.
+ */
+export async function acceptInvite(token: string): Promise<{ error?: string }> {
+  const userId = await requireUserId();
+  const invite = await usableInvite(token);
+  if (!invite) return { error: "That invite link has been used, cancelled or has expired." };
+  if (invite.userId === userId) return { error: "That’s your own invite link. Send it to someone else." };
+
+  const pair = friendPair(userId, invite.userId);
+  const existing = await prisma.friendship.findUnique({
+    where: { userAId_userBId: pair },
+    select: { acceptedAt: true },
+  });
+  if (existing?.acceptedAt) {
+    return { error: `You and ${invite.inviter} are already friends, so the link is still unused.` };
+  }
+  await prisma.$transaction([
+    prisma.invite.deleteMany({ where: { id: invite.id } }),
+    prisma.friendship.upsert({
+      where: { userAId_userBId: pair },
+      create: { ...pair, requestedById: invite.userId, acceptedAt: new Date() },
+      // A request either way already: the link is a yes to it.
+      update: { acceptedAt: new Date() },
+    }),
+  ]);
+  refresh();
+  return {};
+}
+
+/** Cancel an unused invite link: it stops working at once. */
+export async function cancelInvite(token: string): Promise<void> {
+  const userId = await requireUserId();
+  if (typeof token !== "string" || token.length > 100) return;
+  await prisma.invite.deleteMany({ where: { id: token, userId } });
+  revalidatePath("/friends");
+}
+
+/** Turn one of the "What friends can see" switches on or off. */
+export async function setSharing(key: SharingKey, on: boolean): Promise<void> {
+  const userId = await requireUserId();
+  if (!SHARING_KEYS.includes(key) || typeof on !== "boolean") return;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { sharing: true } });
+  if (!user) return;
+  const sharing = { ...parseSharing(user.sharing), [key]: on };
+  await prisma.user.update({ where: { id: userId }, data: { sharing } });
+  revalidatePath("/friends");
+}

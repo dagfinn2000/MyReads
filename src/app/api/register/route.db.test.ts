@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
@@ -119,5 +120,64 @@ describe("POST /api/register", () => {
     const elsewhere = await register({ username: name("v"), password: "a long enough password" }, `${ip}-b`);
     expect(elsewhere.status).toBe(201);
     registerLimiter.clear(`register:${ip}-b`);
+  });
+});
+
+describe("POST /api/register with an invite link", () => {
+  let inviter: { id: string; username: string };
+
+  beforeEach(async () => {
+    inviter = await prisma.user.create({
+      data: { username: name("inv").toLowerCase(), passwordHash: "x" },
+      select: { id: true, username: true },
+    });
+  });
+
+  afterEach(() => {
+    delete process.env.DISABLE_INVITES;
+  });
+
+  async function invite(days = 7) {
+    const id = crypto.randomBytes(32).toString("base64url");
+    await prisma.invite.create({
+      data: { id, userId: inviter.id, expiresAt: new Date(Date.now() + days * 86_400_000) },
+    });
+    return id;
+  }
+
+  it("makes the account while registration is closed, as the inviter's friend, once", async () => {
+    process.env.DISABLE_REGISTRATION = "true";
+    const token = await invite();
+    const n = name("i");
+    const res = await register({ username: n, password: "a long enough password", invite: token });
+    expect(res.status).toBe(201);
+    const user = await prisma.user.findUniqueOrThrow({ where: { username: n.toLowerCase() } });
+    const pair = await prisma.friendship.findFirstOrThrow({
+      where: { OR: [{ userAId: user.id }, { userBId: user.id }] },
+    });
+    expect(pair.acceptedAt).not.toBeNull();
+    expect([pair.userAId, pair.userBId]).toContain(inviter.id);
+    expect(await prisma.invite.count({ where: { id: token } })).toBe(0);
+
+    const again = await register({ username: name("j"), password: "a long enough password", invite: token });
+    expect(again.status).toBe(410);
+  });
+
+  it("refuses an expired, made-up or turned-off invite, and makes nothing", async () => {
+    const expired = await invite(-1);
+    const n = name("k");
+    expect((await register({ username: n, password: "a long enough password", invite: expired })).status).toBe(410);
+    expect((await register({ username: n, password: "a long enough password", invite: "nope" })).status).toBe(410);
+    process.env.DISABLE_INVITES = "true";
+    const token = await invite();
+    expect((await register({ username: n, password: "a long enough password", invite: token })).status).toBe(410);
+    expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
+  });
+
+  it("leaves the link unused when the name is taken", async () => {
+    const token = await invite();
+    const res = await register({ username: inviter.username, password: "a long enough password", invite: token });
+    expect(res.status).toBe(409);
+    expect(await prisma.invite.count({ where: { id: token } })).toBe(1);
   });
 });

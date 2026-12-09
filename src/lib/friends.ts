@@ -1,0 +1,133 @@
+import crypto from "node:crypto";
+import { cache } from "react";
+import { prisma } from "@/lib/prisma";
+import { friendPair, looksLikeInvite, otherInPair } from "@/lib/friends-rules";
+import { parseSharing, type Sharing } from "@/lib/sharing";
+
+/**
+ * Friends: readers on the same server who agreed to see a little of each
+ * other's reading. A friendship is one Friendship row for the pair (the
+ * smaller id first, lib/friends-rules.ts friendPair); `acceptedAt` null is
+ * a request still waiting on the reader who didn't ask.
+ *
+ * Every page or action that shows one reader something of another's goes
+ * through friendOf or areFriends here first: being on the same server is
+ * never enough.
+ */
+
+/** A friend as the pages show them. */
+export interface Friend {
+  id: string;
+  username: string;
+  /** When the two became friends. */
+  since: Date;
+  sharing: Sharing;
+}
+
+/** Every row this reader is in, accepted or not. */
+function rowsOf(userId: string) {
+  return { OR: [{ userAId: userId }, { userBId: userId }] };
+}
+
+const PERSON = { select: { id: true, username: true, sharing: true } } as const;
+
+/** This reader's friends, by name. */
+export const friendsOf = cache(async (userId: string): Promise<Friend[]> => {
+  const rows = await prisma.friendship.findMany({
+    where: { ...rowsOf(userId), acceptedAt: { not: null } },
+    select: { userAId: true, userBId: true, acceptedAt: true, userA: PERSON, userB: PERSON },
+  });
+  return rows
+    .map((row) => {
+      const other = row.userAId === userId ? row.userB : row.userA;
+      return {
+        id: other.id,
+        username: other.username,
+        since: row.acceptedAt!,
+        sharing: parseSharing(other.sharing),
+      };
+    })
+    .sort((a, b) => a.username.localeCompare(b.username));
+});
+
+/** The friend with this username, or null when there's no such reader or
+ *  they aren't this reader's friend. */
+export async function friendByName(userId: string, username: string): Promise<Friend | null> {
+  const friends = await friendsOf(userId);
+  return friends.find((f) => f.username === username.toLowerCase()) ?? null;
+}
+
+/** Whether two readers are friends (a waiting request isn't). */
+export async function areFriends(a: string, b: string): Promise<boolean> {
+  if (a === b) return false;
+  const row = await prisma.friendship.findUnique({
+    where: { userAId_userBId: friendPair(a, b) },
+    select: { acceptedAt: true },
+  });
+  return !!row?.acceptedAt;
+}
+
+/** Requests waiting: the ones others sent this reader, and the ones this
+ *  reader sent that haven't been answered, oldest first. */
+export async function friendRequests(userId: string) {
+  const rows = await prisma.friendship.findMany({
+    where: { ...rowsOf(userId), acceptedAt: null },
+    select: { id: true, userAId: true, userBId: true, requestedById: true, createdAt: true, userA: PERSON, userB: PERSON },
+    orderBy: { createdAt: "asc" },
+  });
+  const asked = (row: (typeof rows)[number]) => {
+    const other = row.userAId === userId ? row.userB : row.userA;
+    return { id: row.id, username: other.username, createdAt: row.createdAt };
+  };
+  return {
+    incoming: rows.filter((r) => r.requestedById !== userId).map(asked),
+    outgoing: rows.filter((r) => r.requestedById === userId).map(asked),
+  };
+}
+
+/**
+ * What the top bar needs: whether the reader has friends (or anything to
+ * do with them) at all, so the Friends button only shows for those who
+ * do, and how many things wait on them. One query, as it runs on every
+ * page.
+ */
+export const friendsBadge = cache(async (userId: string): Promise<{ show: boolean; waiting: number }> => {
+  const rows = await prisma.friendship.findMany({
+    where: rowsOf(userId),
+    select: { userAId: true, userBId: true, requestedById: true, acceptedAt: true },
+  });
+  const waiting = rows.filter((r) => !r.acceptedAt && r.requestedById !== userId).length;
+  return { show: rows.length > 0, waiting };
+});
+
+/** The ids of this reader's friends, for queries that only need those. */
+export async function friendIds(userId: string): Promise<string[]> {
+  const rows = await prisma.friendship.findMany({
+    where: { ...rowsOf(userId), acceptedAt: { not: null } },
+    select: { userAId: true, userBId: true },
+  });
+  return rows.map((r) => otherInPair(r, userId));
+}
+
+/** Whether invite links work on this server: DISABLE_INVITES=true turns
+ *  them off, for a server that should get no new accounts at all. */
+export function invitesEnabled(): boolean {
+  return process.env.DISABLE_INVITES !== "true";
+}
+
+/** A new invite link's secret. */
+export function newInviteToken(): string {
+  return crypto.randomBytes(32).toString("base64url");
+}
+
+/** The invite a link carries, if it still works: who sent it, for the
+ *  sign-up page to say so. */
+export async function usableInvite(token: unknown): Promise<{ id: string; userId: string; inviter: string } | null> {
+  if (!invitesEnabled() || !looksLikeInvite(token)) return null;
+  const invite = await prisma.invite.findUnique({
+    where: { id: token },
+    select: { id: true, userId: true, expiresAt: true, user: { select: { username: true } } },
+  });
+  if (!invite || invite.expiresAt <= new Date()) return null;
+  return { id: invite.id, userId: invite.userId, inviter: invite.user.username };
+}

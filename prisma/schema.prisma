@@ -79,6 +79,10 @@ model User {
   /// because nothing was read in it: what keeps it to one a month
   /// (lib/monthly-email.ts). Null = never.
   lastMonthlyEmail String?
+  /// What this reader's friends may see of their reading (lib/sharing.ts):
+  /// a JSON object of switches, each with a default, so a new one needs no
+  /// migration. Null = never changed anything.
+  sharing          Json?
   createdAt        DateTime      @default(now())
   books            Book[]
   shelves          Shelf[]
@@ -89,6 +93,50 @@ model User {
   pushDevices      PushDevice[]
   deletedBooks     DeletedBook[]
   passkeys         Passkey[]
+  /// Friendships where this reader is the pair's first or second member
+  /// (Friendship keeps the smaller id first); friendsOf in lib/friends.ts
+  /// reads both.
+  friendshipsA     Friendship[]  @relation("FriendshipA")
+  friendshipsB     Friendship[]  @relation("FriendshipB")
+  invites          Invite[]
+}
+
+/// Two readers on this server who are friends, or one asking the other.
+/// One row per pair whoever asked: the smaller user id is always `userAId`,
+/// so the unique index stops a second row for the same two people (and a
+/// request crossing one the other way becomes a yes). Removing the
+/// friendship, or either account, deletes the row.
+model Friendship {
+  id            String    @id @default(cuid())
+  userAId       String
+  userA         User      @relation("FriendshipA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId       String
+  userB         User      @relation("FriendshipB", fields: [userBId], references: [id], onDelete: Cascade)
+  /// Which of the two asked; the other one says yes or no.
+  requestedById String
+  /// When the other said yes. Null while the request waits.
+  acceptedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+}
+
+/// A link that lets someone make an account on this server, even with
+/// registration closed, and makes them the inviter's friend
+/// (Friends › Invite someone). Works once: making the account deletes it.
+/// DISABLE_INVITES=true turns them off for the whole server.
+model Invite {
+  /// The secret the link carries: 32 random bytes, base64url.
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  /// Past this the link no longer works; the row goes the next time the
+  /// inviter's list is read.
+  expiresAt DateTime
+
+  @@index([userId])
 }
 
 /// A passkey that signs in to this account in place of the password
