@@ -521,8 +521,7 @@ export type Preferences = {
   newBookStatus: ReadingStatus;
   newBookOwnership: BookOwnership;
   /** Copy the subjects a catalogue returns into the tags field: none, only
-   *  ones already used as tags, or all. Replaces the old importTags boolean,
-   *  which parsePreferences still reads. */
+   *  ones already used as tags, or all. */
   importTagsMode: ImportTagsMode;
   /** Imported subjects renamed on the way in ("science fiction" → "sci-fi"). */
   tagRenames: TagRename[];
@@ -1137,13 +1136,7 @@ export function parsePreferences(raw: unknown): Preferences {
       obj.newBookOwnership,
       d.newBookOwnership,
     ),
-    // importTags was a boolean before the three-way setting; an account that
-    // turned it off keeps it off.
-    importTagsMode: pick(
-      IMPORT_TAGS_MODES,
-      obj.importTagsMode,
-      obj.importTags === false ? "off" : d.importTagsMode,
-    ),
+    importTagsMode: pick(IMPORT_TAGS_MODES, obj.importTagsMode, d.importTagsMode),
     tagRenames: parseTagRenames(obj.tagRenames),
     tagSkips: parseTagSkips(obj.tagSkips),
     tidySkipped: parseTidySkips(obj.tidySkipped),

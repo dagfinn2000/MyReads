@@ -330,8 +330,10 @@ one in the menu for its joke.
 ## Retired themes
 
 A few themes were taken out because they looked too much like another,
-or their pictures crowded the page. If you used one, you now have the
-theme nearest to it:
+or their pictures crowded the page. Upgrading to 3.0 moved any account,
+or part of the app, still set to one of them to the theme nearest to it.
+A theme picked for one device only isn't moved: that device shows the
+account's theme until you pick again.
 
 | Retired | Now |
 | --- | --- |

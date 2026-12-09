@@ -64,12 +64,12 @@ export const config = {
   //    a mail app with no session and checks a key of its own instead
   //  - the health check, which says only whether the database answers and
   //    is asked by the sign-in page and by monitors without a session
-  //  - the service worker (and push-sw.js, its old name), which a redirect
-  //    to /login would keep from installing, and the list of the build's
-  //    files it keeps: neither holds anything private. (The page it shows
+  //  - the service worker, which a redirect to /login would keep from
+  //    installing, and the list of the build's files it keeps: neither
+  //    holds anything private. (The page it shows
   //    offline is let through by auth.config.ts instead, so it gets its
   //    Content-Security-Policy here like every other page.)
   matcher: [
-    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|apple-icon.png|icons/|themes/|sw.js$|push-sw.js$).*)",
+    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|apple-icon.png|icons/|themes/|sw.js$).*)",
   ],
 };
