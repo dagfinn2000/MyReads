@@ -16,7 +16,7 @@
     "test:db:docker": "scripts/with-test-db.sh npm run test:db",
     "lint": "eslint .",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy",
+    "db:migrate": "node --env-file-if-exists=.env scripts/upgrade-database.mjs && prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:prune": "node --env-file-if-exists=.env scripts/prune-metadata-cache.mjs",
     "covers:prune": "node --env-file-if-exists=.env scripts/prune-covers.mjs",

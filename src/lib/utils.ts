@@ -23,8 +23,8 @@ const FOLDED_LETTERS: Record<string, string> = {
  * "bronte" and "bjorn". Applied to both the stored searchText and the words
  * typed into search; the two have to agree exactly.
  *
- * The 20261011000000_accent_insensitive_search migration repeats these steps
- * in SQL to backfill existing rows. Change one, change the other.
+ * Rows keep the folding they were saved with, so a change here needs a
+ * migration that folds the stored searchText and reviewSearchText again.
  */
 export function foldForSearch(s: string): string {
   return s

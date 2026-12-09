@@ -59,10 +59,17 @@ jobs:
       # DATABASE_URL is set, so the harness uses the service container above
       # instead of starting its own.
       - name: Database tests
-        run: npx prisma migrate deploy && npm run test:db
+        run: npm run db:migrate && npm run test:db
         env:
           DATABASE_URL: postgresql://myreads:ci@localhost:5432/myreads_test
           COVERS_DIR: /tmp/ci-covers
+
+      # A 2.5 database, built by 2.5's own migrations, must upgrade to the
+      # same schema a new database gets, every migration since included.
+      - name: Upgrade from 2.5
+        run: |
+          git fetch --depth=1 origin tag v2.5.0
+          scripts/check-upgrade-from-2.sh postgresql://myreads:ci@localhost:5432
 
       # A production build catches breakage the unit tests can't. The pages
       # are all force-dynamic, so this needs no database — the dummy values
