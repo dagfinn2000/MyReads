@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { HardDriveDownload } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -167,7 +168,11 @@ export default async function AccountPage() {
             Download your library (books, notes, quotes, shelves, goals — cover
             images included) as a zip, or restore a backup (zip, or JSON
             from older versions). Restoring merges: books you already have
-            are skipped.
+            are skipped. Coming from Goodreads or StoryGraph?{" "}
+            <Link href="/books/import" className="underline underline-offset-2">
+              Import their export file
+            </Link>
+            .
           </p>
           <p className="text-sm" aria-live="polite">
             {backupStatusText(user.lastBackupAt, new Date(), prefs)}

@@ -58,6 +58,11 @@ describe("isNavActive", () => {
     expect(isNavActive("/books/check", "/books/check")).toBe(true);
   });
 
+  it("counts importing from Goodreads or StoryGraph as adding books", () => {
+    expect(isNavActive("/books", "/books/import")).toBe(false);
+    expect(isNavActive("/books/new", "/books/import")).toBe(true);
+  });
+
   it("marks a section on its pages below it, and nothing else", () => {
     expect(isNavActive("/stats", "/stats/year/2025")).toBe(true);
     expect(isNavActive("/stats", "/statsx")).toBe(false);

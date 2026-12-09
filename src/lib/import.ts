@@ -33,6 +33,7 @@ import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
 import { MAX_SMART_SHELVES, smartRulesQuery } from "@/lib/smart-shelves";
 import { keepsFinishBy } from "@/lib/finish-by";
 import { parseStopReason } from "@/lib/stop-reasons";
+import { sameBookKeys } from "@/lib/csv-import";
 
 /**
  * Restore of a MyReads export — either the `library.json` from a zip backup
@@ -463,6 +464,9 @@ export async function importLibrary(
   userId: string,
   payload: unknown,
   getCoverFile?: CoverFileReader,
+  /** The new books' ids are added to `createdIds`, for an import that can
+   *  be undone (lib/actions/csv-import.ts). */
+  opts: { createdIds?: string[] } = {},
 ): Promise<ImportSummary | { error: string }> {
   const parsed = exportPayloadSchema.safeParse(payload);
   if (!parsed.success) {
@@ -652,12 +656,9 @@ export async function importLibrary(
     where: { userId },
     select: { title: true, authors: true, isbn: true },
   });
-  const existingIsbns = new Set(existing.map((b) => b.isbn).filter(Boolean));
-  const existingTitleAuthor = new Set(
-    existing.map(
-      (b) => `${b.title.toLowerCase()}|${(b.authors[0] ?? "").toLowerCase()}`,
-    ),
-  );
+  // ISBNs in both forms and title + first author, compared the way the
+  // Goodreads import's review step does (lib/csv-import.ts).
+  const existingKeys = new Set(existing.flatMap(sameBookKeys));
 
   let booksSkipped = 0;
   let booksInvalid = 0;
@@ -680,9 +681,9 @@ export async function importLibrary(
     }
     const b = parsedBook.data;
     const isbn = b.isbn?.replace(/[\s-]/g, "") || null;
-    const key = `${b.title.toLowerCase()}|${(b.authors[0] ?? "").toLowerCase()}`;
-    const repeat = isbn ? `isbn|${isbn}` : `${key}|${b.format}`;
-    if ((isbn && existingIsbns.has(isbn)) || existingTitleAuthor.has(key) || seen.has(repeat)) {
+    const keys = sameBookKeys({ title: b.title, authors: b.authors, isbn });
+    const repeat = isbn ? `isbn|${isbn}` : `${keys[0]}|${b.format}`;
+    if (keys.some((k) => existingKeys.has(k)) || seen.has(repeat)) {
       booksSkipped++;
       continue;
     }
@@ -730,7 +731,8 @@ export async function importLibrary(
           );
     const timesRead = pastReads.length + (isRead ? 1 : 0);
 
-    await prisma.book.create({
+    const created = await prisma.book.create({
+      select: { id: true },
       data: {
         userId,
         title: b.title,
@@ -830,6 +832,7 @@ export async function importLibrary(
     // the database rejected.
     if (cover.restored) coversRestored++;
     booksCreated++;
+    opts.createdIds?.push(created.id);
     quotesRestored += b.quotes.length;
     notesRestored += b.notes.length;
     readsRestored += pastReads.length;

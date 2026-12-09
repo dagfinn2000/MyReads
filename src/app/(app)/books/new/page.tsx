@@ -1,8 +1,11 @@
+import Link from "next/link";
+import { FileSpreadsheet } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { ownershipParam } from "@/lib/check-verdict";
 import { tagImportFor } from "@/lib/user-tags";
 import { AddBookClient } from "@/components/add-book-client";
+import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Add book · MyReads" };
@@ -34,7 +37,15 @@ export default async function NewBookPage({
 
   return (
     <div className="mx-auto grid grid-cols-1 max-w-3xl gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Add book</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Add book</h1>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/books/import">
+            <FileSpreadsheet data-slot="icon" />
+            Import from Goodreads or StoryGraph
+          </Link>
+        </Button>
+      </div>
       <AddBookClient
         seriesNames={seriesNames}
         initialIsbn={isbn}

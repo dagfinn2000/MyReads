@@ -30,7 +30,7 @@ changes which links it shows and in what order.
 | --- | --- |
 | **Library** | Every book you have, with shelves, filters and search |
 | **Now reading** | The books you're reading: log your page, time your reading, see your daily goal and what's up next |
-| **Add book** | Search the catalogues, scan a barcode, or type a book in |
+| **Add book** | Search the catalogues, scan a barcode, type a book in, or import from Goodreads or StoryGraph |
 | **Check** | "Do I own this?": scan a barcode in a shop to see if the book is already yours |
 | **Quotes** | Every quote you've saved, and Kindle import |
 | **Stats** | Your reading in numbers and charts, goals, and a year in review for every year |
@@ -54,7 +54,31 @@ quotes, loans, shelves and more like it.
 ### Your first books
 
 A new, empty library opens with a welcome and three ways to start: add
-books, restore a backup from another MyReads server, or pick a theme.
+books, bring a library from Goodreads, StoryGraph or another MyReads
+server, or pick a theme.
+
+### Import from Goodreads or StoryGraph
+
+- On **Add book**, press **Import from Goodreads or StoryGraph** and pick
+  the file your export gave you.
+  - Goodreads: on the website, open My Books > Import and export and press
+    **Export Library**.
+  - StoryGraph: on the website, open Manage account and choose **Export
+    StoryGraph library**.
+- Before anything is added you see every book, and which ones are already
+  in your library (same ISBN, or same title and author). Those are left as
+  they are, so importing the same file twice is safe.
+- You choose which status each of the app's shelves goes on. A shelf with
+  the name of one of your own statuses, like "Paused", goes there.
+- Goodreads shelves and StoryGraph tags can become shelves or tags, or be
+  left out. You also say where books the file doesn't mark as owned
+  stand: owned, wishlist, borrowed or no longer have it.
+- What comes with each book: its rating, review, read dates (every one
+  from StoryGraph), how many times you read it, the day you added it, its
+  series (from the Goodreads title), moods from StoryGraph and private
+  notes from Goodreads.
+- **Undo this import** puts the books in Recently deleted, and removes the
+  shelves the import made.
 
 ### Search the catalogues
 
