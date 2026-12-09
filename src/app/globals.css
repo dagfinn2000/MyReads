@@ -29,6 +29,10 @@
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
+    /* Red text on the faint red of a Delete button: the red drawn a little
+       toward the text colour, so it stays readable (4.5:1) on that tint in
+       every theme. */
+    --color-destructive-strong: color-mix(in oklab, var(--destructive) 70%, var(--foreground));
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -167,7 +171,7 @@
     --muted-foreground: #b0b9b0;
     --accent: #3d484d;
     --accent-foreground: #d3c6aa;
-    --destructive: #f09496;
+    --destructive: #f5a8a8; /* lighter than the port's #f09496, so Delete buttons read at 4.5:1 */
     --border: #475258;
     --input: #475258;
     --ring: #83c092;

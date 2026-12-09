@@ -369,7 +369,15 @@ export function ShelfKindChoice({
           {value === "smart" && <Sparkles aria-hidden className="size-3.5 text-primary" />}
           {labels[value]}
         </span>
-        <span className="text-xs text-muted-foreground">{notes[value]}</span>
+        {/* On the chosen one's tint, grey drawn toward the text colour, to
+            stay readable (4.5:1) in every theme. */}
+        <span
+          className={
+            on ? "text-xs text-[color-mix(in_oklab,var(--muted-foreground)_70%,var(--foreground))]" : "text-xs text-muted-foreground"
+          }
+        >
+          {notes[value]}
+        </span>
       </button>
     );
   };
