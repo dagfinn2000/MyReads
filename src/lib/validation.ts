@@ -14,12 +14,27 @@ export function isAllowedCoverUrl(s: string): boolean {
   return s === "" || /^\/(?![/\\])/.test(s) || /^https?:\/\//i.test(s);
 }
 
+/** bcrypt reads only a password's first 72 bytes and ignores the rest. */
+export const PASSWORD_MAX_BYTES = 72;
+
+/** A password's length as bcrypt counts it: UTF-8 bytes, so "æ", "ø" and
+ *  "å" take two and most emoji four. */
+export function passwordBytes(password: string): number {
+  return new TextEncoder().encode(password).length;
+}
+
 /** Shared by registration and the change-password form. */
 export const passwordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
-  // bcrypt only uses the first 72 bytes; reject rather than silently truncate
-  .max(72, "Password must be at most 72 characters");
+  // bcrypt only uses the first 72 bytes; reject rather than silently
+  // truncate. Counted in bytes, not characters: 40 "ø"s are 80 bytes, and
+  // bcrypt would treat any password starting with the same 36 as this one.
+  .max(PASSWORD_MAX_BYTES, "Password must be at most 72 characters")
+  .refine(
+    (p) => passwordBytes(p) <= PASSWORD_MAX_BYTES,
+    "Password must be at most 72 characters (æ, ø and å count as two, emoji as four)",
+  );
 
 export const registerSchema = z.object({
   username: z
