@@ -54,4 +54,81 @@ describe("cacheCoverImage", () => {
     expect(await cacheCoverImage("https://93.184.215.14/d.png", "book4")).toBeNull();
     expect((await fs.readdir(dir)).filter((f) => f.startsWith("book3") || f.startsWith("book4"))).toEqual([]);
   });
+
+  /** A server answering by address: an image, a redirect, or anything. */
+  function serveRoutes(routes: Record<string, () => Response>) {
+    const fetch = vi.fn(async (url: string, _init?: RequestInit) => {
+      const route = routes[url];
+      if (!route) throw new Error(`unexpected fetch of ${url}`);
+      return route();
+    });
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  }
+  const image = () => new Response(new Uint8Array(PNG), { headers: { "Content-Type": "image/png" } });
+  const redirect = (to: string) => () => new Response(null, { status: 302, headers: { Location: to } });
+
+  it("won't fetch from the server's own network", async () => {
+    const fetch = serveRoutes({});
+    for (const url of [
+      "http://127.0.0.1/cover.png",
+      "http://169.254.169.254/latest/meta-data/",
+      "http://192.168.1.1/admin.png",
+      "http://[::1]/cover.png",
+      "http://[::ffff:7f00:1]/cover.png",
+      "file:///etc/passwd",
+    ]) {
+      expect(await cacheCoverImage(url, "local"), url).toBeNull();
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  // A public address can answer with a redirect to a private one; each
+  // hop is checked, not only the first.
+  it("checks every redirect, and stops at one into the server's own network", async () => {
+    const fetch = serveRoutes({
+      "https://93.184.215.14/a.png": redirect("http://169.254.169.254/latest/meta-data/"),
+    });
+    expect(await cacheCoverImage("https://93.184.215.14/a.png", "rebound")).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][1]).toMatchObject({ redirect: "manual" });
+  });
+
+  it("follows up to three redirects to a public image, relative ones too, and no more", async () => {
+    serveRoutes({
+      "https://93.184.215.14/1": redirect("/2"),
+      "https://93.184.215.14/2": redirect("https://93.184.215.15/3"),
+      "https://93.184.215.15/3": redirect("4"),
+      "https://93.184.215.15/4": image,
+    });
+    expect(await cacheCoverImage("https://93.184.215.14/1", "hops")).toMatch(/^\/api\/covers\/hops-[0-9a-f]{8}\.png$/);
+
+    serveRoutes({
+      "https://93.184.215.14/1": redirect("/2"),
+      "https://93.184.215.14/2": redirect("/3"),
+      "https://93.184.215.14/3": redirect("/4"),
+      "https://93.184.215.14/4": redirect("/5"),
+      "https://93.184.215.14/5": image,
+    });
+    expect(await cacheCoverImage("https://93.184.215.14/1", "loop")).toBeNull();
+    serveRoutes({ "https://93.184.215.14/1": () => new Response(null, { status: 301 }) });
+    expect(await cacheCoverImage("https://93.184.215.14/1", "nowhere")).toBeNull();
+  });
+
+  it("keeps nothing for an error, Open Library's tiny placeholder, or a picture over 5 MB", async () => {
+    serveRoutes({ "https://93.184.215.14/x.png": () => new Response("gone", { status: 404 }) });
+    expect(await cacheCoverImage("https://93.184.215.14/x.png", "missing")).toBeNull();
+
+    serveRoutes({ "https://93.184.215.14/x.png": () => new Response(new Uint8Array(PNG.subarray(0, 100)), { headers: { "Content-Type": "image/png" } }) });
+    expect(await cacheCoverImage("https://93.184.215.14/x.png", "tiny")).toBeNull();
+
+    const big = Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]);
+    serveRoutes({ "https://93.184.215.14/x.png": () => new Response(new Uint8Array(big), { headers: { "Content-Type": "image/png" } }) });
+    expect(await cacheCoverImage("https://93.184.215.14/x.png", "huge")).toBeNull();
+
+    serveRoutes({ "https://93.184.215.14/x.png": () => { throw new TypeError("fetch failed"); } });
+    expect(await cacheCoverImage("https://93.184.215.14/x.png", "down")).toBeNull();
+
+    expect((await fs.readdir(dir)).filter((f) => /^(missing|tiny|huge|down)-/.test(f))).toEqual([]);
+  });
 });
