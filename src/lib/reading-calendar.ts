@@ -1,4 +1,4 @@
-import { keyToUtcDate, shiftDayKey } from "@/lib/dates";
+import { daysFrom, keyToUtcDate, shiftDayKey } from "@/lib/dates";
 import type { StatsAudiobooks, WeekStart } from "@/lib/preferences";
 import type { BookDayPages } from "@/lib/stats-count";
 import type { DayMinutes } from "@/lib/stats-query";
@@ -211,7 +211,7 @@ export function streakRuns(days: Iterable<string>): Run[] {
 
 /** The days from `from` to `to`, both counted. */
 export function daysBetween(from: string, to: string): number {
-  return Math.round((keyToUtcDate(to).getTime() - keyToUtcDate(from).getTime()) / 86_400_000) + 1;
+  return daysFrom(from, to) + 1;
 }
 
 /** The longest run, the latest of equals; null without any. */

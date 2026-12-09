@@ -3,6 +3,7 @@ import { BookFormat, BookOwnership, ReadingStatus } from "@/lib/enums";
 import { normalizeIsbn } from "@/lib/isbn";
 import { CHAPTER_MAX, tidyChapter } from "@/lib/book-notes";
 import { parseStopReason } from "@/lib/stop-reasons";
+import { DAY_MS } from "@/lib/dates";
 
 /**
  * What a stored cover URL may be: a local path ("/api/covers/…") or an
@@ -403,7 +404,7 @@ export const loanSchema = z.object({
 }).superRefine((d, ctx) => {
   // A day's slack, as for the read dates: a date field's day is midnight
   // UTC, which is already tomorrow east of UTC.
-  if (d.lentAt && d.lentAt.getTime() > Date.now() + 86_400_000) {
+  if (d.lentAt && d.lentAt.getTime() > Date.now() + DAY_MS) {
     ctx.addIssue({ code: "custom", path: ["lentAt"], message: "You can’t have lent it on a day still to come." });
   }
   // Same calendar-day comparison as the read dates: both are midnight UTC.
@@ -424,6 +425,3 @@ export const shelfNameSchema = z
   .trim()
   .min(1, "Shelf name is required")
   .max(50, "Shelf name must be at most 50 characters");
-
-export type BookInput = z.infer<typeof bookSchema>;
-export type ReadingInput = z.infer<typeof readingSchema>;

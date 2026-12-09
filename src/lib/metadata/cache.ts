@@ -1,7 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { DAY_MS } from "@/lib/dates";
 
-const TTL_MS = 7 * 24 * 60 * 60 * 1000; // one week
+const TTL_MS = 7 * DAY_MS; // one week
 
 /** Longer lookups skip the cache. Postgres can't index a key much past 2 KB
  *  (it refuses the row), and a refused cache write failed the lookup it was

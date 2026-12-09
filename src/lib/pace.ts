@@ -1,5 +1,5 @@
 import { ReadingStatus } from "@/lib/enums";
-import { calendarDay, dayKey, keyToUtcDate, shiftDayKey } from "@/lib/dates";
+import { calendarDay, DAY_MS, dayKey, daysFrom, shiftDayKey } from "@/lib/dates";
 import { formatDate, type FormatPrefs } from "@/lib/display";
 import type { PaceFrom } from "@/lib/preferences";
 import type { UnitInfo } from "@/lib/progress-units";
@@ -15,8 +15,6 @@ import type { UnitInfo } from "@/lib/progress-units";
  * window is divided by its own age.
  */
 
-export const DAY_MS = 86_400_000;
-
 const WINDOW_DAYS = { "7d": 7, "14d": 14 } as const;
 
 type Point = { page: number; date: Date };
@@ -25,10 +23,6 @@ type Point = { page: number; date: Date };
 export function paceLabel(pace: number): string {
   if (pace >= 10) return String(Math.round(pace));
   return String(Math.max(Math.round(pace * 10) / 10, 0.1));
-}
-
-function daysBetween(fromKey: string, toKey: string): number {
-  return Math.round((keyToUtcDate(toKey).getTime() - keyToUtcDate(fromKey).getTime()) / DAY_MS);
 }
 
 /** Days the pass has run, first entry to last, floored to one. */
@@ -64,7 +58,7 @@ export function pagesPerDay(
     if (delta > 0 && dayKey(pass[i].date, timeZone) >= start) gained += delta;
   }
   const firstDay = calendarDay(pass[0].date, timeZone);
-  const days = firstDay > start ? Math.max(daysBetween(firstDay, today) + 1, 1) : n;
+  const days = firstDay > start ? Math.max(daysFrom(firstDay, today) + 1, 1) : n;
   return gained / days;
 }
 

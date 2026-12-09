@@ -1,5 +1,5 @@
 import type { GoalSpan, GoalUnit } from "@/lib/enums";
-import { keyToUtcDate } from "@/lib/dates";
+import { daysFrom } from "@/lib/dates";
 
 /**
  * Finished passes and what they count toward, and how a goal is going.
@@ -85,15 +85,12 @@ export interface YearClock {
   fraction: number;
 }
 
-const DAY_MS = 86_400_000;
-
 /** The clock for any run of days, `from` to `to` (day keys, both in). */
 export function spanClock(todayKey: string, from: string, to: string): YearClock {
-  const start = keyToUtcDate(from).getTime();
-  const total = Math.round((keyToUtcDate(to).getTime() - start) / DAY_MS) + 1;
+  const total = daysFrom(from, to) + 1;
   if (todayKey > to) return { when: "past", elapsed: total, total, daysLeft: 0, fraction: 1 };
   if (todayKey < from) return { when: "future", elapsed: 0, total, daysLeft: total, fraction: 0 };
-  const elapsed = Math.round((keyToUtcDate(todayKey).getTime() - start) / DAY_MS) + 1;
+  const elapsed = daysFrom(from, todayKey) + 1;
   return {
     when: "current",
     elapsed,

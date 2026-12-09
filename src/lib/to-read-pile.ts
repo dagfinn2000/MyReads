@@ -1,5 +1,5 @@
 import { ReadingStatus } from "@/lib/enums";
-import { calendarDay, dayKey, keyToUtcDate, shiftDayKey } from "@/lib/dates";
+import { calendarDay, dayKey, daysFrom, keyToUtcDate, shiftDayKey } from "@/lib/dates";
 
 /**
  * The to-read pile on Stats: how many books wait on Want to Read, how the
@@ -49,8 +49,6 @@ export interface PileSummary {
   medianDays: number | null;
 }
 
-const DAY_MS = 86_400_000;
-
 /** The day a book went on the pile and the day it came off (null while
  *  still on it), or null for a book that was never on it. */
 function pileSpan(b: PileBook, timeZone?: string): { on: string; off: string | null } | null {
@@ -97,8 +95,7 @@ export function pileSummary(books: PileBook[], now: Date, timeZone?: string, old
   const waiting = spans
     .filter((s) => s.off === null)
     .sort((a, b) => a.b.createdAt.getTime() - b.b.createdAt.getTime());
-  const todayMs = keyToUtcDate(today).getTime();
-  const waited = waiting.map((s) => Math.max(0, Math.round((todayMs - keyToUtcDate(s.on).getTime()) / DAY_MS)));
+  const waited = waiting.map((s) => Math.max(0, daysFrom(s.on, today)));
   const ages = PILE_AGES.map((age, i) => {
     const to = PILE_AGES[i + 1]?.from ?? Infinity;
     return waited.filter((d) => d >= age.from && d < to).length;

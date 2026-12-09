@@ -1,4 +1,5 @@
 import { BookOwnership, ReadingStatus } from "@/lib/enums";
+import { DAY_MS } from "@/lib/dates";
 
 /**
  * Shelf wear: how a book's cover (and its spine in the Spines view) shows
@@ -22,8 +23,6 @@ export const DUST_AFTER_DAYS = [365, 730, 1461] as const;
 
 /** A rating (in half stars) that counts as a favourite: 4½ stars. */
 export const FAVOURITE_RATING = 9;
-
-const DAY_MS = 86_400_000;
 
 export type ShelfWear = {
   /** 0 (none) to 3. */

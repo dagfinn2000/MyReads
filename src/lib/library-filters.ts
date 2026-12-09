@@ -5,8 +5,9 @@ import { overdueCutoff } from "@/lib/loans";
 import type { SearchField } from "@/lib/preferences";
 import { isStatusKey } from "@/lib/statuses";
 import { parseFieldFilter } from "@/lib/book-fields";
-import { equalsIgnoringCase, searchTerms } from "@/lib/utils";
+import { equalsIgnoringCase, searchParam, searchTerms } from "@/lib/utils";
 import { moodList } from "@/lib/moods";
+import { DAY_MS } from "@/lib/dates";
 
 /**
  * The library view's filter state, as it appears in the URL. Every value is
@@ -55,12 +56,6 @@ export interface LibraryFilters {
   published: string;
   /** Added in the last so many days ("30"). */
   added: string;
-}
-
-/** A URL parameter as a string. Null bytes are dropped: Postgres refuses
- *  them in text, so `?tag=%00` used to crash the page. */
-function param(v: string | string[] | undefined): string {
-  return typeof v === "string" ? v.replace(/\0/g, "") : "";
 }
 
 /** The `owned` param's values. "lent" is not an ownership state at all (a
@@ -170,38 +165,38 @@ export function parseFilters(
 ): LibraryFilters {
   // A tag in both lists is left out: the query should never contradict
   // itself, and "not" is the safer reading.
-  const notTag = tagList(param(sp.notTag));
-  const tag = tagList(param(sp.tag)).filter((t) => !notTag.includes(t));
+  const notTag = tagList(searchParam(sp.notTag));
+  const tag = tagList(searchParam(sp.tag)).filter((t) => !notTag.includes(t));
   // Likewise a mood.
-  const notMood = moodList(param(sp.notMood));
-  const mood = moodList(param(sp.mood)).filter((m) => !notMood.includes(m));
-  const owned = param(sp.owned);
-  const minRating = param(sp.minRating);
-  const finished = param(sp.finished);
-  const missing = param(sp.missing);
-  const added = param(sp.added);
+  const notMood = moodList(searchParam(sp.notMood));
+  const mood = moodList(searchParam(sp.mood)).filter((m) => !notMood.includes(m));
+  const owned = searchParam(sp.owned);
+  const minRating = searchParam(sp.minRating);
+  const finished = searchParam(sp.finished);
+  const missing = searchParam(sp.missing);
+  const added = searchParam(sp.added);
   return {
-    shelf: param(sp.shelf) || "all",
-    statusKey: isStatusKey(param(sp.statusKey)) ? param(sp.statusKey) : "",
-    shelfId: param(sp.shelfId),
-    q: param(sp.q).trim(),
-    author: param(sp.author).trim().slice(0, 500),
+    shelf: searchParam(sp.shelf) || "all",
+    statusKey: isStatusKey(searchParam(sp.statusKey)) ? searchParam(sp.statusKey) : "",
+    shelfId: searchParam(sp.shelfId),
+    q: searchParam(sp.q).trim(),
+    author: searchParam(sp.author).trim().slice(0, 500),
     tag: tag.join(","),
-    tagMatch: tag.length > 0 && param(sp.tagMatch) === "all" ? "all" : "",
+    tagMatch: tag.length > 0 && searchParam(sp.tagMatch) === "all" ? "all" : "",
     notTag: notTag.join(","),
     mood: mood.join(","),
-    moodMatch: mood.length > 0 && param(sp.moodMatch) === "all" ? "all" : "",
+    moodMatch: mood.length > 0 && searchParam(sp.moodMatch) === "all" ? "all" : "",
     notMood: notMood.join(","),
-    format: param(sp.format),
+    format: searchParam(sp.format),
     owned: (OWNED_FILTERS as readonly string[]).includes(owned) ? owned : "all",
     minRating: minRating === "unrated" || /^([1-9]|10)$/.test(minRating) ? minRating : "",
     // From the year 1000 on: Date.UTC reads 0–99 as 1900–1999.
     finished: /^[1-9]\d{3}$/.test(finished) ? finished : "",
     missing: (MISSING_FILTERS as readonly string[]).includes(missing) ? missing : "",
-    series: param(sp.series),
-    field: parseFieldFilter(param(sp.field)) ? param(sp.field) : "",
-    pages: rangeParam(param(sp.pages), 0, MAX_PAGES_FILTER),
-    published: rangeParam(param(sp.published), MIN_YEAR, MAX_YEAR),
+    series: searchParam(sp.series),
+    field: parseFieldFilter(searchParam(sp.field)) ? searchParam(sp.field) : "",
+    pages: rangeParam(searchParam(sp.pages), 0, MAX_PAGES_FILTER),
+    published: rangeParam(searchParam(sp.published), MIN_YEAR, MAX_YEAR),
     added:
       /^\d{1,4}$/.test(added) && Number(added) >= 1 && Number(added) <= MAX_ADDED_DAYS
         ? String(Number(added))
@@ -362,7 +357,7 @@ export function buildBookWhere(
     and.push({ id: { in: ctx.publishedIds ?? [] } });
   }
   if (filters.added) {
-    const since = (ctx.now ?? new Date()).getTime() - Number(filters.added) * 24 * 60 * 60 * 1000;
+    const since = (ctx.now ?? new Date()).getTime() - Number(filters.added) * DAY_MS;
     and.push({ createdAt: { gte: new Date(since) } });
   }
 

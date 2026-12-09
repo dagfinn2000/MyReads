@@ -1,4 +1,4 @@
-import { shiftDayKey } from "@/lib/dates";
+import { DAY_MS, shiftDayKey } from "@/lib/dates";
 
 /**
  * The year played back as a story (components/year-story.tsx): a run of
@@ -138,12 +138,12 @@ export function busiestMonth(months: readonly number[]): number | null {
 /** How long a year is, and how much of it has gone by on `todayKey`
  *  (today included). A past year counts whole; a year not begun, none. */
 export function daysSoFar(year: number, todayKey: string): number {
-  const length = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000;
+  const length = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS;
   const todayYear = Number(todayKey.slice(0, 4));
   if (todayYear > year) return length;
   if (todayYear < year) return 0;
   const today = Date.UTC(year, Number(todayKey.slice(5, 7)) - 1, Number(todayKey.slice(8, 10)));
-  return Math.round((today - Date.UTC(year, 0, 1)) / 86_400_000) + 1;
+  return Math.round((today - Date.UTC(year, 0, 1)) / DAY_MS) + 1;
 }
 
 /** Long books everyone knows, to measure a year's pages against. */

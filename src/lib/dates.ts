@@ -43,6 +43,17 @@ export function keyToUtcDate(key: string): Date {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
+/** A day in milliseconds. Right between two UTC midnights (day keys as
+ *  keyToUtcDate gives them) and for rough ages; a day in a zone with
+ *  daylight saving can be an hour longer or shorter. */
+export const DAY_MS = 86_400_000;
+
+/** Whole days from the day key `from` to `to`: 0 on the same day, 1 the
+ *  day after, negative when `to` comes first. */
+export function daysFrom(from: string, to: string): number {
+  return Math.round((keyToUtcDate(to).getTime() - keyToUtcDate(from).getTime()) / DAY_MS);
+}
+
 /** The key `days` days after (or, negative, before) `key`. */
 export function shiftDayKey(key: string, days: number): string {
   const d = keyToUtcDate(key);
