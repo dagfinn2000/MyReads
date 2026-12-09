@@ -3,17 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CloudOff, TriangleAlert } from "lucide-react";
-import { isConnectionError } from "@/lib/outbox";
+import { isConnectionError, subscribeOnline } from "@/lib/outbox";
 import { Button } from "@/components/ui/button";
-
-function subscribeOnline(onChange: () => void) {
-  window.addEventListener("online", onChange);
-  window.addEventListener("offline", onChange);
-  return () => {
-    window.removeEventListener("online", onChange);
-    window.removeEventListener("offline", onChange);
-  };
-}
 
 /**
  * Error boundary for the authenticated pages. Without one, a failed query
