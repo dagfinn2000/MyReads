@@ -349,10 +349,11 @@ How a theme is made. [THEMES.md](THEMES.md) lists them all.
   the hues are nearly all taken, so a new theme should differ in kind,
   not shade.
 - **A theme is retired, never just deleted.** Take out its block and
-  entry and add it to `RETIRED_THEMES` in
-  [themes.ts](../src/lib/themes.ts) with the theme that replaces it, of
-  the same mode. Saved settings (the account's, a device's, a part's)
-  then read as the replacement, before the first paint too.
+  entry, and add a migration that moves saved choices of it to a theme of
+  the same mode, in `User.theme` and in the `partThemes` preference, as
+  `20261209153000_update_old_settings` does. Add it to the table in
+  [THEMES.md](THEMES.md#retired-themes). A device's own choice, kept only
+  in its browser, falls back to the account's theme.
 - **Forty themes restyle everything.** The ones marked **Whole app** in
   [THEMES.md](THEMES.md) start from a colour block like any theme, and
   [restyles.css](../src/app/restyles.css) reshapes the app for them, one
@@ -725,5 +726,4 @@ What keeps the app quick on a slow phone. [PERFORMANCE.md](PERFORMANCE.md) has t
   (`ProgressEntry.clientId`), so one sent twice, say after the answer was
   lost on the way back, is written once. To try it, run `npm run build &&
   npm start`, open a page, then go offline in the browser's developer
-  tools. `public/push-sw.js` is the reminders' worker from before, kept so
-  browsers that still have it registered move over.
+  tools.
