@@ -31,6 +31,7 @@ import { Daylight } from "@/components/daylight";
 import { WeatherOutside } from "@/components/weather-outside";
 import { IconSprite } from "@/components/icon-sprite";
 import { getCurrentUser } from "@/lib/current-user";
+import { isDatabaseUnavailable } from "@/lib/save-failure";
 import { serverTimeZone } from "@/lib/preferences";
 import { skyAt, skyStyle } from "@/lib/sky";
 import { daylightAt, daylightStyle, startsOverScene } from "@/lib/daylight";
@@ -156,7 +157,15 @@ export default async function RootLayout({
   //
   // Request-scoped cache: the page rendering inside this layout resolves the
   // same user, and both now share one session decode and one row read.
-  const user = await getCurrentUser();
+  //
+  // A database that isn't answering doesn't stop the frame: it draws as
+  // for a signed-out visitor (the device's own theme), and the error goes
+  // on to the page's error boundary (app/error.tsx), which can say so in
+  // the app's own look. Anything else still fails here.
+  const user = await getCurrentUser().catch((err: unknown) => {
+    if (isDatabaseUnavailable(err)) return null;
+    throw err;
+  });
   // This response's nonce (proxy.ts), which the page's policy lets the
   // pre-paint script below run with.
   const nonce = (await headers()).get("x-nonce") ?? undefined;

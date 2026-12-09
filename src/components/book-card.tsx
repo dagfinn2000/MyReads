@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import type { FinishSoon } from "@/lib/finish-by";
 import { BookLink } from "@/components/book-link";
-import { SpriteIcon } from "@/components/icon-sprite";
+import { CoverImage } from "@/components/cover-image";
 import { CoverStickers } from "@/components/cover-stickers";
+import { MissingCover } from "@/components/missing-cover";
 import { Badge } from "@/components/ui/badge";
 import { Stars } from "@/components/stars";
 import { StatusBadge } from "@/components/status-badge";
@@ -80,8 +81,11 @@ export function BookCover({
       title={worn && wearTitle && wear.wearNote ? wear.wearNote : undefined}
     >
       {book.coverUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <CoverImage
+          // A new picture gets a fresh try.
+          key={book.coverUrl}
+          title={book.title}
+          author={book.authors?.[0]}
           src={book.coverUrl}
           // A cached cover comes in smaller copies (lib/cover-src.ts): the
           // browser takes the one its box needs, measured from the page
@@ -188,47 +192,6 @@ export function BookBackdrop({ book }: { book: Pick<Book, "title" | "coverUrl"> 
         } as React.CSSProperties
       }
     />
-  );
-}
-
-/**
- * The stand-in for a book without a cover image. Both kinds are rendered and
- * CSS shows one, following "Books without a cover" in Preferences
- * (`data-covers` on <html>; see globals.css) — so this stays a plain
- * component that server and client pages can share without passing the
- * setting down.
- *
- * The drawn cover is a coloured board with the title and first author,
- * coloured from the title (lib/cover-art.ts). The plain one is the old grey
- * box with a book icon.
- */
-function MissingCover({ title, author }: { title: string; author?: string }) {
-  const art = coverArt(title);
-  return (
-    <>
-      <div
-        className="drawn-cover"
-        data-layout={art.layout}
-        style={
-          {
-            "--cover-hue": art.hue,
-            "--cover-sat": `${art.saturation}%`,
-            "--cover-light": `${art.lightness}%`,
-            "--cover-title": `${art.titleSize}cqi`,
-          } as React.CSSProperties
-        }
-        aria-hidden="true"
-      >
-        <div className="drawn-cover-frame">
-          <span className="drawn-cover-title">{fineText(title)}</span>
-          <span className="drawn-cover-rule" />
-          {author && <span className="drawn-cover-author">{fineText(author)}</span>}
-        </div>
-      </div>
-      <div className="plain-cover h-full w-full items-center justify-center">
-        <SpriteIcon name="book-open" className="size-10 text-muted-foreground/40" />
-      </div>
-    </>
   );
 }
 

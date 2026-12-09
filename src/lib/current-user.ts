@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { Session } from "next-auth";
-import { auth } from "@/auth";
+import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { parseLibraryView, type LibraryView } from "@/lib/library-view";
 import {
@@ -19,8 +19,12 @@ import {
  * asked for the session, so every page render made that same query three
  * times. Pages and server components call this instead; server actions and
  * API routes resolve the session once anyway and keep calling auth().
+ *
+ * A session the database couldn't check throws instead of reading as
+ * signed out (lib/database-health.ts): pages show the error page, which says
+ * the database isn't answering, rather than sending the reader to sign in.
  */
-export const getSession = cache(() => auth());
+export const getSession = cache(() => authOrUnavailable());
 
 /**
  * The signed-in user, for a page. The proxy sends anyone signed out to

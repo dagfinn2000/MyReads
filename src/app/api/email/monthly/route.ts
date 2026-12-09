@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { isMonthKey, lastMonth } from "@/lib/monthly-email";
 import { composeMonthlyEmail } from "@/lib/monthly-email-run";
 import { parsePreferences, serverTimeZone } from "@/lib/preferences";
@@ -13,7 +14,7 @@ import { prisma } from "@/lib/prisma";
  */
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id) return noSessionResponse();
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { id: true, username: true, preferences: true },

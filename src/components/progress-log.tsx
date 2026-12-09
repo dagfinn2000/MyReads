@@ -19,6 +19,7 @@ import {
 } from "@/lib/progress-units";
 import { subjectDay } from "@/lib/reading-log";
 import { MAX_ENTRY_MINUTES, entryTime, speedText, totalMinutes } from "@/lib/reading-time";
+import { saved } from "@/lib/save-failure";
 import { usePreferences } from "@/components/preferences-provider";
 import { ProgressField, ProgressNotes, unitLabel } from "@/components/progress-input";
 import { Button } from "@/components/ui/button";
@@ -358,12 +359,12 @@ function EntryEditor({
     if (minutes > MAX_ENTRY_MINUTES) return setError("That’s more than a day of reading.");
     setError(null);
     startTransition(async () => {
-      const result = await updateProgressEntry(entry.id, {
+      const result = await saved(updateProgressEntry(entry.id, {
         page: parsed.page,
         day,
         value: parsed.value,
         minutes: minutes || null,
-      });
+      }));
       if (result.error) setError(result.error);
       else onDone(result.message ?? null);
     });
@@ -474,7 +475,7 @@ function DeleteEntryButton({ entryId }: { entryId: string }) {
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            const result = await deleteProgressEntry(entryId);
+            const result = await saved(deleteProgressEntry(entryId));
             if (result.error) setError(result.error);
           })
         }

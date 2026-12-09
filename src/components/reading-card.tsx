@@ -18,6 +18,7 @@ import { STOP_REASONS, STOP_REASON_LABELS, parseStopReason } from "@/lib/stop-re
 import { FinishByNote } from "@/components/finish-by-note";
 import { progressFigure, unitFor } from "@/lib/progress-units";
 import { submitKeepingInput } from "@/lib/submit-form";
+import { keepOnFailure } from "@/lib/save-failure";
 import { ProgressChart, ProgressLog } from "@/components/progress-log";
 import { FinishedDateField } from "@/components/finished-date-field";
 import { CurrentPageField } from "@/components/progress-input";
@@ -67,7 +68,8 @@ export function ReadingCard({
   book: Omit<Book, "searchText" | "reviewSearchText" | "fieldSearchText">;
   progress: ProgressEntry[];
 }) {
-  const action = updateReading.bind(null, book.id);
+  // A failed save says why beside the button, and keeps what was typed.
+  const action = keepOnFailure(updateReading.bind(null, book.id));
   const [state, formAction, pending] = useActionState(action, {});
   const prefs = usePreferences();
   const saveButton = useRef<HTMLButtonElement>(null);

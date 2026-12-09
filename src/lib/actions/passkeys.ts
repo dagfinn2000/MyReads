@@ -3,7 +3,8 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { auth, signOut, unstable_update } from "@/auth";
+import { signOut, unstable_update } from "@/auth";
+import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { checkPassword } from "@/lib/password-check";
@@ -166,7 +167,7 @@ export async function passkeySignInOptions() {
  * as a password change does), and this one is moved onto the new version.
  */
 export async function signOutEverywhereElse(): Promise<{ error?: string }> {
-  const session = await auth();
+  const session = await authOrUnavailable();
   const userId = session?.user?.id;
   if (!userId) throw new Error("Not authenticated");
   const { tokenVersion } = await prisma.user.update({

@@ -18,6 +18,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { fineText } from "@/lib/fine-type";
+import { saving } from "@/lib/save-failure";
 
 export interface UpNextItem {
   id: string;
@@ -63,10 +64,11 @@ export function UpNextEditor({ picks, others }: { picks: UpNextItem[]; others: U
   }
 
   function save(next: string[]) {
+    const before = order;
     setOrder(next);
     startTransition(async () => {
-      await setUpNextOrder(next);
-      router.refresh();
+      if (await saving(setUpNextOrder(next))) router.refresh();
+      else setOrder(before);
     });
   }
 

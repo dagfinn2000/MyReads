@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { restoreDeletedBooks } from "@/lib/actions/recently-deleted";
 import { JUST_DELETED_COOKIE } from "@/lib/just-deleted";
+import { saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -49,7 +50,7 @@ export function JustDeletedNotice({ id, title }: { id: string; title: string }) 
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              const res = await restoreDeletedBooks([id]);
+              const res = await saved(restoreDeletedBooks([id]));
               if (res.error && !res.count) return setError(res.error);
               setGone(true);
               router.push(`/books/${id}`);

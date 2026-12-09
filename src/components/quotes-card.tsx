@@ -7,6 +7,7 @@ import { CHAPTER_MAX } from "@/lib/book-notes";
 import { deleteNote, updateNote } from "@/lib/actions/notes";
 import { deleteQuote, updateQuote } from "@/lib/actions/quotes";
 import { submitKeepingInput } from "@/lib/submit-form";
+import { keepOnFailure, saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,7 +47,7 @@ function EditForm({
   kind: "quote" | "note";
   entry: { id: string; text: string; page: number | null; chapter: string | null; note?: string | null };
 }) {
-  const action = (kind === "quote" ? updateQuote : updateNote).bind(null, entry.id);
+  const action = keepOnFailure((kind === "quote" ? updateQuote : updateNote).bind(null, entry.id));
   const [state, formAction, pending] = useActionState(action, {});
 
   // Once a save lands the form closes. A failed save leaves what was typed
@@ -209,7 +210,7 @@ function DeleteButton({ what, onDelete }: { what: string; onDelete: () => Promis
           const next = focusAfterDelete(e.currentTarget);
           const key = next?.getAttribute("data-quote-edit");
           startTransition(async () => {
-            await onDelete();
+            if (!(await saving(onDelete()))) return;
             if (key) focusPencil(key);
             else next?.focus();
           });

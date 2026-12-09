@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { parsePreferences } from "@/lib/preferences";
 import { bookStatusName } from "@/lib/statuses";
@@ -45,7 +46,7 @@ function disposition(name: string): string {
 
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id) return noSessionResponse();
   const userId = session.user.id;
 
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { preferences: true } });

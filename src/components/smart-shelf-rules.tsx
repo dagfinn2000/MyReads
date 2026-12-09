@@ -12,6 +12,7 @@ import { fieldFilterLabel } from "@/lib/book-fields";
 import { formatNumber } from "@/lib/display";
 import { moodOf } from "@/lib/moods";
 import { describeRules } from "@/lib/smart-shelves";
+import { saved, saving } from "@/lib/save-failure";
 import { minRatingLabel } from "@/components/more-filters";
 import { usePreferences } from "@/components/preferences-provider";
 import { Button } from "@/components/ui/button";
@@ -100,9 +101,9 @@ export function SmartShelfDraftBar({
   function save() {
     setError(null);
     startTransition(async () => {
-      const res = editing
-        ? await updateSmartShelfRules(draft.id!, rules)
-        : await createSmartShelf(draft.name, rules);
+      const res = await saved(
+        editing ? updateSmartShelfRules(draft.id!, rules) : createSmartShelf(draft.name, rules),
+      );
       if (res.error || !res.id) {
         setError(res.error ?? "Couldn’t save that shelf.");
         return;
@@ -113,7 +114,7 @@ export function SmartShelfDraftBar({
 
   function cancel() {
     startTransition(async () => {
-      await cancelSmartShelfDraft();
+      if (!(await saving(cancelSmartShelfDraft()))) return;
       if (editing) open(draft.id);
       else router.refresh();
     });

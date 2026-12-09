@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { snoozeOverdueReminder } from "@/lib/actions/loans";
+import { saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -40,7 +41,7 @@ export function OverdueNotice({
           size="sm"
           variant="ghost"
           disabled={pending}
-          onClick={() => startTransition(() => snoozeOverdueReminder())}
+          onClick={() => startTransition(async () => void (await saving(snoozeOverdueReminder())))}
         >
           Not now
         </Button>

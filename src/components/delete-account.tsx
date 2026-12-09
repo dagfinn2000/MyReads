@@ -3,9 +3,13 @@
 import { useActionState, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import { deleteAccount } from "@/lib/actions/account";
+import { keepOnFailure } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+/** A failed delete says why in the form rather than leaving the page. */
+const deleteAccountKeepingPage = keepOnFailure(deleteAccount);
 
 /**
  * Two-step account deletion: the first click only reveals a password
@@ -15,7 +19,7 @@ import { Label } from "@/components/ui/label";
  */
 export function DeleteAccount({ bookCount }: { bookCount: number }) {
   const [confirming, setConfirming] = useState(false);
-  const [state, formAction, pending] = useActionState(deleteAccount, {});
+  const [state, formAction, pending] = useActionState(deleteAccountKeepingPage, {});
 
   if (!confirming) {
     return (

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { METADATA_LOOKUPS_PER_MINUTE, metadataLimiter } from "@/lib/rate-limit";
 
 /**
@@ -20,7 +21,7 @@ export async function guardMetadataRequest(): Promise<
   if (!session?.user?.id) {
     return {
       ok: false,
-      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+      response: await noSessionResponse(),
     };
   }
 

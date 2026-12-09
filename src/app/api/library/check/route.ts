@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { BookFormat, BookOwnership, ReadingStatus } from "@/lib/enums";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { spendMetadataBudget } from "@/lib/api-guard";
 import { getPreferences } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
@@ -57,7 +58,7 @@ export interface LibraryCheckResult {
 export async function GET(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return noSessionResponse();
   }
   const userId = session.user.id;
 

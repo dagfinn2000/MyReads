@@ -12,6 +12,7 @@ import { motionAllowed } from "@/lib/motion";
 import type { StoppedAt } from "@/lib/shelf-wear";
 import { STICKERS, type Sticker } from "@/lib/stickers";
 import { cn } from "@/lib/utils";
+import { saving } from "@/lib/save-failure";
 
 /**
  * A book page's own cover, with the buttons under it (`children`: Edit and
@@ -72,7 +73,7 @@ export function BookPageCover({
     setAnnouncement(said);
     startTransition(async () => {
       setOptimistic(next);
-      await setBookStickers(bookId, next);
+      await saving(setBookStickers(bookId, next));
     });
   }
 

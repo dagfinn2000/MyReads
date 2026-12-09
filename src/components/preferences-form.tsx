@@ -49,6 +49,7 @@ import { THEMES } from "@/lib/themes";
 import { applyFont, type FontSlot } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { radioGroupKeyDown, rovingTabIndex } from "@/lib/radio-group";
+import { saveError, saved } from "@/lib/save-failure";
 import { BookPageCardList, FindLinksEditor } from "@/components/book-page-preferences";
 import { ShortcutsDialog } from "@/components/keyboard-shortcuts";
 import { OwnCssForm } from "@/components/own-css-form";
@@ -1736,7 +1737,7 @@ function SavedViewsList({
       return;
     }
     startTransition(async () => {
-      const res = await renameView(view.id, to);
+      const res = await saved(renameView(view.id, to));
       if (res.error) {
         setError(res.error);
         return;
@@ -1761,7 +1762,8 @@ function SavedViewsList({
     const i = rows.findIndex((v) => v.id === view.id);
     const neighbour = rows[i + 1] ?? rows[i - 1];
     startTransition(async () => {
-      await deleteView(view.id);
+      const failed = await saveError(deleteView(view.id));
+      if (failed) return setError(failed);
       setGone((g) => [...g, view.id]);
       if (neighbour) focusSoon(`[data-rename="${neighbour.id}"]`);
       router.refresh();

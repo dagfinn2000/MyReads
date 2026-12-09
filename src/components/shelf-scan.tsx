@@ -7,6 +7,7 @@ import { setOwnership } from "@/lib/actions/ownership";
 import { removeScannedBook, scanAddBook, type ScanAnswer } from "@/lib/actions/shelf-scan";
 import { checkVerdict, scanMatchLabel } from "@/lib/check-verdict";
 import { cn } from "@/lib/utils";
+import { reportSaveFailure } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 
 /** A barcode still in front of the camera is seen every few hundred ms;
@@ -210,8 +211,9 @@ class ShelfScanSession {
       // "Book not found" means it is gone already, which is what was asked.
       await removeScannedBook(added.bookId);
       this.setRow(id, { state: { kind: "removed", title: added.title } }, true);
-    } catch {
+    } catch (err) {
       this.setRow(id, { state: added });
+      reportSaveFailure(err);
     }
   };
 

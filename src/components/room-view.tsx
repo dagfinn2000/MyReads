@@ -56,6 +56,7 @@ import {
 } from "@/lib/room-styles";
 import { cn } from "@/lib/utils";
 import { radioGroupKeyDown, rovingTabIndex } from "@/lib/radio-group";
+import { reportSaveFailure } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import {
   HousePreview,
@@ -199,7 +200,7 @@ export function RoomView({
     const prefs = Object.fromEntries(
       Object.entries(patch).map(([k, v]) => [PREFERENCE[k as keyof RoomDecor], v]),
     ) as Partial<Preferences>;
-    savePreferences(prefs).catch(() => {});
+    savePreferences(prefs).catch(reportSaveFailure);
   };
 
   const arrange = (next: Arrangement) => {
@@ -210,27 +211,27 @@ export function RoomView({
       roomRooms: [...(next.rooms ?? [])],
       roomBeside: [...(next.beside ?? [])],
       roomExtras: [...(next.extras ?? [])],
-    }).catch(() => {});
+    }).catch(reportSaveFailure);
   };
 
   const changeAvatar = (look: AvatarLook) => {
     setAvatar(look);
-    savePreferences({ avatar: look }).catch(() => {});
+    savePreferences({ avatar: look }).catch(reportSaveFailure);
   };
 
   const keepLooks = (looks: AvatarLook[]) => {
     setAvatarLooks(looks);
-    savePreferences({ avatarLooks: looks }).catch(() => {});
+    savePreferences({ avatarLooks: looks }).catch(reportSaveFailure);
   };
 
   const choosePet = (next: Pet) => {
     setPet(next);
-    savePreferences({ avatarPet: next }).catch(() => {});
+    savePreferences({ avatarPet: next }).catch(reportSaveFailure);
   };
 
   const showAvatar = (shown: boolean) => {
     setAvatarShown(shown);
-    savePreferences({ avatarShown: shown }).catch(() => {});
+    savePreferences({ avatarShown: shown }).catch(reportSaveFailure);
   };
 
   const stopArranging = () => {

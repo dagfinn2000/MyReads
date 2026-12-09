@@ -6,6 +6,7 @@ import { Sparkles } from "lucide-react";
 import { createShelf, toggleBookShelf } from "@/lib/actions/shelves";
 import type { ActionState } from "@/lib/actions/helpers";
 import { submitKeepingInput } from "@/lib/submit-form";
+import { saved, saving } from "@/lib/save-failure";
 import { usePreferences } from "@/components/preferences-provider";
 import { useSound } from "@/components/sounds";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,7 @@ export function BookShelvesCard({
   // be fixed (submitKeepingInput).
   const [createState, createAction, creating] = useActionState(
     async (prev: ActionState, formData: FormData): Promise<ActionState> => {
-      const result = await createShelf(prev, formData);
+      const result = await saved(createShelf(prev, formData));
       if (result.success) createForm.current?.reset();
       return result;
     },
@@ -82,7 +83,7 @@ export function BookShelvesCard({
     if (member) sound("shelved");
     startTransition(async () => {
       setOptimistic({ shelfId, member });
-      await toggleBookShelf(bookId, shelfId, member);
+      await saving(toggleBookShelf(bookId, shelfId, member));
     });
   }
 

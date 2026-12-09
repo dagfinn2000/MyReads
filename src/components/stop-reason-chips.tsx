@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { setStopReason } from "@/lib/actions/progress";
 import { STOP_REASONS, STOP_REASON_LABELS, type StopReason } from "@/lib/stop-reasons";
 import { cn } from "@/lib/utils";
+import { saved } from "@/lib/save-failure";
 
 /**
  * "Why?" after Stopped on Now reading: one tap names why the book was put
@@ -21,7 +22,7 @@ export function StopReasonChips({ bookId }: { bookId: string }) {
     setPicked(next);
     setError(null);
     startTransition(async () => {
-      const result = await setStopReason(bookId, next);
+      const result = await saved(setStopReason(bookId, next));
       if (result.error) {
         setPicked(before);
         setError(result.error);

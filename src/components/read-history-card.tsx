@@ -26,6 +26,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { fineText } from "@/lib/fine-type";
+import { keepOnFailure, saving } from "@/lib/save-failure";
 
 /** "12 May 2024 – 3 Jun 2024", partial-date variants, or "Undated read". */
 function readLabel(
@@ -145,7 +146,7 @@ function PastReadForm({
   read?: Read;
   onDone?: () => void;
 }) {
-  const action = read ? updatePastRead.bind(null, read.id) : addPastRead;
+  const action = keepOnFailure(read ? updatePastRead.bind(null, read.id) : addPastRead);
   const [state, formAction, pending] = useActionState(action, {});
   const { timeZone } = usePreferences();
   const startId = useId();
@@ -265,7 +266,7 @@ function ReadAgainButton({ bookId }: { bookId: string }) {
         type="button"
         size="sm"
         disabled={pending}
-        onClick={() => startTransition(() => readAgain(bookId))}
+        onClick={() => startTransition(async () => void (await saving(readAgain(bookId))))}
       >
         {pending ? "Starting…" : "Start re-read"}
       </Button>
@@ -308,7 +309,7 @@ function DeleteReadButton({ readId }: { readId: string }) {
         variant="destructive"
         size="sm"
         disabled={pending}
-        onClick={() => startTransition(() => deletePastRead(readId))}
+        onClick={() => startTransition(async () => void (await saving(deletePastRead(readId))))}
       >
         {pending ? "Deleting…" : "Delete read"}
       </Button>

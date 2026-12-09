@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HardDriveDownload } from "lucide-react";
 import { snoozeBackupReminder } from "@/lib/actions/backup";
+import { saving } from "@/lib/save-failure";
 import { useBackupWatch } from "@/components/backup-download";
 import { Button } from "@/components/ui/button";
 
@@ -56,7 +57,7 @@ export function BackupReminderNotice({
           size="sm"
           variant="ghost"
           disabled={pending}
-          onClick={() => startTransition(() => snoozeBackupReminder())}
+          onClick={() => startTransition(async () => void (await saving(snoozeBackupReminder())))}
         >
           Not now
         </Button>

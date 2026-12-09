@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped } from "@/lib/capped-read";
 import { savePushDevice } from "@/lib/push-devices";
 import { remindersEnabled } from "@/lib/reminders";
@@ -14,7 +15,7 @@ import { remindersEnabled } from "@/lib/reminders";
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return noSessionResponse();
   }
   if (!remindersEnabled()) return NextResponse.json({ error: "Reminders are off" }, { status: 404 });
   if (!req.headers.get("content-type")?.startsWith("application/json")) {

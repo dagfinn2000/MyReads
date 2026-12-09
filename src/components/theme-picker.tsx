@@ -23,6 +23,7 @@ import {
   type ThemeSetting,
 } from "@/lib/themes";
 import { cn } from "@/lib/utils";
+import { reportSaveFailure } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ThemeSwatches } from "@/components/theme-swatches";
@@ -237,8 +238,9 @@ export function ThemePicker() {
       root.setAttribute("data-theme-account", value);
       store(THEME_STORAGE_KEY, value);
       // Fire-and-forget account sync; a no-op when signed out (login page)
-      // and nothing the picker needs to wait for.
-      saveTheme(value).catch(() => {});
+      // and nothing the picker needs to wait for. If it fails, the notice
+      // says so: the theme holds on this page but not the next.
+      saveTheme(value).catch(reportSaveFailure);
     }
     // No setState: the attribute writes are the state change, and the
     // observer re-renders from them.

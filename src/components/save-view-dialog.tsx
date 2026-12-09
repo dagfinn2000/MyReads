@@ -7,6 +7,7 @@ import { saveView } from "@/lib/actions/saved-views";
 import { createSmartShelf } from "@/lib/actions/smart-shelves";
 import { SAVED_VIEW_NAME_MAX } from "@/lib/saved-views";
 import { smartRulesQuery } from "@/lib/smart-shelves";
+import { saved } from "@/lib/save-failure";
 import { ShelfKindChoice } from "@/components/shelf-chips";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,7 +41,7 @@ export function SaveViewDialog({ query }: { query: string }) {
     e.preventDefault();
     startTransition(async () => {
       if (smart) {
-        const res = await createSmartShelf(name, query);
+        const res = await saved(createSmartShelf(name, query));
         if (res.error || !res.id) {
           setError(res.error ?? "Couldn’t make that shelf.");
           return;
@@ -57,7 +58,7 @@ export function SaveViewDialog({ query }: { query: string }) {
         router.push(`/books?${params}`);
         return;
       }
-      const res = await saveView(name, query);
+      const res = await saved(saveView(name, query));
       if (res.error) {
         setError(res.error);
         return;

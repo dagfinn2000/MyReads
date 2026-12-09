@@ -9249,6 +9249,41 @@ html[data-covers="cloth"].theme-is-dot-matrix .drawn-cover {
   --gilt: linear-gradient(105deg, #ccd8a2, #e6eec8 26%, #f6faea 40%, #dbe5b4 56%, #c9d59c 78%, #e1eabf);
 }
 
+/* ── Page on its way ─────────────────────────────────────────────────────────
+   components/navigation-progress.tsx shows this thin bar across the top
+   when a page takes a moment to come. It stretches quickly at first, then
+   ever more slowly, and never quite reaches the end: the new page arriving
+   is what ends it. With motion off (or reduced) it simply stands there,
+   most of the way across. Only its transform moves, so it costs nothing
+   while the page is being made. */
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0.06);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+@keyframes nav-progress-in {
+  from {
+    opacity: 0;
+  }
+}
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 80;
+  height: 3px;
+  pointer-events: none;
+  background: var(--primary);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--primary) 55%, transparent);
+  border-radius: 0 999px 999px 0;
+  transform-origin: left;
+  animation:
+    nav-progress 12s cubic-bezier(0.08, 0.75, 0.2, 1) forwards,
+    nav-progress-in 0.2s ease-out backwards;
+}
+
 /* ── Page and library motion ───────────────────────────────────────────────
    Pages fade up as they open ((app)/template.tsx), library cards rise into
    place one after another from the top (each card's --i is its step, from

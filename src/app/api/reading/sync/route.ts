@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped } from "@/lib/capped-read";
 import { syncItems } from "@/lib/reading-sync";
 
@@ -13,7 +14,7 @@ import { syncItems } from "@/lib/reading-sync";
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return noSessionResponse();
   }
   // JSON only, which no other site can send here without asking first.
   if (!req.headers.get("content-type")?.startsWith("application/json")) {
