@@ -14,7 +14,7 @@
  * Outside, it is the season chosen (room-seasons.ts): what grows round the
  * house changes with it, and in winter snow lies over everything.
  */
-import { art, grid, type Art, type HouseGeometry, type Paint, type Rect } from "@/components/room-art";
+import { art, clamp, grid, noise, shift, type Art, type HouseGeometry, type Paint, type Rect } from "@/components/room-art";
 import { DOOR_H, doorFor } from "@/components/room-doors";
 import { climberArt, gardenArt } from "@/components/room-garden";
 import { smooth, snowCaps, snowGround, type Box as Area, type Fall } from "@/components/room-seasons";
@@ -85,17 +85,6 @@ export interface Shell {
   /** Snow, leaves or petals falling, in their season. */
   fall: Fall | null;
 }
-
-/** A steady pseudo-random number in [0, 1) for a place. */
-function noise(x: number, y: number, seed = 0): number {
-  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed + 1, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
-
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const shift = (rects: readonly Rect[], dx: number, dy: number): Rect[] =>
-  rects.map(([x, y, w, h, p]): Rect => [x + dx, y + dy, w, h, p]);
 
 // ── Roofs ────────────────────────────────────────────────────────────────
 

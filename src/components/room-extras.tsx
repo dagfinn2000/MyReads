@@ -7,7 +7,7 @@
  * at `x`. The fish swim, bubbles rise and the dog's ear twitches now and
  * then; at night the aquarium glows.
  */
-import { Glow, Rects, STEAM, Sprite, Stand, grid, lazyTable, type Art, type Paint, type Rect } from "@/components/room-art";
+import { Glow, Rects, STEAM, Sprite, Stand, grid, lazyTable, line, type Art, type Paint, type Rect } from "@/components/room-art";
 import { PIECE_WIDTH, type Extra } from "@/lib/room";
 
 /** Paints the catalogue adds to room-art's text-grid key. */
@@ -24,16 +24,6 @@ const KEY: Record<string, Paint> = {
   ";": "wicker-lo",
 };
 const g = (rows: readonly string[], ox = 0, oy = 0) => grid(rows, ox, oy, KEY);
-
-/** A line of dots from one point to another, `thick` dots across. */
-function line(R: Rect[], x0: number, y0: number, x1: number, y1: number, paint: Paint, thick = 1) {
-  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  for (let i = 0; i <= steps; i++) {
-    const x = Math.round(x0 + ((x1 - x0) * i) / steps);
-    const y = Math.round(y0 + ((y1 - y0) * i) / steps);
-    R.push([x, y, thick, 1, paint]);
-  }
-}
 
 /** A polygon, every dot whose middle is inside. */
 function poly(R: Rect[], pts: readonly (readonly [number, number])[], paint: Paint) {

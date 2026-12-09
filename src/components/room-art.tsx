@@ -125,6 +125,35 @@ export function art(rows: readonly string[]): Art {
   return { w: Math.max(...rows.map((r) => r.length)), h: rows.length, rects: grid(rows) };
 }
 
+/** A steady pseudo-random number in [0, 1) for a place, so brickwork,
+ *  fleece, leaves and snow come out the same on every visit. */
+export function noise(x: number, y: number, seed = 0): number {
+  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed + 1, 1442695041);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+/** `n`, kept between `lo` and `hi`. */
+export function clamp(n: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, n));
+}
+
+/** The same rectangles, moved `dx` dots across and `dy` down. */
+export function shift(rects: readonly Rect[], dx: number, dy: number): Rect[] {
+  return rects.map(([x, y, w, h, p]): Rect => [x + dx, y + dy, w, h, p]);
+}
+
+/** A line of dots from one point to another, `thick` dots across, pushed
+ *  onto `R`. */
+export function line(R: Rect[], x0: number, y0: number, x1: number, y1: number, paint: Paint, thick = 1) {
+  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let i = 0; i <= steps; i++) {
+    const x = Math.round(x0 + ((x1 - x0) * i) / steps);
+    const y = Math.round(y0 + ((y1 - y0) * i) / steps);
+    R.push([x, y, thick, 1, paint]);
+  }
+}
+
 /**
  * An SVG of rectangles, `scale` screen pixels to a dot. crispEdges keeps
  * every edge on a whole pixel, so nothing is blurred.
