@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * Literata whatever face the page is set in, as a plate is printed once.
  *
  * Shown on the pages of printed books you own (lib/bookplate.ts), unless
- * Preferences › Appearance › Bookplate is off.
+ * Look › Covers and books › Bookplate is off.
  */
 export function Bookplate({
   name,

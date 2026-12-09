@@ -137,7 +137,7 @@ uploaded as covers.
 Settings live in `.env`. After changing one, run `docker compose up -d`
 to apply it. [.env.example](../.env.example) explains each in more
 detail. Your own choices, such as date formats, time zone and theme, are
-made in the app instead (Preferences on the Account page).
+made in the app instead (on the Account page).
 
 **Needed**
 
@@ -188,7 +188,7 @@ time and keeps it in the database.
 ## Email
 
 The monthly reading email needs a mail server. Each reader then turns it
-on for themselves, with their own address, in Preferences > Monthly email.
+on for themselves, with their own address, in Reading > Monthly email on their Account page.
 
 Any mail service with SMTP works: your own email provider (Gmail and
 others want an app password), a sending service such as Postmark or
@@ -203,7 +203,7 @@ SMTP_FROM="MyReads <books@example.com>"
 ```
 
 Then run `docker compose up -d`, and press **Send it to me** under
-Preferences > Monthly email to try it.
+Reading > Monthly email to try it.
 
 ## Backups
 
@@ -323,5 +323,5 @@ catalogue is down MyReads uses the last answer it got, so a search that
 worked before keeps working.
 
 **The monthly email doesn't arrive.** Check that `SMTP_HOST` is set, then
-press **Send it to me** in Preferences > Monthly email: it says what went
+press **Send it to me** in Reading > Monthly email: it says what went
 wrong. Look in the spam folder too.
