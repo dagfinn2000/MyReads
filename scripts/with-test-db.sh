@@ -14,7 +14,7 @@ set -euo pipefail
 
 if [ -n "${DATABASE_URL:-}" ]; then
   echo "[test-db] using existing DATABASE_URL"
-  npx prisma migrate deploy >/dev/null
+  npm run --silent db:migrate >/dev/null
   exec "$@"
 fi
 
@@ -41,7 +41,7 @@ until docker exec "$CONTAINER" pg_isready -U myreads -d myreads_test >/dev/null 
 done
 
 echo "[test-db] applying migrations"
-npx prisma migrate deploy >/dev/null
+npm run --silent db:migrate >/dev/null
 
 echo "[test-db] running: $*"
 "$@"
