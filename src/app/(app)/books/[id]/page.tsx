@@ -330,15 +330,21 @@ export default async function BookDetailPage({
             )}
             {book.tags.map((tag) =>
               // The tag filter lists tags comma-separated, so an old tag with
-              // a comma in it can't be linked to.
+              // a comma in it can't be linked to. A long tag ends in "…"
+              // rather than pushing the page sideways on a phone.
               tag.includes(",") ? (
-                <Badge key={tag} variant="secondary">
-                  {tag}
+                <Badge key={tag} variant="secondary" className="max-w-full" title={tag}>
+                  <span className="truncate">{tag}</span>
                 </Badge>
               ) : (
-                <Link key={tag} href={`/books?tag=${encodeURIComponent(tag)}`}>
-                  <Badge variant="secondary" className="hover:bg-accent">
-                    {tag}
+                <Link
+                  key={tag}
+                  href={`/books?tag=${encodeURIComponent(tag)}`}
+                  className="max-w-full"
+                  title={tag}
+                >
+                  <Badge variant="secondary" className="max-w-full hover:bg-accent">
+                    <span className="truncate">{tag}</span>
                   </Badge>
                 </Link>
               ),

@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { BackupReminder } from "@/components/backup-reminder";
 import { CoverTilt } from "@/components/cover-tilt";
 import { StickerSprite } from "@/components/cover-stickers";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { Nav } from "@/components/nav";
+import { NavigationProgress } from "@/components/navigation-progress";
 import { OfflineProvider } from "@/components/offline-provider";
 import { OwnCss } from "@/components/own-css";
 import { PreferencesProvider } from "@/components/preferences-provider";
@@ -43,6 +45,10 @@ export default async function AppLayout({
           Skip to content
         </a>
         <Nav />
+        {/* A thin bar while a slow page is on its way. */}
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 outline-none">
           <BackupReminder />
           {children}

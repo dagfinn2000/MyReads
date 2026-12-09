@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { BookFormat, BookOwnership, ReadingStatus } from "@/lib/enums";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ImageOff } from "lucide-react";
 import type { ActionState } from "@/lib/actions/helpers";
 import type { CatalogueDiffRow, CatalogueValues } from "@/lib/catalogue-values";
 import { FORMAT_LABELS, OWNERSHIP_LABELS, toDateInputValue } from "@/lib/display";
@@ -117,6 +117,8 @@ export function BookForm({
   const formRef = useRef<HTMLFormElement>(null);
   // Controlled so the cover picker and upload can set it programmatically.
   const [coverUrl, setCoverUrl] = useState(initial.coverUrl ?? "");
+  // The cover address whose picture didn't load, to say so in the preview.
+  const [brokenCover, setBrokenCover] = useState<string | null>(null);
   // Format, ownership and shelf are controlled, each with a plain hidden
   // input carrying it: the Radix Select's own hidden select reverts to its
   // mount-time value whenever the form is reset (see reading-card.tsx),
@@ -193,12 +195,26 @@ export function BookForm({
         {/* Capped below md so the stacked mobile layout doesn't blow the
             preview up to full width (and ~1.5x screen height). */}
         <div className="mx-auto aspect-[2/3] w-full max-w-52 overflow-hidden rounded-md border bg-muted md:mx-0 md:max-w-none">
-          {coverUrl ? (
+          {coverUrl && brokenCover === coverUrl ? (
+            <div
+              role="status"
+              className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-xs text-muted-foreground"
+            >
+              <ImageOff className="size-8 text-muted-foreground/50" />
+              The picture at this address didn’t load.
+            </div>
+          ) : coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
+              key={coverUrl}
               src={coverUrl}
               alt="Cover preview"
               className="h-full w-full object-cover"
+              // Also one that failed before the page could hear it.
+              ref={(el) => {
+                if (el?.complete && el.naturalWidth === 0) setBrokenCover(coverUrl);
+              }}
+              onError={() => setBrokenCover(coverUrl)}
             />
           ) : (
             <div className="flex h-full items-center justify-center">

@@ -25,6 +25,10 @@ export function CoverPicker({
   const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [covers, setCovers] = useState<CoverCandidate[] | null>(null);
+  // Catalogue covers that didn't load (a host that's down, a cover it
+  // lists but no longer has): left out rather than shown as broken boxes.
+  const [unloaded, setUnloaded] = useState<ReadonlySet<string>>(new Set());
+  const shown = covers?.filter((c) => !unloaded.has(c.url)) ?? null;
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,15 +129,15 @@ export function CoverPicker({
 
       {error && <p className="text-xs text-destructive">{error}</p>}
 
-      {covers !== null && covers.length === 0 && !error && (
+      {shown !== null && shown.length === 0 && !error && (
         <p className="text-xs text-muted-foreground">
           No covers found. Try the upload button, or paste an image URL above.
         </p>
       )}
 
-      {covers !== null && covers.length > 0 && (
+      {shown !== null && shown.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
-          {covers.map((c) => (
+          {shown.map((c) => (
             <button
               key={c.url}
               type="button"
@@ -150,6 +154,7 @@ export function CoverPicker({
                 alt={`Cover option from ${SOURCE_LABELS[c.source]}`}
                 loading="lazy"
                 className="h-full w-full object-cover"
+                onError={() => setUnloaded((u) => new Set(u).add(c.url))}
               />
             </button>
           ))}
