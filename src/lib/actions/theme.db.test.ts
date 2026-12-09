@@ -5,8 +5,8 @@ import { prisma } from "@/lib/prisma";
  * Saving the picked theme on the account (the palette menu), so every
  * browser the reader signs in from paints it on first load. What's saved
  * ends up in every page's <html>, so only a real theme, or a real
- * light-and-dark pair, is kept; a retired theme is kept as the one that
- * replaced it; and the sign-in page's picker (no account yet) saves nothing.
+ * light-and-dark pair, is kept; a theme retired in 2.x is not; and the
+ * sign-in page's picker (no account yet) saves nothing.
  */
 
 let currentUserId: string | null = null;
@@ -39,9 +39,9 @@ describe("saveTheme", () => {
     expect(await saved()).toBe("auto:sepia-light:sepia");
   });
 
-  it("keeps a retired theme as the one that took its place", async () => {
+  it("ignores a theme retired in 2.x", async () => {
     await saveTheme("kanagawa");
-    expect(await saved()).toBe("dracula");
+    expect(await saved()).toBe("light");
   });
 
   it("ignores anything that isn't a theme, or a pair the wrong way round", async () => {

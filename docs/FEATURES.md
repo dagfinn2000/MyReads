@@ -4,9 +4,10 @@ The [README](../README.md) has the short version. This page goes through
 the app page by page. Themes have a page of their own:
 [THEMES.md](THEMES.md).
 
-Almost everything here can be changed or switched off in **Preferences**,
-on the Account page (the person icon in the top bar). Where a feature has
-a setting, its place is given like this: Preferences > Motion.
+Almost everything here can be changed or switched off in the
+[settings](#settings), on the Account page (the person icon in the top
+bar). Where a feature has a setting, its place there is given like this:
+Motion and sound > Motion. That's the group first, then the section in it.
 
 - [The pages at a glance](#the-pages-at-a-glance)
 - [Adding books](#adding-books)
@@ -17,14 +18,14 @@ a setting, its place is given like this: Preferences > Motion.
 - [The reading room](#the-reading-room)
 - [Friends](#friends)
 - [Look and feel](#look-and-feel)
-- [Preferences](#preferences)
+- [Settings](#settings)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Signing in](#signing-in)
 - [Backups](#backups)
 
 ## The pages at a glance
 
-The top bar links to these pages. Preferences > Pages and navigation
+The top bar links to these pages. Pages > Pages and navigation
 changes which links it shows and in what order.
 
 | Page | What it's for |
@@ -38,7 +39,7 @@ changes which links it shows and in what order.
 | **Room** | The reading room: your library drawn as a pixel-art house |
 | **Series** | Every series you have and how far you are (off by default) |
 | **Authors** | Every author in your library (off by default) |
-| **Account** | Preferences, password, passkeys, backups (the person icon) |
+| **Account** | Settings, password, passkeys, backups (the person icon) |
 | **Friends** | Other people on your server: what they're reading, requests, and invite links (the two-person icon, once you have a friend) |
 
 The top bar also has quick find (the magnifier), a backup download, the
@@ -64,11 +65,11 @@ books, restore a backup from another MyReads server, or pick a theme.
   [Open Library](https://openlibrary.org/), the
   [National Library of Norway](https://api.nb.no/) and, if your server
   has a key, [Google Books](https://developers.google.com/books).
-  Preferences > Book search picks which of them to use and in what order.
+  Library > Book search picks which of them to use and in what order.
 - Pick a result to fill in the form, check or change anything, and save.
   Or type a book in by hand.
 - **Tags from the catalogue.** A book's subjects can come in as tags: all
-  of them, only tags you already use, or none (Preferences > New books).
+  of them, only tags you already use, or none (Library > New books).
   Renaming or removing a tag in Manage tags can apply to future imports
   too.
 - **Look up details** on a book's Edit page fills in what's missing, such
@@ -88,7 +89,7 @@ books, restore a backup from another MyReads server, or pick a theme.
 ### When you add a book
 
 - **Add and add another** brings you straight back for the next book.
-  Preferences > New books sets what adding a book does: open it, add
+  Library > New books sets what adding a book does: open it, add
   another, or go to the library.
 - A book added as **Read** can say when you finished it, or that you
   don't remember, so years of old reading don't land in this year's
@@ -120,13 +121,13 @@ is already in your library.
   each a kind of one of them: "Paused" under Currently Reading, say, or
   "On my shelf" under Want to Read. Each has its own colour and its own
   chip in the library. Stats and goals count it as the status it's a kind
-  of. Preferences > Reading statuses.
+  of. Library > Reading statuses.
 - **Re-reads** are kept as history and count in your stats.
 
 ### Ratings
 
 - Rate in half stars, whole stars or out of 10, or switch ratings off
-  (Preferences > Ratings).
+  (Reading > Ratings).
 - **Plot, characters and writing.** Under a book's rating, rate each of
   the three on its own if you like. Your overall rating stays your own,
   not their average.
@@ -141,7 +142,7 @@ is already in your library.
   you're likely to finish. A book you haven't logged for two weeks says
   when you last read it.
 - **Ebooks and audiobooks** can be logged in percent, and audiobooks in
-  hours and minutes listened (Preferences > Reading). Percent needs the
+  hours and minutes listened (Reading > Logging and goals). Percent needs the
   book's page count, and time needs the audiobook's length; both go on
   the book's Edit page.
 - **Finish by.** On a book's reading card, give it a day to have it read
@@ -164,7 +165,7 @@ is already in your library.
 
 ### Daily goal
 
-- Set a goal in pages or minutes (Preferences > Reading). A ring on Now
+- Set a goal in pages or minutes (Reading > Logging and goals). A ring on Now
   reading fills as you read through the day, with a small celebration
   when you reach it.
 - The ring counts the days in a row you've met the goal.
@@ -174,7 +175,7 @@ is already in your library.
 - A notification on your phone or computer at the time and on the days
   you choose, naming the book you read last and what's left of your daily
   goal. By default none comes on a day you've already read.
-- Turn them on in each browser you want them in, under Preferences >
+- Turn them on in each browser you want them in, under Reading >
   Reading reminders, which lists them all with a Test button.
 - They need MyReads opened over https. On an iPhone or iPad, add MyReads
   to the Home Screen first.
@@ -186,8 +187,8 @@ is already in your library.
 - On Now reading, your list comes first, then suggestions: the next book
   of a series you're reading, then the books you added last.
 - Starting or finishing a book takes it off the list.
-- Up next shows as books piled on a table, spines out. Preferences >
-  Appearance > Up next on Now reading can show a row of covers instead.
+- Up next shows as books piled on a table, spines out. Look >
+  Covers and books > Up next on Now reading can show a row of covers instead.
 
 ### On this day
 
@@ -266,7 +267,7 @@ and a book joins or leaves by itself when you change it.
 Add up to 20 fields of your own to every book, such as "Where it lives",
 "Price paid" or "Signed": text, a number, a date, yes or no, or a choice
 from your own list. Fill them in on the book's form; the library's
-search and **More filters** can find them. Preferences > Book fields.
+search and **More filters** can find them. Library > Book fields.
 
 ### Moods
 
@@ -277,13 +278,13 @@ search and **More filters** can find them. Preferences > Book fields.
 - The library's **Moods** filter finds books with any or all of the
   moods you tick, and leaves out the ones you switch to Not. You can also
   group the library by mood.
-- Preferences > Moods hides moods you never use, or adds up to 16 of your
+- Library > Moods hides moods you never use, or adds up to 16 of your
   own.
 
 ### Lending and borrowing
 
 - **Lent out.** Each book's **Lending** card keeps track of who has it
-  and since when. Give a loan a day it's due back (Preferences > Lending
+  and since when. Give a loan a day it's due back (Library > Lending
   can fill one in for you). Past that day the book turns red, shows under
   the **Overdue** filter, and the Library and Now reading pages remind
   you who has it.
@@ -305,7 +306,7 @@ search and **More filters** can find them. Preferences > Book fields.
   rainbow, each colour light to dark. Handy when all you remember is that
   the book was blue.
 - **Pick for me** opens a random book from the ones on screen, keeping to
-  your filters (Preferences > Pick for me can narrow it further).
+  your filters (Library > Pick for me can narrow it further).
 - **More like this.** At the foot of a book's page, up to eight books
   from your own shelves that share its genres, tags, moods or author.
 - **Back where you were.** A book opened from the library has an X in its
@@ -316,7 +317,7 @@ search and **More filters** can find them. Preferences > Book fields.
 
 ### The Series and Authors pages
 
-Their top bar links are off by default; add them in Preferences > Pages
+Their top bar links are off by default; add them in Pages > Pages
 and navigation. You can also open Series from a series heading in the
 library, and an author's card from an author heading.
 
@@ -352,11 +353,11 @@ library, and an author's card from an author heading.
   their covers, with the title running down each spine. Thick books are
   wider, and books you no longer have keep their place as an outline.
 - Books without a cover get one drawn with their title, or bound in
-  cloth with the title stamped in gilt (Preferences > Appearance > Books
+  cloth with the title stamped in gilt (Look > Covers and books > Books
   without a cover).
 
-Small touches on the covers. Each can be switched off in Preferences >
-Appearance (or Motion, where it moves):
+Small touches on the covers. Each can be switched off in Look >
+Covers and books (or Motion and sound, where it moves):
 
 | Touch | What you see |
 | --- | --- |
@@ -366,7 +367,7 @@ Appearance (or Motion, where it moves):
 | Dog-eared corners | A book you stopped has its corner folded down to keep your place |
 | Bookplates | A printed book you own has an "Ex libris" plate with your name and its number in your library |
 | Shadows under covers | A thin shadow, so a pale cover doesn't melt into a pale page |
-| Covers follow the pointer | With a mouse, a cover leans back where the pointer rests on it (Preferences > Motion) |
+| Covers follow the pointer | With a mouse, a cover leans back where the pointer rests on it (Motion and sound > Motion) |
 
 **Stickers.** Pin stickers such as Signed, First edition, Book club or
 Loved on a book's cover, from the Stickers button under the cover on its
@@ -379,7 +380,7 @@ page.
 ### What the Stats page shows
 
 Look at all time, this year, the last 12 months or the last 30 days.
-Preferences > Stats page chooses which cards show.
+Pages > Stats page chooses which cards show.
 
 - **Books and pages** per year, ratings, genres and formats.
 - **Reading days.** A calendar with a square for every day, darker the
@@ -393,11 +394,11 @@ Preferences > Stats page chooses which cards show.
 - **Your to-read pile.** How many books wait, how long the pile lasts at
   your pace, and the ones that have waited longest.
 - **Numbers written in ink.** As Stats opens, its big numbers write
-  themselves in like ink from a pen (Preferences > Stats page > Big
+  themselves in like ink from a pen (Pages > Stats page > Big
   numbers).
 - **Moods**, **Ratings** (including plot, characters and writing) and
   **Why you stopped**, once you have the data for them.
-- **What counts.** Preferences > Stats page decides whether pages read
+- **What counts.** Pages > Stats page decides whether pages read
   means whole books or the pages you log, whether books you stop count,
   and how audiobooks count.
 
@@ -428,7 +429,7 @@ Preferences > Stats page chooses which cards show.
 ### Monthly email
 
 An email on the morning of the 1st (08:00 where you are) with the month
-before in books. It's off until you turn it on in Preferences > Monthly
+before in books. It's off until you turn it on in Reading > Monthly
 email.
 
 - Books finished, pages, reading days and time read, each beside the
@@ -447,7 +448,7 @@ email.
 ## The reading room
 
 The **Room** page draws your library as a cozy pixel-art house. Don't want
-it? Turn it off in Preferences > Reading room and the Room link goes away.
+it? Turn it off in Pages > Reading room and the Room link goes away.
 
 ![The reading room as a cottage in autumn, with a book's title showing over its spine](room.png)
 
@@ -463,7 +464,7 @@ it? Turn it off in Preferences > Reading room and the Room link goes away.
 - Light themes show it by day, dark themes at night with the lamps lit.
   The room takes on the light outside: rosy at sunrise, amber at sunset.
 - While the reading timer runs, a candle burns down on the table by the
-  armchair (Preferences > Reading room can leave it unlit).
+  armchair (Pages > Reading room can leave it unlit).
 
 ### Decorate
 
@@ -490,7 +491,7 @@ Everything below is under **Decorate** on the Room page.
   and a picket fence.
 - **The seasons.** Pick the time of year or follow the calendar: blossom
   in spring, falling leaves in autumn, snow on the roof in winter. With
-  Weather outside on (Preferences > Appearance), the real weather falls
+  Weather outside on (Look > Colours and page), the real weather falls
   round the house too.
 - **Holidays.** Christmas, Halloween, Easter, Midsummer or New Year's
   Eve, all year round or each in its own days.
@@ -507,7 +508,7 @@ it. With animations off they stand still by the fire.
 - Keep up to six saved looks, or let **Surprise me** pick.
 - Give them a pet: a cat, a dog, a rabbit, a hedgehog, a fox or a little
   dragon.
-- Preferences > Reading room can keep the house and leave the avatar out.
+- Pages > Reading room can keep the house and leave the avatar out.
 
 ![The reading room as a castle in winter, in a dark theme](room-dark.png)
 
@@ -519,8 +520,9 @@ shared with anyone who isn't your friend.
 
 - **Add a friend.** On the **Friends** page, type their username. They
   get a request, and you're friends once they say yes. Either of you can
-  stop being friends at any time. Open the page from Account > Friends and
-  sharing, or type "friends" in quick find.
+  stop being friends at any time. To open the page, use **Friends and
+  sharing** in the Account group of the Account page, or type "friends"
+  in quick find.
 - **Invite someone new.** **Make an invite link** gives you a link to the
   sign-up page that works even when sign-ups are closed on your server.
   The person who uses it becomes your friend as soon as their account is
@@ -546,8 +548,8 @@ shared with anyone who isn't your friend.
   a broadsheet.
 - Give one device a theme of its own, have the theme follow your device's
   light or dark mode, or give a part of the app (Stats, say) its own
-  theme in Preferences > Theme.
-- **Your own CSS.** Preferences > Your own CSS adds your own styles to
+  theme in Look > Theme.
+- **Your own CSS.** Look > Your own CSS adds your own styles to
   every page except the Account page. Each page says which part of the
   app it is (`data-section` on the `html` element), so a rule can aim at
   one part. Add `?css=off` to any address to see a page without it.
@@ -556,15 +558,15 @@ shared with anyone who isn't your friend.
 
 ### Backgrounds
 
-- **26 background textures** (Preferences > Appearance > Background).
+- **26 background textures** (Look > Colours and page > Background).
   Five of them move: rain falls on Rain, snow drifts on Snow, stars
   twinkle on Starry night, the light shifts on Aurora, and drops ripple
   the pond on Ripples. Sky changes colour with the time of day.
 - **Light through the day.** Over the moving backgrounds and the scene
   themes, a rosy glow rises at sunrise and an amber one at sunset, and at
-  night the dark draws in from the edges. Preferences > Appearance can
+  night the dark draws in from the edges. Look > Colours and page can
   keep it daylight all day.
-- **Weather outside.** If you turn it on (Preferences > Appearance), it
+- **Weather outside.** If you turn it on (Look > Colours and page), it
   rains or snows on your background while it does where you are. Your
   browser asks [Open-Meteo](https://open-meteo.com/) for the weather
   every twenty minutes while MyReads is open, for a place rounded to
@@ -573,7 +575,7 @@ shared with anyone who isn't your friend.
 
 ### Text and fonts
 
-Preferences > Text.
+Look > Text.
 
 - **Text size**, and a **font** for everything, for headings and for long
   text (descriptions, reviews, quotes, notes), from about fifty: sans
@@ -590,7 +592,7 @@ Preferences > Text.
 
 ### Motion
 
-Preferences > Motion. Every animation stops when Animations is off, or
+Motion and sound > Motion. Every animation stops when Animations is off, or
 when your device asks for reduced motion.
 
 | Animation | What happens | Instead you can have |
@@ -611,7 +613,7 @@ sign in, and the form shakes at a wrong password.
 
 ### Sounds
 
-Off until you turn them on in Preferences > Sound: a page turning when
+Off until you turn them on in Motion and sound > Sound: a page turning when
 you log pages, a soft thud when you shelve a book, a chime when you finish
 one, a flourish when you reach your daily goal, a thunk when you add a
 book and a tick when you rate one. Quiet, medium or loud, and each one can
@@ -625,46 +627,77 @@ download.
   [Reading without a connection](#reading-without-a-connection)).
 - The top bar shows the same links as icons.
 
-## Preferences
+## Settings
 
-On the Account page. **Find a setting**, the box at the top, finds any of
-them as you type ("ribbon", "fonts", "time zone") and takes you straight
-to it. Quick find (Ctrl+K) finds settings too. Your preferences are saved
-to your account, so they follow you to every device.
+On the Account page. They come in seven groups: down the side on a
+computer, and as a row of tabs to swipe along on a phone. **Find a
+setting**, the box at the top, finds any of them as you type ("ribbon",
+"fonts", "time zone") and takes you straight to it, whichever group it's
+in. Quick find (Ctrl+K) finds settings too. Your settings are saved to
+your account, so they follow you to every device.
 
-![The Account page, with Find a setting at the top and the first Preferences sections](account.png)
+![The Account page: the groups down the side, and the five styles at the top of Look](account.png)
 
-| Section | What you set there |
+### Styles
+
+The quickest way to make MyReads quieter or livelier. At the top of
+Look, five styles set the small touches, the animations and the sounds in
+one go:
+
+| Style | What you get |
 | --- | --- |
-| New books | What a new book starts as, which tags come in from the catalogues, what happens after adding |
-| Book search | Which catalogues to search, and in what order |
-| Reading | How you log reading, ebooks and audiobooks, your pace, the daily goal |
-| Reading reminders | When reminders come, and the browsers they come to |
-| Monthly email | Whether you get it, the address, and months with no reading |
-| Dates and numbers | Date and number formats, time zone, first day of the week |
-| Sorting | How titles and authors sort, with Norwegian, Danish, Swedish and German alphabets |
-| Library | Which status tabs show, what the search looks in (tags, ISBN, your review) |
-| Reading statuses | Names for the statuses, and statuses of your own |
-| Book fields | Fields of your own on every book |
-| Moods | Which moods are offered, and moods of your own |
-| Pick for me | What Pick for me leaves out |
-| Lending | How long you usually lend books for, and overdue reminders |
-| Ratings | The rating style, and whether to rate plot, characters and writing too |
-| Theme | A theme for each part of the app |
-| Appearance | Accent colour, covers, the small touches, spacing, dividers, corners, cards, background, light and weather, and a wash of the cover's colours behind a book's page |
-| Motion | Every animation, one by one |
-| Sound | Sounds, volume, and each sound on its own |
-| Text | Text size, fonts and book typography |
-| Your own CSS | Styles of your own |
-| Pages and navigation | Which page opens first, the top bar's links and their order, keyboard shortcuts |
-| Reading room | The room, your avatar, and the candle |
-| Book page | Which cards a book's page shows and in what order, long descriptions, your own "Find it at" links |
-| Stats page | Which cards show, what counts in your stats, and whether big numbers write themselves in |
-| Saved views | Rename and reorder your saved library views |
+| Simple | Just the books: no touches, no sound, and only a quick fade between pages |
+| Calm | Every touch, but nothing jumps: soft fades, still backgrounds, no sound |
+| Standard | How MyReads comes: every touch and animation, and no sound |
+| Cosy | Like a printed book: clothbound covers, set type, page turns and soft sounds |
+| Everything on | Every touch, every animation and every sound |
+
+- Picking one changes only the settings that don't already fit it, and
+  says how many that was. **Undo** puts them back.
+- Your theme, accent colour, background, fonts and text size stay as they
+  are. So do choices that fit any style, such as your ribbon's colour.
+- Every setting can still be changed on its own afterwards. The card
+  marks the style your settings fit, or says which one your own mix is
+  nearest.
+- Nothing changes until you pick one, so upgrading keeps everything as
+  you had it.
+
+### What's in each group
+
+| Group | Section | What you set there |
+| --- | --- | --- |
+| Look | Style | The five styles above |
+| | Theme | A theme for each part of the app |
+| | Colours and page | Accent colour, background, cards, corners, spacing, dividers, light through the day, weather, and a wash of the cover's colours behind a book's page |
+| | Covers and books | Books without a cover, ribbons and spines, Up next, shelf wear, dog-ears, bookplates, cover shadows |
+| | Text | Text size, fonts and book typography |
+| | Your own CSS | Styles of your own |
+| Motion and sound | Motion | Every animation, one by one |
+| | Sound | Sounds, volume, and each sound on its own |
+| Reading | Logging and goals | How you log reading, ebooks and audiobooks, your pace, the daily goal |
+| | Ratings | The rating style, and whether to rate plot, characters and writing too |
+| | Reading reminders | When reminders come, and the browsers they come to |
+| | Monthly email | Whether you get it, the address, and months with no reading |
+| Library | New books | What a new book starts as, which tags come in from the catalogues, what happens after adding |
+| | Book search | Which catalogues to search, and in what order |
+| | Tabs and search | Which status tabs show, what the search looks in (tags, ISBN, your review) |
+| | Reading statuses | Names for the statuses, and statuses of your own |
+| | Book fields | Fields of your own on every book |
+| | Moods | Which moods are offered, and moods of your own |
+| | Saved views | Rename and reorder your saved library views |
+| | Pick for me | What Pick for me leaves out |
+| | Lending | How long you usually lend books for, and overdue reminders |
+| Pages | Pages and navigation | Which page opens first, the top bar's links and their order, keyboard shortcuts |
+| | Book page | Which cards a book's page shows and in what order, long descriptions, your own "Find it at" links |
+| | Stats page | Which cards show, what counts in your stats, and whether big numbers write themselves in |
+| | Reading room | The room, your avatar, and the candle |
+| Dates and sorting | Dates and numbers | Date and number formats, time zone, first day of the week |
+| | Sorting | How titles and authors sort, with Norwegian, Danish, Swedish and German alphabets |
+| Account | | Your password, passkeys, signing out other devices, backups, and deleting your account |
 
 ## Keyboard shortcuts
 
-On a computer, unless you turn them off in Preferences > Pages and
+On a computer, unless you turn them off in Pages > Pages and
 navigation. They work whenever you're not typing in a box. Press `?` on
 any page to see them.
 

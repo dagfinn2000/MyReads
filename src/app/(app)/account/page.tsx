@@ -82,145 +82,141 @@ export default async function AccountPage() {
         </Suspense>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{user.username}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Member since {formatDate(user.createdAt, prefs)} ·{" "}
-            {formatNumber(bookCount, prefs)} book{bookCount === 1 ? "" : "s"} in
-            the library
-          </p>
-          <p className="mt-2 text-sm">
-            <Link href="/friends" className="underline underline-offset-4">
-              Friends and sharing
-            </Link>
-            <span className="text-muted-foreground">
-              {" "}· other readers on this server, invite links, and what they can see
-            </span>
-          </p>
-        </CardContent>
-      </Card>
+      {/* Keyed on the zone: the first visit fills it in from the
+          browser, and the form should show the zone it picked. */}
+      <PreferencesForm
+        key={stored.timeZone}
+        initial={stored}
+        serverTimeZone={serverTimeZone()}
+        timeZones={timeZones}
+        googleAvailable={googleBooksEnabled()}
+        savedViews={orderByIds(savedViews, prefs.savedViewOrder)}
+        reminders={{
+          available: remindersEnabled(),
+          devices: pushDevices.map((d) => ({ ...d, createdAt: d.createdAt.toISOString() })),
+        }}
+        monthlyEmail={{
+          available: mailEnabled(),
+          lastSent: user.lastMonthlyEmail,
+          next: nextMonthlyEmail(user.lastMonthlyEmail, now, zone),
+          latest: lastMonth(now, zone),
+        }}
+        username={user.username}
+        account={
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle>{user.username}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Member since {formatDate(user.createdAt, prefs)} ·{" "}
+                  {formatNumber(bookCount, prefs)} book{bookCount === 1 ? "" : "s"} in
+                  the library
+                </p>
+                <p className="mt-2 text-sm">
+                  <Link href="/friends" className="underline underline-offset-4">
+                    Friends and sharing
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}· other readers on this server, invite links, and what they can see
+                  </span>
+                </p>
+              </CardContent>
+            </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Preferences</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {/* Keyed on the zone: the first visit fills it in from the
-              browser, and the form should show the zone it picked. */}
-          <PreferencesForm
-            key={stored.timeZone}
-            initial={stored}
-            serverTimeZone={serverTimeZone()}
-            timeZones={timeZones}
-            googleAvailable={googleBooksEnabled()}
-            savedViews={orderByIds(savedViews, prefs.savedViewOrder)}
-            reminders={{
-              available: remindersEnabled(),
-              devices: pushDevices.map((d) => ({ ...d, createdAt: d.createdAt.toISOString() })),
-            }}
-            monthlyEmail={{
-              available: mailEnabled(),
-              lastSent: user.lastMonthlyEmail,
-              next: nextMonthlyEmail(user.lastMonthlyEmail, now, zone),
-              latest: lastMonth(now, zone),
-            }}
-            username={user.username}
-          />
-        </CardContent>
-      </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Change password</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ChangePasswordForm />
+              </CardContent>
+            </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Change password</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ChangePasswordForm />
-        </CardContent>
-      </Card>
+            <Card id="signing-in" className="scroll-mt-20">
+              <CardHeader>
+                <CardTitle>Signing in</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-6">
+                <section className="grid gap-3" data-setting="Passkeys">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Passkeys</h3>
+                  <PasskeySettings
+                    prefs={prefs}
+                    passkeys={passkeys.map((p) => ({
+                      id: p.id,
+                      name: p.name,
+                      createdAt: p.createdAt.toISOString(),
+                      lastUsedAt: p.lastUsedAt?.toISOString() ?? null,
+                    }))}
+                  />
+                </section>
+                <section className="grid gap-3" data-setting="Sign out everywhere else">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Other devices</h3>
+                  <SignOutEverywhereElse />
+                </section>
+              </CardContent>
+            </Card>
 
-      <Card id="signing-in" className="scroll-mt-20">
-        <CardHeader>
-          <CardTitle>Signing in</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-6">
-          <section className="grid gap-3" data-setting="Passkeys">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Passkeys</h3>
-            <PasskeySettings
-              prefs={prefs}
-              passkeys={passkeys.map((p) => ({
-                id: p.id,
-                name: p.name,
-                createdAt: p.createdAt.toISOString(),
-                lastUsedAt: p.lastUsedAt?.toISOString() ?? null,
-              }))}
-            />
-          </section>
-          <section className="grid gap-3" data-setting="Sign out everywhere else">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Other devices</h3>
-            <SignOutEverywhereElse />
-          </section>
-        </CardContent>
-      </Card>
+            {/* scroll-mt clears the sticky top bar for /account#backup, where
+                the backup reminder links. */}
+            <Card id="backup" className="scroll-mt-20">
+              <CardHeader>
+                <CardTitle>Backup</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3">
+                <p className="text-sm text-muted-foreground">
+                  Download your library (books, notes, quotes, shelves, goals — cover
+                  images included) as a zip, or restore a backup (zip, or JSON
+                  from older versions). Restoring merges: books you already have
+                  are skipped.
+                </p>
+                <p className="text-sm" aria-live="polite">
+                  {backupStatusText(user.lastBackupAt, new Date(), prefs)}
+                </p>
+                <div className="flex flex-wrap items-start gap-2">
+                  <BackupDownloadButton lastBackupAt={user.lastBackupAt?.toISOString() ?? null} />
+                  <RestoreBackup />
+                </div>
+                {serverBackups && (
+                  <ServerBackupList
+                    note={serverBackupNote(serverBackups, new Date(), prefs.timeZone, serverTimeZone())}
+                    copies={copies.map((copy) => ({
+                      name: copy.name,
+                      date: formatDayKey(copy.day, prefs.dateFormat),
+                      size: formatFileSize(copy.bytes, prefs),
+                    }))}
+                    lastBackupAt={user.lastBackupAt?.toISOString() ?? null}
+                  />
+                )}
+                <BackupReminderSetting initial={stored.backupReminder} />
+              </CardContent>
+            </Card>
 
-      {/* scroll-mt clears the sticky top bar for /account#backup, where
-          the backup reminder links. */}
-      <Card id="backup" className="scroll-mt-20">
-        <CardHeader>
-          <CardTitle>Backup</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          <p className="text-sm text-muted-foreground">
-            Download your library (books, notes, quotes, shelves, goals — cover
-            images included) as a zip, or restore a backup (zip, or JSON
-            from older versions). Restoring merges: books you already have
-            are skipped.
-          </p>
-          <p className="text-sm" aria-live="polite">
-            {backupStatusText(user.lastBackupAt, new Date(), prefs)}
-          </p>
-          <div className="flex flex-wrap items-start gap-2">
-            <BackupDownloadButton lastBackupAt={user.lastBackupAt?.toISOString() ?? null} />
-            <RestoreBackup />
-          </div>
-          {serverBackups && (
-            <ServerBackupList
-              note={serverBackupNote(serverBackups, new Date(), prefs.timeZone, serverTimeZone())}
-              copies={copies.map((copy) => ({
-                name: copy.name,
-                date: formatDayKey(copy.day, prefs.dateFormat),
-                size: formatFileSize(copy.bytes, prefs),
-              }))}
-              lastBackupAt={user.lastBackupAt?.toISOString() ?? null}
-            />
-          )}
-          <BackupReminderSetting initial={stored.backupReminder} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Delete account</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <p className="text-sm text-muted-foreground">
-            Deleting your account removes your entire library from this
-            instance — permanently. A backup zip restores into any MyReads
-            instance, so grab one first if there’s any doubt.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <a href="/api/export">
-                <HardDriveDownload data-slot="icon" />
-                Download backup
-              </a>
-            </Button>
-            <DeleteAccount bookCount={bookCount} />
-          </div>
-        </CardContent>
-      </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Delete account</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <p className="text-sm text-muted-foreground">
+                  Deleting your account removes your entire library from this
+                  instance — permanently. A backup zip restores into any MyReads
+                  instance, so grab one first if there’s any doubt.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild variant="outline">
+                    <a href="/api/export">
+                      <HardDriveDownload data-slot="icon" />
+                      Download backup
+                    </a>
+                  </Button>
+                  <DeleteAccount bookCount={bookCount} />
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        }
+      />
     </div>
   );
 }

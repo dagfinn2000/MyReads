@@ -55,6 +55,25 @@ the same database in one step, the *baseline*. On a 2.5 database nothing
 is rebuilt and no data is touched: the baseline is only recorded as done,
 next to the 38 steps that are already there.
 
+**Settings from before 2.x's last changes are updated once.** 2.x still
+understood a few settings saved by older versions. 3.0 updates them in
+the database on its first start and then stops reading the old forms:
+
+- An account, or a part of the app, still set to one of the
+  [themes retired in 2.x](THEMES.md#retired-themes) is set to the theme
+  that replaced it, the one 2.x already showed. A theme picked for one
+  device only, on that device, isn't moved: it shows the account's theme
+  until you pick again.
+- "Copy subjects from the catalogue as tags", if it was turned off before
+  it had three choices, is saved as **Off**.
+
+**Reminders from before 2.3 need turning on again.** Browsers that turned
+reading reminders on before 2.3 used a separate helper file, which 2.3
+replaced the next time the app was opened. 3.0 removes that file. A
+browser that hasn't opened MyReads since may stop showing reminders: open
+MyReads there and turn them on again under Preferences > Reading
+reminders.
+
 ## If the app won't start
 
 `docker compose logs app` says why.

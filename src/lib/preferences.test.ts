@@ -268,14 +268,9 @@ describe("parsePreferences: the newer settings", () => {
     expect(invalid.statsPeriod).toBe("all");
   });
 
-  it("reads the old importTags switch", () => {
-    expect(parsePreferences({ importTags: false }).importTagsMode).toBe("off");
-    expect(parsePreferences({ importTags: true }).importTagsMode).toBe("all");
-    expect(parsePreferences({ importTags: "no" }).importTagsMode).toBe("all");
-    // The newer setting wins once it's saved.
-    expect(parsePreferences({ importTags: false, importTagsMode: "known" }).importTagsMode).toBe(
-      "known",
-    );
+  it("leaves the 2.x importTags switch to the migration that replaced it", () => {
+    expect(parsePreferences({ importTags: false }).importTagsMode).toBe("all");
+    expect(parsePreferences({ importTagsMode: "off" }).importTagsMode).toBe("off");
   });
 
   it("offers Now reading as a start page and a top-bar link", () => {

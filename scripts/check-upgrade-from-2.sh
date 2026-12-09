@@ -7,7 +7,8 @@
 # migrations (taken from the v2.5.0 tag) with a little data put in, then
 # upgraded with `npm run db:migrate`; and one new, made by `npm run
 # db:migrate` alone. Fails unless both end up with the same tables,
-# columns, indexes, keys and types, and the data is still there. Run by CI;
+# columns, indexes, keys and types, the data is still there, and settings
+# 3.0 no longer reads are brought up to date. Run by CI;
 # needs git with the v2.5.0 tag, psql and this checkout's node_modules.
 set -euo pipefail
 
@@ -37,10 +38,13 @@ echo "[upgrade] building a 2.5 database"
 git -C "$ROOT" archive v2.5.0 prisma/migrations prisma/schema.prisma prisma.config.ts | tar -x -C "$WORK"
 DATABASE_URL="$SERVER/$OLD" quiet "$ROOT/node_modules/.bin/prisma" migrate deploy --config "$WORK/prisma.config.ts"
 
-# A reader with a book, a shelf and a reading-log entry, as 2.5 left them.
+# A reader with a book, a shelf and a reading-log entry, as 2.5 left them,
+# and one still on settings that 3.0 no longer reads.
 sql "$OLD" "
   INSERT INTO \"User\" (id, username, \"passwordHash\", theme, preferences)
-    VALUES ('u1', 'reader', 'x', 'dracula', '{\"motion\": \"calm\"}');
+    VALUES ('u1', 'reader', 'x', 'dracula', '{\"motion\": \"calm\"}'),
+           ('u2', 'old', 'x', 'auto:catppuccin-latte:gruvbox',
+            '{\"importTags\": false, \"partThemes\": {\"stats\": \"sea-glass\"}}');
   INSERT INTO \"Book\" (id, \"userId\", title, authors, \"searchText\", \"updatedAt\")
     VALUES ('b1', 'u1', 'Brontë', ARRAY['Anne'], 'bronte anne', now());
   INSERT INTO \"Shelf\" (id, \"userId\", name) VALUES ('s1', 'u1', 'Favourites');
@@ -88,5 +92,13 @@ if [ "$DATA" != "1 1 1" ]; then
   exit 1
 fi
 
+SETTINGS="$(sql "$OLD" "SELECT theme || ' ' || (preferences - 'motion')::text FROM \"User\" ORDER BY id")"
+WANT="$(printf '%s\n' 'dracula {}' 'auto:lilac:dark {"partThemes": {"stats": "porcelain"}, "importTagsMode": "off"}')"
+if [ "$SETTINGS" != "$WANT" ]; then
+  echo "[upgrade] FAIL: old settings weren't brought up to date:"
+  echo "$SETTINGS"
+  exit 1
+fi
+
 for db in "$OLD" "$NEW"; do sql postgres "DROP DATABASE $db"; done
-echo "[upgrade] ok: $(wc -l <"$WORK/new.txt") schema lines match, data kept"
+echo "[upgrade] ok: $(wc -l <"$WORK/new.txt") schema lines match, data and settings kept"

@@ -17,7 +17,7 @@ import {
 } from "@/lib/weather";
 
 /**
- * Preferences > Appearance > Weather outside (lib/weather.ts): on or off,
+ * Look > Colours and page > Weather outside (lib/weather.ts): on or off,
  * and the place the weather is for. The place comes from the device
  * ("Use where I am", which the browser asks the reader about first) or from
  * a town typed in and looked up. Turning it on with no place yet asks the
