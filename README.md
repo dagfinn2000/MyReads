@@ -7,8 +7,9 @@ the books you own, what you're reading and what you thought of them.
 
 ## What it does
 
-- **Add books** by searching Open Library and other catalogues, or by
-  scanning the barcode with your phone, a whole shelf at a time.
+- **Add books** by searching Open Library and other catalogues, by
+  scanning the barcode with your phone, a whole shelf at a time, or bring
+  your whole library over from Goodreads or StoryGraph.
 - **Track your reading:** the page you're on, your pace, a reading
   timer, a daily goal and reminders. Logging works offline too.
 - **Organise your library** with shelves, smart shelves that fill
@@ -30,8 +31,8 @@ the books you own, what you're reading and what you thought of them.
 It works on a phone and installs on the home screen like an app. Each
 person gets their own account and library.
 
-Left out on purpose: anything social, recommendations of books you don't
-have, and importing books from a spreadsheet (CSV).
+Left out on purpose: anything social, and recommendations of books you
+don't have.
 
 **Read more:** every feature, page by page, in
 [docs/FEATURES.md](docs/FEATURES.md), and every theme in

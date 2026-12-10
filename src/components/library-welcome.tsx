@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 /**
  * What an empty library shows: a welcome with three ways to start. Add
  * books (a whole shelf by barcode, if you like), bring a library over
- * from a backup, or pick a look from the top bar's theme menu.
+ * from Goodreads, StoryGraph or a backup, or pick a look from the top
+ * bar's theme menu.
  */
 export function LibraryWelcome({ themeCount }: { themeCount: number }) {
   return (
@@ -43,11 +44,16 @@ export function LibraryWelcome({ themeCount }: { themeCount: number }) {
           n={2}
           icon={ArchiveRestore}
           title="Bring a library with you"
-          text="Moving from another MyReads server? Restore its backup zip, covers, notes and all."
+          text="Coming from Goodreads or StoryGraph? Import their export file. From another MyReads server? Restore its backup, covers, notes and all."
           action={
-            <Button asChild size="sm" variant="outline">
-              <Link href="/account#backup">Restore a backup</Link>
-            </Button>
+            <span className="flex flex-wrap gap-2">
+              <Button asChild size="sm" variant="outline">
+                <Link href="/books/import">Import a file</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/account#backup">Restore a backup</Link>
+              </Button>
+            </span>
           }
         />
         <Step

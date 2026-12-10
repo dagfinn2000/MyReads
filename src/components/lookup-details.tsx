@@ -98,8 +98,9 @@ function shorten(s: string, max = 200): string {
 }
 
 /**
- * "Look up details" on the edit page: asks the catalogues about the book
- * and offers what they know as ticked or unticked rows. Empty fields come
+ * "Look up details" on the edit page and on Add book's manual entry: asks
+ * the catalogues about the book and offers what they know as ticked or
+ * unticked rows. Empty fields come
  * ticked; anything that would replace what the reader typed comes
  * unticked. Filling puts the values into the form, which still has to be
  * saved.
@@ -108,8 +109,11 @@ export function LookupDetails({
   settings,
   read,
   onFill,
+  adding = false,
 }: {
   settings: TagImportSettings;
+  /** On the add page, where the form adds the book rather than saving it. */
+  adding?: boolean;
   /** The form's current values. */
   read: () => CatalogueValues;
   onFill: (rows: CatalogueDiffRow[]) => void;
@@ -153,7 +157,7 @@ export function LookupDetails({
     close(
       chosen.length === 0
         ? null
-        : `Filled in ${chosen.length} field${chosen.length === 1 ? "" : "s"}. Save changes to keep them.`,
+        : `Filled in ${chosen.length} field${chosen.length === 1 ? "" : "s"}. ${adding ? "Add the book" : "Save changes"} to keep them.`,
     );
   }
 

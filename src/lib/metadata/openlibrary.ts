@@ -92,6 +92,15 @@ export async function searchOpenLibrary(
 interface OlWork {
   description?: string | { value?: string };
   subjects?: string[];
+  covers?: unknown[];
+}
+
+/** The first real cover of a work or edition. Open Library lists its cover
+ *  ids, with -1 for one taken down. Served by id, which (unlike a cover
+ *  looked up by ISBN) Open Library doesn't rate limit. */
+function coverOf(covers: unknown[] | undefined): string | null {
+  const id = covers?.find((c): c is number => typeof c === "number" && Number.isInteger(c) && c > 0);
+  return id ? `https://covers.openlibrary.org/b/id/${id}-L.jpg` : null;
 }
 
 /**
@@ -126,24 +135,25 @@ export async function getOpenLibraryDetails(
     .slice(0, 5)
     .map((s) => s.toLowerCase());
 
-  return { description, pageCount: null, tags, coverUrl: null };
+  return { description, pageCount: null, tags, coverUrl: coverOf(work?.covers) };
 }
 
 interface OlEdition {
   number_of_pages?: number;
   works?: { key?: string }[];
+  covers?: unknown[];
 }
 
 /**
  * One edition by ISBN: its own page count (search rows only carry the
- * median across every edition of the work) and the work it belongs to,
+ * median across every edition of the work), its own cover, and the work it belongs to,
  * which finds an Open Library id for a book that came from another
  * catalogue. Null when Open Library has no such edition or can't be
  * reached; a 404 is not cached, so an edition added later is found then.
  */
 export async function getOpenLibraryEdition(
   isbn: string,
-): Promise<{ pageCount: number | null; workId: string | null } | null> {
+): Promise<{ pageCount: number | null; workId: string | null; coverUrl: string | null } | null> {
   if (!looksLikeIsbn(isbn)) return null;
   const code = normalizeIsbn(isbn);
   // /isbn/{code}.json redirects to the edition's own record; fetch follows.
@@ -162,5 +172,6 @@ export async function getOpenLibraryEdition(
   return {
     pageCount: typeof pages === "number" && Number.isInteger(pages) && pages > 0 ? pages : null,
     workId: typeof workKey === "string" ? workKey.replace("/works/", "") || null : null,
+    coverUrl: coverOf(edition.covers),
   };
 }

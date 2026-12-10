@@ -124,7 +124,8 @@ export async function getBookDetails(
     description: gb?.description ?? ol?.description ?? null,
     pageCount: gb?.pageCount ?? edition?.pageCount ?? ol?.pageCount ?? null,
     tags,
-    coverUrl: gb?.coverUrl ?? ol?.coverUrl ?? null,
+    // The exact edition's cover before the work's, which may show another.
+    coverUrl: gb?.coverUrl ?? edition?.coverUrl ?? ol?.coverUrl ?? null,
     openLibraryId: workId,
   };
 }
