@@ -86,7 +86,7 @@ Each book in `books` is an object with these fields.
 | `seriesName`, `seriesNumber` | The series, and its place in it (`1.5` for a novella between 1 and 2) |
 | `openLibraryId` | Its Open Library work id, such as `"OL45883W"` |
 | `tags` | A list of tags |
-| `moods` | Mood keys: built-in ones such as `"cosy"`, or the reader's own from Preferences |
+| `moods` | Mood keys: built-in ones such as `"cosy"`, or the reader's own from Library > Moods |
 | `stickers` | Sticker keys, such as `"signed"`, in the order they were put on |
 | `fields` | The reader's own book fields, by field id: text, a number, a `"YYYY-MM-DD"` date or `true`/`false` |
 | `shelves` | Names of the shelves it is on |
@@ -122,7 +122,7 @@ title and first author, is skipped when restoring.
 | --- | --- |
 | `theme` | A theme id such as `"dracula"`, or `"auto:<light id>:<dark id>"` to follow the device |
 | `libraryView` | How the library is shown: sort, grouping, layout, card size and what each card shows |
-| `preferences` | Everything under Preferences, as the server stores it |
+| `preferences` | The rest of the Account page's settings, as the server stores them |
 | `defaultViewName` | The saved view the library opens on |
 | `shelfOrderNames`, `hiddenShelfNames`, `savedViewOrderNames` | Shelf and saved-view order and hiding, by name |
 

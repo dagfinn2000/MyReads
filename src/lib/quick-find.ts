@@ -191,7 +191,7 @@ export function quickPages(year: number): QuickPage[] {
       href: NAV_LINKS[item].href,
       aka: aka[item] ?? [],
     })),
-    { key: "account", label: "Preferences", href: "/account", aka: ["account", "settings", "theme", "backup"] },
+    { key: "account", label: "Account and settings", href: "/account", aka: ["preferences", "theme", "backup"] },
     { key: "friends", label: "Friends", href: "/friends", aka: ["sharing", "invite", "people", "members"] },
     {
       key: "tidy",

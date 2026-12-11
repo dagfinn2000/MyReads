@@ -52,7 +52,7 @@ button:focus-visible{outline:2px solid #8f3d2b;outline-offset:3px;}
 
 const GONE = page(
   "This link no longer works",
-  "<p>It may be from an older email. You can turn the monthly email off in MyReads, under Account › Preferences › Monthly email.</p>",
+  "<p>It may be from an older email. You can turn the monthly email off in MyReads, under Account › Reading › Monthly email.</p>",
   404,
 );
 
@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
   const account = await linkAccount(req);
   if (!account) return GONE;
   if (!account.on) {
-    return page("You’re all set", "<p>The monthly email is already off. You can turn it back on in MyReads, under Account › Preferences.</p>");
+    return page("You’re all set", "<p>The monthly email is already off. You can turn it back on in MyReads, under Account › Reading › Monthly email.</p>");
   }
   // Posts back to this same address, key and all.
   return page(
@@ -89,5 +89,5 @@ export async function POST(req: NextRequest) {
     UPDATE "User"
     SET "preferences" = COALESCE("preferences", '{}'::jsonb) || '{"monthlyEmail": false}'::jsonb
     WHERE "id" = ${account.id}`;
-  return page("The monthly email is off", "<p>You won’t get any more. You can turn it back on in MyReads, under Account › Preferences.</p>");
+  return page("The monthly email is off", "<p>You won’t get any more. You can turn it back on in MyReads, under Account › Reading › Monthly email.</p>");
 }

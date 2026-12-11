@@ -207,7 +207,7 @@ export function ShortcutsDialog({
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>
             They work whenever you’re not typing in a box. You can turn
-            them off in Preferences.
+            them off under Account › Pages › Pages and navigation.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">

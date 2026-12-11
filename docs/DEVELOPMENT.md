@@ -279,7 +279,7 @@ How books, settings and dates are stored.
   else, like "finished today" or a reading-log entry, is a moment, and
   counts on the day it was in the reader's time zone. `calendarDay` in
   [dates.ts](../src/lib/dates.ts) applies the rule. The time zone is taken
-  from the browser on the first visit and can be changed in Preferences.
+  from the browser on the first visit and can be changed in settings.
 - **Catalogue lookups are cached** in the `MetadataCache` table for a week,
   keyed by source and query. If a source is down, the last good answer is
   used, so a flaky Open Library doesn't break lookups that worked before.
@@ -348,7 +348,7 @@ How a theme is made. [THEMES.md](THEMES.md) lists them all.
   counts them.
 - **A theme can bring more than colours.** In its block, `--radius` gives
   it corners of its own and `--heading-font` a heading face (Corners and
-  Headings in Preferences only override them when set to something other
+  Headings in settings only override them when set to something other
   than "As the theme has them"), and `--page-gradient` with `--page-size`
   puts a picture behind the page. Such a theme also needs
   `ownBackground: true` in `THEMES` (a test checks the two agree): its
