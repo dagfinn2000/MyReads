@@ -472,6 +472,8 @@ Pages > Stats page chooses which cards show.
 - Through December and January, a card at the top of **Stats** says the
   year's review is ready, with **Play your year** right there. Its X puts
   it away until next December.
+- Once you have a friend, **Share** lets your friends see your years too
+  (see [Friends](#friends)).
 
 ![Year in review](year-in-review.png)
 
@@ -578,8 +580,8 @@ shared with anyone who isn't your friend.
   made. Each link works once, for a week, and you can cancel it.
 - **A friend's page** shows what they share: the books they're reading
   now and how far along they are, the last ones they finished, the
-  shelves they share with you, and their whole library to browse and
-  search if they share that.
+  shelves they share with you, their whole library to browse and search
+  if they share that, and their years in books if they share those.
 - **A friend's book** opens on a page of its own, with where your friend
   is in it, and their rating and review if they share those. **Add to my
   Want to read** puts the book in your library, with its details and
@@ -587,7 +589,15 @@ shared with anyone who isn't your friend.
   to yours instead.
 - **What friends can see**, on the Friends page, is where you choose what
   you share: what you're reading and your ratings (both on to start),
-  your whole library and your reviews (both off to start).
+  your whole library, your reviews and your year in review (all off to
+  start).
+- **Share your year.** With **My year in review** on, friends can open
+  each of your years: the shelf of books, the numbers, the reading
+  calendar and the story, counted by your own What counts settings. Your
+  stars show only if you share your ratings, and never your goals,
+  quotes, notes, lending, books put down or which book you read on which
+  day. The **Share** button on your own Year in review turns it on or
+  off and copies the link to that year for a friend.
 - **Share a shelf.** Under **Shelves you share**, each of your shelves,
   smart ones too, can be shared with all your friends or only the ones
   you tick. A friend sees a smart shelf with the books its rules pick from

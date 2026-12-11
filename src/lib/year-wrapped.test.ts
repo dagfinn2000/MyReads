@@ -28,6 +28,7 @@ function finish(id: string, authors: string[], extra: Partial<WrappedFinish> & {
 function year(over: Partial<YearWrapped> = {}): YearWrapped {
   return {
     year: 2026,
+    who: null,
     current: false,
     books: 0,
     bookWord: "finished",

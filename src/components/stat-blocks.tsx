@@ -29,17 +29,18 @@ export function MoodBar({
   mood,
   value,
   max,
+  link = true,
 }: {
   mood: Mood;
   value: number;
   max: number;
+  /** Off where the books aren't the reader's own (a friend's year). */
+  link?: boolean;
 }) {
   const pct = max > 0 ? Math.max((value / max) * 100, 2) : 0;
-  return (
-    <Link
-      href={moodHref(mood.key)}
-      className="-mx-1 grid grid-cols-[7rem_1fr_2.5rem] items-center gap-2 rounded-md px-1 text-sm hover:bg-muted/60"
-    >
+  const row = "-mx-1 grid grid-cols-[7rem_1fr_2.5rem] items-center gap-2 rounded-md px-1 text-sm";
+  const inside = (
+    <>
       <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
         <MoodIcon mood={mood} />
         <span className="truncate">{mood.name}</span>
@@ -48,7 +49,14 @@ export function MoodBar({
         <div className={cn("bar-grow h-full rounded-full", MOOD_BAR[mood.color])} style={{ width: `${pct}%` }} />
       </div>
       <span className="text-right tabular-nums">{value}</span>
+    </>
+  );
+  return link ? (
+    <Link href={moodHref(mood.key)} className={cn(row, "hover:bg-muted/60")}>
+      {inside}
     </Link>
+  ) : (
+    <div className={row}>{inside}</div>
   );
 }
 

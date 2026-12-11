@@ -5,6 +5,7 @@ import type { YearWrapped } from "@/lib/year-wrapped";
 function year(over: Partial<YearWrapped> = {}): YearWrapped {
   return {
     year: 2026,
+    who: null,
     current: false,
     books: 42,
     bookWord: "finished",

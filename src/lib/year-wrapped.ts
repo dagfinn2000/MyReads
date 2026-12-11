@@ -34,6 +34,9 @@ export interface WrappedFinish {
  *  can be handed to the browser. */
 export interface YearWrapped {
   year: number;
+  /** A friend's name when it's their year (friends/[username]/year), so
+   *  the story speaks of them; null for the reader's own. */
+  who: string | null;
   /** The year isn't over yet: "so far". */
   current: boolean;
   /** The books the year's count adds up to (finishes, and books put down

@@ -8,6 +8,17 @@ import { seedOf, seeded } from "@/lib/quote-card";
  * apart from the page so they can be tested.
  */
 
+/** The years a review can be opened for; the arrows stop at them too. */
+export const FIRST_YEAR = 1900;
+export const LAST_YEAR = 2200;
+
+/** The year in a review's address, or null when it isn't one. */
+export function parseYear(raw: string): number | null {
+  const year = Number(raw);
+  if (!Number.isInteger(year) || year < FIRST_YEAR || year > LAST_YEAR) return null;
+  return year;
+}
+
 /** A finished pass as these helpers need it: whose book, and when. */
 export interface AuthoredFinish {
   authors: readonly string[];
