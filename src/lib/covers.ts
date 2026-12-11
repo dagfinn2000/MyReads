@@ -4,7 +4,7 @@ import path from "node:path";
 import { readBodyCapped } from "@/lib/capped-read";
 import { COVER_WIDTHS } from "@/lib/cover-src";
 import { sniffImageKind } from "@/lib/image-type";
-import { checkUrlAllowed } from "@/lib/net-guard";
+import { checkUrlAllowed, guardedDispatcher, type GuardedInit } from "@/lib/net-guard";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -106,11 +106,15 @@ async function guardedFetch(url: string): Promise<Response | null> {
     const allowed = await checkUrlAllowed(target);
     if (!allowed.ok) return null;
 
-    const res = await fetch(target, {
+    const init: GuardedInit = {
       redirect: "manual",
       signal: AbortSignal.timeout(15_000),
       headers: { "User-Agent": "myreads/1.0 (self-hosted personal library)" },
-    });
+      // Connects only to an address the guard allows, whatever DNS says
+      // between the check above and the connection.
+      dispatcher: guardedDispatcher(),
+    };
+    const res = await fetch(target, init);
 
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get("location");

@@ -10,8 +10,10 @@
  * call if you deliberately host cover images on the same LAN.
  */
 
+import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from "node:dns";
 import dns from "node:dns/promises";
 import net from "node:net";
+import { Agent } from "undici";
 
 /** True when private-range fetching has been deliberately enabled. */
 export function privateFetchAllowed(): boolean {
@@ -171,4 +173,52 @@ export async function checkUrlAllowed(url: string): Promise<UrlCheck> {
     }
   }
   return { ok: true };
+}
+
+type LookupCallback = (
+  err: NodeJS.ErrnoException | null,
+  address: string | LookupAddress[],
+  family?: number,
+) => void;
+
+/**
+ * The lookup a guarded connection uses in place of the system's: the same
+ * answer, unless any address in it is one checkUrlAllowed refuses.
+ *
+ * checkUrlAllowed asks DNS before a download, and the connection used to ask
+ * again on its own. A name whose server answers with a public address the
+ * first time and 192.168.1.1 the next (DNS rebinding, a matter of a very
+ * short TTL) passed the check and then reached the reader's own network.
+ * Checking the answer the connection is made to closes that gap.
+ */
+export function guardedLookup(hostname: string, options: LookupOptions, callback: LookupCallback): void {
+  dnsLookup(hostname, { ...options, all: true }, (err, addresses) => {
+    if (err) return callback(err, []);
+    const blocked = privateFetchAllowed() ? undefined : addresses.find((a) => isBlockedAddress(a.address));
+    if (blocked || addresses.length === 0) {
+      const refused: NodeJS.ErrnoException = new Error(
+        blocked ? `${hostname} resolves to blocked ${blocked.address}` : `no addresses for ${hostname}`,
+      );
+      refused.code = blocked ? "EADDRBLOCKED" : "ENOTFOUND";
+      return callback(refused, []);
+    }
+    if (options.all) return callback(null, addresses);
+    callback(null, addresses[0].address, addresses[0].family);
+  });
+}
+
+/** fetch's options with the dispatcher, which Node's fetch takes but its
+ *  RequestInit type doesn't name. */
+export type GuardedInit = RequestInit & { dispatcher: Agent };
+
+let agent: Agent | undefined;
+
+/**
+ * For fetch's `dispatcher`, on every fetch of an address a reader gave (a
+ * cover, a push service): connections made through it go only to addresses
+ * guardedLookup lets through. Made on first use.
+ */
+export function guardedDispatcher(): Agent {
+  agent ??= new Agent({ connect: { lookup: guardedLookup } });
+  return agent;
 }

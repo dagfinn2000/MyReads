@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { guardedDispatcher, type GuardedInit } from "@/lib/net-guard";
 
 /**
  * Web Push with nothing but node:crypto: the message is encrypted for the
@@ -148,7 +149,7 @@ export async function sendPush(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ outcome: PushOutcome; status: number }> {
   const body = encryptPayload(Buffer.from(payload), subscription);
-  const res = await fetchImpl(subscription.endpoint, {
+  const init: GuardedInit = {
     method: "POST",
     headers: {
       Authorization: vapidAuthorization(subscription.endpoint, options.keys, options.subject),
@@ -163,7 +164,11 @@ export async function sendPush(
     // A push service answers itself; a redirect is not one to follow.
     redirect: "manual",
     signal: AbortSignal.timeout(15_000),
-  });
+    // The address was checked (lib/net-guard.ts); this keeps the
+    // connection to what was checked.
+    dispatcher: guardedDispatcher(),
+  };
+  const res = await fetchImpl(subscription.endpoint, init);
   // Nothing in the answer is needed; reading it lets the connection go.
   await res.arrayBuffer().catch(() => {});
   if (res.ok) return { outcome: "sent", status: res.status };
