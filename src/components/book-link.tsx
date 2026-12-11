@@ -32,11 +32,15 @@ import { noteBookOpened } from "@/lib/library-return";
  */
 export function BookLink({
   bookId,
+  href: elsewhere,
   children,
   prefetch = false,
   ...rest
 }: Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   bookId: string;
+  /** A page other than the reader's own book page, such as a friend's
+   *  book: then it's a plain link, as nothing there opens or flies. */
+  href?: string;
   /** Next.js prefetching; off unless set (see above). */
   prefetch?: boolean;
   [data: `data-${string}`]: string | number | undefined;
@@ -44,6 +48,13 @@ export function BookLink({
   const router = useRouter();
   const ref = useRef<HTMLAnchorElement>(null);
   const href = `/books/${bookId}`;
+  if (elsewhere) {
+    return (
+      <Link {...rest} href={elsewhere} prefetch={prefetch}>
+        {children}
+      </Link>
+    );
+  }
 
   return (
     <Link

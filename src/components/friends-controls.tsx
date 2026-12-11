@@ -311,6 +311,10 @@ const SHARING_LABELS: Record<SharingKey, { label: string; hint: string }> = {
     label: "My reviews",
     hint: "What you wrote about a book, the same way.",
   },
+  year: {
+    label: "My year in review",
+    hint: "Each year’s books, numbers, reading calendar and story. Your stars only with My ratings; never your notes, quotes or goals.",
+  },
 };
 
 /** The "What friends can see" switches. */

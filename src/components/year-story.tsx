@@ -118,7 +118,7 @@ export function YearStoryButton({ wrapped }: { wrapped: YearWrapped }) {
       <DialogPrimitive.Trigger asChild>
         <Button type="button" variant="outline" size="sm">
           <Sparkles data-slot="icon" />
-          Play your year
+          {wrapped.who ? `Play ${wrapped.who}’s year` : "Play your year"}
         </Button>
       </DialogPrimitive.Trigger>
       {open && <YearStory wrapped={wrapped} />}
@@ -127,6 +127,21 @@ export function YearStoryButton({ wrapped }: { wrapped: YearWrapped }) {
 }
 
 const serverMotion = () => false;
+
+/** How the story speaks: to the reader, or of the friend whose year it is. */
+function voice(w: YearWrapped) {
+  const who = w.who;
+  return {
+    /** "You finished", "anna finished". */
+    subject: who ?? "You",
+    /** "Your busiest month", "Their busiest month". */
+    Your: who ? "Their" : "Your",
+    your: who ? "their" : "your",
+    you: who ? "they" : "you",
+    /** "Your year", "anna’s year". */
+    year: who ? `${who}’s year` : "Your year",
+  };
+}
 
 function YearStory({ wrapped }: { wrapped: YearWrapped }) {
   const slides = useMemo(() => storySlides(wrapped), [wrapped]);
@@ -215,7 +230,7 @@ function YearStory({ wrapped }: { wrapped: YearWrapped }) {
     setHeld(false);
   }
 
-  const title = `${wrapped.year} in books`;
+  const title = wrapped.who ? `${wrapped.who}’s ${wrapped.year} in books` : `${wrapped.year} in books`;
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="story-backdrop fixed inset-0 z-50 bg-black/70" />
@@ -481,7 +496,7 @@ function IntroSlide({ w }: { w: YearWrapped }) {
         ))}
       </div>
       <div className="story-hush relative -mx-7 px-7 py-10 text-center">
-        <Kicker>Your year in books</Kicker>
+        <Kicker>{voice(w).year} in books</Kicker>
         <p className="story-rise mt-2 font-heading text-8xl leading-none font-bold tracking-tighter tabular-nums sm:text-9xl" style={delay(150)}>
           {w.year}
         </p>
@@ -498,7 +513,9 @@ function BooksSlide({ w }: { w: YearWrapped }) {
   const every = w.books >= 2 ? Math.round(daysSoFar(w.year, dayKey(new Date(), prefs.timeZone)) / w.books) : 0;
   return (
     <>
-      <Kicker>You {w.bookWord}</Kicker>
+      <Kicker>
+        {voice(w).subject} {w.bookWord}
+      </Kicker>
       <Big>
         <Count value={w.books} />{" "}
         <span className="text-3xl font-semibold tracking-normal">{w.books === 1 ? "book" : "books"}</span>
@@ -610,18 +627,18 @@ function DaysSlide({ w }: { w: YearWrapped }) {
   let lit = 0;
   return (
     <>
-      <Kicker>You read on</Kicker>
+      <Kicker>{voice(w).subject} read on</Kicker>
       <Big>
         <Count value={w.days.length} />{" "}
         <span className="text-3xl font-semibold tracking-normal">{w.days.length === 1 ? "day" : "days"}</span>
       </Big>
       {run && run.length > 1 && (
         <Line>
-          Your longest streak was <b className="font-semibold text-foreground">{fmt(run.length)} days in a row</b>,{" "}
+          {voice(w).Your} longest streak was <b className="font-semibold text-foreground">{fmt(run.length)} days in a row</b>,{" "}
           {formatDayMonth(run.start, prefs.dateFormat)} to {formatDayMonth(run.end, prefs.dateFormat)}.
         </Line>
       )}
-      <div className="story-calendar mt-7 grid gap-[3px]" role="img" aria-label={`A calendar of ${w.year} with the ${fmt(w.days.length)} days you read marked`}>
+      <div className="story-calendar mt-7 grid gap-[3px]" role="img" aria-label={`A calendar of ${w.year} with the ${fmt(w.days.length)} days ${voice(w).you} read marked`}>
         {MONTH_NAMES.map((name, m) => {
           const length = new Date(Date.UTC(w.year, m + 1, 0)).getUTCDate();
           return (
@@ -658,7 +675,7 @@ function MonthsSlide({ w }: { w: YearWrapped }) {
   const max = Math.max(...w.months);
   return (
     <>
-      <Kicker>Your busiest month</Kicker>
+      <Kicker>{voice(w).Your} busiest month</Kicker>
       <Big>{MONTH_NAMES[best]}</Big>
       <Line>
         {fmt(w.months[best])} {w.months[best] === 1 ? "book" : "books"} {w.bookWord}.
@@ -686,7 +703,9 @@ function GenresSlide({ w }: { w: YearWrapped }) {
   const [first, ...rest] = w.genres;
   return (
     <>
-      <Kicker>{w.genres.length === 1 ? "Your favourite genre" : "Your favourite genres"}</Kicker>
+      <Kicker>
+        {voice(w).Your} favourite {w.genres.length === 1 ? "genre" : "genres"}
+      </Kicker>
       <Big className="text-5xl text-balance break-words sm:text-6xl">{first.tag}</Big>
       <Line>
         {fmt(first.count)} {first.count === 1 ? "book" : "books"}
@@ -723,7 +742,9 @@ function MoodsSlide({ w }: { w: YearWrapped }) {
       >
         <MoodIcon mood={first} tinted={false} className="size-9" />
       </div>
-      <Kicker at={200}>{w.moods.length === 1 ? "The mood of your year" : "The moods of your year"}</Kicker>
+      <Kicker at={200}>
+        The {w.moods.length === 1 ? "mood" : "moods"} of {voice(w).your} year
+      </Kicker>
       <Big at={350} className="text-5xl text-balance break-words sm:text-6xl">
         {first.name}
       </Big>
@@ -767,7 +788,7 @@ function AuthorSlide({ w }: { w: YearWrapped }) {
           </div>
         ))}
       </div>
-      <Kicker at={400}>Your author of the year</Kicker>
+      <Kicker at={400}>{voice(w).Your} author of the year</Kicker>
       <Big at={550} className="text-5xl text-balance break-words sm:text-6xl">
         {author.name}
       </Big>
@@ -777,8 +798,8 @@ function AuthorSlide({ w }: { w: YearWrapped }) {
       {w.authors.fresh > 0 && w.authors.all > 1 && (
         <Line at={1250} className="mt-2 text-sm sm:text-base">
           {w.authors.fresh === w.authors.all
-            ? `Every one of the ${formatNumber(w.authors.all, prefs)} authors you read was new to you.`
-            : `${formatNumber(w.authors.fresh, prefs)} of the ${formatNumber(w.authors.all, prefs)} authors you read were new to you.`}
+            ? `Every one of the ${formatNumber(w.authors.all, prefs)} authors ${voice(w).you} read was new to ${w.who ? "them" : "you"}.`
+            : `${formatNumber(w.authors.fresh, prefs)} of the ${formatNumber(w.authors.all, prefs)} authors ${voice(w).you} read were new to ${w.who ? "them" : "you"}.`}
         </Line>
       )}
     </>
@@ -789,7 +810,9 @@ function TopSlide({ w }: { w: YearWrapped }) {
   const [first, ...rest] = w.top;
   return (
     <>
-      <Kicker>{w.top.length === 1 ? "Your top book" : "Your top books"}</Kicker>
+      <Kicker>
+        {voice(w).Your} top {w.top.length === 1 ? "book" : "books"}
+      </Kicker>
       <div className="story-drop mt-6 flex items-end gap-5" style={delay(200)}>
         <BookCover book={first.book} className="cover-shadow aspect-[2/3] w-32 shrink-0 sm:w-36" loading="eager" />
         <div className="min-w-0 pb-1">
@@ -901,7 +924,7 @@ function GoalSlide({ w }: { w: YearWrapped }) {
         {fmt(goal.done)} <span className="text-3xl font-semibold tracking-normal text-muted-foreground">of {fmt(goal.target)}</span>
       </Big>
       <Line at={750}>
-        {word} toward your {w.year} goal.
+        {word} toward {voice(w).your} {w.year} goal.
         {over > 0 && ` ${fmt(over)} more than you planned.`}
       </Line>
     </>
@@ -1023,7 +1046,7 @@ function PictureSlide({ w, onReplay }: { w: YearWrapped; onReplay: () => void })
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-center gap-4 pt-2">
       <div>
-        <Kicker>Your year, to keep</Kicker>
+        <Kicker>{voice(w).year}, to keep</Kicker>
         <p className="story-rise mt-1.5 text-sm text-muted-foreground" style={delay(100)}>
           A picture to save or share. It is made here, on your device.
         </p>

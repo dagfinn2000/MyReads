@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, LibraryBig, Search, Sparkles } from "lucide-react";
+import { CalendarDays, ChevronRight, LibraryBig, Search, Sparkles } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { formatDate, formatNumber } from "@/lib/display";
 import { ReadingStatus } from "@/lib/enums";
 import { friendByName } from "@/lib/friends";
-import { FINISHED_SHOWN, sharedShelves, sharesAnything } from "@/lib/shelf-sharing";
+import { FINISHED_SHOWN, ownerPrefs, sharedShelves, sharesAnything } from "@/lib/shelf-sharing";
+import { calendarDay } from "@/lib/dates";
 import { BookCover } from "@/components/book-card";
 import { FriendAvatar } from "@/components/friend-avatar";
 import { FriendBookGrid, FriendBookTile } from "@/components/friend-books";
@@ -48,7 +49,7 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
   const [prefs, shelves] = await Promise.all([getPreferences(), sharedShelves(userId, friend)]);
   const href = (id: string) => friendHref.book(friend.username, id);
 
-  const [reading, finished, libraryCount, peeks] = await Promise.all([
+  const [reading, finished, libraryCount, peeks, years] = await Promise.all([
     friend.sharing.reading
       ? prisma.book.findMany({
           where: { userId: friend.id, status: ReadingStatus.READING },
@@ -79,6 +80,7 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
         return { ...shelf, count, books };
       }),
     ),
+    friend.sharing.year ? finishYears(friend.id) : [],
   ]);
 
   return (
@@ -184,6 +186,31 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
         </Card>
       )}
 
+      {years.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{friend.username}’s years in books</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <p className="text-sm text-muted-foreground">
+              Each year’s books, numbers and reading calendar, and the year played back as a story.
+            </p>
+            <ul className="flex flex-wrap gap-2" aria-label={`${friend.username}’s years in books`}>
+              {years.map((year, i) => (
+                <li key={year}>
+                  <Button asChild size="sm" variant={i === 0 ? "default" : "outline"}>
+                    <Link href={friendHref.year(friend.username, year)}>
+                      {i === 0 && <CalendarDays data-slot="icon" />}
+                      {year}
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       {friend.sharing.library && (
         <Card>
           <CardHeader>
@@ -214,4 +241,23 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
       )}
     </div>
   );
+}
+
+/** The years a friend finished books in (on a known day, in their own time
+ *  zone), newest first: the years their year in review has something for. */
+async function finishYears(ownerId: string): Promise<number[]> {
+  const [{ timeZone }, books, reads] = await Promise.all([
+    ownerPrefs(ownerId),
+    prisma.book.findMany({
+      where: { userId: ownerId, status: ReadingStatus.READ, dateFinished: { not: null } },
+      select: { dateFinished: true },
+    }),
+    prisma.read.findMany({
+      where: { book: { userId: ownerId }, dateFinished: { not: null } },
+      select: { dateFinished: true },
+    }),
+  ]);
+  const years = new Set<number>();
+  for (const { dateFinished } of [...books, ...reads]) years.add(Number(calendarDay(dateFinished!, timeZone).slice(0, 4)));
+  return [...years].sort((a, b) => b - a);
 }

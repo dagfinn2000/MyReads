@@ -31,9 +31,10 @@ function visibleTo(ownerId: string, viewerId: string) {
   };
 }
 
-/** What the books on a friend's shelves are worked out with: the owner's
- *  own preferences, which a smart shelf's rules are read by. */
-async function ownerPrefs(ownerId: string) {
+/** What the books on a friend's shelves, and a friend's year in review,
+ *  are worked out with: the owner's own preferences, which a smart shelf's
+ *  rules and the year's counting are read by. */
+export async function ownerPrefs(ownerId: string) {
   const owner = await prisma.user.findUnique({ where: { id: ownerId }, select: { preferences: true } });
   const prefs = parsePreferences(owner?.preferences);
   return { ...prefs, timeZone: prefs.timeZone || serverTimeZone() };
@@ -86,8 +87,9 @@ export async function sharedShelf(
 /**
  * Whether this reader may open one of a friend's books: the friend shares
  * their whole library, or a shelf the book is on, or what they're reading
- * and it's being read or one of the last ones finished, or lent it to
- * this reader and hasn't had it back.
+ * and it's being read or one of the last ones finished, or their year in
+ * review and it was finished on a known day (so it's in one of their
+ * years), or lent it to this reader and hasn't had it back.
  */
 export async function canSeeFriendBook(viewerId: string, owner: Friend, bookId: string): Promise<boolean> {
   const book = await prisma.book.findFirst({
@@ -109,6 +111,19 @@ export async function canSeeFriendBook(viewerId: string, owner: Friend, bookId: 
     if (finished.some((b) => b.id === bookId)) return true;
   }
 
+  if (owner.sharing.year) {
+    const inAYear = await prisma.book.count({
+      where: {
+        id: bookId,
+        OR: [
+          { status: ReadingStatus.READ, dateFinished: { not: null } },
+          { reads: { some: { dateFinished: { not: null } } } },
+        ],
+      },
+    });
+    if (inAYear) return true;
+  }
+
   const shelves = await sharedShelves(viewerId, owner);
   if (shelves.length === 0) return false;
   const onOne = await prisma.book.count({
@@ -119,5 +134,5 @@ export async function canSeeFriendBook(viewerId: string, owner: Friend, bookId: 
 
 /** Whether a friend shares anything with this reader at all. */
 export function sharesAnything(owner: Friend, shelves: SharedShelf[]): boolean {
-  return owner.sharing.reading || owner.sharing.library || shelves.length > 0;
+  return owner.sharing.reading || owner.sharing.library || owner.sharing.year || shelves.length > 0;
 }
