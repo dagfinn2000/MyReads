@@ -141,4 +141,30 @@ describe("POST /api/import", () => {
     expect((await restore(JSON.stringify(library([book("Lavinia")])))).status).toBe(401);
     expect(await prisma.book.count({ where: { userId } })).toBe(0);
   });
+
+  // The session cookie goes with a form another app on the same site posts
+  // here (photos.example.com next to books.example.com); the browser says
+  // where the request came from, and only MyReads' own pages are taken.
+  it("restores nothing that a page of another site or origin sends", async () => {
+    const body = JSON.stringify(library([book("Planted")]));
+    const from = (headers: Record<string, string>) =>
+      POST(new Request("http://books.example.com/api/import", { method: "POST", body, headers }));
+
+    const planted: Record<string, string>[] = [
+      { "sec-fetch-site": "same-site", origin: "https://photos.example.com" },
+      { "sec-fetch-site": "cross-site", origin: "https://elsewhere.example" },
+      // A browser too old to say Sec-Fetch-Site still says Origin.
+      { origin: "https://photos.example.com", host: "books.example.com" },
+    ];
+    for (const headers of planted) {
+      const res = await from(headers);
+      expect(res.status).toBe(403);
+    }
+    expect(await prisma.book.count({ where: { userId } })).toBe(0);
+
+    // The Restore button, and a script with the cookie, as before.
+    expect((await from({ "sec-fetch-site": "same-origin", origin: "https://books.example.com" })).status).toBe(200);
+    expect((await from({})).status).toBe(200);
+    expect(await prisma.book.count({ where: { userId } })).toBe(1);
+  });
 });

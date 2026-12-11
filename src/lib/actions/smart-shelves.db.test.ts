@@ -287,7 +287,7 @@ describe("backups", () => {
       data: { preferences: { shelfOrder: [short.id!, fantasy.id], hiddenShelves: [onShelf.id!] } },
     });
 
-    const res = await exportRoute();
+    const res = await exportRoute(new Request("http://localhost/api/export"));
     const zip = await JSZip.loadAsync(new Uint8Array(await res.arrayBuffer()));
     const payload = JSON.parse(await zip.file("library.json")!.async("string"));
     expect(payload.smartShelves).toEqual([

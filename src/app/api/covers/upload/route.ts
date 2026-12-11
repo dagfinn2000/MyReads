@@ -7,6 +7,7 @@ import { readBodyCapped } from "@/lib/capped-read";
 import { coverFilePath, coversDir } from "@/lib/covers";
 import { sniffImageKind } from "@/lib/image-type";
 import { uploadLimiter } from "@/lib/rate-limit";
+import { fromAnotherSite, refusedResponse } from "@/lib/request-site";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -17,6 +18,9 @@ const MAX_BYTES = 10 * 1024 * 1024;
  * existing deploys need no new configuration.
  */
 export async function POST(req: Request) {
+  // Only from MyReads' own cover picker (lib/request-site.ts).
+  if (fromAnotherSite(req.headers)) return refusedResponse();
+
   const session = await auth();
   if (!session?.user?.id) {
     return noSessionResponse();

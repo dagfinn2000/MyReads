@@ -50,7 +50,7 @@ describe("export and lastBackupAt", () => {
     expect(await lastBackupAt(userId)).toBeNull();
 
     const before = Date.now();
-    const res = await exportRoute();
+    const res = await exportRoute(new Request("http://localhost/api/export"));
     expect(res.status).toBe(200);
     const bytes = new Uint8Array(await res.arrayBuffer());
     expect(bytes.length).toBeGreaterThan(0);
@@ -63,9 +63,26 @@ describe("export and lastBackupAt", () => {
     expect(await lastBackupAt(otherUserId)).toBeNull();
   });
 
+  // A cover (a friend's book's, say) naming /api/export would otherwise
+  // build the whole backup on every look and count it as the reader's.
+  it("isn't served as a picture, a script or a stylesheet, and doesn't count", async () => {
+    for (const dest of ["image", "script", "style"]) {
+      const res = await exportRoute(new Request("http://localhost/api/export", { headers: { "sec-fetch-dest": dest } }));
+      expect(res.status, dest).toBe(403);
+      await res.arrayBuffer();
+    }
+    expect(await lastBackupAt(userId)).toBeNull();
+
+    // The Backup card's link, opened or downloaded.
+    const link = await exportRoute(new Request("http://localhost/api/export", { headers: { "sec-fetch-dest": "document" } }));
+    expect(link.status).toBe(200);
+    await link.arrayBuffer();
+    expect(await lastBackupAt(userId)).not.toBeNull();
+  });
+
   it("writes nothing without a session", async () => {
     currentUserId = null;
-    const res = await exportRoute();
+    const res = await exportRoute(new Request("http://localhost/api/export"));
     expect(res.status).toBe(401);
     expect(await lastBackupAt(userId)).toBeNull();
   });
@@ -81,7 +98,7 @@ describe("export and lastBackupAt", () => {
     const onRejection = (reason: unknown) => rejections.push(reason);
     process.on("unhandledRejection", onRejection);
     try {
-      const res = await exportRoute();
+      const res = await exportRoute(new Request("http://localhost/api/export"));
       const reader = res.body!.getReader();
       // Read to the end; the last read waits on the write.
       void (async () => {
@@ -98,7 +115,7 @@ describe("export and lastBackupAt", () => {
   });
 
   it("writes nothing when the client goes away before the zip is done", async () => {
-    const res = await exportRoute();
+    const res = await exportRoute(new Request("http://localhost/api/export"));
     await res.body!.cancel();
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(await lastBackupAt(userId)).toBeNull();
@@ -106,7 +123,7 @@ describe("export and lastBackupAt", () => {
 
   it("writes nothing when the client reads no bytes, however long it waits", async () => {
     await prisma.book.create({ data: { userId, title: "A Book", searchText: "a book" } });
-    const res = await exportRoute();
+    const res = await exportRoute(new Request("http://localhost/api/export"));
     // Time enough for a server that generates ahead of the client to finish.
     await new Promise((resolve) => setTimeout(resolve, 300));
     await res.body!.cancel();
@@ -115,7 +132,7 @@ describe("export and lastBackupAt", () => {
   });
 
   it("writes nothing when the client goes away after the first chunk", async () => {
-    const res = await exportRoute();
+    const res = await exportRoute(new Request("http://localhost/api/export"));
     const reader = res.body!.getReader();
     expect((await reader.read()).done).toBe(false);
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -146,7 +163,7 @@ describe("export and lastBackupAt", () => {
       .spyOn(JSZip.prototype, "generateInternalStream")
       .mockReturnValue(fake as never);
     try {
-      const res = await exportRoute();
+      const res = await exportRoute(new Request("http://localhost/api/export"));
       const reader = res.body!.getReader();
       expect((await reader.read()).value).toEqual(new Uint8Array([1, 2, 3]));
       await expect(reader.read()).rejects.toThrow("disk went away");
@@ -159,7 +176,7 @@ describe("export and lastBackupAt", () => {
 
   it("waits until the client has read the last chunk", async () => {
     await prisma.book.create({ data: { userId, title: "A Book", searchText: "a book" } });
-    const res = await exportRoute();
+    const res = await exportRoute(new Request("http://localhost/api/export"));
     const reader = res.body!.getReader();
     const chunks: Uint8Array[] = [];
     for (;;) {
@@ -201,7 +218,7 @@ describe("covers in the backup", () => {
     });
 
   async function exportedZip() {
-    const res = await exportRoute();
+    const res = await exportRoute(new Request("http://localhost/api/export"));
     return JSZip.loadAsync(new Uint8Array(await res.arrayBuffer()));
   }
 
@@ -227,7 +244,7 @@ describe("covers in the backup", () => {
     await book("Kept", kept.name);
     await book("Gone", gone.name);
 
-    const res = await exportRoute();
+    const res = await exportRoute(new Request("http://localhost/api/export"));
     const reader = res.body!.getReader();
     const chunks: Uint8Array[] = [];
     let first = true;
