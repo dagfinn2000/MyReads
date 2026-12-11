@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import {
   ChevronLeft,
@@ -16,6 +17,7 @@ import {
 import { BookCover } from "@/components/book-card";
 import { spineColourOf } from "@/components/book-spine";
 import { GoldMedal } from "@/components/gold-medal";
+import { MoodIcon } from "@/components/mood-icon";
 import { usePreferences } from "@/components/preferences-provider";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
@@ -27,6 +29,7 @@ import { formatDayMonth, formatNumber } from "@/lib/display";
 import { unitWord } from "@/lib/goals";
 import { motionAllowed, subscribeMotion } from "@/lib/motion";
 import { pictureFonts, useCoverImages, usePictureActions, useSavedChoice } from "@/lib/picture-share";
+import { MOOD_CHIP } from "@/lib/moods";
 import { cn } from "@/lib/utils";
 import { radioGroupKeyDown } from "@/lib/radio-group";
 import {
@@ -70,9 +73,11 @@ const SLIDE_MS: Record<StorySlide, number> = {
   days: 8500,
   months: 7000,
   genres: 6500,
+  moods: 6500,
   author: 7000,
   top: 8500,
   longest: 7500,
+  quote: 9000,
   goal: 6500,
   picture: 0,
 };
@@ -89,19 +94,31 @@ const LOOK_SWATCHES: Record<YearCardLook, string> = {
 /**
  * The button on a Year in review that plays the year back as a story:
  * full-screen slides, one highlight each (books, pages, time, the days you
- * read and your longest streak, the busiest month, genres, the author of
- * the year, the top books, the goal), ending on a picture of the year to
+ * read and your longest streak, the busiest month, genres, moods, the
+ * author of the year, the top books, a quote you kept, the goal), ending
+ * on a picture of the year to
  * download or share (lib/year-card.ts). Slides move on by themselves while
  * animations are on; a tap, a click or the arrow keys move between them.
  */
 export function YearStoryButton({ wrapped }: { wrapped: YearWrapped }) {
-  const [open, setOpen] = useState(false);
+  // Opened from a "Play your year" elsewhere (…?play): play at once, and
+  // take the word off the address so coming back to the page, or
+  // reloading it, doesn't play it again. Read here rather than on the
+  // server, whose page a step back would bring back with the word still in.
+  const autoOpen = useSearchParams().has("play");
+  const [open, setOpen] = useState(autoOpen);
+  useEffect(() => {
+    if (!autoOpen) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("play");
+    window.history.replaceState(window.history.state, "", url);
+  }, [autoOpen]);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger asChild>
         <Button type="button" variant="outline" size="sm">
           <Sparkles data-slot="icon" />
-          Play your year
+          {wrapped.who ? `Play ${wrapped.who}’s year` : "Play your year"}
         </Button>
       </DialogPrimitive.Trigger>
       {open && <YearStory wrapped={wrapped} />}
@@ -110,6 +127,21 @@ export function YearStoryButton({ wrapped }: { wrapped: YearWrapped }) {
 }
 
 const serverMotion = () => false;
+
+/** How the story speaks: to the reader, or of the friend whose year it is. */
+function voice(w: YearWrapped) {
+  const who = w.who;
+  return {
+    /** "You finished", "anna finished". */
+    subject: who ?? "You",
+    /** "Your busiest month", "Their busiest month". */
+    Your: who ? "Their" : "Your",
+    your: who ? "their" : "your",
+    you: who ? "they" : "you",
+    /** "Your year", "anna’s year". */
+    year: who ? `${who}’s year` : "Your year",
+  };
+}
 
 function YearStory({ wrapped }: { wrapped: YearWrapped }) {
   const slides = useMemo(() => storySlides(wrapped), [wrapped]);
@@ -198,7 +230,7 @@ function YearStory({ wrapped }: { wrapped: YearWrapped }) {
     setHeld(false);
   }
 
-  const title = `${wrapped.year} in books`;
+  const title = wrapped.who ? `${wrapped.who}’s ${wrapped.year} in books` : `${wrapped.year} in books`;
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="story-backdrop fixed inset-0 z-50 bg-black/70" />
@@ -416,12 +448,16 @@ function Slide({ kind, wrapped, onReplay }: { kind: StorySlide; wrapped: YearWra
       return <MonthsSlide w={wrapped} />;
     case "genres":
       return <GenresSlide w={wrapped} />;
+    case "moods":
+      return <MoodsSlide w={wrapped} />;
     case "author":
       return <AuthorSlide w={wrapped} />;
     case "top":
       return <TopSlide w={wrapped} />;
     case "longest":
       return <LongestSlide w={wrapped} />;
+    case "quote":
+      return <QuoteSlide w={wrapped} />;
     case "goal":
       return <GoalSlide w={wrapped} />;
     case "picture":
@@ -460,7 +496,7 @@ function IntroSlide({ w }: { w: YearWrapped }) {
         ))}
       </div>
       <div className="story-hush relative -mx-7 px-7 py-10 text-center">
-        <Kicker>Your year in books</Kicker>
+        <Kicker>{voice(w).year} in books</Kicker>
         <p className="story-rise mt-2 font-heading text-8xl leading-none font-bold tracking-tighter tabular-nums sm:text-9xl" style={delay(150)}>
           {w.year}
         </p>
@@ -477,7 +513,9 @@ function BooksSlide({ w }: { w: YearWrapped }) {
   const every = w.books >= 2 ? Math.round(daysSoFar(w.year, dayKey(new Date(), prefs.timeZone)) / w.books) : 0;
   return (
     <>
-      <Kicker>You {w.bookWord}</Kicker>
+      <Kicker>
+        {voice(w).subject} {w.bookWord}
+      </Kicker>
       <Big>
         <Count value={w.books} />{" "}
         <span className="text-3xl font-semibold tracking-normal">{w.books === 1 ? "book" : "books"}</span>
@@ -589,18 +627,18 @@ function DaysSlide({ w }: { w: YearWrapped }) {
   let lit = 0;
   return (
     <>
-      <Kicker>You read on</Kicker>
+      <Kicker>{voice(w).subject} read on</Kicker>
       <Big>
         <Count value={w.days.length} />{" "}
         <span className="text-3xl font-semibold tracking-normal">{w.days.length === 1 ? "day" : "days"}</span>
       </Big>
       {run && run.length > 1 && (
         <Line>
-          Your longest streak was <b className="font-semibold text-foreground">{fmt(run.length)} days in a row</b>,{" "}
+          {voice(w).Your} longest streak was <b className="font-semibold text-foreground">{fmt(run.length)} days in a row</b>,{" "}
           {formatDayMonth(run.start, prefs.dateFormat)} to {formatDayMonth(run.end, prefs.dateFormat)}.
         </Line>
       )}
-      <div className="story-calendar mt-7 grid gap-[3px]" role="img" aria-label={`A calendar of ${w.year} with the ${fmt(w.days.length)} days you read marked`}>
+      <div className="story-calendar mt-7 grid gap-[3px]" role="img" aria-label={`A calendar of ${w.year} with the ${fmt(w.days.length)} days ${voice(w).you} read marked`}>
         {MONTH_NAMES.map((name, m) => {
           const length = new Date(Date.UTC(w.year, m + 1, 0)).getUTCDate();
           return (
@@ -637,7 +675,7 @@ function MonthsSlide({ w }: { w: YearWrapped }) {
   const max = Math.max(...w.months);
   return (
     <>
-      <Kicker>Your busiest month</Kicker>
+      <Kicker>{voice(w).Your} busiest month</Kicker>
       <Big>{MONTH_NAMES[best]}</Big>
       <Line>
         {fmt(w.months[best])} {w.months[best] === 1 ? "book" : "books"} {w.bookWord}.
@@ -665,7 +703,9 @@ function GenresSlide({ w }: { w: YearWrapped }) {
   const [first, ...rest] = w.genres;
   return (
     <>
-      <Kicker>{w.genres.length === 1 ? "Your favourite genre" : "Your favourite genres"}</Kicker>
+      <Kicker>
+        {voice(w).Your} favourite {w.genres.length === 1 ? "genre" : "genres"}
+      </Kicker>
       <Big className="text-5xl text-balance break-words sm:text-6xl">{first.tag}</Big>
       <Line>
         {fmt(first.count)} {first.count === 1 ? "book" : "books"}
@@ -689,6 +729,47 @@ function GenresSlide({ w }: { w: YearWrapped }) {
   );
 }
 
+function MoodsSlide({ w }: { w: YearWrapped }) {
+  const prefs = usePreferences();
+  const fmt = (n: number) => formatNumber(n, prefs);
+  const [first, ...rest] = w.moods;
+  return (
+    <>
+      <div
+        className={cn("story-pop mb-8 grid size-20 place-items-center self-start rounded-full", MOOD_CHIP[first.color])}
+        style={delay(0)}
+        aria-hidden="true"
+      >
+        <MoodIcon mood={first} tinted={false} className="size-9" />
+      </div>
+      <Kicker at={200}>
+        The {w.moods.length === 1 ? "mood" : "moods"} of {voice(w).your} year
+      </Kicker>
+      <Big at={350} className="text-5xl text-balance break-words sm:text-6xl">
+        {first.name}
+      </Big>
+      <Line at={650}>
+        {fmt(first.count)} {first.count === 1 ? "book" : "books"} felt this way.
+      </Line>
+      {rest.length > 0 && (
+        <ul className="mt-8 flex flex-wrap gap-2.5">
+          {rest.map((m, i) => (
+            <li
+              key={m.key}
+              className={cn("story-rise flex items-center gap-2 rounded-full px-3.5 py-1.5 text-base", MOOD_CHIP[m.color])}
+              style={delay(950 + i * 180)}
+            >
+              <MoodIcon mood={m} tinted={false} className="size-4" />
+              <span className="font-medium">{m.name}</span>
+              <span className="tabular-nums opacity-75">{fmt(m.count)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 function AuthorSlide({ w }: { w: YearWrapped }) {
   const prefs = usePreferences();
   const author = favouriteAuthor(w.finishes)!;
@@ -707,13 +788,20 @@ function AuthorSlide({ w }: { w: YearWrapped }) {
           </div>
         ))}
       </div>
-      <Kicker at={400}>Your author of the year</Kicker>
+      <Kicker at={400}>{voice(w).Your} author of the year</Kicker>
       <Big at={550} className="text-5xl text-balance break-words sm:text-6xl">
         {author.name}
       </Big>
       <Line at={850}>
         {formatNumber(author.books.length, prefs)} of their books, {w.current ? "so far" : "in one year"}.
       </Line>
+      {w.authors.fresh > 0 && w.authors.all > 1 && (
+        <Line at={1250} className="mt-2 text-sm sm:text-base">
+          {w.authors.fresh === w.authors.all
+            ? `Every one of the ${formatNumber(w.authors.all, prefs)} authors ${voice(w).you} read was new to ${w.who ? "them" : "you"}.`
+            : `${formatNumber(w.authors.fresh, prefs)} of the ${formatNumber(w.authors.all, prefs)} authors ${voice(w).you} read were new to ${w.who ? "them" : "you"}.`}
+        </Line>
+      )}
     </>
   );
 }
@@ -722,7 +810,9 @@ function TopSlide({ w }: { w: YearWrapped }) {
   const [first, ...rest] = w.top;
   return (
     <>
-      <Kicker>{w.top.length === 1 ? "Your top book" : "Your top books"}</Kicker>
+      <Kicker>
+        {voice(w).Your} top {w.top.length === 1 ? "book" : "books"}
+      </Kicker>
       <div className="story-drop mt-6 flex items-end gap-5" style={delay(200)}>
         <BookCover book={first.book} className="cover-shadow aspect-[2/3] w-32 shrink-0 sm:w-36" loading="eager" />
         <div className="min-w-0 pb-1">
@@ -781,6 +871,38 @@ function LongestSlide({ w }: { w: YearWrapped }) {
   );
 }
 
+function QuoteSlide({ w }: { w: YearWrapped }) {
+  const prefs = usePreferences();
+  const quote = w.quote!;
+  // A long quote sets smaller, so it still fits the slide.
+  const size = quote.text.length > 180 ? "text-xl sm:text-2xl" : quote.text.length > 90 ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl";
+  return (
+    <>
+      <Kicker>A line you kept</Kicker>
+      <blockquote className="story-rise relative mt-6" style={delay(250)}>
+        <span aria-hidden="true" className="absolute -top-8 -left-1 font-heading text-7xl leading-none text-primary/40">
+          “
+        </span>
+        <p className={cn("relative font-heading leading-snug font-medium text-pretty break-words italic", size)}>
+          {fineText(quote.text)}
+        </p>
+      </blockquote>
+      <div className="story-rise mt-7 flex items-center gap-3" style={delay(800)}>
+        <BookCover book={quote.book} className="cover-shadow aspect-[2/3] w-11 shrink-0" loading="eager" />
+        <p className="min-w-0 text-sm text-muted-foreground">
+          <span className="block truncate font-medium text-foreground">{fineText(quote.book.title)}</span>
+          {[quote.book.authors[0], quote.page != null && `p. ${quote.page}`].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      {quote.kept > 1 && (
+        <Line at={1200} className="text-sm sm:text-base">
+          One of {formatNumber(quote.kept, prefs)} quotes you kept {w.current ? "so far" : `in ${w.year}`}.
+        </Line>
+      )}
+    </>
+  );
+}
+
 function GoalSlide({ w }: { w: YearWrapped }) {
   const prefs = usePreferences();
   const fmt = (n: number) => formatNumber(n, prefs);
@@ -802,7 +924,7 @@ function GoalSlide({ w }: { w: YearWrapped }) {
         {fmt(goal.done)} <span className="text-3xl font-semibold tracking-normal text-muted-foreground">of {fmt(goal.target)}</span>
       </Big>
       <Line at={750}>
-        {word} toward your {w.year} goal.
+        {word} toward {voice(w).your} {w.year} goal.
         {over > 0 && ` ${fmt(over)} more than you planned.`}
       </Line>
     </>
@@ -924,7 +1046,7 @@ function PictureSlide({ w, onReplay }: { w: YearWrapped; onReplay: () => void })
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-center gap-4 pt-2">
       <div>
-        <Kicker>Your year, to keep</Kicker>
+        <Kicker>{voice(w).year}, to keep</Kicker>
         <p className="story-rise mt-1.5 text-sm text-muted-foreground" style={delay(100)}>
           A picture to save or share. It is made here, on your device.
         </p>

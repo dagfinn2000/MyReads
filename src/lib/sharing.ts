@@ -18,6 +18,10 @@ export interface Sharing {
   ratings: boolean;
   /** The reader's reviews, the same way. */
   reviews: boolean;
+  /** Each year's review: the books finished, the numbers, the reading
+   *  calendar and the story (friends/[username]/year/[year]). Off until
+   *  the reader shares it, as it lists every book finished. */
+  year: boolean;
 }
 
 export const DEFAULT_SHARING: Sharing = {
@@ -25,6 +29,7 @@ export const DEFAULT_SHARING: Sharing = {
   library: false,
   ratings: true,
   reviews: false,
+  year: false,
 };
 
 export type SharingKey = keyof Sharing;

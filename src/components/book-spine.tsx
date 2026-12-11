@@ -48,9 +48,12 @@ export function BookSpine({
   colour,
   label: ownLabel,
   className,
+  href,
 }: {
   book: SpineBook;
   colour: string;
+  /** Where it leads, when not to the reader's own book page. */
+  href?: string;
   /** What it says to a screen reader and under the pointer, in place of
    *  the title, author and status. */
   label?: string;
@@ -78,6 +81,7 @@ export function BookSpine({
   return (
     <BookLink
       bookId={book.id}
+      href={href}
       className={cn("spine-link", className)}
       data-flight-cover=""
       aria-label={label}

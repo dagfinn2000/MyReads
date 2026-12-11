@@ -458,12 +458,26 @@ Pages > Stats page chooses which cards show.
 
 - A page for every year, opening with every book you finished standing
   spine out on a shelf in the order you finished them.
+- The books and pages say how they compare with the year before (by the
+  same day, for a year still going).
+- **Highlights** name the longest, shortest and quickest books, the
+  author of the year, how many authors were new to you, the formats you
+  read in, time with the timer and books lent.
+- **A line you kept**: one of the quotes you saved that year, with a
+  button to make a picture of it.
+- The year's **reading calendar**, its longest streak and best day, and
+  cards for each month, ratings, genres and moods.
 - **Play your year** plays it back as a story, one highlight to a screen:
   books, pages, hours, your longest streak, busiest month, favourite
-  genres, author of the year and top books. Tap to go on, tap the left
-  side to go back, and hold to pause.
+  genres and moods, author of the year, top books and a line you kept.
+  Tap to go on, tap the left side to go back, and hold to pause.
 - It ends with a **picture of the year** to download or share, in three
   looks and two shapes.
+- Through December and January, a card at the top of **Stats** says the
+  year's review is ready, with **Play your year** right there. Its X puts
+  it away until next December.
+- Once you have a friend, **Share** lets your friends see your years too
+  (see [Friends](#friends)).
 
 ![Year in review](year-in-review.png)
 
@@ -570,8 +584,8 @@ shared with anyone who isn't your friend.
   made. Each link works once, for a week, and you can cancel it.
 - **A friend's page** shows what they share: the books they're reading
   now and how far along they are, the last ones they finished, the
-  shelves they share with you, and their whole library to browse and
-  search if they share that.
+  shelves they share with you, their whole library to browse and search
+  if they share that, and their years in books if they share those.
 - **A friend's book** opens on a page of its own, with where your friend
   is in it if they share what they're reading, and their rating and
   review if they share those. **Add to my
@@ -580,7 +594,15 @@ shared with anyone who isn't your friend.
   to yours instead.
 - **What friends can see**, on the Friends page, is where you choose what
   you share: what you're reading and your ratings (both on to start),
-  your whole library and your reviews (both off to start).
+  your whole library, your reviews and your year in review (all off to
+  start).
+- **Share your year.** With **My year in review** on, friends can open
+  each of your years: the shelf of books, the numbers, the reading
+  calendar and the story, counted by your own What counts settings. Your
+  stars show only if you share your ratings, and never your goals,
+  quotes, notes, lending, books put down or which book you read on which
+  day. The **Share** button on your own Year in review turns it on or
+  off and copies the link to that year for a friend.
 - **Share a shelf.** Under **Shelves you share**, each of your shelves,
   smart ones too, can be shared with all your friends or only the ones
   you tick. A friend sees a smart shelf with the books its rules pick from

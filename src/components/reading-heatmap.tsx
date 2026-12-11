@@ -86,12 +86,17 @@ export function ReadingHeatmap({
   today,
   initialWindow,
   prefs,
+  fixed = false,
 }: {
   data: CalendarData;
   /** The reader's today ("2026-11-12"), from the server. */
   today: string;
   initialWindow: CalendarWindow;
   prefs: Prefs;
+  /** Shows the one window it opens on, without the buttons for others,
+   *  and the window's total where the current streak would be: a year's
+   *  calendar on its Year in review. */
+  fixed?: boolean;
 }) {
   const [shown, setShown] = useState<CalendarWindow>(initialWindow);
   const [unit, setUnit] = useState<HeatmapUnit>("pages");
@@ -264,6 +269,8 @@ export function ReadingHeatmap({
   }
 
   const isPast = view.range.last !== today;
+  // A year's own page sums the year up rather than looking at today.
+  const totalTile = isPast || fixed;
   const where =
     shown === "recent"
       ? "in the last 12 months"
@@ -291,18 +298,22 @@ export function ReadingHeatmap({
       : `${shortDay(longest.from)} – ${shortDay(longest.to)}`;
   // A longer streak in another year: a way there.
   const everYear =
-    ever && ever.days > (longest?.days ?? 0) && runYear(ever) !== shown ? runYear(ever) : null;
+    !fixed && ever && ever.days > (longest?.days ?? 0) && runYear(ever) !== shown ? runYear(ever) : null;
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
-          {(["recent", ...years] as CalendarWindow[]).map((w) => (
-            <Chip key={w} pressed={w === shown} onClick={() => pick(w)}>
-              {w === "recent" ? "Last 12 months" : w}
-            </Chip>
-          ))}
-        </div>
+      <div className={cn("flex flex-wrap items-center justify-between gap-2", fixed && !data.timed && "hidden")}>
+        {fixed ? (
+          <span />
+        ) : (
+          <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
+            {(["recent", ...years] as CalendarWindow[]).map((w) => (
+              <Chip key={w} pressed={w === shown} onClick={() => pick(w)}>
+                {w === "recent" ? "Last 12 months" : w}
+              </Chip>
+            ))}
+          </div>
+        )}
         {data.timed && (
           <div
             role="group"
@@ -330,7 +341,7 @@ export function ReadingHeatmap({
       </div>
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {isPast ? (
+        {totalTile ? (
           <Tile icon={CalendarCheck} label={unit === "pages" ? "Pages read" : "Time read"}>
             <Big
               value={unit === "pages" ? fmt(view.total) : minutesText(view.total)}
@@ -470,7 +481,7 @@ export function ReadingHeatmap({
         </div>
         <p>
           {/* A past year's total is a tile of its own already. */}
-          {view.total > 0 && !isPast && (
+          {view.total > 0 && !totalTile && (
             <>
               <span className="font-medium text-foreground tabular-nums">
                 {amountText(view.total)}
@@ -480,7 +491,7 @@ export function ReadingHeatmap({
           )}
           {view.goalMet > 0 && (
             <>
-              {view.total > 0 && !isPast ? " · daily goal met on " : "Daily goal met on "}
+              {view.total > 0 && !totalTile ? " · daily goal met on " : "Daily goal met on "}
               <span className="font-medium text-foreground tabular-nums">{fmt(view.goalMet)}</span>{" "}
               {plural(view.goalMet, "day")}
             </>

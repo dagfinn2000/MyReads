@@ -25,4 +25,5 @@ export const friendHref = {
   library: (username: string) => `/friends/${encodeURIComponent(username)}/library`,
   book: (username: string, bookId: string) =>
     `/friends/${encodeURIComponent(username)}/books/${encodeURIComponent(bookId)}`,
+  year: (username: string, year: number) => `/friends/${encodeURIComponent(username)}/year/${year}`,
 };
