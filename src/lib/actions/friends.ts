@@ -199,15 +199,22 @@ export async function acceptInvite(token: string): Promise<{ error?: string }> {
   if (existing?.acceptedAt) {
     return { error: `You and ${invite.inviter} are already friends, so the link is still unused.` };
   }
-  await prisma.$transaction([
-    prisma.invite.deleteMany({ where: { id: invite.id } }),
-    prisma.friendship.upsert({
+  // The link is used up first, and only whoever used it becomes a friend:
+  // two readers opening it at the same moment both found it above, but
+  // only one of them can delete it (the other waits on that delete, then
+  // finds nothing), as with a sign-up on the link (api/register).
+  const used = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.invite.deleteMany({ where: { id: invite.id, expiresAt: { gt: new Date() } } });
+    if (count !== 1) return false;
+    await tx.friendship.upsert({
       where: { userAId_userBId: pair },
       create: { ...pair, requestedById: invite.userId, acceptedAt: new Date() },
       // A request either way already: the link is a yes to it.
       update: { acceptedAt: new Date() },
-    }),
-  ]);
+    });
+    return true;
+  });
+  if (!used) return { error: "That invite link has been used, cancelled or has expired." };
   refresh();
   return {};
 }
