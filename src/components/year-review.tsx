@@ -502,7 +502,10 @@ export async function YearReview({
   const storyFinish = (f: Finish): WrappedFinish => ({
     book: storyBook(f.book),
     day: f.day,
-    rating: f.rating,
+    // The story is drawn in the browser, so all of this goes there: a
+    // rating only when ratings show here (for a friend's year, only when
+    // the friend shares them), as the slides show none otherwise.
+    rating: ratings ? f.rating : null,
     days: daysToRead(f),
   });
   const wrapped: YearWrapped = {

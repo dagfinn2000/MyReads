@@ -161,6 +161,27 @@ describe("invite links", () => {
     expect((await actions.acceptInvite(token!)).error).toMatch(/used, cancelled or has expired/);
   });
 
+  it("works once when two readers open the same link at the same moment", async () => {
+    const { token } = await actions.createInvite();
+    // Each call reads its session as it starts, so the two run as bob and
+    // cat side by side.
+    as(bob);
+    const byBob = actions.acceptInvite(token!);
+    as(cat);
+    const byCat = actions.acceptInvite(token!);
+    const answers = await Promise.all([byBob, byCat]);
+
+    const friends = (await friendsOf(ann.id)).map((f) => f.username);
+    expect(friends).toHaveLength(1);
+    expect(answers.filter((a) => !a.error)).toHaveLength(1);
+    expect(answers.filter((a) => a.error).map((a) => a.error)).toEqual([
+      expect.stringMatching(/used, cancelled or has expired/),
+    ]);
+    expect(await usableInvite(token)).toBeNull();
+    // Whoever lost the race asked nothing of ann either.
+    expect(await prisma.friendship.count({ where: { OR: [{ userAId: ann.id }, { userBId: ann.id }] } })).toBe(1);
+  });
+
   it("leaves the link unused when the two are friends already", async () => {
     await ask(bob.username);
     as(bob);
