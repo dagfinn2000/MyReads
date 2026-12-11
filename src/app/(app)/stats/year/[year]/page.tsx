@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Quote as QuoteIcon,
   Repeat,
   Star,
 } from "lucide-react";
@@ -25,10 +26,20 @@ import {
 } from "@/lib/goal-progress";
 import { challengeHref } from "@/lib/challenges";
 import { challengeBooksFor } from "@/lib/challenges-query";
-import { readingStreaks } from "@/lib/progress";
 import { minutesInWindow } from "@/lib/reading-time";
 import { buildPasses, countWindow, ruleNotes, tally } from "@/lib/stats-count";
 import { yearWindow } from "@/lib/stats-period";
+import { sameDayLastYear } from "@/lib/year-versus";
+import { buildCalendar } from "@/lib/reading-calendar";
+import { dailyGoalTarget, goalMetDays } from "@/lib/daily-goal";
+import { allMoods, bookMoods } from "@/lib/moods";
+import {
+  FORMAT_WORDS,
+  pickYearQuote,
+  versusText,
+  yearAuthors,
+  yearFormats,
+} from "@/lib/year-review";
 import { aspectSummaries } from "@/lib/rating-breakdown";
 import {
   dayMinuteTotals,
@@ -39,12 +50,15 @@ import {
 } from "@/lib/stats-query";
 import { BookCover } from "@/components/book-card";
 import { GoldMedal } from "@/components/gold-medal";
-import { Bar, StatCard } from "@/components/stat-blocks";
+import { Bar, MoodBar, StatCard } from "@/components/stat-blocks";
+import { ReadingHeatmap } from "@/components/reading-heatmap";
+import { QuoteCardButton } from "@/components/quote-card-dialog";
 import { InkWatcher } from "@/components/ink-stats";
 import { StarGraphic, Stars } from "@/components/stars";
 import { YearShelf } from "@/components/year-shelf";
 import { YearStoryButton } from "@/components/year-story";
 import {
+  favouriteAuthor,
   hasStory,
   type WrappedBook,
   type WrappedFinish,
@@ -120,11 +134,38 @@ export default async function YearInReviewPage({
 
   // Fetch everything and slice by year in JS, with the same counting the
   // stats page uses (lib/stats-count.ts), so the numbers always agree.
-  const [inputs, goals, dayMinutes, challenges] = await Promise.all([
+  // Quotes, notes and loans are dated by an instant: fetch a day either
+  // side of the year and keep the ones whose day, in the reader's zone,
+  // falls in it.
+  const around = {
+    gte: new Date(Date.UTC(year, 0, 1) - DAY_MS),
+    lt: new Date(Date.UTC(year + 1, 0, 1) + DAY_MS),
+  };
+  const inYear = (d: Date) => dayKey(d, prefs.timeZone).startsWith(`${year}-`);
+  const [inputs, goals, dayMinutes, challenges, quotes, notesKept, loans] = await Promise.all([
     loadStatsInputs(userId, prefs.timeZone),
     prisma.readingGoal.findMany({ where: { userId, year } }),
     minutesByDayForUser(userId, prefs.timeZone),
     prisma.challenge.findMany({ where: { userId, year }, orderBy: { createdAt: "asc" } }),
+    prisma.quote.findMany({
+      where: { book: { userId }, createdAt: around },
+      select: {
+        id: true,
+        text: true,
+        page: true,
+        createdAt: true,
+        book: { select: { id: true, title: true, authors: true, coverUrl: true, pageCount: true } },
+      },
+    }),
+    prisma.bookNote.findMany({
+      where: { book: { userId }, createdAt: around },
+      select: { createdAt: true },
+    }),
+    // Books lent out, and lent to this reader by friends.
+    prisma.loan.findMany({
+      where: { lentAt: around, OR: [{ book: { userId } }, { borrowerId: userId }] },
+      select: { lentAt: true, borrowerId: true, book: { select: { userId: true } } },
+    }),
   ]);
   const goal = goals.find((g) => g.span === "YEAR") ?? null;
   const monthGoal = goals.find((g) => g.span === "MONTH") ?? null;
@@ -144,6 +185,24 @@ export default async function YearInReviewPage({
   const counted = countWindow(passes, yearWindow(year), prefs);
   const totals = tally(counted);
   const notes = ruleNotes(prefs, { putDown: totals.putDown }, fmt);
+
+  // The year before, by the same rules: all of it, or for a year still
+  // under way, up to the same day.
+  const todayKey = dayKey(new Date(), prefs.timeZone);
+  const clock = yearClock(todayKey, year);
+  const soFar = clock.when === "current";
+  const before =
+    clock.when === "future"
+      ? null
+      : tally(
+          countWindow(
+            passes,
+            soFar ? { from: `${year - 1}-01-01`, to: sameDayLastYear(todayKey) } : yearWindow(year - 1),
+            prefs,
+          ),
+        );
+  const versus = (now: number, then: number | undefined) =>
+    then === undefined ? null : versusText(now, then, year - 1, soFar, fmt);
   /** Passes that add a book this year: finishes, and books put down when
    *  they count as books. */
   const bookItems = counted.filter((i) => i.books > 0);
@@ -176,7 +235,6 @@ export default async function YearInReviewPage({
 
   // The goals, with the pace while the year is under way: the year's, how
   // many months met their own goal, and the year's challenges.
-  const todayKey = dayKey(new Date(), prefs.timeZone);
   const goalContext = {
     passes,
     rules: prefs,
@@ -188,7 +246,6 @@ export default async function YearInReviewPage({
     ),
   };
   const goalDone = goal ? progressIn(goal, `${year}-01-01`, `${year}-12-31`, goalContext) : 0;
-  const clock = yearClock(todayKey, year);
   const pace = goal
     ? goalPace(
         goalDone,
@@ -372,34 +429,66 @@ export default async function YearInReviewPage({
   const topTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const maxTag = topTags[0]?.[1] ?? 0;
 
-  // Reading-log rhythm for this year: pages per day/month, biggest day, and
-  // the longest streak.
-  const readingDays = yearDays.length;
-  const pagesLogged = yearDays.reduce((sum, [, pages]) => sum + pages, 0);
+  // Moods, over the same books, most common first (as on Stats).
+  const moodCounts = new Map<string, number>();
+  for (const i of bookItems) {
+    for (const m of bookMoods(i.pass.book.moods, prefs)) moodCounts.set(m.key, (moodCounts.get(m.key) ?? 0) + 1);
+  }
+  const topMoods = allMoods(prefs)
+    .filter((m) => moodCounts.has(m.key))
+    .sort((a, b) => moodCounts.get(b.key)! - moodCounts.get(a.key)!)
+    .slice(0, 8);
+  const maxMood = topMoods.length > 0 ? moodCounts.get(topMoods[0].key)! : 0;
+
+  // Authors: how many, how many read for the first time, and the one read
+  // most. Every finished pass of every year decides who was new.
+  const authors = yearAuthors(
+    passes.filter((p) => p.kind === "finished").map((p) => ({ authors: p.book.authors, day: p.day })),
+    year,
+  );
+  // Formats, once there's more than one.
+  const formats = yearFormats(finishes.map((f) => f.book.format));
+  const formatLine = formats
+    .map(({ format, count }) => `${fmt(count)} ${count === 1 ? FORMAT_WORDS[format].one : FORMAT_WORDS[format].many}`)
+    .join(" · ");
+
+  // The year's quotes and notes, and one quote to keep.
+  const yearQuotes = quotes.filter((q) => inYear(q.createdAt));
+  const notesInYear = notesKept.filter((n) => inYear(n.createdAt)).length;
+  const keptQuote = pickYearQuote(yearQuotes, year);
+
+  // Lending: books lent out, and books friends lent this reader.
+  const yearLoans = loans.filter((l) => inYear(l.lentAt));
+  const lentOut = yearLoans.filter((l) => l.book.userId === userId).length;
+  const borrowed = yearLoans.filter((l) => l.borrowerId === userId).length;
+
+  // Pages logged per month this year.
   const pagesPerMonth = Array.from({ length: 12 }, () => 0);
   for (const [key, pages] of yearDays) {
     pagesPerMonth[Number(key.slice(5, 7)) - 1] += pages;
   }
   const maxPagesMonth = Math.max(...pagesPerMonth);
-  const biggestDay = yearDays.reduce<[string, number] | null>(
-    (best, day) => (best === null || day[1] > best[1] ? day : best),
-    null,
-  );
-  const { longest: longestStreak } = readingStreaks(
-    new Set(yearDays.map(([key]) => key)),
-    new Date(),
-    prefs.timeZone,
-  );
-  const biggestDayDate = biggestDay
-    ? formatDate(new Date(`${biggestDay[0]}T00:00:00Z`), prefs)
-    : null;
+
+  // The year's reading calendar: the reading days of this year only, with
+  // the days the daily goal was met.
+  const dailyGoal = dailyGoalTarget(prefs);
+  const calendar = buildCalendar({
+    logDays: inputs.logDays.filter((d) => d.day.startsWith(`${year}-`)),
+    dayMinutes: dayMinutes.filter((d) => d.day.startsWith(`${year}-`)),
+    books: inputs.books,
+    statsAudiobooks: prefs.statsAudiobooks,
+    goalDays:
+      dailyGoal &&
+      goalMetDays(dailyGoal.unit === "pages" ? pageTotals : dayMinuteTotals(dayMinutes), dailyGoal.amount),
+  });
+  calendar.goalDays = calendar.goalDays.filter((d) => d.startsWith(`${year}-`));
 
   // The year as a story (components/year-story.tsx), from the same numbers.
   const daysToRead = (f: Finish) =>
     f.dateStarted && f.dateStarted <= f.dateFinished
       ? Math.max(1, Math.round((f.dateFinished.getTime() - f.dateStarted.getTime()) / DAY_MS))
       : null;
-  const storyBook = (b: StatsBook): WrappedBook => ({
+  const storyBook = (b: Pick<StatsBook, keyof WrappedBook>): WrappedBook => ({
     id: b.id,
     title: b.title,
     authors: b.authors,
@@ -427,7 +516,16 @@ export default async function YearInReviewPage({
     top: ratings ? topRated.slice(0, 5).map(storyFinish) : [],
     ratings,
     goal: goal && goalMet ? { done: goalDone, target: goal.target, unit: goal.unit } : null,
+    moods: topMoods.slice(0, 3).map((m) => ({ ...m, count: moodCounts.get(m.key)! })),
+    authors: { all: authors.authors, fresh: authors.fresh },
+    quote: keptQuote && {
+      text: keptQuote.text,
+      page: keptQuote.page,
+      book: storyBook(keptQuote.book),
+      kept: yearQuotes.length,
+    },
   };
+  const author = favouriteAuthor(wrapped.finishes);
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -439,6 +537,7 @@ export default async function YearInReviewPage({
           label={prefs.statsStoppedBooks === "book" ? "Books read" : "Books finished"}
           icon={BookCheck}
           note={notes.books.join(" · ")}
+          change={versus(totals.books, before?.books)}
         >
           {fmt(totals.books)}
         </StatCard>
@@ -446,6 +545,7 @@ export default async function YearInReviewPage({
           label={`Pages read${notes.pagesSuffix}`}
           icon={FileText}
           note={notes.pages.join(" · ")}
+          change={versus(totals.pages, before?.pages)}
         >
           {fmt(totals.pages)}
         </StatCard>
@@ -522,7 +622,7 @@ export default async function YearInReviewPage({
         </Card>
       )}
 
-      {(first || putDown.length > 0) && (
+      {(first || putDown.length > 0 || timeRead > 0 || lentOut + borrowed > 0) && (
         <Card>
           <CardHeader>
             <CardTitle>Highlights</CardTitle>
@@ -554,6 +654,37 @@ export default async function YearInReviewPage({
                 <BookLink book={last.book} /> · {formatDate(last.dateFinished, prefs)}
               </Highlight>
             )}
+            {author && (
+              <Highlight label="Author of the year">
+                <span className="font-medium">{author.name}</span> · {fmt(author.books.length)} books
+              </Highlight>
+            )}
+            {authors.authors > 1 && (
+              <Highlight label="Authors">
+                <span className="tabular-nums">{fmt(authors.authors)}</span> in all
+                {authors.fresh > 0 &&
+                  (authors.fresh === authors.authors
+                    ? ", every one of them new to you"
+                    : `, ${fmt(authors.fresh)} of them new to you`)}
+              </Highlight>
+            )}
+            {formats.length > 1 && <Highlight label="Formats">{formatLine}</Highlight>}
+            {timeRead > 0 && (
+              <Highlight label="Time reading">
+                <span className="tabular-nums">{formatLength(timeRead)}</span>, with the timer
+              </Highlight>
+            )}
+            {lentOut + borrowed > 0 && (
+              <Highlight label="Lending">
+                {[
+                  lentOut > 0 && `Lent out ${fmt(lentOut)} ${lentOut === 1 ? "book" : "books"}`,
+                  borrowed > 0 && `borrowed ${fmt(borrowed)} from friends`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+                  .replace(/^b/, "B")}
+              </Highlight>
+            )}
             {putDown.length > 0 && (
               <Highlight label="Put down">
                 {putDown.slice(0, 5).map((i, n) => (
@@ -566,6 +697,67 @@ export default async function YearInReviewPage({
                 {putDown.length > 5 && ` and ${fmt(putDown.length - 5)} more`}
               </Highlight>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {keptQuote && (
+        <Card>
+          <CardHeader>
+            <CardTitle>A line you kept</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <figure className="year-quote grid gap-3">
+              <blockquote className="relative pl-7">
+                <QuoteIcon
+                  aria-hidden="true"
+                  className="absolute top-1.5 left-0 size-4 fill-current text-primary/50"
+                  strokeWidth={0}
+                />
+                <p className="long-text font-heading text-lg leading-relaxed text-pretty break-words whitespace-pre-line italic sm:text-xl">
+                  {fineText(keptQuote.text)}
+                </p>
+              </blockquote>
+              <figcaption className="flex flex-wrap items-center gap-x-2 pl-7 text-sm text-muted-foreground">
+                <span>
+                  <span aria-hidden="true">— </span>
+                  <BookLink book={keptQuote.book} />
+                  {keptQuote.book.authors.length > 0 && `, ${keptQuote.book.authors[0]}`}
+                  {keptQuote.page != null && `, p. ${keptQuote.page}`}
+                </span>
+                <QuoteCardButton quote={keptQuote} book={keptQuote.book} />
+              </figcaption>
+            </figure>
+            <p className="text-xs text-muted-foreground">
+              {fmt(yearQuotes.length)} {yearQuotes.length === 1 ? "quote" : "quotes"}
+              {notesInYear > 0 && ` and ${fmt(notesInYear)} ${notesInYear === 1 ? "note" : "notes"}`} kept
+              in {year}.{" "}
+              <Link href="/quotes" className="underline-offset-2 hover:text-foreground hover:underline">
+                See every quote
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {Object.keys(calendar.days).length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Reading days</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ReadingHeatmap
+              data={calendar}
+              today={todayKey}
+              initialWindow={year}
+              fixed
+              prefs={{
+                weekStart: prefs.weekStart,
+                heatmapScale: prefs.heatmapScale,
+                dateFormat: prefs.dateFormat,
+                numberFormat: prefs.numberFormat,
+              }}
+            />
           </CardContent>
         </Card>
       )}
@@ -583,47 +775,15 @@ export default async function YearInReviewPage({
             </CardContent>
           </Card>
 
-          {readingDays > 0 && (
+          {maxPagesMonth > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Reading days</CardTitle>
+                <CardTitle>Pages by month</CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-4">
-                <div className="grid gap-2 text-sm">
-                  <Highlight label="Days reading">
-                    <span className="tabular-nums">{readingDays}</span> ·{" "}
-                    {formatNumber(pagesLogged, prefs)} pages logged
-                  </Highlight>
-                  {biggestDay && (
-                    <Highlight label="Biggest day">
-                      <span className="tabular-nums">{biggestDay[1]}</span> pages
-                      · {biggestDayDate}
-                    </Highlight>
-                  )}
-                  {longestStreak > 1 && (
-                    <Highlight label="Longest streak">
-                      <span className="tabular-nums">{longestStreak}</span> days
-                      in a row
-                    </Highlight>
-                  )}
-                  {timeRead > 0 && (
-                    <Highlight label="Time reading">
-                      <span className="tabular-nums">{formatLength(timeRead)}</span>, with
-                      the timer
-                    </Highlight>
-                  )}
-                </div>
-                <div className="grid gap-2">
-                  <p className="text-xs text-muted-foreground">Pages per month</p>
-                  {pagesPerMonth.map((pages, i) => (
-                    <Bar
-                      key={MONTHS[i]}
-                      label={MONTHS[i]}
-                      value={pages}
-                      max={maxPagesMonth}
-                    />
-                  ))}
-                </div>
+              <CardContent className="grid gap-2">
+                {pagesPerMonth.map((pages, i) => (
+                  <Bar key={MONTHS[i]} label={MONTHS[i]} value={pages} max={maxPagesMonth} />
+                ))}
               </CardContent>
             </Card>
           )}
@@ -678,6 +838,19 @@ export default async function YearInReviewPage({
               <CardContent className="grid gap-2">
                 {topTags.map(([tag, count]) => (
                   <Bar key={tag} label={tag} value={count} max={maxTag} />
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {topMoods.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Moods</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-2">
+                {topMoods.map((m) => (
+                  <MoodBar key={m.key} mood={m} value={moodCounts.get(m.key)!} max={maxMood} />
                 ))}
               </CardContent>
             </Card>
