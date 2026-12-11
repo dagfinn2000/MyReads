@@ -37,8 +37,9 @@ choose to.
 Left out on purpose: anyone outside your server, and recommendations of
 books you don't have.
 
-**Read more:** every feature, page by page, in
-[docs/FEATURES.md](docs/FEATURES.md), and every theme in
+**Read more:** what's new in 3.0 in
+[docs/WHATS-NEW-3.0.md](docs/WHATS-NEW-3.0.md), every feature, page by
+page, in [docs/FEATURES.md](docs/FEATURES.md), and every theme in
 [docs/THEMES.md](docs/THEMES.md).
 
 <details>

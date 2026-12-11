@@ -69,8 +69,10 @@ server, or pick a theme.
   - StoryGraph: on the website, open Manage account and choose **Export
     StoryGraph library**.
 - Before anything is added you see every book, and which ones are already
-  in your library (same ISBN, or same title and author). Those are left as
-  they are, so importing the same file twice is safe.
+  in your library (same ISBN, or same title and author). A title with a
+  subtitle counts as your book without one, so Goodreads' "The Hobbit, or
+  There and Back Again" is your "The Hobbit". Those are left as they are,
+  so importing the same file twice is safe.
 - You choose which status each of the app's shelves goes on. A shelf with
   the name of one of your own statuses, like "Paused", goes there.
 - Goodreads shelves and StoryGraph tags can become shelves or tags, or be
@@ -89,6 +91,8 @@ server, or pick a theme.
   later. Untick **Find covers…** before importing to skip it.
 - **Undo this import** puts the books in Recently deleted, and removes the
   shelves the import made.
+
+![The import's review step: 8 books from Goodreads, 5 already in the library, and where their shelves go](import.png)
 
 ### Search the catalogues
 
@@ -583,7 +587,8 @@ shared with anyone who isn't your friend.
   shelves they share with you, their whole library to browse and search
   if they share that, and their years in books if they share those.
 - **A friend's book** opens on a page of its own, with where your friend
-  is in it, and their rating and review if they share those. **Add to my
+  is in it if they share what they're reading, and their rating and
+  review if they share those. **Add to my
   Want to read** puts the book in your library, with its details and
   cover but none of their reading. If you have it already, you get a link
   to yours instead.
@@ -613,7 +618,9 @@ shared with anyone who isn't your friend.
 - Once you have a friend, a two-person icon joins the top bar. A number
   on it counts the friend requests and asks to borrow waiting for you. On
   phones and tablets it takes the place of the backup download, which is
-  also on the Account page.
+  also on the Account page. Quick find (Ctrl+K) finds friends by name.
+
+![The Friends page: a friend request and an ask to borrow waiting, two friends, and books lent between friends](friends.png)
 
 ## Look and feel
 
@@ -819,6 +826,10 @@ The `g` keys work for the pages in your top bar.
   settings and covers.
 - **Restore backup** loads it into any MyReads server. Books you already
   have are skipped, so restoring twice is safe.
+- **What stays on the server:** your friends, what you share with them,
+  invite links, passkeys and your password. A backup restored somewhere
+  else starts with nothing shared. A book you lent a friend comes back as
+  lent to their name, and one a friend lent you as borrowed from them.
 - Set **Remind me to back up** to Every month, and the Library and Stats
   pages remind you when your last backup is over a month old.
 - **Nightly copies.** With Docker, the server also saves a copy of every

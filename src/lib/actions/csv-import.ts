@@ -17,7 +17,7 @@ import { idSchema } from "@/lib/reading-log-input";
 import { binBooks } from "@/lib/recently-deleted";
 import { tagImportFor } from "@/lib/user-tags";
 import { isAllowedCoverUrl } from "@/lib/validation";
-import { CSV_LIMITS, csvBookToBackup, sameBookKeys, sameWork, type CsvBook } from "@/lib/csv-import";
+import { CSV_LIMITS, csvBookToBackup, reviewKeys, sameWork, type CsvBook } from "@/lib/csv-import";
 
 /**
  * The server side of Import from Goodreads and StoryGraph (/books/import,
@@ -26,14 +26,14 @@ import { CSV_LIMITS, csvBookToBackup, sameBookKeys, sameWork, type CsvBook } fro
  */
 
 /** What the review step needs to know about the library: the keys of the
- *  books already in it (sameBookKeys), and its shelves' names. */
+ *  books already in it (reviewKeys), and its shelves' names. */
 export async function csvImportLibrary(): Promise<{ keys: string[]; shelves: string[] }> {
   const userId = await requireUserId();
   const [books, shelves] = await Promise.all([
     prisma.book.findMany({ where: { userId }, select: { title: true, authors: true, isbn: true } }),
     prisma.shelf.findMany({ where: { userId }, select: { name: true }, orderBy: { name: "asc" } }),
   ]);
-  return { keys: [...new Set(books.flatMap(sameBookKeys))], shelves: shelves.map((s) => s.name) };
+  return { keys: [...new Set(books.flatMap((b) => reviewKeys(b, "library")))], shelves: shelves.map((s) => s.name) };
 }
 
 const day = z

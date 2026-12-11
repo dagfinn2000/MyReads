@@ -5,6 +5,7 @@ import {
   collectSeries,
   matchPages,
   matchScore,
+  matchFriends,
   matchShelves,
   parseQuickQuery,
   quickHref,
@@ -123,6 +124,13 @@ describe("matchShelves and pages", () => {
     ];
     expect(matchShelves(shelves, "reads").map((s) => s.id)).toEqual(["1", "2"]);
     expect(matchShelves(shelves, "short")).toEqual([{ id: "2", name: "Short reads", smart: true }]);
+  });
+
+  it("finds friends by username, best match first, at most three", () => {
+    const friends = ["amira", "mira", "miro", "mirabel", "olav"];
+    expect(matchFriends(friends, "mira")).toEqual(["mira", "mirabel", "amira"]);
+    expect(matchFriends(friends, "zed")).toEqual([]);
+    expect(quickHref.friend("mira")).toBe("/friends/mira");
   });
 
   it("finds a page by its name or what else it goes by", () => {

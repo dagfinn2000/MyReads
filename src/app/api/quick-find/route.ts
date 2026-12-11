@@ -3,11 +3,13 @@ import { auth } from "@/auth";
 import { noSessionResponse } from "@/lib/database-health";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
+import { friendsOf } from "@/lib/friends";
 import {
   EMPTY_RESULT,
   QUICK_FIND_LIMITS,
   collectAuthors,
   collectSeries,
+  matchFriends,
   matchShelves,
   parseQuickQuery,
   rankBooks,
@@ -37,8 +39,8 @@ const json = (body: QuickFindResult) =>
 
 /**
  * GET /api/quick-find?q=… — quick find's answers (lib/quick-find.ts): the
- * signed-in reader's books, authors, series and shelves matching every
- * word of q, case and accents aside. With no q, the books being read.
+ * signed-in reader's books, authors, series, shelves and friends matching
+ * every word of q, case and accents aside. With no q, the books being read.
  */
 export async function GET(req: Request) {
   const session = await auth();
@@ -59,7 +61,7 @@ export async function GET(req: Request) {
     return json({ ...EMPTY_RESULT, books: reading.map(({ updatedAt: _, ...b }) => b) });
   }
 
-  const [candidates, shelves, smartShelves] = await Promise.all([
+  const [candidates, shelves, smartShelves, friends] = await Promise.all([
     prisma.book.findMany({
       where: { userId, AND: terms.map((term) => ({ searchText: { contains: term } })) },
       select: bookSelect,
@@ -68,6 +70,7 @@ export async function GET(req: Request) {
     }),
     prisma.shelf.findMany({ where: { userId }, select: { id: true, name: true } }),
     prisma.smartShelf.findMany({ where: { userId }, select: { id: true, name: true } }),
+    friendsOf(userId),
   ]);
 
   // An author's count is every book of theirs, not just those that matched
@@ -94,6 +97,10 @@ export async function GET(req: Request) {
         ...shelves.map((s) => ({ ...s, smart: false })),
         ...smartShelves.map((s) => ({ ...s, smart: true })),
       ],
+      q,
+    ),
+    friends: matchFriends(
+      friends.map((f) => f.username),
       q,
     ),
   });

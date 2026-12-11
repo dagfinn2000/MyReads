@@ -38,6 +38,8 @@ export interface LendingFriend {
 /** For a copy a friend lent the reader: that loan. */
 export interface LentToMe {
   from: string;
+  /** Still friends with them: their name opens their page. */
+  friend: boolean;
   lentAt: Date;
   dueAt: Date | null;
   returnedAt: Date | null;
@@ -327,10 +329,12 @@ function LendTo({ friends }: { friends: LendingFriend[] }) {
 /** A copy a friend lent the reader: whose it is, and when it's due back. */
 function FriendsLoan({ loan }: { loan: LentToMe }) {
   const prefs = usePreferences();
-  const from = (
+  const from = loan.friend ? (
     <Link href={friendPage(loan.from)} className="underline-offset-2 hover:underline">
       {loan.from}
     </Link>
+  ) : (
+    loan.from
   );
   if (loan.returnedAt) {
     return (

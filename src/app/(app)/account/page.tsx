@@ -114,7 +114,7 @@ export default async function AccountPage() {
                   {formatNumber(bookCount, prefs)} book{bookCount === 1 ? "" : "s"} in
                   the library
                 </p>
-                <p className="mt-2 text-sm">
+                <p className="mt-2 text-sm" data-setting="Friends and sharing">
                   <Link href="/friends" className="underline underline-offset-4">
                     Friends and sharing
                   </Link>

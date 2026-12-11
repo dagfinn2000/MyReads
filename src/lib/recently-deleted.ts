@@ -4,6 +4,7 @@ import { chunk } from "@/lib/bulk";
 import { deleteCachedCovers } from "@/lib/covers";
 import type { ServerJob } from "@/lib/server-jobs";
 import { DAY_MS } from "@/lib/dates";
+import { friendCopyReturned } from "@/lib/friend-loans";
 
 /**
  * Recently deleted: a deleted book waits here for BIN_DAYS days, with
@@ -29,6 +30,9 @@ interface BookCopy {
   loans: Record<string, unknown>[];
   quotes: Record<string, unknown>[];
   notes: Record<string, unknown>[];
+  /** For a copy a friend lent the reader: that loan, whose link to the
+   *  copy goes while it's here. */
+  lentToMe?: string;
 }
 
 const COPY_INCLUDE = {
@@ -38,6 +42,7 @@ const COPY_INCLUDE = {
   loans: true,
   quotes: true,
   notes: true,
+  lentToMe: { select: { id: true } },
 } satisfies Prisma.BookInclude;
 
 type BookWithRows = Prisma.BookGetPayload<{ include: typeof COPY_INCLUDE }>;
@@ -48,7 +53,7 @@ function plain<T>(value: T): Record<string, unknown> {
 }
 
 function copyOf(b: BookWithRows): BookCopy {
-  const { shelves, reads, progress, loans, quotes, notes, ...book } = b;
+  const { shelves, reads, progress, loans, quotes, notes, lentToMe, ...book } = b;
   return {
     v: 1,
     book: plain(book),
@@ -58,6 +63,7 @@ function copyOf(b: BookWithRows): BookCopy {
     loans: loans.map(plain),
     quotes: quotes.map(plain),
     notes: notes.map(plain),
+    ...(lentToMe ? { lentToMe: lentToMe.id } : {}),
   };
 }
 
@@ -125,8 +131,9 @@ export type RestoreResult = { restored: number; error?: string };
  * Puts the reader's entries with these ids back in the library, as they
  * were when deleted, and removes the entries. Shelves deleted since are
  * left out, and so is a loan's link to a friend, or to the copy in their
- * library, that has gone since (the borrower's name stays). A book whose
- * id is somehow in the library already stays in the bin.
+ * library, that has gone since (the borrower's name stays). A copy a
+ * friend lent the reader is linked to that loan again. A book whose id is
+ * somehow in the library already stays in the bin.
  */
 export async function restoreBooks(userId: string, ids: readonly string[]): Promise<RestoreResult> {
   const entries = await prisma.deletedBook.findMany({
@@ -196,6 +203,7 @@ export async function restoreBooks(userId: string, ids: readonly string[]): Prom
             notes: { createMany: { data: rows(copy.notes, Prisma.BookNoteScalarFieldEnum) as never } },
           },
         });
+        if (copy.lentToMe) await relinkFriendsLoan(tx, userId, entry.id, copy.lentToMe);
         await tx.deletedBook.delete({ where: { id: entry.id } });
         restored++;
       }
@@ -204,6 +212,24 @@ export async function restoreBooks(userId: string, ids: readonly string[]): Prom
   );
   if (restored === 0) return { restored, error: "That book is already in your library." };
   return { restored };
+}
+
+/**
+ * A copy a friend lent the reader is back: it's that loan's copy again,
+ * unless the loan has gone or found another. Given back meanwhile, it is
+ * no longer theirs to have, as returning it would have made it.
+ */
+async function relinkFriendsLoan(tx: Prisma.TransactionClient, userId: string, bookId: string, loanId: string) {
+  const linked = await tx.loan.updateMany({
+    where: { id: loanId, borrowerId: userId, borrowerBookId: null },
+    data: { borrowerBookId: bookId },
+  });
+  if (linked.count === 0) return;
+  const loan = await tx.loan.findUniqueOrThrow({
+    where: { id: loanId },
+    select: { borrowerBookId: true, dueAt: true, returnedAt: true },
+  });
+  if (loan.returnedAt) await friendCopyReturned(tx, loan);
 }
 
 /**

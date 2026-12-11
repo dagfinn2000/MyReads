@@ -215,6 +215,7 @@ export default async function BookDetailPage({
     (friendsLoan.returnedAt ? book.ownership === BookOwnership.GIVEN_AWAY : book.ownership === BookOwnership.BORROWED)
       ? {
           from: friendsLoan.book.user.username,
+          friend: friends.some((f) => f.username === friendsLoan.book.user.username),
           lentAt: friendsLoan.lentAt,
           dueAt: friendsLoan.dueAt,
           returnedAt: friendsLoan.returnedAt,
