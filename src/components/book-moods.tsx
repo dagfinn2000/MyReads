@@ -94,7 +94,7 @@ export function BookMoods({ bookId, moods }: { bookId: string; moods: string[] }
         >
           <p className="text-sm font-medium">How does it feel?</p>
           {choices.length === 0 && (
-            <p className="text-sm text-muted-foreground">Every mood is turned off in Preferences.</p>
+            <p className="text-sm text-muted-foreground">Every mood is turned off under Account › Library › Moods.</p>
           )}
           <div className="grid grid-cols-2 gap-1.5">
             {choices.map((m) => {

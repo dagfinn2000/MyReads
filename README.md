@@ -24,15 +24,18 @@ the books you own, what you're reading and what you thought of them.
   decorate, with a little you reading in the armchair.
 - **Make it yours** with 204 themes, forty of which restyle the whole
   app, moving backgrounds, about fifty fonts, and a switch for every
-  animation.
+  animation, or pick a style from Simple to Everything on.
+- **Share with friends** on the same server, if you like: what you're
+  reading, a shelf or two, and books to lend each other.
 - **Keep it safe:** download everything as one zip and restore it on any
   MyReads server. The server also saves a copy every night.
 
 It works on a phone and installs on the home screen like an app. Each
-person gets their own account and library.
+person gets their own account and library, and shares nothing until they
+choose to.
 
-Left out on purpose: anything social, and recommendations of books you
-don't have.
+Left out on purpose: anyone outside your server, and recommendations of
+books you don't have.
 
 **Read more:** every feature, page by page, in
 [docs/FEATURES.md](docs/FEATURES.md), and every theme in

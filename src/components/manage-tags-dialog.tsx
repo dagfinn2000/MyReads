@@ -111,7 +111,7 @@ export function ManageTagsDialog({
             an existing one merges them. Rules for future imports are listed
             in{" "}
             <Link href="/account#new-books" className="underline underline-offset-2">
-              Account › Preferences › New books
+              Account › Library › New books
             </Link>
             .
           </DialogDescription>

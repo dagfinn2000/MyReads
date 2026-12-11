@@ -25,7 +25,7 @@ export function LibraryWelcome({ themeCount }: { themeCount: number }) {
         </h2>
         <p className="max-w-prose text-sm text-muted-foreground text-balance">
           Your library is empty for now. Here are three ways to begin; everything else waits in
-          Preferences on the Account page.
+          the settings on the Account page.
         </p>
       </div>
       <ol className="grid gap-4 text-left sm:grid-cols-3">

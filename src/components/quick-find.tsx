@@ -555,7 +555,7 @@ function OptionBody({ option }: { option: Option }) {
           <OptionIcon icon={SlidersHorizontal} />
           <span className="min-w-0 flex-1 truncate">{option.setting.label}</span>
           <span className="shrink-0 text-xs text-muted-foreground">
-            {option.setting.section ? `Preferences › ${option.setting.section}` : "Account"}
+            {option.setting.section ? `Account › ${option.setting.section}` : "Account"}
           </span>
         </>
       );

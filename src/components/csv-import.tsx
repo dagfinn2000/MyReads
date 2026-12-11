@@ -616,7 +616,7 @@ function ReviewStep({
                 Find covers, descriptions and page counts in the catalogues
               </label>
               <p id="csv-find-hint" className="pl-6 text-xs text-muted-foreground">
-                {app}’s export has no covers. Open Library and your other catalogues (Preferences &gt; Book
+                {app}’s export has no covers. Open Library and your other catalogues (Account › Library › Book
                 search) are asked about each book after the import, about {FILLS_PER_MINUTE} a minute
                 {fresh.length > FILLS_PER_MINUTE * 2 && `, so about ${n(Math.ceil(fresh.length / FILLS_PER_MINUTE))} minutes for these`}
                 . Keep the page open while it runs.
