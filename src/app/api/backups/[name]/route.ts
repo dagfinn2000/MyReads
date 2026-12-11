@@ -4,6 +4,7 @@ import { noSessionResponse } from "@/lib/database-health";
 import { recordBackupDownload } from "@/lib/backup-zip";
 import { serverBackupConfig } from "@/lib/server-backups";
 import { openServerBackup } from "@/lib/server-backups-run";
+import { loadedAsSubresource, refusedResponse } from "@/lib/request-site";
 
 /** Read from disk this much at a time. */
 const CHUNK_BYTES = 64 * 1024;
@@ -18,8 +19,11 @@ const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 }
  *
  * Like the Download backup button, a download that reaches the end counts
  * as a backup made, for the Backup card's date and the monthly reminder.
+ * Not as a picture or the like, as for /api/export.
  */
-export async function GET(_req: Request, { params }: { params: Promise<{ name: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ name: string }> }) {
+  if (loadedAsSubresource(req.headers)) return refusedResponse();
+
   const session = await auth();
   if (!session?.user?.id) {
     return noSessionResponse();

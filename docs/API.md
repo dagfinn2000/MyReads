@@ -37,6 +37,7 @@ Errors come back as JSON, with a status code:
 | --- | --- |
 | `400` | What was sent can't be used; `error` says why |
 | `401` | No session, or one that has been signed out |
+| `403` | A browser says a page of another site or origin sent it (`POST /api/import`), or asked for a backup as a picture, script or stylesheet. Scripts, which don't send those headers, aren't affected |
 | `404` | Nothing there, or not this account's |
 | `413` | What was sent is too large |
 | `503` | The database isn't answering. Try again after the `Retry-After` seconds |

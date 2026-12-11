@@ -92,6 +92,30 @@ describe("GET /api/backups/[name]", () => {
     expect(await lastBackupAt(userId)).toBeNull();
   });
 
+  // A cover (a friend's book's, say) naming this address would otherwise
+  // read the copy on every look and count it as the reader's backup.
+  it("isn't served as a picture, a script or a stylesheet, and doesn't count", async () => {
+    for (const dest of ["image", "script", "style"]) {
+      const res = await GET(
+        new Request(`http://localhost/api/backups/${NAME}`, { headers: { "sec-fetch-dest": dest } }),
+        { params: Promise.resolve({ name: NAME }) },
+      );
+      expect(res.status, dest).toBe(403);
+      await res.arrayBuffer();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await lastBackupAt(userId)).toBeNull();
+
+    // Opened as a link, as the Backup card's Download does.
+    const link = await GET(
+      new Request(`http://localhost/api/backups/${NAME}`, { headers: { "sec-fetch-dest": "document" } }),
+      { params: Promise.resolve({ name: NAME }) },
+    );
+    expect(link.status).toBe(200);
+    await link.arrayBuffer();
+    expect(await lastBackupAt(userId)).not.toBeNull();
+  });
+
   it("is a 401 without a session", async () => {
     currentUserId = null;
     expect((await get(NAME)).status).toBe(401);

@@ -82,6 +82,26 @@ describe("isAllowedCoverUrl", () => {
       expect(isAllowedCoverUrl(url), url).toBe(false);
     }
   });
+
+  it("refuses the app's other addresses, which a reader's browser would ask for with their session", () => {
+    for (const url of [
+      "/api/export",
+      "/api/backups/myreads-backup-2026-12-01.zip",
+      "/api/export/goodreads",
+      "/books",
+      "/api/covers/",
+      "/api/covers/../export",
+      "/api/covers/x/../../export",
+      "/api/covers/..\\..\\export",
+      "/api/coversx.jpg",
+    ]) {
+      expect(isAllowedCoverUrl(url), url).toBe(false);
+    }
+    // Every name the cover cache and uploads give, with or without a size.
+    for (const url of ["/api/covers/upload-0b1e2f3a-1111-4222-8333-944455556666.webp", "/api/covers/cmj1abc-1a2b3c4d.png", "/api/covers/x.jpg?w=320"]) {
+      expect(isAllowedCoverUrl(url), url).toBe(true);
+    }
+  });
 });
 
 describe("bookSchema seriesNumber", () => {

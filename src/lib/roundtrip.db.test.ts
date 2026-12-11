@@ -43,7 +43,7 @@ afterEach(async () => {
 
 /** Runs the real export route and returns the parsed library.json. */
 async function exportLibrary() {
-  const res = await exportRoute();
+  const res = await exportRoute(new Request("http://localhost/api/export"));
   expect(res.status).toBe(200);
   const zip = await JSZip.loadAsync(new Uint8Array(await res.arrayBuffer()));
   const file = zip.file("library.json");

@@ -122,7 +122,9 @@ uploaded as covers.
 
 - **Only through the proxy.** When the proxy runs on the same machine,
   set `APP_PORT=127.0.0.1:3000` in `.env` so MyReads itself can only be
-  reached through the proxy.
+  reached through the proxy. MyReads counts wrong passwords and sign-ups
+  by the address the proxy reports, and someone who reaches it directly
+  can report any address they like.
 - **More than one proxy** in front (a CDN and then nginx, say)? Set
   `TRUSTED_PROXY_HOPS=2`. Otherwise everyone shares one limit on wrong
   passwords.

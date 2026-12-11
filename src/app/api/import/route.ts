@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped, readZipEntryCapped } from "@/lib/capped-read";
 import { importLibrary, type CoverFileReader } from "@/lib/import";
+import { fromAnotherSite, refusedResponse } from "@/lib/request-site";
 
 // A library backup with a thousand bundled cover images lands comfortably
 // under this. Lowered from 500 MB deliberately: the zip has to be held in
@@ -35,6 +36,11 @@ function isZip(bytes: Uint8Array): boolean {
  * (docs/API.md).
  */
 export async function POST(req: Request) {
+  // Only from MyReads' own Restore button (or a script): a page of another
+  // app on the same site would otherwise send the reader's cookie with a
+  // form of its own, and add books and settings to their library.
+  if (fromAnotherSite(req.headers)) return refusedResponse();
+
   const session = await auth();
   if (!session?.user?.id) {
     return noSessionResponse();

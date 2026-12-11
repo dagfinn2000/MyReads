@@ -109,6 +109,20 @@ describe("POST /api/covers/upload", () => {
     expect((await get(path.basename(url))).headers.get("content-type")).toBe("image/png");
   });
 
+  it("keeps nothing a page of another site or origin sends", async () => {
+    const before = await fs.readdir(process.env.COVERS_DIR!);
+    const send = (headers: Record<string, string>) => {
+      const form = new FormData();
+      form.set("file", new Blob([png], { type: "image/png" }), "cover.png");
+      return POST(new Request("http://books.example.com/api/covers/upload", { method: "POST", body: form, headers }));
+    };
+    expect((await send({ "sec-fetch-site": "same-site" })).status).toBe(403);
+    expect((await send({ origin: "https://photos.example.com", host: "books.example.com" })).status).toBe(403);
+    expect(await fs.readdir(process.env.COVERS_DIR!)).toEqual(before);
+    // The cover picker's own upload.
+    expect((await send({ "sec-fetch-site": "same-origin" })).status).toBe(200);
+  });
+
   it("takes each of the four kinds", async () => {
     for (const format of ["jpeg", "gif", "webp"] as const) {
       const bytes = new Uint8Array(await sharp(png)[format]().toBuffer());

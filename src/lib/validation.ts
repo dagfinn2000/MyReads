@@ -6,13 +6,17 @@ import { parseStopReason } from "@/lib/stop-reasons";
 import { DAY_MS } from "@/lib/dates";
 
 /**
- * What a stored cover URL may be: a local path ("/api/covers/…") or an
- * http(s) URL. Not `javascript:` or `data:`, and not a protocol-relative
- * `//host/x` or `/\host/x`, which start with "/" but point off-site.
- * Shared by the book form and the backup import.
+ * What a stored cover URL may be: a cover kept on this server
+ * ("/api/covers/<file>") or an http(s) URL. Not `javascript:` or `data:`,
+ * and not a protocol-relative `//host/x` or `/\host/x`, which start with
+ * "/" but point off-site. Not any other address of the app's own either:
+ * the reader's browser asks for a cover with their session, and a friend
+ * sees the covers of the books they share, so a cover of /api/export
+ * would have a friend's browser build their whole backup. Shared by the
+ * book form, the shelf scan and the backup import.
  */
 export function isAllowedCoverUrl(s: string): boolean {
-  return s === "" || /^\/(?![/\\])/.test(s) || /^https?:\/\//i.test(s);
+  return s === "" || /^\/api\/covers\/[^/\\]+$/.test(s) || /^https?:\/\//i.test(s);
 }
 
 /** bcrypt reads only a password's first 72 bytes and ignores the rest. */

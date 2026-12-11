@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { noSessionResponse } from "@/lib/database-health";
 import { buildBackupZip, recordBackupDownload } from "@/lib/backup-zip";
+import { loadedAsSubresource, refusedResponse } from "@/lib/request-site";
 
 /**
  * GET /api/export — downloads the signed-in user's entire library as a zip
@@ -11,8 +12,14 @@ import { buildBackupZip, recordBackupDownload } from "@/lib/backup-zip";
  * Once the client has read the whole zip, the account's `lastBackupAt` is
  * set, so the Backup card can say when the newest copy was made. A download
  * that fails or is cancelled part-way doesn't count.
+ *
+ * Not as a picture or the like (lib/request-site.ts): a book's cover, a
+ * friend's included, could name this address, and every look at it would
+ * build the whole backup and count as one.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  if (loadedAsSubresource(req.headers)) return refusedResponse();
+
   const session = await auth();
   if (!session?.user?.id) {
     return noSessionResponse();
