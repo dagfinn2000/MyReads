@@ -336,13 +336,20 @@ function sortPasses(passes: CsvPass[]): CsvPass[] {
 
 type Row = (name: string) => string;
 
+/** A cell as written: MyReads' own export (lib/csv-export.ts) puts an
+ *  apostrophe before text that starts like a spreadsheet formula. */
+const unguard = (cell: string) => (/^'[=+\-@\t\r]/.test(cell) ? cell.slice(1) : cell);
+
 function rowReader(header: string[], cells: string[]): Row {
   const index = new Map(header.map((h, i) => [h.trim().toLowerCase(), i]));
   return (name) => {
     const i = index.get(name.toLowerCase());
-    return i === undefined ? "" : (cells[i] ?? "");
+    return i === undefined ? "" : unguard(cells[i] ?? "");
   };
 }
+
+/** Goodreads' stand-in for a book with no author, which is none. */
+const isNoAuthor = (name: string) => /^unknown( author)?$/i.test(name);
 
 function goodreadsBook(get: Row): CsvBook | null {
   const rawTitle = cut(clean(get("Title")), CSV_LIMITS.title);
@@ -353,9 +360,12 @@ function goodreadsBook(get: Row): CsvBook | null {
   const start = readDay(get("Date Started"));
   const passes = finish || start ? [{ start, finish }] : [];
   const STATUS_SHELVES = new Set(["read", "currently-reading", "to-read", shelf]);
+  // One name, as written: only Additional Authors lists several.
+  const main = cut(clean(get("Author")), CSV_LIMITS.author);
+  const author = main && !isNoAuthor(main) ? [main] : [];
   return {
     title,
-    authors: [...new Set([...names(get("Author")), ...names(get("Additional Authors"))])].slice(0, CSV_LIMITS.authors),
+    authors: [...new Set([...author, ...names(get("Additional Authors"))])].slice(0, CSV_LIMITS.authors),
     isbn: readIsbn(get("ISBN13")) ?? readIsbn(get("ISBN")),
     pageCount: readPages(get("Number of Pages")),
     published: readYear(get("Original Publication Year"), get("Year Published")),

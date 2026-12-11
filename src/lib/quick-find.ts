@@ -173,8 +173,8 @@ export interface QuickPage {
 }
 
 /** Every page quick find can open: the top-bar pages (a hidden one too),
- *  Preferences, Friends, Tidy up, the Goodreads import, Recently deleted,
- *  and this year's review. */
+ *  Preferences, Friends, Tidy up, the Goodreads import and export, Recently
+ *  deleted, and this year's review. */
 export function quickPages(year: number): QuickPage[] {
   const aka: Partial<Record<string, string[]>> = {
     library: ["books", "shelves"],
@@ -204,6 +204,12 @@ export function quickPages(year: number): QuickPage[] {
       label: "Import from Goodreads or StoryGraph",
       href: "/books/import",
       aka: ["goodreads", "storygraph", "csv", "import books"],
+    },
+    {
+      key: "export",
+      label: "Export to Goodreads or StoryGraph",
+      href: "/account#backup",
+      aka: ["export", "download csv", "move to goodreads", "move to storygraph"],
     },
     {
       key: "deleted",

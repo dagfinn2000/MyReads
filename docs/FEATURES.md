@@ -39,7 +39,7 @@ changes which links it shows and in what order.
 | **Room** | The reading room: your library drawn as a pixel-art house |
 | **Series** | Every series you have and how far you are (off by default) |
 | **Authors** | Every author in your library (off by default) |
-| **Account** | Settings, password, passkeys, backups (the person icon) |
+| **Account** | Settings, password, passkeys, backups, and a CSV file for Goodreads or StoryGraph (the person icon) |
 | **Friends** | Other people on your server: what they're reading, requests, books lent between you, and invite links (the two-person icon, once you have a friend) |
 
 The top bar also has quick find (the magnifier), a backup download, the
@@ -89,6 +89,8 @@ server, or pick a theme.
   later. Untick **Find covers…** before importing to skip it.
 - **Undo this import** puts the books in Recently deleted, and removes the
   shelves the import made.
+- Going the other way? See
+  [Move to Goodreads or StoryGraph](#move-to-goodreads-or-storygraph).
 
 ### Search the catalogues
 
@@ -750,7 +752,7 @@ one go:
 | | Reading room | The room, your avatar, and the candle |
 | Dates and sorting | Dates and numbers | Date and number formats, time zone, first day of the week |
 | | Sorting | How titles and authors sort, with Norwegian, Danish, Swedish and German alphabets |
-| Account | | Your password, passkeys, signing out other devices, backups, and deleting your account |
+| Account | | Your password, passkeys, signing out other devices, backups, a CSV file for Goodreads or StoryGraph, and deleting your account |
 
 ## Keyboard shortcuts
 
@@ -805,3 +807,27 @@ The `g` keys work for the pages in your top bar.
   library, so keep a downloaded copy somewhere else too.
 
 ![Backup card](backup.png)
+
+### Move to Goodreads or StoryGraph
+
+- On the Backup card, **Download CSV** beside Goodreads and StoryGraph
+  saves your library as a CSV file laid out like a Goodreads export.
+  Goodreads, StoryGraph and many other reading apps import that layout.
+  - Goodreads: on the website, open My Books > Import and export, choose
+    the file under **Import books** and press Import.
+  - StoryGraph: open its
+    [Goodreads import](https://app.thestorygraph.com/import-goodreads)
+    and upload the file.
+- What goes with each book: its title, authors, ISBN, pages, year and
+  format, its status (Did not finish too), rating, review, the day you
+  last finished it, how many times you read it, the day you added it,
+  whether you own it, its series (in the title, as Goodreads writes it),
+  your notes as a private note, and its shelves and tags. A status of
+  your own, like "Paused", goes as a shelf.
+- Goodreads only has whole stars, so half stars round up: 3½ goes out as
+  4.
+- The layout has no room for moods, the day you started, the days of
+  earlier reads, quotes, the reading log or covers. Those stay in your
+  MyReads backup.
+- MyReads can import the file too, so books you already have are found
+  and skipped.

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { HardDriveDownload } from "lucide-react";
+import { FileDown, FileSpreadsheet, HardDriveDownload } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getPreferences, signedInUser } from "@/lib/current-user";
 import { backupStatusText } from "@/lib/backup";
@@ -169,11 +169,7 @@ export default async function AccountPage() {
                   Download your library (books, notes, quotes, shelves, goals — cover
                   images included) as a zip, or restore a backup made by any
                   version of MyReads. Restoring merges: books you already have
-                  are skipped. Coming from Goodreads or StoryGraph?{" "}
-                  <Link href="/books/import" className="underline underline-offset-2">
-                    Import their export file
-                  </Link>
-                  .
+                  are skipped.
                 </p>
                 <p className="text-sm" aria-live="polite">
                   {backupStatusText(user.lastBackupAt, new Date(), prefs)}
@@ -193,6 +189,33 @@ export default async function AccountPage() {
                     lastBackupAt={user.lastBackupAt?.toISOString() ?? null}
                   />
                 )}
+                <div
+                  data-setting="Goodreads and StoryGraph"
+                  className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4"
+                >
+                  <div>
+                    <p className="text-sm font-medium">Goodreads and StoryGraph</p>
+                    <p className="text-xs text-muted-foreground">
+                      Your books, ratings, reviews and shelves as a CSV file in
+                      Goodreads’ layout. StoryGraph imports it too.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button asChild variant="outline" size="sm">
+                      {/* A plain link: the file comes from a route, not a page. */}
+                      <a href="/api/export/goodreads" download>
+                        <FileDown data-slot="icon" />
+                        Download CSV
+                      </a>
+                    </Button>
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/books/import">
+                        <FileSpreadsheet data-slot="icon" />
+                        Import their file
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
                 <BackupReminderSetting initial={stored.backupReminder} />
               </CardContent>
             </Card>

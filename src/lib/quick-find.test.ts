@@ -132,6 +132,8 @@ describe("matchShelves and pages", () => {
     expect(matchPages(pages, "year in").map((p) => p.href)).toEqual(["/stats/year/2026"]);
     expect(matchPages(pages, "authors").map((p) => p.key)).toContain("authors");
     expect(matchPages(pages, "duplicates").map((p) => p.href)).toEqual(["/books/tidy"]);
+    expect(matchPages(pages, "export").map((p) => p.href)).toEqual(["/account#backup"]);
+    expect(matchPages(pages, "goodreads").map((p) => p.key)).toEqual(["import", "export"]);
   });
 });
 
