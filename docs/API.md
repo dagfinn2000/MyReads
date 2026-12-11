@@ -63,6 +63,11 @@ The zip and the `library.json` inside it are described in
 the Account page. Once the whole file has been read, it counts as the
 account's latest backup there.
 
+**`GET /api/export/goodreads`** downloads every book as
+`myreads-for-goodreads-YYYY-MM-DD.csv`: a CSV file with the columns of a
+Goodreads library export, the same file as **Download CSV** on the
+Account page's Backup card. It doesn't count as a backup.
+
 **`GET /api/backups/<name>`** downloads one of the server's nightly
 copies of this account, where `<name>` is `myreads-backup-YYYY-MM-DD.zip`.
 The Account page's Backup card lists the ones there are. `404` when there

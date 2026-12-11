@@ -27,6 +27,14 @@ export default async function ImportBooksPage() {
         </p>
       </div>
       <CsvImport />
+      <p className="text-sm text-muted-foreground">
+        Going the other way?{" "}
+        {/* A plain link: the file comes from a route, not a page. */}
+        <a href="/api/export/goodreads" download className="underline underline-offset-2">
+          Download your library as a Goodreads CSV
+        </a>
+        , which StoryGraph imports too.
+      </p>
     </div>
   );
 }
