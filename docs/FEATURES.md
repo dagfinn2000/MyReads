@@ -81,7 +81,7 @@ server, or pick a theme.
   series (from the Goodreads title), moods from StoryGraph and private
   notes from Goodreads.
 - Neither app's export has covers, so MyReads then asks Open Library and
-  your other catalogues (Preferences > Book search) about each new book,
+  your other catalogues (Library > Book search) about each new book,
   and fills in its cover, page count, description, year and tags. A book
   without an ISBN is only filled in when a catalogue has the same title by
   the same author. The catalogues allow about 30 books a minute, so keep

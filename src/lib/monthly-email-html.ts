@@ -493,7 +493,7 @@ export function renderMonthlyEmail(
           ? ` &nbsp;·&nbsp; <a href="${escapeHtml(links.unsubscribe)}" class="muted" style="${linkStyle}">Stop these emails</a>`
           : ""
       }`
-    : "To stop it, turn off Monthly email under Account › Preferences in MyReads.";
+    : "To stop it, turn off Monthly email under Account › Reading in MyReads.";
 
   const html = `<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
@@ -596,6 +596,6 @@ function renderText(c: Ctx, subject: string, quiet: boolean): string {
   if (links.site) lines.push(`Your stats: ${links.site}/stats`, "");
   lines.push("You get this on the 1st of each month because you turned on the monthly email in MyReads.");
   if (links.unsubscribe) lines.push(`Stop these emails: ${links.unsubscribe}`);
-  else lines.push("To stop it, turn off Monthly email under Account › Preferences.");
+  else lines.push("To stop it, turn off Monthly email under Account › Reading.");
   return lines.join("\n");
 }

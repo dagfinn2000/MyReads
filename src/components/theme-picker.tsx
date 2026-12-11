@@ -329,7 +329,7 @@ export function ThemePicker() {
                 onClick={() => setOpen(false)}
                 className="underline underline-offset-2 hover:text-foreground"
               >
-                Preferences
+                Account › Look › Theme
               </Link>
               . What you pick here shows everywhere else.
             </p>

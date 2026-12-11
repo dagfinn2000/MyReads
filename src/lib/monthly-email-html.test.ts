@@ -113,7 +113,7 @@ describe("renderMonthlyEmail", () => {
   it("has links only when it knows where MyReads is", () => {
     const without = renderMonthlyEmail(summary(), LOOK, NO_LINKS, () => null);
     expect(without.html).not.toContain("href=");
-    expect(without.html).toContain("turn off Monthly email under Account › Preferences");
+    expect(without.html).toContain("turn off Monthly email under Account › Reading");
 
     const links = { site: "https://books.example.com", unsubscribe: "https://books.example.com/api/email/unsubscribe?u=1&t=k" };
     const email = renderMonthlyEmail(summary(), LOOK, links, () => null);
