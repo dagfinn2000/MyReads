@@ -18,6 +18,9 @@ function year(over: Partial<YearWrapped> = {}): YearWrapped {
     top: [],
     ratings: true,
     goal: null,
+    moods: [],
+    authors: { all: 0, fresh: 0 },
+    quote: null,
     ...over,
   };
 }

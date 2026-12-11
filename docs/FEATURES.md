@@ -454,12 +454,24 @@ Pages > Stats page chooses which cards show.
 
 - A page for every year, opening with every book you finished standing
   spine out on a shelf in the order you finished them.
+- The books and pages say how they compare with the year before (by the
+  same day, for a year still going).
+- **Highlights** name the longest, shortest and quickest books, the
+  author of the year, how many authors were new to you, the formats you
+  read in, time with the timer and books lent.
+- **A line you kept**: one of the quotes you saved that year, with a
+  button to make a picture of it.
+- The year's **reading calendar**, its longest streak and best day, and
+  cards for each month, ratings, genres and moods.
 - **Play your year** plays it back as a story, one highlight to a screen:
   books, pages, hours, your longest streak, busiest month, favourite
-  genres, author of the year and top books. Tap to go on, tap the left
-  side to go back, and hold to pause.
+  genres and moods, author of the year, top books and a line you kept.
+  Tap to go on, tap the left side to go back, and hold to pause.
 - It ends with a **picture of the year** to download or share, in three
   looks and two shapes.
+- Through December and January, a card at the top of **Stats** says the
+  year's review is ready, with **Play your year** right there. Its X puts
+  it away until next December.
 
 ![Year in review](year-in-review.png)
 

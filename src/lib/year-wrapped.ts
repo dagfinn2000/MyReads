@@ -1,4 +1,5 @@
 import { DAY_MS, shiftDayKey } from "@/lib/dates";
+import type { Mood } from "@/lib/moods";
 
 /**
  * The year played back as a story (components/year-story.tsx): a run of
@@ -59,6 +60,13 @@ export interface YearWrapped {
   ratings: boolean;
   /** The year's goal, when it was met. */
   goal: { done: number; target: number; unit: "BOOKS" | "PAGES" | "DAYS" } | null;
+  /** The moods on the year's books, most common first, at most three. */
+  moods: (Mood & { count: number })[];
+  /** Authors read for the first time this year, and in all. */
+  authors: { all: number; fresh: number };
+  /** One of the year's quotes (lib/year-review.ts pickYearQuote), with how
+   *  many were kept. */
+  quote: { text: string; page: number | null; book: WrappedBook; kept: number } | null;
 }
 
 /** The longest run of days in a row, and where it starts and ends. Ties go
@@ -171,9 +179,11 @@ export const STORY_SLIDES = [
   "days",
   "months",
   "genres",
+  "moods",
   "author",
   "top",
   "longest",
+  "quote",
   "goal",
   "picture",
 ] as const;
@@ -191,6 +201,8 @@ export function storySlides(w: YearWrapped): StorySlide[] {
     // With one book there's no busiest month to speak of.
     months: w.books >= 2 && busiestMonth(w.months) !== null,
     genres: w.genres.length > 0,
+    // One mood on one book says little; two books, or two moods, say more.
+    moods: w.moods.length > 0 && (w.moods.length > 1 || w.moods[0].count > 1),
     author: favouriteAuthor(w.finishes) !== null,
     top: w.ratings && w.top.length > 0,
     // Without ratings, the longest book and the fastest read stand in for
@@ -198,6 +210,7 @@ export function storySlides(w: YearWrapped): StorySlide[] {
     longest:
       (!w.ratings || w.top.length === 0) &&
       w.finishes.some((f) => f.book.pageCount != null || f.days != null),
+    quote: w.quote !== null,
     goal: w.goal !== null,
     picture: true,
   };

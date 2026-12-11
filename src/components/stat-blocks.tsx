@@ -56,6 +56,7 @@ export function StatCard({
   label,
   icon: Icon,
   note,
+  change,
   children,
 }: {
   label: string;
@@ -63,6 +64,8 @@ export function StatCard({
   icon?: LucideIcon;
   /** A small line under the number: which rule is on, what it includes. */
   note?: string;
+  /** Another, set against a time before: "12 more than in 2025". */
+  change?: string | null;
   children: React.ReactNode;
 }) {
   return (
@@ -80,6 +83,7 @@ export function StatCard({
           <Ink>{children}</Ink>
         </div>
         {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
+        {change && <p className="mt-1 text-xs text-muted-foreground">{change}</p>}
       </CardContent>
     </Card>
   );

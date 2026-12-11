@@ -41,6 +41,9 @@ function year(over: Partial<YearWrapped> = {}): YearWrapped {
     top: [],
     ratings: true,
     goal: null,
+    moods: [],
+    authors: { all: 0, fresh: 0 },
+    quote: null,
     ...over,
   };
 }
@@ -175,6 +178,8 @@ describe("storySlides", () => {
       finishes,
       top: finishes,
       goal: { done: 2, target: 2, unit: "BOOKS" },
+      moods: [{ key: "cosy", name: "Cosy", icon: "coffee", color: "amber", count: 2 }],
+      quote: { text: "A line.", page: 3, book: finishes[0].book, kept: 1 },
     });
     expect(storySlides(full)).toEqual([
       "intro",
@@ -184,8 +189,10 @@ describe("storySlides", () => {
       "days",
       "months",
       "genres",
+      "moods",
       "author",
       "top",
+      "quote",
       "goal",
       "picture",
     ]);
@@ -196,6 +203,12 @@ describe("storySlides", () => {
     const slides = storySlides(year({ books: 1, finishes, top: [], ratings: false }));
     expect(slides).toContain("longest");
     expect(slides).not.toContain("top");
+  });
+
+  it("leaves out a single mood on a single book", () => {
+    const cosy = { key: "cosy", name: "Cosy", icon: "coffee", color: "amber" } as const;
+    expect(storySlides(year({ books: 1, moods: [{ ...cosy, count: 1 }] }))).not.toContain("moods");
+    expect(storySlides(year({ books: 2, moods: [{ ...cosy, count: 2 }] }))).toContain("moods");
   });
 
   it("leaves out less than an hour with the timer", () => {
