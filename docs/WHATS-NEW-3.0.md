@@ -39,7 +39,7 @@ lent until they come back.
 
 ## What friends can see
 
-Four switches under **What friends can see**, at the bottom of the
+Five switches under **What friends can see**, at the bottom of the
 Friends page, decide what all your friends see. No one else on the
 server sees anything.
 
@@ -49,6 +49,7 @@ server sees anything.
 | My whole library | Off | Every book you have, to browse and search |
 | My ratings | On | Your stars, on any of your books they can see |
 | My reviews | Off | What you wrote about a book, the same way |
+| My year in review | Off | Each year's Year in review: the books you finished, the numbers, the reading calendar and the story (from 3.0.1) |
 
 ## Share a shelf
 
@@ -61,8 +62,8 @@ shared shelf's chip has a small two-person icon.
 
 Pick a friend on the Friends page, or type their name in quick find, to
 see what they share: what they're reading, what they finished lately,
-the shelves they share with you, and their library with a search box if
-they share it.
+the shelves they share with you, their years in books if they share
+them, and their library with a search box if they share it.
 
 ![A friend's page: the books she's reading, the ones she finished lately, a shelf she shares, and a search of her library](friend-page.png)
 
