@@ -132,7 +132,7 @@ Each doc has one reader in mind:
 | [PERFORMANCE.md](PERFORMANCE.md) | Someone making the app faster | Speed is measured again, or a speed rule is added |
 
 Write for someone new: short sentences, and where to find a setting in
-the app (Preferences > Motion). Screenshots
+the app, group first (Motion and sound > Motion). Screenshots
 live in `docs/`, next to FEATURES.md. A new setting in `.env` goes in
 [.env.example](../.env.example), in `docker-compose.yml`'s `environment`
 (or the app never sees it), and in SELF-HOSTING.md.

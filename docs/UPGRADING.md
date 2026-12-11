@@ -83,8 +83,8 @@ being sent to the sign-in page.
 reading reminders on before 2.3 used a separate helper file, which 2.3
 replaced the next time the app was opened. 3.0 removes that file. A
 browser that hasn't opened MyReads since may stop showing reminders: open
-MyReads there and turn them on again under Preferences > Reading
-reminders.
+MyReads there and turn them on again on the Account page, under
+Reading > Reading reminders.
 
 ## If the app won't start
 
