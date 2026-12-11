@@ -7,6 +7,7 @@ import {
   defaultStatusFor,
   htmlToText,
   initialStatusChoice,
+  mainTitle,
   parseCsv,
   prettyName,
   readDay,
@@ -14,6 +15,7 @@ import {
   readIsbn,
   readPasses,
   readRating,
+  reviewKeys,
   sameBookKeys,
   sameWork,
   splitSeries,
@@ -322,6 +324,35 @@ describe("sameBookKeys", () => {
     expect(a.some((k) => b.includes(k))).toBe(true);
     expect(a.some((k) => c.includes(k))).toBe(true);
     expect(b.some((k) => c.includes(k))).toBe(false);
+  });
+});
+
+describe("reviewKeys", () => {
+  const same = (file: string, library: string, author = "J.R.R. Tolkien") =>
+    reviewKeys({ title: file, authors: [author] }, "file").some((k) =>
+      reviewKeys({ title: library, authors: [author] }, "library").includes(k),
+    );
+  it("takes a title with a subtitle for the library's book without one, either way round", () => {
+    expect(same("The Hobbit, or There and Back Again", "The Hobbit")).toBe(true);
+    expect(same("The Hobbit", "The Hobbit, or There and Back Again")).toBe(true);
+    expect(same("Sapiens: A Brief History of Humankind", "Sapiens", "Yuval Noah Harari")).toBe(true);
+    expect(same("Frankenstein; or, The Modern Prometheus", "Frankenstein", "Mary Shelley")).toBe(true);
+    expect(same("The Hobbit", "The Hobbit")).toBe(true);
+  });
+  it("keeps apart two subtitles, another title, or another author", () => {
+    expect(same("Mistborn: The Final Empire", "Mistborn: The Hero of Ages", "Brandon Sanderson")).toBe(false);
+    expect(same("Dune Messiah", "Dune", "Frank Herbert")).toBe(false);
+    expect(
+      reviewKeys({ title: "The Hobbit: Illustrated", authors: ["Someone Else"] }, "file").some((k) =>
+        reviewKeys({ title: "The Hobbit", authors: ["J.R.R. Tolkien"] }, "library").includes(k),
+      ),
+    ).toBe(false);
+  });
+  it("finds the main title before a subtitle", () => {
+    expect(mainTitle("Good Omens: The Nice and Accurate Prophecies of Agnes Nutter, Witch")).toBe("Good Omens");
+    expect(mainTitle("Catch-22")).toBeNull();
+    expect(mainTitle("The Lion, the Witch and the Wardrobe")).toBeNull();
+    expect(mainTitle("It: A Novel")).toBeNull();
   });
 });
 

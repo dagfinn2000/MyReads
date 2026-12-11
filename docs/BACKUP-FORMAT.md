@@ -9,6 +9,7 @@ MyReads 3.0 and later.
 - [library.json](#libraryjson)
 - [Books](#books)
 - [Settings](#settings)
+- [Not in a backup](#not-in-a-backup)
 - [Version 1](#version-1)
 
 ## The zip
@@ -128,6 +129,17 @@ title and first author, is skipped when restoring.
 
 Settings are restored only where the account hasn't set them, so restoring
 into an account in use never undoes a choice made since.
+
+## Not in a backup
+
+What belongs to the server rather than to one library stays out: the
+password and passkeys, friends and friend requests, invite links, what
+the reader shares with friends (the "What friends can see" switches and
+each shelf's sharing), asks to borrow, Recently deleted, and reading
+reminders' browsers. A loan to a friend is in `loans` by their username,
+as any other loan; a book a friend lent is a book with `ownership`
+`BORROWED` and their username in `borrowedFrom`. Restored shelves are
+shared with no one.
 
 ## Version 1
 

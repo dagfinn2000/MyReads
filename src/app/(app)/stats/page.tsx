@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { BookCheck, BookOpenText, FileText, LibraryBig, Star, Timer } from "lucide-react";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
@@ -26,6 +27,7 @@ import { buildCalendar } from "@/lib/reading-calendar";
 import { readingHabits } from "@/lib/reading-habits";
 import { pileSummary } from "@/lib/to-read-pile";
 import { yearVersus } from "@/lib/year-versus";
+import { SPOTLIGHT_COOKIE, spotlightYear } from "@/lib/year-review";
 import { stopSummary } from "@/lib/stop-reasons";
 import { aspectSummaries, ratingDistribution, ratingLean } from "@/lib/rating-breakdown";
 import {
@@ -43,6 +45,7 @@ import {
   parsePeriod,
   periodWindow,
   statsHref,
+  yearWindow,
 } from "@/lib/stats-period";
 import {
   dayMinuteTotals,
@@ -58,6 +61,7 @@ import { RatingsCard } from "@/components/ratings-card";
 import { ReadingHeatmap } from "@/components/reading-heatmap";
 import { ToReadPileCard } from "@/components/to-read-pile-card";
 import { YearVersusCard } from "@/components/year-versus-card";
+import { YearSpotlight, type SpotlightBook } from "@/components/year-spotlight";
 import { StoppedCard } from "@/components/stopped-card";
 import { Bar, Duration, MoodBar, StatCard } from "@/components/stat-blocks";
 import { InkWatcher } from "@/components/ink-stats";
@@ -190,6 +194,31 @@ export default async function StatsPage({
     period === "all" ? ALL_TIME : periodWindow(period, todayKey),
   );
   const topCards = 4 + (ratings ? 1 : 0) + (timed ? 1 : 0);
+
+  // In December and January, a card saying the year's review is ready,
+  // until it's put away (components/year-spotlight.tsx).
+  const spotYear = spotlightYear(todayKey);
+  const spotlight =
+    spotYear !== null && (await cookies()).get(SPOTLIGHT_COOKIE)?.value !== String(spotYear)
+      ? (() => {
+          const items = countWindow(passes, yearWindow(spotYear), prefs);
+          const t = tally(items);
+          if (t.books === 0) return null;
+          // The best-rated books if any are rated, else the last finished.
+          const finished = items.filter((i) => i.pass.kind === "finished");
+          const byRating = ratings && finished.some((i) => i.pass.rating != null);
+          const order = byRating
+            ? [...finished].sort((a, b) => (b.pass.rating ?? 0) - (a.pass.rating ?? 0))
+            : [...finished].reverse();
+          const seen = new Set<string>();
+          const covers: SpotlightBook[] = order
+            .map((i) => i.pass.book)
+            .filter((b) => !seen.has(b.id) && seen.add(b.id))
+            .slice(0, 5)
+            .map((b) => ({ id: b.id, title: b.title, authors: b.authors, coverUrl: b.coverUrl }));
+          return { year: spotYear, books: t.books, pages: t.pages, covers };
+        })()
+      : null;
   // The daily goal's days, counted as Now reading counts them: every book,
   // audiobooks too.
   const dailyGoal = dailyGoalTarget(prefs);
@@ -410,6 +439,17 @@ export default async function StatsPage({
         <h1 className="text-2xl font-semibold tracking-tight">Stats</h1>
         <StatsPeriodNav period={period} goalYear={goalYear} />
       </div>
+
+      {spotlight && (
+        <YearSpotlight
+          year={spotlight.year}
+          current={spotlight.year === currentYear}
+          books={spotlight.books}
+          pages={spotlight.pages}
+          bookWord={prefs.statsStoppedBooks === "book" ? "read" : "finished"}
+          covers={spotlight.covers}
+        />
+      )}
 
       <div className="grid gap-3">
         <div className={`ink-stagger grid grid-cols-2 gap-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 ${TOP_GRID[topCards]}`}>

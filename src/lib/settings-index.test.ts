@@ -22,11 +22,14 @@ describe("the settings index", () => {
     expect(matchSettings("ribbon", 3, matchScore)[0].label).toBe("Reading progress on covers");
     expect(matchSettings("dark mode", 3, matchScore)[0].label).toBe("Theme");
     expect(matchSettings("time zone", 3, matchScore)[0].label).toBe("Time zone");
+    expect(matchSettings("privacy", 3, matchScore)[0].label).toBe("Friends and sharing");
+    expect(matchSettings("goodreads", 3, matchScore)[0].label).toBe("Backup");
     expect(matchSettings("  ", 3, matchScore)).toEqual([]);
   });
 
   it("opens the Account page at the setting", () => {
     expect(settingHref({ label: "Time zone" })).toBe("/account?find=Time%20zone");
+    expect(settingHref(SETTINGS.find((s) => s.label === "Friends and sharing")!)).toBe("/friends#sharing");
   });
 });
 

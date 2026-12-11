@@ -123,6 +123,7 @@ Each doc has one reader in mind:
 | --- | --- | --- |
 | [README](../README.md) | Someone deciding whether to install MyReads | Its short overview no longer fits |
 | [FEATURES.md](FEATURES.md) | Someone using the app | A change adds or changes something a reader can see |
+| [WHATS-NEW-3.0.md](WHATS-NEW-3.0.md) | Someone coming from 2.x | Something it shows looks or works differently (it's a tour, not a list: new features go in FEATURES.md) |
 | [THEMES.md](THEMES.md) | Someone choosing a theme | A theme is added, changed or retired |
 | [SELF-HOSTING.md](SELF-HOSTING.md) | Whoever runs the server | A setting, the install or the Docker setup changes |
 | [UPGRADING.md](UPGRADING.md) | Whoever runs a 2.x server | 3.0 drops or changes something a 2.x server relied on |

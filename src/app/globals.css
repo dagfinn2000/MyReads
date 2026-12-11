@@ -12273,3 +12273,32 @@ html[data-motion="off"] *::after {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ── Your year on Stats ────────────────────────────────────────────────────
+   The card at the top of Stats in December and January
+   (components/year-spotlight.tsx): the year's best covers fanned out, a
+   soft wash of the accent behind them. The fan opens from a stack as the
+   page loads, unless motion is off. */
+.year-spotlight {
+  background-image: radial-gradient(
+    ellipse 22rem 14rem at 6rem 50%,
+    color-mix(in oklab, var(--primary) 9%, transparent),
+    transparent
+  );
+}
+.year-spotlight-cover {
+  translate: calc(-50% + var(--shift)) 0;
+  rotate: var(--fan);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .year-spotlight-cover {
+    animation: year-spotlight-fan 800ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(150ms + var(--i) * 70ms) both;
+  }
+}
+@keyframes year-spotlight-fan {
+  from {
+    opacity: 0;
+    translate: -50% 1rem;
+    rotate: 0deg;
+  }
+}

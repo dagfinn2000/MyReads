@@ -17,6 +17,8 @@ export interface ShelfFinish {
   /** The finish date, written the reader's way. */
   finished: string;
   reread: boolean;
+  /** Where the spine leads, when not to the reader's own book page. */
+  href?: string;
 }
 
 /**
@@ -26,10 +28,19 @@ export interface ShelfFinish {
  * (components/book-spine.tsx), without its bookmarks and outlines: here
  * every book is simply one you read.
  */
-export function YearShelf({ year, finishes }: { year: number; finishes: ShelfFinish[] }) {
+export function YearShelf({
+  year,
+  finishes,
+  who = "you",
+}: {
+  year: number;
+  finishes: ShelfFinish[];
+  /** Whose books: "you", or a friend's name. */
+  who?: string;
+}) {
   const known = useCoverColours(finishes.flatMap((f) => (f.book.coverUrl ? [f.book.coverUrl] : [])));
   return (
-    <ul className="spine-shelf year-shelf" data-size="medium" aria-label={`The books you finished in ${year}`}>
+    <ul className="spine-shelf year-shelf" data-size="medium" aria-label={`The books ${who} finished in ${year}`}>
       {finishes.map((f, i) => {
         const startsMonth = i === 0 || finishes[i - 1].month !== f.month;
         const byline = f.book.authors.length ? `, by ${f.book.authors.join(", ")}` : "";
@@ -40,6 +51,7 @@ export function YearShelf({ year, finishes }: { year: number; finishes: ShelfFin
             data-month={startsMonth ? MONTHS[f.month] : undefined}
           >
             <BookSpine
+              href={f.href}
               book={{ ...f.book, status: ReadingStatus.READ }}
               colour={spineColourOf(f.book, known)}
               label={`${f.book.title}${byline}. Finished ${f.finished}${f.reread ? ", a re-read" : ""}`}

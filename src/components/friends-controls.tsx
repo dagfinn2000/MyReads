@@ -297,7 +297,7 @@ function InviteRow({ invite, fresh }: { invite: OpenInvite; fresh: boolean }) {
 const SHARING_LABELS: Record<SharingKey, { label: string; hint: string }> = {
   reading: {
     label: "What I’m reading",
-    hint: "The books you’re reading now and the last few you finished, with how far along you are.",
+    hint: "The books you’re reading now and the last few you finished, and how far along you are in any book of yours a friend opens.",
   },
   library: {
     label: "My whole library",
@@ -310,6 +310,10 @@ const SHARING_LABELS: Record<SharingKey, { label: string; hint: string }> = {
   reviews: {
     label: "My reviews",
     hint: "What you wrote about a book, the same way.",
+  },
+  year: {
+    label: "My year in review",
+    hint: "Each year’s books, numbers, reading calendar and story. Your stars only with My ratings; never your notes, quotes or goals.",
   },
 };
 

@@ -138,6 +138,25 @@ describe("opening a friend's book", () => {
     expect(await canSeeFriendBook(bob.id, friend, finished[0].id)).toBe(false);
     expect(await canSeeFriendBook(bob.id, friend, wanted.id)).toBe(false);
   });
+
+  it("shares every book finished on a known day with My year in review", async () => {
+    await prisma.user.update({ where: { id: ann.id }, data: { sharing: { reading: false, year: true } } });
+    const finished = await book(ann, { status: "READ", dateFinished: new Date(Date.UTC(2024, 4, 2)) });
+    const undated = await book(ann, { status: "READ" });
+    const reread = await book(ann, {
+      status: "READING",
+      reads: { create: { dateFinished: new Date(Date.UTC(2025, 1, 3)) } },
+    });
+    const stopped = await book(ann, { status: "DNF", dateFinished: new Date(Date.UTC(2026, 2, 1)) });
+    const friend = await seen(bob, ann);
+    expect(await canSeeFriendBook(bob.id, friend, finished.id)).toBe(true);
+    expect(await canSeeFriendBook(bob.id, friend, reread.id)).toBe(true);
+    expect(await canSeeFriendBook(bob.id, friend, undated.id)).toBe(false);
+    expect(await canSeeFriendBook(bob.id, friend, stopped.id)).toBe(false);
+
+    await prisma.user.update({ where: { id: ann.id }, data: { sharing: { reading: false, year: false } } });
+    expect(await canSeeFriendBook(bob.id, await seen(bob, ann), finished.id)).toBe(false);
+  });
 });
 
 describe("taking a friend's book", () => {

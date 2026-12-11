@@ -18,7 +18,15 @@ import { foldForSearch, searchWords } from "@/lib/utils";
 export const QUICK_FIND_EVENT = "myreads-quick-find";
 
 /** How many of each kind the list shows. */
-export const QUICK_FIND_LIMITS = { books: 6, authors: 3, series: 3, shelves: 3, pages: 4, settings: 3 } as const;
+export const QUICK_FIND_LIMITS = {
+  books: 6,
+  authors: 3,
+  series: 3,
+  shelves: 3,
+  friends: 3,
+  pages: 4,
+  settings: 3,
+} as const;
 
 /** The longest query worth looking up. */
 export const QUICK_FIND_MAX_QUERY = 100;
@@ -52,9 +60,11 @@ export interface QuickFindResult {
   authors: QuickNamed[];
   series: QuickNamed[];
   shelves: QuickShelf[];
+  /** Friends' usernames. */
+  friends: string[];
 }
 
-export const EMPTY_RESULT: QuickFindResult = { books: [], authors: [], series: [], shelves: [] };
+export const EMPTY_RESULT: QuickFindResult = { books: [], authors: [], series: [], shelves: [], friends: [] };
 
 /**
  * How well a name answers the query: 4 when it is the query, 3 when it
@@ -164,6 +174,16 @@ export function matchShelves(shelves: QuickShelf[], q: string): QuickShelf[] {
     .map((x) => x.s);
 }
 
+/** The friends whose username answers the query, best match first. */
+export function matchFriends(usernames: string[], q: string): string[] {
+  return usernames
+    .map((name) => ({ name, score: matchScore(name, q) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    .slice(0, QUICK_FIND_LIMITS.friends)
+    .map((x) => x.name);
+}
+
 export interface QuickPage {
   key: string;
   label: string;
@@ -237,6 +257,7 @@ export const quickHref = {
   author: (name: string) => `/authors?q=${encodeURIComponent(name)}#${authorAnchor(name)}`,
   series: (name: string) => `/series#${seriesAnchor(name)}`,
   shelf: (id: string) => `/books?shelfId=${encodeURIComponent(id)}`,
+  friend: (username: string) => `/friends/${encodeURIComponent(username)}`,
   search: (q: string) => `/books?q=${encodeURIComponent(q.trim())}`,
 };
 

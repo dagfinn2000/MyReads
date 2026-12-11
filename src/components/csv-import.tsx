@@ -19,7 +19,7 @@ import {
   defaultShelvesAs,
   initialStatusChoice,
   readExport,
-  sameBookKeys,
+  reviewKeys,
   shelfAsName,
   shelfAsTag,
   shelfLabel,
@@ -190,7 +190,7 @@ export function CsvImport() {
       const [bytes, library] = await Promise.all([file.arrayBuffer(), csvImportLibrary()]);
       const { source, books, skipped } = readExport(decodeExport(new Uint8Array(bytes)));
       const have = new Set(library.keys);
-      const already = books.map((b) => sameBookKeys(b).some((k) => have.has(k)));
+      const already = books.map((b) => reviewKeys(b, "file").some((k) => have.has(k)));
       const shelves = new Set(library.shelves.map((s) => s.toLowerCase()));
       setStatuses(
         Object.fromEntries([...new Set(books.map((b) => b.shelf))].map((s) => [s, initialStatusChoice(source, s, prefs)])),
