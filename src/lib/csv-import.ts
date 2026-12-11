@@ -524,6 +524,41 @@ export function sameBookKeys(book: { title: string; authors: readonly string[]; 
   return keys;
 }
 
+/**
+ * The title before its subtitle: "Sapiens" for "Sapiens: A Brief History of
+ * Humankind", "The Hobbit" for "The Hobbit, or There and Back Again". Null
+ * for a title without one, or whose first part is too short to mean much.
+ */
+export function mainTitle(title: string): string | null {
+  const m = /^(.+?)(?:\s*[:;]\s|\s+[-–—]\s+|,\s+or[\s,]|\s+\()/iu.exec(title);
+  if (!m || sameKey(m[1]).length < 3) return null;
+  return m[1];
+}
+
+/**
+ * The keys for the review step's "already in your library", a little wider
+ * than sameBookKeys: a title in the file is also the library's book of its
+ * main title by the same author, and the other way round, as Goodreads
+ * gives subtitles that catalogues keep apart ("The Hobbit, or There and
+ * Back Again" is the library's "The Hobbit"). Two titles that both have a
+ * subtitle must still be the same, so "Mistborn: The Final Empire" isn't
+ * "Mistborn: The Hero of Ages". `side` says which the book is from: keys
+ * from the file match keys from the library.
+ */
+export function reviewKeys(
+  book: { title: string; authors: readonly string[]; isbn?: string | null },
+  side: "file" | "library",
+): string[] {
+  const author = sameKey(book.authors[0] ?? "");
+  const main = mainTitle(book.title);
+  const [whole, short] = side === "library" ? ["w", "s"] : ["s", "w"];
+  return [
+    ...sameBookKeys(book),
+    `${whole}:${sameKey(book.title)}|${author}`,
+    ...(main ? [`${short}:${sameKey(main)}|${author}`] : []),
+  ];
+}
+
 // ---------------------------------------------------------------------------
 // Books for the restore
 

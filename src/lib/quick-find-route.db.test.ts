@@ -6,7 +6,7 @@ import type { QuickFindResult } from "@/lib/quick-find";
 
 /**
  * Quick find's look-up (app/api/quick-find) against a real database: it
- * finds only the signed-in reader's books, shelves and authors, every word
+ * finds only the signed-in reader's books, shelves, authors and friends, every word
  * of the query counts, and accents and LIKE's wildcards don't trip it.
  */
 
@@ -68,6 +68,25 @@ describe("GET /api/quick-find", () => {
     const author = await find("le guin");
     // Every book of theirs counts, whichever matched.
     expect(author.authors).toEqual([{ name: "Ursula K. Le Guin", count: 3 }]);
+  });
+
+  it("finds friends by username, never someone who only asked or isn't one", async () => {
+    const stamp = `${Date.now()}`;
+    const [friend, asker] = await Promise.all([
+      prisma.user.create({ data: { username: `mira-${stamp}`, passwordHash: "x" } }),
+      prisma.user.create({ data: { username: `miro-${stamp}`, passwordHash: "x" } }),
+    ]);
+    try {
+      const pair = (other: string) =>
+        userId < other ? { userAId: userId, userBId: other } : { userAId: other, userBId: userId };
+      await prisma.friendship.create({ data: { ...pair(friend.id), requestedById: userId, acceptedAt: new Date() } });
+      await prisma.friendship.create({ data: { ...pair(asker.id), requestedById: asker.id } });
+      expect((await find("mir")).friends).toEqual([friend.username]);
+      // The other reader on the server is no friend.
+      expect((await find("qf-other")).friends).toEqual([]);
+    } finally {
+      await prisma.user.deleteMany({ where: { id: { in: [friend.id, asker.id] } } });
+    }
   });
 
   it("needs every word, and ignores case, accents and wildcards", async () => {

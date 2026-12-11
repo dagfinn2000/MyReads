@@ -2,7 +2,9 @@
 
 MyReads 3.0 clears out things 2.x kept only for older versions. Most of it
 you won't notice, but the database can only be upgraded from **2.5**.
-Read this before you update a server that runs 2.x.
+Read this before you update a server that runs 2.x. What 3.0 brings for
+readers (friends, shared shelves, lending, the Goodreads import) is in
+[What's new in 3.0](WHATS-NEW-3.0.md).
 
 - [Before you start](#before-you-start)
 - [Upgrade](#upgrade)

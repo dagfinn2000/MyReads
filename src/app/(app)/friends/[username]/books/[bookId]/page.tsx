@@ -71,7 +71,9 @@ export default async function FriendBookPage({
     (book.isbn ? await findBookByIsbn(userId, book.isbn) : null) ??
     (await findBookByTitle(userId, book.title, book.authors[0]));
 
-  const where = whereTheyAre(friend.username, book, prefs);
+  // Where they are in it is what "What I'm reading" shares: with that off,
+  // a book on a shared shelf or in a shared library says nothing about it.
+  const where = friend.sharing.reading ? whereTheyAre(friend.username, book, prefs) : null;
   const facts = [
     book.seriesName && `${book.seriesName}${book.seriesNumber != null ? ` #${book.seriesNumber}` : ""}`,
     book.pageCount && `${formatNumber(book.pageCount, prefs)} pages`,
@@ -90,7 +92,7 @@ export default async function FriendBookPage({
             {book.authors.length > 0 && <p className="text-muted-foreground">{book.authors.join(", ")}</p>}
             {facts.length > 0 && <p className="text-sm text-muted-foreground">{facts.join(" · ")}</p>}
           </div>
-          <p className="text-sm">{where}</p>
+          {where && <p className="text-sm">{where}</p>}
           {friend.sharing.ratings && book.rating ? (
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted-foreground">{friend.username}’s rating</span>

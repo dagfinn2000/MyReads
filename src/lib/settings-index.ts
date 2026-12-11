@@ -17,6 +17,9 @@ export interface SettingEntry {
   section: string | null;
   hint?: string;
   aka?: string[];
+  /** For one that lives on another page: that page, where quick find
+   *  opens it. */
+  on?: { page: string; href: string };
 }
 
 export const SETTINGS: SettingEntry[] = [
@@ -30,6 +33,13 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Pages", section: null },
   { label: "Dates and sorting", section: null, aka: ["region", "language"] },
   { label: "Account", section: null, aka: ["profile", "username"] },
+  {
+    label: "Friends and sharing",
+    section: null,
+    hint: "Other readers on this server, invite links, and what they can see. On the Friends page.",
+    aka: ["friends", "share", "sharing", "privacy", "invite", "what friends can see", "shared shelves"],
+    on: { page: "Friends", href: "/friends#sharing" },
+  },
   { label: "New books", section: null },
   { label: "Book search", section: null },
   { label: "Reading", section: null },
@@ -154,13 +164,17 @@ export const SETTINGS: SettingEntry[] = [
     section: "Signing in",
     aka: ["sign out", "log out", "sessions", "other devices", "lost phone"],
   },
-  { label: "Backup", section: null, aka: ["export", "download", "restore", "zip"] },
+  {
+    label: "Backup",
+    section: null,
+    aka: ["export", "download", "restore", "zip", "import", "goodreads", "storygraph", "csv"],
+  },
   { label: "Delete account", section: null },
 ];
 
 /** Where a setting opens. */
-export function settingHref(entry: Pick<SettingEntry, "label">): string {
-  return `/account?find=${encodeURIComponent(entry.label)}`;
+export function settingHref(entry: Pick<SettingEntry, "label" | "on">): string {
+  return entry.on?.href ?? `/account?find=${encodeURIComponent(entry.label)}`;
 }
 
 /** The query with its plurals made singular too, so "fonts" finds

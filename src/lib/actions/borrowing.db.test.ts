@@ -188,6 +188,27 @@ describe("lending to a friend", () => {
   });
 });
 
+describe("a borrowed copy in Recently deleted", () => {
+  it("is that loan's copy again when it comes back", async () => {
+    const dune = await book(ann);
+    await lend(dune.id, { friendId: bob.id, dueAt: "2027-01-15" });
+    const { borrowerBookId } = await openLoan(dune.id);
+    expect(await binBooks(bob.id, [borrowerBookId!])).toBe(1);
+    expect((await openLoan(dune.id)).borrowerBookId).toBeNull();
+    expect(await restoreBooks(bob.id, [borrowerBookId!])).toEqual({ restored: 1 });
+    expect((await openLoan(dune.id)).borrowerBookId).toBe(borrowerBookId);
+
+    // Returned while it was deleted: back as no longer theirs.
+    await binBooks(bob.id, [borrowerBookId!]);
+    as(ann);
+    await returnLoan((await openLoan(dune.id)).id);
+    expect(await restoreBooks(bob.id, [borrowerBookId!])).toEqual({ restored: 1 });
+    expect(await copyOf(borrowerBookId)).toMatchObject({ ownership: "GIVEN_AWAY", finishBy: null });
+    const loan = await prisma.loan.findFirstOrThrow({ where: { bookId: dune.id } });
+    expect(loan.borrowerBookId).toBe(borrowerBookId);
+  });
+});
+
 describe("asking to borrow", () => {
   it("asks for a copy the friend owns and shares, once", async () => {
     const dune = await book(ann);

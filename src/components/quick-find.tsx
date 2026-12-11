@@ -35,6 +35,7 @@ import { isQuickFindKey } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/components/preferences-provider";
 import { BookCover } from "@/components/book-card";
+import { FriendAvatar } from "@/components/friend-avatar";
 import { NAV_ICONS } from "@/components/nav-icons";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -123,6 +124,7 @@ type Option =
   | { kind: "book"; key: string; href: string; book: QuickBook }
   | { kind: "author" | "series"; key: string; href: string; name: string; count: number }
   | { kind: "shelf"; key: string; href: string; name: string; smart: boolean }
+  | { kind: "friend"; key: string; href: string; name: string }
   | { kind: "page"; key: string; href: string; page: QuickPage }
   | { kind: "setting"; key: string; href: string; setting: SettingEntry }
   | { kind: "search"; key: string; href: string; q: string };
@@ -177,6 +179,15 @@ function buildGroups(q: string, result: QuickFindResult, pages: QuickPage[]): Gr
         href: quickHref.shelf(s.id),
         name: s.name,
         smart: s.smart,
+      })),
+    },
+    {
+      title: "Friends",
+      options: (result.friends ?? []).map((name) => ({
+        kind: "friend",
+        key: `f:${name}`,
+        href: quickHref.friend(name),
+        name,
       })),
     },
     {
@@ -539,6 +550,16 @@ function OptionBody({ option }: { option: Option }) {
           <span className="shrink-0 text-xs text-muted-foreground">{option.smart ? "Smart shelf" : "Shelf"}</span>
         </>
       );
+    case "friend":
+      return (
+        <>
+          <span className="flex w-7 shrink-0 justify-center" aria-hidden="true">
+            <FriendAvatar username={option.name} className="size-6 text-[11px]" />
+          </span>
+          <span className="min-w-0 flex-1 truncate">{option.name}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">Friend</span>
+        </>
+      );
     case "page": {
       const Icon =
         NAV_ICONS[option.page.key as keyof typeof NAV_ICONS] ?? PAGE_ICONS[option.page.key] ?? Search;
@@ -555,7 +576,11 @@ function OptionBody({ option }: { option: Option }) {
           <OptionIcon icon={SlidersHorizontal} />
           <span className="min-w-0 flex-1 truncate">{option.setting.label}</span>
           <span className="shrink-0 text-xs text-muted-foreground">
-            {option.setting.section ? `Account › ${option.setting.section}` : "Account"}
+            {option.setting.on
+              ? option.setting.on.page
+              : option.setting.section
+                ? `Account › ${option.setting.section}`
+                : "Account"}
           </span>
         </>
       );
