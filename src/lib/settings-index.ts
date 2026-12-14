@@ -136,6 +136,8 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Headings", section: "Text", hint: "Page titles, book titles and card titles." },
   { label: "Long text", section: "Text", hint: "Descriptions, reviews, quotes and notes." },
   { label: "Book typography", section: "Text", hint: "A drop cap opening each book’s description and an ornament closing it, quotes hung on a large quote mark, and old-style numbers where the font has them." },
+  { label: "Your own words", section: "Text", hint: "Your reviews and notes, the notes on a read and why a quote stuck, and the boxes you write them in. Quotes and descriptions stay printed.", aka: ["handwriting", "pencil", "ink", "handwritten notes"] },
+  { label: "Writing boxes", section: "Text", hint: "Where you write a review, a note or a quote.", aka: ["lined paper", "ruled lines", "notebook lines"] },
   { label: "Start page", section: "Pages and navigation", hint: "Where the app opens, and where the logo goes.", aka: ["home page", "first page"] },
   { label: "Library opens on", section: "Pages and navigation" },
   { label: "Keyboard shortcuts", section: "Pages and navigation", aka: ["hotkeys", "keys"] },

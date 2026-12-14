@@ -102,7 +102,7 @@ export function ReadHistoryCard({
                       </span>
                     </div>
                     {read.note && (
-                      <p className="long-text whitespace-pre-line break-words text-sm text-muted-foreground">
+                      <p className="long-text own-words whitespace-pre-line break-words text-sm text-muted-foreground">
                         {fineText(read.note)}
                       </p>
                     )}
@@ -214,7 +214,7 @@ function PastReadForm({
           maxLength={2000}
           placeholder="Optional. For example, read it aloud to the kids"
           defaultValue={read?.note ?? ""}
-          className="long-text"
+          className="long-text own-words writing-paper"
         />
       </div>
       <p className="text-xs text-muted-foreground">

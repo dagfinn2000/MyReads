@@ -115,7 +115,8 @@ function FontItem({
 }
 
 /** A few lines in the faces picked, as the page will set them: a heading,
- *  a passage of long text, and the app's own small words. */
+ *  a passage of long text, the app's own small words, and a note of the
+ *  reader's own. */
 export function FontPreview() {
   return (
     <figure
@@ -128,6 +129,8 @@ export function FontPreview() {
         It is a truth universally acknowledged, that a single man in possession of a good
         fortune, must be in want of a wife.
       </blockquote>
+      {/* The reader's own note, in their hand if Your own words has one. */}
+      <p className="long-text own-words text-sm text-muted-foreground">Still the best first line there is.</p>
     </figure>
   );
 }

@@ -129,7 +129,7 @@ export default async function FriendBookPage({
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               {friend.username}’s review
             </h2>
-            <p className="whitespace-pre-wrap break-words">{book.review}</p>
+            <p className="own-words whitespace-pre-wrap break-words">{book.review}</p>
           </CardContent>
         </Card>
       )}

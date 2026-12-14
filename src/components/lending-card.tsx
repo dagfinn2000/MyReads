@@ -163,7 +163,7 @@ export function LendingCard({
                 overdue={overdue}
               />
               {open.note && (
-                <p className="mt-1 break-words text-muted-foreground">{open.note}</p>
+                <p className="own-words mt-1 break-words text-muted-foreground">{open.note}</p>
               )}
               {open.borrowerBookId && (
                 <p className="mt-1 text-muted-foreground">

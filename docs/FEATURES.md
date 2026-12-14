@@ -674,6 +674,13 @@ Look > Text.
 - **Book typography.** Pick "Like a printed book" and long text gets a
   drop cap, hanging quote marks and old-style numbers, and lines that
   don't end a paragraph on one short word.
+- **Your own words in pencil or ink.** Your reviews and notes, the
+  notes on a read, why a quote stuck and a loan's note can look
+  handwritten, in soft pencil or blue-black ink, while quotes and
+  descriptions stay printed. Off to start with.
+- **Ruled writing boxes.** The boxes where you write a review, a note or
+  a quote have faint lines, like a notebook's page. Writing boxes can be
+  plain instead.
 - **Proper typesetting**, always on: curly quotes and apostrophes, proper
   dashes and ellipses, however the text was typed. What's saved stays as
   you typed it.
@@ -737,7 +744,7 @@ one go:
 | Simple | Just the books: no touches, no sound, and only a quick fade between pages |
 | Calm | Every touch, but nothing jumps: soft fades, still backgrounds, no sound |
 | Standard | How MyReads comes: every touch and animation, and no sound |
-| Cosy | Like a printed book: clothbound covers, set type, page turns and soft sounds |
+| Cosy | Like a printed book: clothbound covers, set type, notes in pencil, page turns and soft sounds |
 | Everything on | Every touch, every animation and every sound |
 
 - Picking one changes only the settings that don't already fit it, and
@@ -758,7 +765,7 @@ one go:
 | | Theme | A theme for each part of the app |
 | | Colours and page | Accent colour, background, cards, corners, spacing, dividers, light through the day, weather, and a wash of the cover's colours behind a book's page |
 | | Covers and books | Books without a cover, ribbons and spines, Up next, shelf wear, dog-ears, bookplates, cover shadows |
-| | Text | Text size, fonts and book typography |
+| | Text | Text size, fonts, book typography, your own words in handwriting, ruled writing boxes |
 | | Your own CSS | Styles of your own |
 | Motion and sound | Motion | Every animation, one by one |
 | | Sound | Sounds, volume, and each sound on its own |
