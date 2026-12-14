@@ -79,7 +79,9 @@ CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs on every
 pull request and every push to `main`. One job runs lint, the type check,
 both test suites and a production build. A second builds the Docker image,
 starts it with Docker Compose, and checks that the sign-in page answers
-and the app reaches its database.
+and the app reaches its database. The image build leaves out Next's type
+check, since the first job has done it; build it with
+`--build-arg MYREADS_SKIP_TYPE_CHECK=0` to check there too.
 
 ## Changing the database
 

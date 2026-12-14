@@ -249,6 +249,11 @@ git pull
 docker compose up -d --build
 ```
 
+An update rebuilds only what changed, so it takes much less time than
+the first build. Docker keeps what it downloaded and compiled for the next
+one; `docker builder prune` frees that space, and the build after it is a
+full one again.
+
 Database changes are applied by themselves when the app starts. Read the
 "Before you upgrade" part of the
 [release notes](https://github.com/dagfinn2000/MyReads/releases) first.
