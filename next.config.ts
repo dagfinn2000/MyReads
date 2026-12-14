@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@prisma/adapter-pg", "undici"],
   // No "X-Powered-By: Next.js" on every response.
   poweredByHeader: false,
+  // The Docker build sets MYREADS_SKIP_TYPE_CHECK=1 to leave out the type
+  // check, which is over half of `next build`'s time and changes nothing
+  // in what is built. CI type-checks every change before it reaches main,
+  // and `npm run build` still checks.
+  typescript: {
+    ignoreBuildErrors: process.env.MYREADS_SKIP_TYPE_CHECK === "1",
+  },
   async headers() {
     return [
       {

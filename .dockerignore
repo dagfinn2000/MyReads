@@ -1,3 +1,6 @@
+# What the image build never reads. Leaving it out keeps the upload to
+# Docker small, and keeps a change to it from rebuilding the app: the
+# Dockerfile's `COPY . .` starts over whenever anything it copies changes.
 node_modules
 .next
 .git
@@ -5,6 +8,20 @@ data
 .env
 .env.*
 !.env.example
-*.md
+
+# Docs, tests and the tools that only run them
+**/*.md
+docs
+.github
+**/*.test.ts
+**/*.test.tsx
+**/*.fixture.json
+vitest.config.ts
+vitest.config.db.ts
+eslint.config.mjs
+components.json
+
+# Docker's own files
 Dockerfile
-docker-compose.yml
+.dockerignore
+docker-compose*.yml
