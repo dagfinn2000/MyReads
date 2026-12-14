@@ -639,6 +639,13 @@ shared with anyone who isn't your friend.
 - Give one device a theme of its own, have the theme follow your device's
   light or dark mode, or give a part of the app (Stats, say) its own
   theme in Look > Theme.
+- **An accent colour** on top of any theme, for buttons, links, progress
+  bars and focus rings (Look > Colours and page > Accent colour): one of
+  nine, one that follows the season (leaf green in spring, sea blue in
+  summer, russet in autumn, frost blue in winter, by the months where you
+  are), or one taken from the cover of the book you're reading, the one
+  you logged last. A grey cover, or no book on the go, gives the
+  season's.
 - **Your own CSS.** Look > Your own CSS adds your own styles to
   every page except the Account page. Each page says which part of the
   app it is (`data-section` on the `html` element), so a rule can aim at

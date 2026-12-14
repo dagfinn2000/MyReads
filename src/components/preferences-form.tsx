@@ -8,6 +8,7 @@ import {
   ArrowUp,
   BookOpen,
   CalendarDays,
+  Leaf,
   LibraryBig,
   Palette,
   PanelsTopLeft,
@@ -127,6 +128,8 @@ const SOUND_LABELS: Record<SoundEvent, [string, string]> = {
 
 const ACCENT_LABELS: Record<Accent, string> = {
   theme: "Theme default",
+  season: "Follow the season",
+  book: "Follow the book you're reading",
   rose: "Rose",
   orange: "Orange",
   amber: "Amber",
@@ -192,7 +195,10 @@ function AccentPicker({ value, onChange }: { value: Accent; onChange: (a: Accent
     <div className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
       <div>
         <p className="text-sm font-medium">Accent colour</p>
-        <p className="text-xs text-muted-foreground">Buttons, links, progress bars and focus rings.</p>
+        <p className="text-xs text-muted-foreground">
+          Buttons, links, progress bars and focus rings. The leaf follows the time of year; the
+          book takes its colour from the cover of the book you&rsquo;re reading.
+        </p>
       </div>
       <div
         role="radiogroup"
@@ -212,13 +218,17 @@ function AccentPicker({ value, onChange }: { value: Accent; onChange: (a: Accent
             onClick={() => onChange(a)}
             className={cn(
               "h-7 rounded-full border-2 border-background ring-1 ring-border transition-shadow",
-              a === "theme" ? "bg-muted px-2.5 text-xs" : "w-7",
+              a === "theme" ? "bg-muted px-2.5 text-xs" : "grid w-7 place-items-center",
+              a === "book" && "accent-swatch-book",
               value === a && "ring-2 ring-foreground",
             )}
-            // The swatch shows the shade this mode would use (globals.css).
-            style={a === "theme" ? undefined : { background: `var(--accent-${a})` }}
+            // The swatch shows the shade this mode would use (globals.css):
+            // this season's, and the book's once it's the accent.
+            style={a === "theme" || a === "book" ? undefined : { background: `var(--accent-${a})` }}
           >
             {a === "theme" ? "Theme" : null}
+            {a === "season" ? <Leaf className="size-3.5 text-white dark:text-[#111]" aria-hidden="true" /> : null}
+            {a === "book" ? <BookOpen className="size-3.5" aria-hidden="true" /> : null}
           </button>
         ))}
       </div>

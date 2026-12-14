@@ -36,6 +36,8 @@ import { serverTimeZone } from "@/lib/preferences";
 import { skyAt, skyStyle } from "@/lib/sky";
 import { daylightAt, daylightStyle, startsOverScene } from "@/lib/daylight";
 import { cn } from "@/lib/utils";
+import { seasonIn } from "@/lib/book-accent";
+import { readingBookAccent } from "@/lib/book-accent-store";
 import { fontStyle, longTextIsSerif } from "@/lib/fonts";
 import {
   DARK_THEME_IDS,
@@ -192,7 +194,14 @@ export default async function RootLayout({
   const fixedTheme = setting?.kind === "fixed" ? THEMES.find((t) => t.id === setting.id) ?? null : null;
   // The faces picked for the app's text, headings and long text, as custom
   // properties (lib/fonts.ts); a slot left to the theme has none.
-  const style = { ...(daylight ? daylightStyle(daylight) : {}), ...(prefs ? fontStyle(prefs) : {}) };
+  // The accent that follows the book being read: its two shades, which
+  // globals.css picks between by mode (falling back to the season's).
+  const bookAccent = user && prefs?.accent === "book" ? await readingBookAccent(user.id) : null;
+  const style = {
+    ...(daylight ? daylightStyle(daylight) : {}),
+    ...(prefs ? fontStyle(prefs) : {}),
+    ...(bookAccent ? { "--book-accent-light": bookAccent.light, "--book-accent-dark": bookAccent.dark } : {}),
+  };
   const picked = (id: string | undefined) => (id && id !== "theme" ? id : undefined);
 
   return (
@@ -243,6 +252,9 @@ export default async function RootLayout({
       data-celebration={prefs?.celebration}
       data-covers={prefs?.coverArt}
       data-accent={prefs?.accent}
+      // The time of year where the reader is, for the accent that follows
+      // it (and its swatch in Preferences).
+      data-season={prefs ? seasonIn(new Date(), prefs.timeZone || serverTimeZone()) : undefined}
       data-corners={prefs?.corners}
       data-cards={prefs?.cardStyle}
       data-background={prefs?.background}

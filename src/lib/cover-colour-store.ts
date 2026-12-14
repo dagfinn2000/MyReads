@@ -80,3 +80,19 @@ export async function coverColours(files: Iterable<string>): Promise<Map<string,
   }
   return colours;
 }
+
+/**
+ * The colour of one cached cover if it has been read before, without
+ * waiting: null when it hasn't (it is read once the page has gone out,
+ * ready for the next one) or can't be.
+ */
+export async function knownCoverColour(file: string): Promise<string | null> {
+  const row = await prisma.coverColour.findUnique({ where: { file }, select: { colour: true } });
+  if (row) return row.colour || null;
+  try {
+    after(() => readAndKeep([file], Infinity).then(() => undefined));
+  } catch {
+    // Outside a request: it waits for the next ask.
+  }
+  return null;
+}
