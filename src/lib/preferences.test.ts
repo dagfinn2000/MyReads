@@ -108,6 +108,13 @@ describe("parsePreferences", () => {
     expect(parsePreferences({}).dividers).toBe("ornament");
     expect(parsePreferences({ dividers: "plain" }).dividers).toBe("plain");
     expect(parsePreferences({ dividers: "fleuron" }).dividers).toBe("ornament");
+    expect(parsePreferences({}).ownWords).toBe("printed");
+    expect(parsePreferences({ ownWords: "pencil" }).ownWords).toBe("pencil");
+    expect(parsePreferences({ ownWords: "ink" }).ownWords).toBe("ink");
+    expect(parsePreferences({ ownWords: "crayon" }).ownWords).toBe("printed");
+    expect(parsePreferences({}).writingPaper).toBe("lined");
+    expect(parsePreferences({ writingPaper: "plain" }).writingPaper).toBe("plain");
+    expect(parsePreferences({ writingPaper: "graph" }).writingPaper).toBe("lined");
     expect(parsePreferences({}).spacing).toBe("calm");
     expect(parsePreferences({ spacing: "compact" }).spacing).toBe("compact");
     expect(parsePreferences({ spacing: "airy" }).spacing).toBe("calm");

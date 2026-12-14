@@ -233,6 +233,8 @@ export default async function RootLayout({
       data-long-font={picked(prefs?.longTextFont)}
       data-long-serif={prefs && longTextIsSerif(prefs) ? "" : undefined}
       data-typography={prefs?.typography}
+      data-own-words={prefs?.ownWords}
+      data-writing-paper={prefs?.writingPaper}
       data-heading-font={picked(prefs?.headingFont)}
       // Appearance (Preferences); see globals.css.
       data-motion={prefs?.motion}

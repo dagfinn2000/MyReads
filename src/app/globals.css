@@ -8015,6 +8015,85 @@ html[data-typography="bookish"] blockquote.long-text::before {
   color: color-mix(in oklab, var(--primary) 55%, transparent);
 }
 
+/* ── Pencil and paper ──────────────────────────────────────────────────────
+   "Your own words" and "Writing boxes" in Preferences › Text.
+
+   What the reader wrote (`own-words`: reviews, notes, a read's note, why a
+   quote stuck, a loan's note, and the boxes they're written in) can look
+   handwritten, in Caveat: a soft graphite pencil, or a fountain pen's
+   blue-black ink. Quotes and descriptions are someone else's words and
+   stay printed. The hand is drawn a little larger than the print round it
+   (font-size-adjust matches its small letters to the print's), and the
+   colour keeps most of the theme's own text colour, so it reads on every
+   theme; Night Light, which has no blue in it, takes its own amber for
+   ink. A hand that wins over the Long text face, as a face picked there
+   wins over the theme's.
+
+   The boxes for a review, a note or a quote (`writing-paper`) are ruled
+   like a notebook's page: a faint line under every line of writing, with
+   the box's padding for margins. The lines are drawn in the content box,
+   one per line height, and scroll with the text. */
+html {
+  --graphite: #5d6470;
+  --pen-ink: #1d3d82;
+}
+html.dark {
+  --graphite: #a3aab6;
+  --pen-ink: #a9c4f4;
+}
+.theme-is-night-light {
+  --graphite: var(--muted-foreground);
+  --pen-ink: var(--primary);
+}
+html:is([data-own-words="pencil"], [data-own-words="ink"]) .own-words {
+  font-family: var(--font-caveat), "Bradley Hand", "Segoe Print", cursive;
+  font-size-adjust: ex-height 0.5;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+html[data-own-words="pencil"] .own-words {
+  color: color-mix(in oklab, var(--foreground) 55%, var(--graphite));
+}
+html[data-own-words="ink"] .own-words {
+  color: color-mix(in oklab, var(--foreground) 35%, var(--pen-ink));
+}
+html[data-own-words] .own-words::placeholder {
+  font-family: var(--font-sans);
+  font-size-adjust: none;
+  font-weight: 400;
+}
+html[data-writing-paper="lined"] textarea.writing-paper {
+  --rule: 1.625rem;
+  /* How far above the foot of each line box its rule is drawn: about where
+     the print's letters sit, so a hand's tails cross it. */
+  --rule-lift: 0.3rem;
+  line-height: var(--rule);
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--rule) - var(--rule-lift) - 1px),
+    color-mix(in oklab, var(--foreground) 14%, transparent) 0 calc(var(--rule) - var(--rule-lift)),
+    transparent 0
+  ),
+  none;
+  /* The second, empty layer keeps the box's own colour (which follows
+     the last layer's clip) filling the whole box. */
+  background-size: 100% var(--rule), auto;
+  background-origin: content-box, padding-box;
+  background-clip: content-box, border-box;
+  background-attachment: local, scroll;
+}
+html[data-writing-paper="lined"][data-own-words]:not([data-own-words="printed"]) textarea.writing-paper.own-words {
+  --rule-lift: 0.4rem;
+}
+/* Notebook's boxes are see-through to the ruled page under them, which
+   is lines enough. */
+html.theme-is-notebook[data-writing-paper] textarea.writing-paper,
+html.theme-is-notebook-dark[data-writing-paper] textarea.writing-paper {
+  background-image: none;
+  line-height: inherit;
+}
+
 /* ── Accent colour ─────────────────────────────────────────────────────────
    "Accent colour" in Preferences replaces the theme's accent (--primary,
    which buttons, links, progress bars and checkboxes use, and --ring for

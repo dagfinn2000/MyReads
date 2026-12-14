@@ -421,7 +421,7 @@ function EntryRow({
                 {fineText(entry.text)}
               </blockquote>
             ) : (
-              <p className="long-text text-sm leading-relaxed break-words whitespace-pre-line">
+              <p className="long-text own-words text-sm leading-relaxed break-words whitespace-pre-line">
                 <span className="sr-only">Note: </span>
                 {fineText(entry.text)}
               </p>
@@ -429,7 +429,7 @@ function EntryRow({
             <div className={cn("flex min-h-7 flex-wrap items-center gap-x-2", entry.kind === "quote" && "pl-3")}>
               <span className="text-xs text-muted-foreground tabular-nums">{meta}</span>
               {entry.kind === "quote" && entry.item.note && (
-                <span className="long-text min-w-0 text-xs break-words text-muted-foreground italic">
+                <span className="long-text own-words min-w-0 text-xs break-words text-muted-foreground italic">
                   {entry.item.note}
                 </span>
               )}
@@ -553,6 +553,9 @@ function AddForm({
         required
         maxLength={5000}
         placeholder={kind === "note" ? "A thought, a question, a guess at what comes next…" : "A passage worth keeping…"}
+        // A note is the reader's own words; a quote is the book's, and
+        // only borrows the page's lines.
+        className={cn("writing-paper", kind === "note" && "own-words")}
         aria-label={kind === "note" ? "New note" : "New quote"}
         // Where focus goes after deleting the last entry above it (see
         // focusAfterDelete in quotes-card.tsx).

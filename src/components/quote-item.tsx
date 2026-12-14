@@ -64,7 +64,7 @@ export function QuoteItem({ quote, showBook }: { quote: QuoteItemQuote; showBook
               {fineText(quote.text)}
             </blockquote>
             {quote.note && (
-              <p className="long-text break-words text-sm italic text-muted-foreground">
+              <p className="long-text own-words break-words text-sm italic text-muted-foreground">
                 {quote.note}
               </p>
             )}

@@ -113,6 +113,18 @@ export const TEXT_SIZES = ["normal", "large", "larger"] as const;
  *  and quotes hung on a large quote mark. */
 export const TYPOGRAPHY_STYLES = ["plain", "bookish"] as const;
 
+/** How the reader's own words look (globals.css "Pencil and paper"): their
+ *  reviews, notes, the notes on a read and why a quote stuck, and the boxes
+ *  they write them in. Printed like everything else, or in handwriting, in
+ *  a soft graphite pencil or a blue-black fountain-pen ink. Quotes and
+ *  descriptions, which are someone else's words, stay printed. */
+export const OWN_WORDS = ["printed", "pencil", "ink"] as const;
+
+/** Whether the boxes for writing a review, a note or a quote are ruled
+ *  with faint lines, like a notebook's page, or plain (globals.css "Pencil
+ *  and paper"). */
+export const WRITING_PAPERS = ["lined", "plain"] as const;
+
 
 /** Animations on or off. Off is also forced whenever the device asks for
  *  reduced motion, whatever this says (see globals.css and lib/motion.ts). */
@@ -458,6 +470,8 @@ export type Catalogue = (typeof CATALOGUES)[number];
 export type RatingStyle = (typeof RATING_STYLES)[number];
 export type TextSize = (typeof TEXT_SIZES)[number];
 export type Typography = (typeof TYPOGRAPHY_STYLES)[number];
+export type OwnWords = (typeof OWN_WORDS)[number];
+export type WritingPaper = (typeof WRITING_PAPERS)[number];
 export type Motion = (typeof MOTIONS)[number];
 export type PageChange = (typeof PAGE_CHANGES)[number];
 export type Celebration = (typeof CELEBRATIONS)[number];
@@ -563,6 +577,8 @@ export type Preferences = {
   headingFont: string;
   longTextFont: string;
   typography: Typography;
+  ownWords: OwnWords;
+  writingPaper: WritingPaper;
 
   // Appearance
   motion: Motion;
@@ -804,6 +820,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   headingFont: "theme",
   longTextFont: "theme",
   typography: "plain",
+  ownWords: "printed",
+  writingPaper: "lined",
   motion: "on",
   pageChange: "turn",
   tabChange: "fade",
@@ -1166,6 +1184,8 @@ export function parsePreferences(raw: unknown): Preferences {
     headingFont: pickFont("heading", obj.headingFont),
     longTextFont: pickFont("long", obj.longTextFont),
     typography: pick(TYPOGRAPHY_STYLES, obj.typography, d.typography),
+    ownWords: pick(OWN_WORDS, obj.ownWords, d.ownWords),
+    writingPaper: pick(WRITING_PAPERS, obj.writingPaper, d.writingPaper),
     motion: pick(MOTIONS, obj.motion, d.motion),
     pageChange: pick(PAGE_CHANGES, obj.pageChange, d.pageChange),
     tabChange: pick(TAB_CHANGES, obj.tabChange, d.tabChange),

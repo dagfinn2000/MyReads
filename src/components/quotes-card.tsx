@@ -75,6 +75,7 @@ function EditForm({
         maxLength={5000}
         defaultValue={entry.text}
         aria-label={kind === "quote" ? "Quote text" : "Note"}
+        className={kind === "note" ? "writing-paper own-words" : "writing-paper"}
         autoFocus
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -102,7 +103,7 @@ function EditForm({
           <Input
             name="note"
             maxLength={2000}
-            className="min-w-36 flex-1"
+            className="own-words min-w-36 flex-1"
             placeholder="Why it stuck (optional)"
             defaultValue={entry.note ?? ""}
             aria-label="Why it stuck"

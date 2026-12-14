@@ -146,6 +146,8 @@ const ACCENT_LABELS: Record<Accent, string> = {
  */
 const HTML_ATTRIBUTES: Partial<Record<keyof Preferences, string>> = {
   typography: "data-typography",
+  ownWords: "data-own-words",
+  writingPaper: "data-writing-paper",
   motion: "data-motion",
   pageChange: "data-page-change",
   tabChange: "data-tab-change",
@@ -812,6 +814,27 @@ export function PreferencesForm({
                   { value: "bookish", label: "Like a printed book" },
                 ]}
                 onChange={(v) => update({ typography: v })}
+              />
+              <Choice
+                label="Your own words"
+                hint="Your reviews and notes, the notes on a read and why a quote stuck, and the boxes you write them in. Quotes and descriptions stay printed."
+                value={prefs.ownWords}
+                options={[
+                  { value: "printed", label: "Printed, like the rest" },
+                  { value: "pencil", label: "Handwritten in pencil" },
+                  { value: "ink", label: "Handwritten in ink" },
+                ]}
+                onChange={(v) => update({ ownWords: v })}
+              />
+              <Choice
+                label="Writing boxes"
+                hint="Where you write a review, a note or a quote."
+                value={prefs.writingPaper}
+                options={[
+                  { value: "lined", label: "Ruled with faint lines" },
+                  { value: "plain", label: "Plain" },
+                ]}
+                onChange={(v) => update({ writingPaper: v })}
               />
             </Section>
 

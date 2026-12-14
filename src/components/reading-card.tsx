@@ -251,7 +251,7 @@ export function ReadingCard({
               id="review"
               name="review"
               rows={5}
-              className="long-text"
+              className="long-text own-words writing-paper"
               placeholder="What did you think?"
               defaultValue={book.review ?? ""}
             />
