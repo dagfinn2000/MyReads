@@ -425,7 +425,7 @@ export function ReadingHeatmap({
 
       <div ref={wrapRef} className="relative min-w-0" onPointerLeave={() => setTip(null)}>
         {/* Right to left so a narrow screen opens on the latest weeks. */}
-        <div dir="rtl" className="overflow-x-auto pb-1">
+        <div dir="rtl" className="scroll-row overflow-x-auto pb-1">
           {/* As wide as the squares at their smallest, or the card. */}
           <div dir="ltr" className="w-max min-w-full">
             <CalendarGrid

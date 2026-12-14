@@ -21,6 +21,7 @@ export type StylePreset = (typeof STYLE_PRESETS)[number];
  *  Motion and sound pages show them. */
 export const STYLE_KEYS = [
   "coverArt",
+  "coverTone",
   "progressRibbon",
   "spineFill",
   "upNextLook",
@@ -30,6 +31,7 @@ export const STYLE_KEYS = [
   "bookplate",
   "coverShadows",
   "dividers",
+  "rowEdges",
   "timeOfDay",
   "bookBackdrop",
   "typography",
@@ -68,6 +70,7 @@ const TOUCHES = {
   bookplate: "on",
   coverShadows: "soft",
   dividers: "ornament",
+  rowEdges: "fade",
   timeOfDay: "on",
   bookBackdrop: "cover",
   writingPaper: "lined",
@@ -92,6 +95,7 @@ const MOVING = {
 export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
   simple: {
     coverArt: ["drawn", "plain"],
+    coverTone: "full",
     progressRibbon: "bar",
     spineFill: "off",
     upNextLook: "covers",
@@ -101,6 +105,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
     bookplate: "off",
     coverShadows: "off",
     dividers: "plain",
+    rowEdges: "cut",
     timeOfDay: "off",
     bookBackdrop: "plain",
     typography: "plain",
@@ -122,6 +127,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
   },
   calm: {
     coverArt: ["drawn", "cloth"],
+    coverTone: "soft",
     ...TOUCHES,
     pageChange: "fade",
     tabChange: "fade",
@@ -138,6 +144,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
   },
   standard: {
     coverArt: ["drawn", "cloth"],
+    coverTone: "full",
     ...TOUCHES,
     typography: "plain",
     ownWords: "printed",
@@ -146,6 +153,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
   },
   cosy: {
     coverArt: "cloth",
+    coverTone: "full",
     ...TOUCHES,
     typography: "bookish",
     ownWords: ["pencil", "ink"],
@@ -156,6 +164,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
   },
   everything: {
     coverArt: ["cloth", "drawn"],
+    coverTone: "full",
     ...TOUCHES,
     typography: "bookish",
     ownWords: ["ink", "pencil"],
@@ -171,7 +180,7 @@ export const STYLE_LABELS: Record<StylePreset, { name: string; blurb: string }> 
   },
   calm: {
     name: "Calm",
-    blurb: "Every touch, but nothing jumps: soft fades, still backgrounds, no sound.",
+    blurb: "Every touch, but nothing jumps: softened covers, soft fades, still backgrounds, no sound.",
   },
   standard: {
     name: "Standard",
@@ -236,6 +245,7 @@ export function undoPatch(prefs: Preferences, patch: Partial<Preferences>): Part
 /** The value each setting has when it's doing nothing extra. */
 const QUIET: { [K in StyleKey]: Preferences[K] } = {
   coverArt: "drawn",
+  coverTone: "full",
   progressRibbon: "bar",
   spineFill: "off",
   upNextLook: "covers",
@@ -245,6 +255,7 @@ const QUIET: { [K in StyleKey]: Preferences[K] } = {
   bookplate: "off",
   coverShadows: "off",
   dividers: "plain",
+  rowEdges: "cut",
   timeOfDay: "off",
   bookBackdrop: "plain",
   typography: "plain",
@@ -265,9 +276,11 @@ const QUIET: { [K in StyleKey]: Preferences[K] } = {
   sounds: "off",
 };
 
-/** Which of the three gauges on a style's card each setting fills. */
-const GAUGE_OF: Record<StyleKey, "touches" | "motion" | "sound"> = {
+/** Which of the three gauges on a style's card each setting fills. Cover
+ *  colours fills none: softened covers make a style quieter, not livelier. */
+const GAUGE_OF: Record<StyleKey, "touches" | "motion" | "sound" | null> = {
   coverArt: "touches",
+  coverTone: null,
   progressRibbon: "touches",
   spineFill: "touches",
   upNextLook: "touches",
@@ -277,6 +290,7 @@ const GAUGE_OF: Record<StyleKey, "touches" | "motion" | "sound"> = {
   bookplate: "touches",
   coverShadows: "touches",
   dividers: "touches",
+  rowEdges: "touches",
   timeOfDay: "touches",
   bookBackdrop: "touches",
   typography: "touches",
@@ -309,6 +323,7 @@ export function styleGauges(style: StylePreset): Record<"touches" | "motion" | "
   const all = { touches: 0, motion: 0, sound: 0 };
   for (const key of STYLE_KEYS) {
     const gauge = GAUGE_OF[key];
+    if (gauge === null) continue;
     all[gauge] += 1;
     const want = values[key];
     if (want !== undefined && first(want as Fits<typeof key>) !== QUIET[key]) on[gauge] += 1;

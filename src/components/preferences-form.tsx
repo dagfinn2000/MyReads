@@ -163,7 +163,9 @@ const HTML_ATTRIBUTES: Partial<Record<keyof Preferences, string>> = {
   shelfWear: "data-shelf-wear",
   dogEars: "data-dog-ears",
   giltEdges: "data-gilt-edges",
+  coverTone: "data-cover-tone",
   dividers: "data-dividers",
+  rowEdges: "data-row-edges",
   spacing: "data-spacing",
   coverShadows: "data-cover-shadows",
   bookBackdrop: "data-book-backdrop",
@@ -656,6 +658,16 @@ export function PreferencesForm({
                 onChange={(v) => update({ dividers: v })}
               />
               <Choice
+                label="Rows that scroll sideways"
+                hint="A series’ books, More like this, Up next’s covers, and the reading calendar on a phone."
+                value={prefs.rowEdges}
+                options={[
+                  { value: "fade", label: "Fade out where there’s more" },
+                  { value: "cut", label: "Stop at a hard edge" },
+                ]}
+                onChange={(v) => update({ rowEdges: v })}
+              />
+              <Choice
                 label="Light through the day"
                 hint="Rain, snow, stars, aurora, ripples, the scene themes and the reading room warm up around sunrise and sunset and dim at night, by the clock where you are. Sky has its own."
                 value={prefs.timeOfDay}
@@ -678,6 +690,16 @@ export function PreferencesForm({
             </Section>
 
             <Section title="Covers and books" id="covers">
+              <Choice
+                label="Cover colours"
+                hint="Softened, a shelf full of covers is calmer to look at. A cover comes back to its full colours under the pointer, and on the book’s own page."
+                value={prefs.coverTone}
+                options={[
+                  { value: "full", label: "Full colour" },
+                  { value: "soft", label: "Softened" },
+                ]}
+                onChange={(v) => update({ coverTone: v })}
+              />
               <Choice
                 label="Books without a cover"
                 value={prefs.coverArt}

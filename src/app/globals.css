@@ -10682,6 +10682,31 @@ html[data-shelf-wear="off"] .spine-wear {
   --rubbed: 0.34;
 }
 
+/* ── Softened covers ───────────────────────────────────────────────────────
+   "Cover colours: Softened" in Preferences (data-cover-tone="soft"): the
+   covers' pictures and drawn covers, and the spines on the Spines shelf
+   and the Up next pile, lose some of their colour and a little contrast,
+   like books faded on a sunny shelf, so a page of them is calm to look
+   at. On dark themes they also step back a little into the dark. A cover
+   comes back to its full colours under the pointer or the keyboard, and a
+   book's own page shows its cover in full. Only the picture is filtered:
+   the stickers, the ribbon, the dog-ear's shadow and Night Light's own
+   filter on the whole cover keep theirs. */
+html[data-cover-tone="soft"] .book-cover > :is(img, .drawn-cover),
+html[data-cover-tone="soft"] .book-spine {
+  filter: saturate(0.6) contrast(0.95) brightness(1.02);
+  transition: filter 0.35s ease;
+}
+html.dark[data-cover-tone="soft"] .book-cover > :is(img, .drawn-cover),
+html.dark[data-cover-tone="soft"] .book-spine {
+  filter: saturate(0.6) contrast(0.95) brightness(0.9);
+}
+html[data-cover-tone="soft"] :is(a:hover, a:focus-visible) .book-cover > :is(img, .drawn-cover),
+html[data-cover-tone="soft"] .spine-link:is(:hover, :focus-visible) .book-spine,
+html[data-cover-tone="soft"] .hero-cover > :is(img, .drawn-cover) {
+  filter: none;
+}
+
 /* ── Gilt edges ────────────────────────────────────────────────────────────
    A book rated five stars has gilded edges, like a fine edition (giltEdged
    in components/book-card.tsx): a band of gold leaf along the top of the
@@ -11576,6 +11601,72 @@ html[data-covers="plain"] .book-backdrop[data-drawn] {
     0 2px 4px rgb(0 0 0 / 0.12),
     0 24px 40px -20px rgb(0 0 0 / 0.55);
 }
+/* ── Soft row edges ────────────────────────────────────────────────────────
+   Rows that scroll sideways (`scroll-row`: a series' books, an author's,
+   More like this, Up next's covers, the reading calendar on a phone) fade
+   out over 2.5rem at an end where there is more to scroll to, instead of
+   cutting a cover in two at a hard edge. Each fade grows in over the first
+   (or last) 3rem of scrolling, driven by the row's own scroll position, so
+   at the start of a row only its far end fades, and a row with nothing to
+   scroll has no fade at all (its scroll timeline is inactive). A
+   right-to-left row (the calendar starts at its newest weeks) mirrors it.
+   Where scroll-driven animation isn't known, rows keep their hard edge.
+   "Rows that scroll sideways" in Preferences (data-row-edges="cut") turns
+   it off. */
+@property --row-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --row-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes row-fade-start {
+  from {
+    --row-fade-start: 0px;
+  }
+  to {
+    --row-fade-start: 2.5rem;
+  }
+}
+@keyframes row-fade-end {
+  from {
+    --row-fade-end: 2.5rem;
+  }
+  to {
+    --row-fade-end: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  html:not([data-row-edges="cut"]) .scroll-row {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--row-fade-start),
+      #000 calc(100% - var(--row-fade-end)),
+      transparent
+    );
+    animation:
+      row-fade-start linear both,
+      row-fade-end linear both;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range:
+      0 3rem,
+      calc(100% - 3rem) 100%;
+  }
+  html:not([data-row-edges="cut"]) .scroll-row[dir="rtl"] {
+    mask-image: linear-gradient(
+      to left,
+      transparent,
+      #000 var(--row-fade-start),
+      #000 calc(100% - var(--row-fade-end)),
+      transparent
+    );
+  }
+}
+
 /* ── Fine dividers ──────────────────────────────────────────────────────────
    The rules between sections (Preferences' sections, the parts of the goal,
    ratings, challenges and reading cards: `fine-rule`) become a hairline
