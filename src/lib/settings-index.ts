@@ -115,6 +115,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Shadows under covers", section: "Covers and books", hint: "A thin, even shadow under every cover, which lifts a little when the pointer is on one you can open.", aka: ["cover shadow"] },
   { label: "Spacing", section: "Colours and page", hint: "On a book’s page and on Stats: more room between the cards, and the same steady space from one to the next." },
   { label: "Dividers", section: "Colours and page", hint: "Between the sections of a card and of this page, and before a book’s cards and Stats’ cards." },
+  { label: "Rows that scroll sideways", section: "Colours and page", hint: "A series’ books, More like this, Up next’s covers, and the reading calendar on a phone.", aka: ["fade edges", "scrolling rows", "soft edges"] },
   { label: "Corners", section: "Colours and page", hint: "Most themes are rounded; a few, like Terminal and Mondrian, are square." },
   { label: "Cards", section: "Colours and page", hint: "Frosted lets the background show through, softly blurred." },
   { label: "Light through the day", section: "Colours and page", hint: "Rain, snow, stars, aurora, ripples, the scene themes and the reading room warm up around sunrise and sunset and dim at night, by the clock where you are. Sky has its own.", aka: ["time of day", "daylight"] },

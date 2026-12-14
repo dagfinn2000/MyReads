@@ -165,6 +165,7 @@ const HTML_ATTRIBUTES: Partial<Record<keyof Preferences, string>> = {
   giltEdges: "data-gilt-edges",
   coverTone: "data-cover-tone",
   dividers: "data-dividers",
+  rowEdges: "data-row-edges",
   spacing: "data-spacing",
   coverShadows: "data-cover-shadows",
   bookBackdrop: "data-book-backdrop",
@@ -655,6 +656,16 @@ export function PreferencesForm({
                   { value: "plain", label: "A plain line" },
                 ]}
                 onChange={(v) => update({ dividers: v })}
+              />
+              <Choice
+                label="Rows that scroll sideways"
+                hint="A series’ books, More like this, Up next’s covers, and the reading calendar on a phone."
+                value={prefs.rowEdges}
+                options={[
+                  { value: "fade", label: "Fade out where there’s more" },
+                  { value: "cut", label: "Stop at a hard edge" },
+                ]}
+                onChange={(v) => update({ rowEdges: v })}
               />
               <Choice
                 label="Light through the day"

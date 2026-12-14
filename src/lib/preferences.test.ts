@@ -114,6 +114,9 @@ describe("parsePreferences", () => {
     expect(parsePreferences({}).dividers).toBe("ornament");
     expect(parsePreferences({ dividers: "plain" }).dividers).toBe("plain");
     expect(parsePreferences({ dividers: "fleuron" }).dividers).toBe("ornament");
+    expect(parsePreferences({}).rowEdges).toBe("fade");
+    expect(parsePreferences({ rowEdges: "cut" }).rowEdges).toBe("cut");
+    expect(parsePreferences({ rowEdges: "blur" }).rowEdges).toBe("fade");
     expect(parsePreferences({}).ownWords).toBe("printed");
     expect(parsePreferences({ ownWords: "pencil" }).ownWords).toBe("pencil");
     expect(parsePreferences({ ownWords: "ink" }).ownWords).toBe("ink");

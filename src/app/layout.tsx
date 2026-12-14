@@ -254,6 +254,7 @@ export default async function RootLayout({
       data-gilt-edges={prefs?.giltEdges}
       data-cover-tone={prefs?.coverTone}
       data-dividers={prefs?.dividers}
+      data-row-edges={prefs?.rowEdges}
       data-spacing={prefs?.spacing}
       data-cover-shadows={prefs?.coverShadows}
       data-book-backdrop={prefs?.bookBackdrop}

@@ -256,6 +256,12 @@ export const BOOKPLATES = ["on", "off"] as const;
  *  that fades at its ends round a small lozenge, or the plain full line. */
 export const DIVIDERS = ["ornament", "plain"] as const;
 
+/** Rows that scroll sideways (a series' books, More like this, Up next's
+ *  covers, the reading calendar on a phone): they fade out at an end where
+ *  there is more to scroll to, or stop at a hard edge that cuts a cover in
+ *  two (globals.css "Soft row edges"). */
+export const ROW_EDGES = ["fade", "cut"] as const;
+
 /** How book pages and Stats are spaced (globals.css "Calm spacing"): calm,
  *  with more room between the cards and a steady rhythm down the page, or
  *  compact, as they were. */
@@ -500,6 +506,7 @@ export type GiltEdges = (typeof GILT_EDGES)[number];
 export type CoverTone = (typeof COVER_TONES)[number];
 export type Bookplate = (typeof BOOKPLATES)[number];
 export type Dividers = (typeof DIVIDERS)[number];
+export type RowEdges = (typeof ROW_EDGES)[number];
 export type Spacing = (typeof SPACINGS)[number];
 export type TabChange = (typeof TAB_CHANGES)[number];
 export type CoverShadows = (typeof COVER_SHADOWS)[number];
@@ -626,6 +633,7 @@ export type Preferences = {
   /** The name on bookplates (lib/bookplate.ts); empty for the username. */
   bookplateName: string;
   dividers: Dividers;
+  rowEdges: RowEdges;
   spacing: Spacing;
   coverShadows: CoverShadows;
   spineFill: SpineFill;
@@ -863,6 +871,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   bookplate: "on",
   bookplateName: "",
   dividers: "ornament",
+  rowEdges: "fade",
   spacing: "calm",
   coverShadows: "soft",
   spineFill: "on",
@@ -1229,6 +1238,7 @@ export function parsePreferences(raw: unknown): Preferences {
     bookplate: pick(BOOKPLATES, obj.bookplate, d.bookplate),
     bookplateName: parseBookplateName(obj.bookplateName),
     dividers: pick(DIVIDERS, obj.dividers, d.dividers),
+    rowEdges: pick(ROW_EDGES, obj.rowEdges, d.rowEdges),
     spacing: pick(SPACINGS, obj.spacing, d.spacing),
     coverShadows: pick(COVER_SHADOWS, obj.coverShadows, d.coverShadows),
     spineFill: pick(SPINE_FILLS, obj.spineFill, d.spineFill),

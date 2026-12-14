@@ -662,6 +662,10 @@ shared with anyone who isn't your friend.
   every twenty minutes while MyReads is open, for a place rounded to
   about 10 km.
 - A theme with a picture of its own shows it instead of your background.
+- **Soft row edges.** Rows that scroll sideways (a series' books, More
+  like this, Up next's covers, the reading calendar on a phone) fade out
+  at an end where there's more to scroll to, instead of cutting a cover
+  in two. Look > Colours and page can give them a hard edge.
 
 ### Text and fonts
 
@@ -765,7 +769,7 @@ one go:
 | --- | --- | --- |
 | Look | Style | The five styles above |
 | | Theme | A theme for each part of the app |
-| | Colours and page | Accent colour, background, cards, corners, spacing, dividers, light through the day, weather, and a wash of the cover's colours behind a book's page |
+| | Colours and page | Accent colour, background, cards, corners, spacing, dividers, rows that scroll sideways, light through the day, weather, and a wash of the cover's colours behind a book's page |
 | | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, shelf wear, dog-ears, gilt edges, bookplates, cover shadows |
 | | Text | Text size, fonts, book typography, your own words in handwriting, ruled writing boxes |
 | | Your own CSS | Styles of your own |
