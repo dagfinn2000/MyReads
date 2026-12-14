@@ -409,6 +409,7 @@ Covers and books (or Motion and sound, where it moves):
 | Shelf wear | Books untouched for a year gather dust; favourites look well worn |
 | Dog-eared corners | A book you stopped has its corner folded down to keep your place |
 | Gilt edges | A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition |
+| Softened covers | Off to start with: covers lose some of their colour so a full shelf is calm to look at, and come back to full colour under the pointer and on the book's page |
 | Bookplates | A printed book you own has an "Ex libris" plate with your name and its number in your library |
 | Shadows under covers | A thin shadow, so a pale cover doesn't melt into a pale page |
 | Covers follow the pointer | With a mouse, a cover leans back where the pointer rests on it (Motion and sound > Motion) |
@@ -743,7 +744,7 @@ one go:
 | Style | What you get |
 | --- | --- |
 | Simple | Just the books: no touches, no sound, and only a quick fade between pages |
-| Calm | Every touch, but nothing jumps: soft fades, still backgrounds, no sound |
+| Calm | Every touch, but nothing jumps: softened covers, soft fades, still backgrounds, no sound |
 | Standard | How MyReads comes: every touch and animation, and no sound |
 | Cosy | Like a printed book: clothbound covers, set type, notes in pencil, page turns and soft sounds |
 | Everything on | Every touch, every animation and every sound |
@@ -765,7 +766,7 @@ one go:
 | Look | Style | The five styles above |
 | | Theme | A theme for each part of the app |
 | | Colours and page | Accent colour, background, cards, corners, spacing, dividers, light through the day, weather, and a wash of the cover's colours behind a book's page |
-| | Covers and books | Books without a cover, ribbons and spines, Up next, shelf wear, dog-ears, gilt edges, bookplates, cover shadows |
+| | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, shelf wear, dog-ears, gilt edges, bookplates, cover shadows |
 | | Text | Text size, fonts, book typography, your own words in handwriting, ruled writing boxes |
 | | Your own CSS | Styles of your own |
 | Motion and sound | Motion | Every animation, one by one |

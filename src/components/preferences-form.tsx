@@ -163,6 +163,7 @@ const HTML_ATTRIBUTES: Partial<Record<keyof Preferences, string>> = {
   shelfWear: "data-shelf-wear",
   dogEars: "data-dog-ears",
   giltEdges: "data-gilt-edges",
+  coverTone: "data-cover-tone",
   dividers: "data-dividers",
   spacing: "data-spacing",
   coverShadows: "data-cover-shadows",
@@ -678,6 +679,16 @@ export function PreferencesForm({
             </Section>
 
             <Section title="Covers and books" id="covers">
+              <Choice
+                label="Cover colours"
+                hint="Softened, a shelf full of covers is calmer to look at. A cover comes back to its full colours under the pointer, and on the book’s own page."
+                value={prefs.coverTone}
+                options={[
+                  { value: "full", label: "Full colour" },
+                  { value: "soft", label: "Softened" },
+                ]}
+                onChange={(v) => update({ coverTone: v })}
+              />
               <Choice
                 label="Books without a cover"
                 value={prefs.coverArt}

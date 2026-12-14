@@ -103,6 +103,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Rate the plot, characters and writing too", section: "Ratings" },
   { label: "Accent colour", section: "Colours and page", aka: ["highlight colour", "color"] },
   { label: "Background", section: "Colours and page", aka: ["texture", "wallpaper"] },
+  { label: "Cover colours", section: "Covers and books", hint: "Softened, a shelf full of covers is calmer to look at. A cover comes back to its full colours under the pointer, and on the book’s own page.", aka: ["muted covers", "soft colours", "desaturate", "calm covers"] },
   { label: "Books without a cover", section: "Covers and books" },
   { label: "Reading progress on covers", section: "Covers and books", hint: "A ribbon hangs from the top of a book you’re reading, down to how far you’ve got.", aka: ["ribbon", "bookmark"] },
   { label: "Reading progress on spines", section: "Covers and books", hint: "In the library’s Spines view, a book you’re reading is in full colour only as far up as you’ve read, and fills up to there as the shelf opens.", aka: ["spine fill"] },

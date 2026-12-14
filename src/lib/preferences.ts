@@ -237,6 +237,11 @@ export const SHELF_WEARS = ["on", "off"] as const;
  *  globals.css "Dog-ears"). */
 export const DOG_EARS = ["on", "off"] as const;
 
+/** Covers in their full colours, or softened so a full shelf is calm to
+ *  look at, coming back to full colour under the pointer and on the book's
+ *  own page (globals.css "Softened covers"). */
+export const COVER_TONES = ["full", "soft"] as const;
+
 /** Whether a book rated five stars has gilded edges, its top and fore-edge
  *  in gold leaf like a fine edition's (components/book-card.tsx,
  *  globals.css "Gilt edges"). */
@@ -492,6 +497,7 @@ export type ProgressRibbon = (typeof PROGRESS_RIBBONS)[number];
 export type ShelfWearSetting = (typeof SHELF_WEARS)[number];
 export type DogEars = (typeof DOG_EARS)[number];
 export type GiltEdges = (typeof GILT_EDGES)[number];
+export type CoverTone = (typeof COVER_TONES)[number];
 export type Bookplate = (typeof BOOKPLATES)[number];
 export type Dividers = (typeof DIVIDERS)[number];
 export type Spacing = (typeof SPACINGS)[number];
@@ -615,6 +621,7 @@ export type Preferences = {
   shelfWear: ShelfWearSetting;
   dogEars: DogEars;
   giltEdges: GiltEdges;
+  coverTone: CoverTone;
   bookplate: Bookplate;
   /** The name on bookplates (lib/bookplate.ts); empty for the username. */
   bookplateName: string;
@@ -852,6 +859,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   shelfWear: "on",
   dogEars: "on",
   giltEdges: "on",
+  coverTone: "full",
   bookplate: "on",
   bookplateName: "",
   dividers: "ornament",
@@ -1217,6 +1225,7 @@ export function parsePreferences(raw: unknown): Preferences {
     shelfWear: pick(SHELF_WEARS, obj.shelfWear, d.shelfWear),
     dogEars: pick(DOG_EARS, obj.dogEars, d.dogEars),
     giltEdges: pick(GILT_EDGES, obj.giltEdges, d.giltEdges),
+    coverTone: pick(COVER_TONES, obj.coverTone, d.coverTone),
     bookplate: pick(BOOKPLATES, obj.bookplate, d.bookplate),
     bookplateName: parseBookplateName(obj.bookplateName),
     dividers: pick(DIVIDERS, obj.dividers, d.dividers),
