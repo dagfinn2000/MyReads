@@ -38,7 +38,8 @@ Good to know:
   palette menu, then pick one light and one dark theme. MyReads switches
   between them when your device does.
 - **Your own accent colour.** Look > Colours and page > Accent colour
-  puts a colour of your choice on top of any theme.
+  puts a colour of your choice on top of any theme, or one that follows
+  the season or the cover of the book you're reading.
 - **A theme for one part of the app.** Look > Theme can give
   Stats, the reading room or another part a theme of its own.
 - **Some themes bring a picture.** A theme with a picture of its own

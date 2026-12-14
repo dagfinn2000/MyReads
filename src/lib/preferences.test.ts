@@ -145,6 +145,8 @@ describe("parsePreferences", () => {
     expect(parsePreferences({ coverArt: "cloth" }).coverArt).toBe("cloth");
     expect(parsePreferences({ coverArt: 3 }).coverArt).toBe("drawn");
     expect(parsePreferences({ accent: "teal" }).accent).toBe("teal");
+    expect(parsePreferences({ accent: "season" }).accent).toBe("season");
+    expect(parsePreferences({ accent: "book" }).accent).toBe("book");
     expect(parsePreferences({ accent: "#ff0000" }).accent).toBe("theme");
     // Headings were sans, serif (Literata) or rounded (Nunito) before there
     // were more faces; long text sans or serif (the device's).

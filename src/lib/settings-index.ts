@@ -101,7 +101,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Remind me when a lent book is overdue", section: "Lending" },
   { label: "Rate books with", section: "Ratings", aka: ["stars", "rating style"] },
   { label: "Rate the plot, characters and writing too", section: "Ratings" },
-  { label: "Accent colour", section: "Colours and page", aka: ["highlight colour", "color"] },
+  { label: "Accent colour", section: "Colours and page", aka: ["highlight colour", "color", "season", "seasonal colour", "cover colour", "book colour"] },
   { label: "Background", section: "Colours and page", aka: ["texture", "wallpaper"] },
   { label: "Cover colours", section: "Covers and books", hint: "Softened, a shelf full of covers is calmer to look at. A cover comes back to its full colours under the pointer, and on the book’s own page.", aka: ["muted covers", "soft colours", "desaturate", "calm covers"] },
   { label: "Books without a cover", section: "Covers and books" },

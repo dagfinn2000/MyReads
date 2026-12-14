@@ -154,9 +154,13 @@ export const COVER_ARTS = ["drawn", "cloth", "plain"] as const;
 /** Accent colours that can replace a theme's own: buttons, links, focus
  *  rings and progress bars. "theme" keeps the theme's accent. Each has a
  *  deeper shade for light themes and a lighter one for dark themes
- *  (globals.css). */
+ *  (globals.css). "season" changes with the time of year, and "book"
+ *  takes its hue from the cover of the book being read (lib/book-accent.ts),
+ *  falling back to the season's. */
 export const ACCENTS = [
   "theme",
+  "season",
+  "book",
   "rose",
   "orange",
   "amber",

@@ -8133,6 +8133,23 @@ html[data-accent="sky"] { --accent-color: var(--accent-sky); }
 html[data-accent="indigo"] { --accent-color: var(--accent-indigo); }
 html[data-accent="violet"] { --accent-color: var(--accent-violet); }
 html[data-accent="fuchsia"] { --accent-color: var(--accent-fuchsia); }
+/* Following the season: leaf green in spring, sea blue in summer, russet in
+   autumn, frost blue in winter, softer than the colours above (the layout
+   puts the season where the reader is in data-season). Following the book
+   being read: shades of its cover's colour that the layout works out
+   (lib/book-accent.ts) and sets on <html>, or the season's without one.
+   The shades are tested in lib/book-accent.test.ts. */
+html[data-season="spring"] { --accent-season: #357426; }
+html[data-season="summer"] { --accent-season: #0d6e9c; }
+html[data-season="autumn"] { --accent-season: #a6501c; }
+html[data-season="winter"] { --accent-season: #5a62a5; }
+html.dark[data-season="spring"] { --accent-season: #7fb673; }
+html.dark[data-season="summer"] { --accent-season: #5baee1; }
+html.dark[data-season="autumn"] { --accent-season: #dd8f67; }
+html.dark[data-season="winter"] { --accent-season: #939ee7; }
+html[data-accent="season"] { --accent-color: var(--accent-season); }
+html[data-accent="book"] { --accent-color: var(--book-accent-light, var(--accent-season)); }
+html.dark[data-accent="book"] { --accent-color: var(--book-accent-dark, var(--accent-season)); }
 html[data-accent]:not([data-accent="theme"]) {
   --primary: var(--accent-color);
   --primary-foreground: #ffffff;
@@ -8140,6 +8157,15 @@ html[data-accent]:not([data-accent="theme"]) {
 }
 html.dark[data-accent]:not([data-accent="theme"]) {
   --primary-foreground: #111111;
+}
+/* The book's swatch only knows the book's colour once it is the accent. */
+.accent-swatch-book {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+html[data-accent="book"] .accent-swatch-book {
+  background: var(--accent-color);
+  color: var(--primary-foreground);
 }
 
 /* ── Corners ───────────────────────────────────────────────────────────────
