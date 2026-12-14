@@ -1,0 +1,63 @@
+name: Docker build timing (temporary)
+
+# Measures how long `docker compose build` takes on main and on this branch,
+# in the same runner one after the other. Removed before merging.
+on:
+  pull_request:
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci
+      AUTH_SECRET: ci
+      BUILDKIT_PROGRESS: plain
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Measure
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin main
+          mkdir -p "$RUNNER_TEMP/src/main"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/src/main"
+          mkdir -p "$RUNNER_TEMP/src/branch"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/src/branch"
+          nproc; docker version --format '{{.Server.Version}}'; docker compose version
+          docker pull -q node:22-alpine
+          times="$RUNNER_TEMP/times.tsv"
+          measure() {
+            local start end
+            start=$(date +%s.%N)
+            if ! docker compose build app > "$RUNNER_TEMP/$1.log" 2>&1; then
+              cat "$RUNNER_TEMP/$1.log"; exit 1
+            fi
+            end=$(date +%s.%N)
+            printf '%s\t%s\t%.1f\n' "$2" "$1" "$(echo "$end - $start" | bc)" | tee -a "$times"
+          }
+          variant() {
+            rm -rf "$RUNNER_TEMP/work"
+            cp -r "$RUNNER_TEMP/src/$2" "$RUNNER_TEMP/work"
+            cd "$RUNNER_TEMP/work"
+            docker builder prune -af > /dev/null
+            measure "$2-$3-cold" "$2"
+            echo "// timing" >> src/lib/utils.ts
+            measure "$2-$3-code" "$2"
+            echo "// timing 2" >> src/components/ui/button.tsx
+            measure "$2-$3-code2" "$2"
+            echo "timing" >> docs/FEATURES.md
+            measure "$2-$3-docs" "$2"
+            sed -i 's/"description": "/"description": "Timing. /' package.json
+            measure "$2-$3-deps" "$2"
+            docker image inspect myreads-app --format "$2 $3 image {{.Size}}" | tee -a "$RUNNER_TEMP/sizes.txt"
+            docker history myreads-app --format '{{.Size}}\t{{.CreatedBy}}' | cut -c1-140 > "$RUNNER_TEMP/$2-$3-history.txt"
+            cd - > /dev/null
+          }
+          variant x main 1
+          variant x branch 1
+          variant x main 2
+          variant x branch 2
+          echo "== times (seconds) =="; cat "$times"
+          cat "$RUNNER_TEMP/sizes.txt"
+          for f in "$RUNNER_TEMP"/*-history.txt; do echo "== $f"; cat "$f"; done
+          for f in "$RUNNER_TEMP"/*.log; do echo "== $f"; grep -E '^#[0-9]+ (\[|DONE|CACHED)|Compiled|TypeScript|Skipping' "$f" | head -80; done
