@@ -237,6 +237,11 @@ export const SHELF_WEARS = ["on", "off"] as const;
  *  globals.css "Dog-ears"). */
 export const DOG_EARS = ["on", "off"] as const;
 
+/** Whether a book rated five stars has gilded edges, its top and fore-edge
+ *  in gold leaf like a fine edition's (components/book-card.tsx,
+ *  globals.css "Gilt edges"). */
+export const GILT_EDGES = ["on", "off"] as const;
+
 /** Whether a book you own has a bookplate on its page, under the cover:
  *  "Ex libris", your name and its number in your library
  *  (components/bookplate.tsx, globals.css "Bookplates"). */
@@ -486,6 +491,7 @@ export type CoverTilt = (typeof COVER_TILTS)[number];
 export type ProgressRibbon = (typeof PROGRESS_RIBBONS)[number];
 export type ShelfWearSetting = (typeof SHELF_WEARS)[number];
 export type DogEars = (typeof DOG_EARS)[number];
+export type GiltEdges = (typeof GILT_EDGES)[number];
 export type Bookplate = (typeof BOOKPLATES)[number];
 export type Dividers = (typeof DIVIDERS)[number];
 export type Spacing = (typeof SPACINGS)[number];
@@ -608,6 +614,7 @@ export type Preferences = {
   progressRibbon: ProgressRibbon;
   shelfWear: ShelfWearSetting;
   dogEars: DogEars;
+  giltEdges: GiltEdges;
   bookplate: Bookplate;
   /** The name on bookplates (lib/bookplate.ts); empty for the username. */
   bookplateName: string;
@@ -844,6 +851,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   progressRibbon: "crimson",
   shelfWear: "on",
   dogEars: "on",
+  giltEdges: "on",
   bookplate: "on",
   bookplateName: "",
   dividers: "ornament",
@@ -1208,6 +1216,7 @@ export function parsePreferences(raw: unknown): Preferences {
     progressRibbon: pick(PROGRESS_RIBBONS, obj.progressRibbon, d.progressRibbon),
     shelfWear: pick(SHELF_WEARS, obj.shelfWear, d.shelfWear),
     dogEars: pick(DOG_EARS, obj.dogEars, d.dogEars),
+    giltEdges: pick(GILT_EDGES, obj.giltEdges, d.giltEdges),
     bookplate: pick(BOOKPLATES, obj.bookplate, d.bookplate),
     bookplateName: parseBookplateName(obj.bookplateName),
     dividers: pick(DIVIDERS, obj.dividers, d.dividers),

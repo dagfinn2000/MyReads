@@ -46,6 +46,7 @@ export function BookCover({
   stickers,
   freshStickers,
   stopped,
+  gilt = false,
 }: {
   book: Pick<Book, "title" | "coverUrl"> & { authors?: string[] };
   className?: string;
@@ -71,6 +72,8 @@ export function BookCover({
   /** Where it was put down, for a book the reader stopped reading: its top
    *  corner is folded down to keep the place (DogEar). */
   stopped?: StoppedAt | null;
+  /** Gilded edges, for a book rated five stars (giltEdged). */
+  gilt?: boolean;
 }) {
   const worn = !!wear && (!!wear.dust || !!wear.worn);
   return (
@@ -78,6 +81,7 @@ export function BookCover({
       className={cn("book-cover relative overflow-hidden rounded-md bg-muted", className)}
       data-cover-for={flightTarget}
       data-tilt={tilt ? "" : undefined}
+      data-gilt={gilt ? "" : undefined}
       title={worn && wearTitle && wear.wearNote ? wear.wearNote : undefined}
     >
       {book.coverUrl ? (
@@ -110,6 +114,7 @@ export function BookCover({
           aria-hidden="true"
         />
       )}
+      {gilt && <span className="cover-gilt" aria-hidden="true" />}
       {stickers && stickers.length > 0 && (
         <CoverStickers title={book.title} stickers={stickers} fresh={freshStickers} />
       )}
@@ -117,6 +122,14 @@ export function BookCover({
       {reading && <ProgressRibbon at={reading} />}
     </div>
   );
+}
+
+/** Whether a book's edges are gilded: rated five stars, the most there is
+ *  (ratings are kept in half stars). "Gilt edges" in Preferences
+ *  (`data-gilt-edges` on <html>) hides them, and globals.css "Gilt edges"
+ *  draws them. */
+export function giltEdged(book: { rating?: number | null }): boolean {
+  return book.rating === 10;
 }
 
 /** A book's shelf wear as cards carry it (lib/shelf-wear.ts): dust and
@@ -380,6 +393,7 @@ export function BookRow({
         className="aspect-[2/3] w-10 shrink-0"
         reading={readingAt(book)}
         stopped={stoppedAt(book)}
+        gilt={giltEdged(book)}
         wear={book}
       />
       <div className="grid min-w-0 flex-1 gap-0.5">
@@ -445,6 +459,7 @@ export function BookCard({
         tilt
         reading={readingAt(book)}
         stopped={stoppedAt(book)}
+        gilt={giltEdged(book)}
         wear={book}
         stickers={book.stickers}
       />
@@ -509,6 +524,7 @@ export function BookCoverTile({ book, compact = false }: { book: BookCardBook; c
         tilt
         reading={readingAt(book)}
         stopped={stoppedAt(book)}
+        gilt={giltEdged(book)}
         wear={book}
         stickers={book.stickers}
       />
@@ -548,6 +564,7 @@ export function BookOnShelf({ book }: { book: BookCardBook }) {
         tilt
         reading={readingAt(book)}
         stopped={stoppedAt(book)}
+        gilt={giltEdged(book)}
         wear={book}
         wearTitle={false}
         stickers={book.stickers}

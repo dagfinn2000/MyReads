@@ -24,7 +24,7 @@ import { AuthorLinks } from "@/components/author-links";
 import { formatLength } from "@/lib/progress-units";
 import { dayKey } from "@/lib/dates";
 import { shelfWear, stoppedAt } from "@/lib/shelf-wear";
-import { BookBackdrop, BookCover, readingAt } from "@/components/book-card";
+import { BookBackdrop, BookCover, giltEdged, readingAt } from "@/components/book-card";
 import { BookPageCover } from "@/components/book-page-cover";
 import { Bookplate } from "@/components/bookplate";
 import { bookplateCountWhere, takesBookplate } from "@/lib/bookplate";
@@ -303,6 +303,7 @@ export default async function BookDetailPage({
           reading={readingAt(book)}
           stopped={stoppedAt(book)}
           wear={wear}
+          gilt={giltEdged(book)}
           stickers={book.stickers}
           plate={plate}
         >

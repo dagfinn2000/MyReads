@@ -105,6 +105,9 @@ describe("parsePreferences", () => {
     expect(parsePreferences({ roomCandle: false }).roomCandle).toBe(false);
     expect(parsePreferences({ roomCandle: "lit" }).roomCandle).toBe(true);
     expect(parsePreferences({}).dogEars).toBe("on");
+    expect(parsePreferences({}).giltEdges).toBe("on");
+    expect(parsePreferences({ giltEdges: "off" }).giltEdges).toBe("off");
+    expect(parsePreferences({ giltEdges: "silver" }).giltEdges).toBe("on");
     expect(parsePreferences({}).dividers).toBe("ornament");
     expect(parsePreferences({ dividers: "plain" }).dividers).toBe("plain");
     expect(parsePreferences({ dividers: "fleuron" }).dividers).toBe("ornament");
