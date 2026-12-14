@@ -26,6 +26,7 @@ export function BookPageCover({
   reading,
   stopped,
   wear,
+  gilt = false,
   stickers,
   plate,
   children,
@@ -35,6 +36,8 @@ export function BookPageCover({
   reading: ReadingAt | null;
   stopped?: StoppedAt | null;
   wear?: CoverWear;
+  /** Gilded edges, for a book rated five stars. */
+  gilt?: boolean;
   stickers: string[];
   /** The bookplate, under the buttons from md up (the page puts it at its
    *  foot on a phone). */
@@ -100,6 +103,7 @@ export function BookPageCover({
         reading={reading}
         stopped={stopped}
         wear={wear}
+        gilt={gilt}
         stickers={current}
         freshStickers={fresh}
       />

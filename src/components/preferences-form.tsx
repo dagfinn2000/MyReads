@@ -162,6 +162,7 @@ const HTML_ATTRIBUTES: Partial<Record<keyof Preferences, string>> = {
   progressRibbon: "data-ribbon",
   shelfWear: "data-shelf-wear",
   dogEars: "data-dog-ears",
+  giltEdges: "data-gilt-edges",
   dividers: "data-dividers",
   spacing: "data-spacing",
   coverShadows: "data-cover-shadows",
@@ -739,6 +740,16 @@ export function PreferencesForm({
                   { value: "off", label: "Leave the corners flat" },
                 ]}
                 onChange={(v) => update({ dogEars: v })}
+              />
+              <Choice
+                label="Gilt edges"
+                hint="A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition."
+                value={prefs.giltEdges}
+                options={[
+                  { value: "on", label: "Gild my five-star books" },
+                  { value: "off", label: "Plain edges" },
+                ]}
+                onChange={(v) => update({ giltEdges: v })}
               />
               <Choice
                 label="Bookplate"

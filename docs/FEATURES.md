@@ -408,6 +408,7 @@ Covers and books (or Motion and sound, where it moves):
 | Spines that fill | A book you're reading is in full colour on its spine only as far as you've read |
 | Shelf wear | Books untouched for a year gather dust; favourites look well worn |
 | Dog-eared corners | A book you stopped has its corner folded down to keep your place |
+| Gilt edges | A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition |
 | Bookplates | A printed book you own has an "Ex libris" plate with your name and its number in your library |
 | Shadows under covers | A thin shadow, so a pale cover doesn't melt into a pale page |
 | Covers follow the pointer | With a mouse, a cover leans back where the pointer rests on it (Motion and sound > Motion) |
@@ -764,7 +765,7 @@ one go:
 | Look | Style | The five styles above |
 | | Theme | A theme for each part of the app |
 | | Colours and page | Accent colour, background, cards, corners, spacing, dividers, light through the day, weather, and a wash of the cover's colours behind a book's page |
-| | Covers and books | Books without a cover, ribbons and spines, Up next, shelf wear, dog-ears, bookplates, cover shadows |
+| | Covers and books | Books without a cover, ribbons and spines, Up next, shelf wear, dog-ears, gilt edges, bookplates, cover shadows |
 | | Text | Text size, fonts, book typography, your own words in handwriting, ruled writing boxes |
 | | Your own CSS | Styles of your own |
 | Motion and sound | Motion | Every animation, one by one |

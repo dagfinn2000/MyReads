@@ -10682,6 +10682,55 @@ html[data-shelf-wear="off"] .spine-wear {
   --rubbed: 0.34;
 }
 
+/* ── Gilt edges ────────────────────────────────────────────────────────────
+   A book rated five stars has gilded edges, like a fine edition (giltEdged
+   in components/book-card.tsx): a band of gold leaf along the top of the
+   cover, where the top edge of the pages would catch the eye, and a
+   narrower one down the fore-edge, finely lined like the pages it gilds,
+   each with a hairline where it meets the cover. The gold is lit from the
+   left and brightest where the light falls on it. Sizes are in cqi (the
+   cover's width) with a floor, so a list row's tiny cover has a thread of
+   gold and the book page's cover a proper edge. With 3D covers on, the
+   page edges peeking out at the side are gilt too. Drawn under the
+   stickers, the dog-ear and the ribbon, which lie on top of the cover.
+   "Gilt edges" in Preferences (data-gilt-edges) turns it off. */
+html[data-gilt-edges="off"] .cover-gilt {
+  display: none;
+}
+.cover-gilt {
+  --gilt-top: max(1.5px, 1.3cqi);
+  --gilt-fore: max(1.5px, 2cqi);
+  --gilt-seam: rgb(52 34 0 / 0.38);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cover-gilt::before,
+.cover-gilt::after {
+  content: "";
+  position: absolute;
+}
+.cover-gilt::before {
+  inset: 0 0 auto 0;
+  height: var(--gilt-top);
+  background: linear-gradient(90deg, #9a7628, #ecd58a 22%, #b8913a 48%, #f4e4a8 72%, #a4802f);
+  box-shadow: 0 0.5px 0 var(--gilt-seam);
+}
+.cover-gilt::after {
+  inset: 0 0 0 auto;
+  width: var(--gilt-fore);
+  background:
+    repeating-linear-gradient(180deg, rgb(255 250 220 / 0.3) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #9a7628, #ecd58a 18%, #b8913a 45%, #f0dc96 75%, #a4802f);
+  box-shadow: -0.5px 0 0 var(--gilt-seam);
+}
+html[data-cover-3d]:not([data-gilt-edges="off"]) .book-cover[data-gilt] {
+  --cover-pages: #d8b866;
+}
+html.dark[data-cover-3d]:not([data-gilt-edges="off"]) .book-cover[data-gilt] {
+  --cover-pages: #c7a554;
+}
+
 /* ── Dog-ears ──────────────────────────────────────────────────────────────
    A book the reader stopped reading has its top corner folded down to keep
    the place (DogEar in components/book-card.tsx): the corner of the cover

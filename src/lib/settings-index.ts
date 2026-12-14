@@ -109,6 +109,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Up next on Now reading", section: "Covers and books", hint: "A pile restacks itself when you put your list in another order." },
   { label: "Shelf wear", section: "Covers and books", hint: "Books untouched for a year or more gather a little dust, and ones read again and again, or rated 4½ stars or more, look well worn." },
   { label: "Dog-eared corners", section: "Covers and books", hint: "A book you stopped reading has its top corner folded down, to keep your place for another go. The page you stopped at shows under the pointer." },
+  { label: "Gilt edges", section: "Covers and books", hint: "A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition.", aka: ["gold edges", "gilded", "favourites", "five stars"] },
   { label: "Bookplate", section: "Covers and books", hint: "An “Ex libris” plate under the cover of a printed book you own, with your name and its number in your library, counting in the order you added them.", aka: ["ex libris"] },
   { label: "Shadows under covers", section: "Covers and books", hint: "A thin, even shadow under every cover, which lifts a little when the pointer is on one you can open.", aka: ["cover shadow"] },
   { label: "Spacing", section: "Colours and page", hint: "On a book’s page and on Stats: more room between the cards, and the same steady space from one to the next." },
