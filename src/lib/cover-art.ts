@@ -59,3 +59,35 @@ export function coverArt(title: string): CoverArt {
     titleSize: titleSize(title),
   };
 }
+
+/** The palettes of the marbled papers (scripts/marbled-papers.mjs), by the
+ *  hue at their heart: crimson, ochre, green, indigo, plum and rose. Two
+ *  papers each, numbered from 1 in this order. */
+const PAPER_HUES = [5, 40, 130, 215, 275, 335];
+
+export interface MarbledPaper {
+  /** Which of the twelve papers, 1–12 (public/textures/marbled-N.webp). */
+  paper: number;
+  /** Which part of the paper the cover shows, as background-position
+   *  percentages, so books bound in the same paper don't look alike. */
+  x: number;
+  y: number;
+}
+
+/** "Books without a cover: Marbled boards" (globals.css "Marbled boards"):
+ *  the paper on a book's boards, whose colours go with its leather (the
+ *  drawn cover's own colour), and where on the sheet it was cut from. */
+export function marbledPaper(title: string): MarbledPaper {
+  const h = hash(title.trim().toLowerCase());
+  const hue = h % 360;
+  let nearest = 0;
+  for (let i = 1; i < PAPER_HUES.length; i++) {
+    const gap = (a: number) => Math.min(Math.abs(hue - a), 360 - Math.abs(hue - a));
+    if (gap(PAPER_HUES[i]) < gap(PAPER_HUES[nearest])) nearest = i;
+  }
+  return {
+    paper: nearest * 2 + 1 + ((h >>> 13) & 1),
+    x: (h >>> 3) % 101,
+    y: (h >>> 21) % 101,
+  };
+}

@@ -395,9 +395,10 @@ library, and an author's card from an author heading.
 - **Spines.** Or stand the books spine out in a bookcase, coloured from
   their covers, with the title running down each spine. Thick books are
   wider, and books you no longer have keep their place as an outline.
-- Books without a cover get one drawn with their title, or bound in
-  cloth with the title stamped in gilt (Look > Covers and books > Books
-  without a cover).
+- Books without a cover get one drawn with their title, bound in cloth
+  with the title stamped in gilt, or half-bound in leather with marbled
+  paper boards and the title on a printed label, the same paper inside as
+  the book opens (Look > Covers and books > Books without a cover).
 
 Small touches on the covers. Each can be switched off in Look >
 Covers and books (or Motion and sound, where it moves):

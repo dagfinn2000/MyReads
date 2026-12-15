@@ -9412,6 +9412,168 @@ html[data-covers="cloth"].theme-is-dot-matrix .drawn-cover {
   --gilt: linear-gradient(105deg, #ccd8a2, #e6eec8 26%, #f6faea 40%, #dbe5b4 56%, #c9d59c 78%, #e1eabf);
 }
 
+/* ── Marbled boards ────────────────────────────────────────────────────────
+   "Books without a cover: Marbled boards" (data-covers="marbled") half-binds
+   the drawn cover the way old library books were: leather in the drawn
+   cover's colour over the spine and on the two fore-edge corners, each
+   edged with a gilt fillet, and the boards between covered in marbled
+   paper, with the title printed on a paper label. The papers are drawn by
+   scripts/marbled-papers.mjs, two to each of six palettes; a book gets the
+   palette nearest its leather's hue and is cut from its own part of the
+   sheet (marbledPaper in lib/cover-art.ts), so no two look stamped out. The
+   inside of the board, as the book opens, has the same paper for its
+   endpaper (lib/book-opening.ts). Sizes are in cqi, the cover's width. */
+.drawn-cover[data-paper="1"],
+.bo-inside[data-paper="1"] {
+  --paper: url(/textures/marbled-1.webp);
+}
+.drawn-cover[data-paper="2"],
+.bo-inside[data-paper="2"] {
+  --paper: url(/textures/marbled-2.webp);
+}
+.drawn-cover[data-paper="3"],
+.bo-inside[data-paper="3"] {
+  --paper: url(/textures/marbled-3.webp);
+}
+.drawn-cover[data-paper="4"],
+.bo-inside[data-paper="4"] {
+  --paper: url(/textures/marbled-4.webp);
+}
+.drawn-cover[data-paper="5"],
+.bo-inside[data-paper="5"] {
+  --paper: url(/textures/marbled-5.webp);
+}
+.drawn-cover[data-paper="6"],
+.bo-inside[data-paper="6"] {
+  --paper: url(/textures/marbled-6.webp);
+}
+.drawn-cover[data-paper="7"],
+.bo-inside[data-paper="7"] {
+  --paper: url(/textures/marbled-7.webp);
+}
+.drawn-cover[data-paper="8"],
+.bo-inside[data-paper="8"] {
+  --paper: url(/textures/marbled-8.webp);
+}
+.drawn-cover[data-paper="9"],
+.bo-inside[data-paper="9"] {
+  --paper: url(/textures/marbled-9.webp);
+}
+.drawn-cover[data-paper="10"],
+.bo-inside[data-paper="10"] {
+  --paper: url(/textures/marbled-10.webp);
+}
+.drawn-cover[data-paper="11"],
+.bo-inside[data-paper="11"] {
+  --paper: url(/textures/marbled-11.webp);
+}
+.drawn-cover[data-paper="12"],
+.bo-inside[data-paper="12"] {
+  --paper: url(/textures/marbled-12.webp);
+}
+html[data-covers="marbled"] .drawn-cover {
+  --leather: hsl(var(--cover-hue) var(--cover-sat) var(--cover-light));
+  --fillet: rgb(236 209 137 / 0.75);
+  /* How much of the board the leather spine covers, and each corner. */
+  --spine-in: 19cqi;
+  --tip: 21cqi;
+  color: #2c241b;
+  background:
+    /* The corners, leather folded over the fore-edge, a fillet along each. */
+    linear-gradient(225deg, var(--leather) calc(50% - 1.6cqi), var(--fillet) 0 calc(50% - 1.6cqi + 1px), var(--leather) 0 50%, transparent 0)
+      right top / var(--tip) var(--tip) no-repeat,
+    linear-gradient(315deg, var(--leather) calc(50% - 1.6cqi), var(--fillet) 0 calc(50% - 1.6cqi + 1px), var(--leather) 0 50%, transparent 0)
+      right bottom / var(--tip) var(--tip) no-repeat,
+    /* Light across the leather, the fillet near its edge, and the edge's
+       shadow on the paper. */
+    linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.18),
+        rgb(255 255 255 / 0.09) 40%,
+        rgb(0 0 0 / 0.08) calc(100% - 3cqi),
+        var(--fillet) 0 calc(100% - 3cqi + 1px),
+        rgb(0 0 0 / 0.1) 0 calc(100% - 1px),
+        rgb(0 0 0 / 0.45) 0
+      )
+      left top / var(--spine-in) 100% no-repeat,
+    linear-gradient(90deg, var(--leather), var(--leather)) left top / var(--spine-in) 100% no-repeat,
+    linear-gradient(90deg, rgb(0 0 0 / 0.28), transparent 2.5cqi) var(--spine-in) 0 / 6cqi 100% no-repeat,
+    /* The paper, a little browned by the years towards its edges. */
+    radial-gradient(130% 100% at 55% 40%, transparent 55%, rgb(60 35 10 / 0.28)),
+    var(--paper) var(--paper-at, 50% 50%) / 150% auto,
+    #e7dcc4;
+}
+/* The spine's own shading (drawn-cover::before) stays; the cloth groove is
+   the leather's edge here. */
+html[data-covers="marbled"] .drawn-cover .drawn-cover-frame {
+  inset: 16% 10% auto 29%;
+  gap: 2.6cqi;
+  max-height: 68%;
+  padding: 7cqi 5cqi 6cqi;
+  border: 0;
+  border-radius: 0.6cqi;
+  /* A printed double rule inside the edge: each line is the ring one inset
+     shadow leaves showing past the paper-coloured one above it. */
+  --label: #f2e9d3;
+  background: var(--label);
+  box-shadow:
+    inset 0 0 0 1.8cqi var(--label),
+    inset 0 0 0 calc(1.8cqi + 1px) rgb(60 45 28 / 0.6),
+    inset 0 0 0 calc(2.5cqi + 1px) var(--label),
+    inset 0 0 0 calc(2.5cqi + 1.5px) rgb(60 45 28 / 0.35),
+    0 0.4cqi 1.2cqi rgb(30 15 0 / 0.4);
+}
+html[data-covers="marbled"] .drawn-cover[data-layout="1"] .drawn-cover-frame {
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+html[data-covers="marbled"] .drawn-cover[data-layout="2"] .drawn-cover-frame {
+  inset-block-start: 22%;
+}
+html[data-covers="marbled"] .drawn-cover[data-layout="2"] .drawn-cover-frame::before {
+  display: none;
+}
+html[data-covers="marbled"] .drawn-cover-title {
+  font-size: calc(var(--cover-title, 11.5cqi) * 0.68);
+  -webkit-line-clamp: 4;
+  color: #2a2118;
+}
+html[data-covers="marbled"] .drawn-cover-rule {
+  width: 10cqi;
+  opacity: 0.55;
+}
+html[data-covers="marbled"] .drawn-cover .drawn-cover-author {
+  margin-top: 0;
+  font-size: 4.4cqi;
+  opacity: 0.8;
+}
+/* On a dark page, a shade softer, as the page inside a book is. */
+html.dark[data-covers="marbled"] .drawn-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(24 14 4 / 0.12);
+}
+/* Themes that print every cover in grey or green print the paper so too. */
+html[data-covers="marbled"].theme-is-e-paper .drawn-cover,
+html[data-covers="marbled"].theme-is-e-paper-dark .drawn-cover {
+  filter: grayscale(1) contrast(1.04);
+}
+html[data-covers="marbled"].theme-is-bitmap .drawn-cover {
+  filter: grayscale(1) contrast(1.35);
+}
+html[data-covers="marbled"].theme-is-dot-matrix .drawn-cover {
+  filter: grayscale(1) sepia(1) hue-rotate(38deg) saturate(1.3) contrast(1.05) brightness(0.92);
+}
+/* The endpaper inside the board, as a marbled book opens. */
+html[data-covers="marbled"] .bo-inside[data-paper]::before {
+  background:
+    linear-gradient(270deg, rgb(30 20 10 / 0.3), transparent 12%),
+    var(--paper) var(--paper-at, 50% 50%) / 150% auto,
+    #e7dcc4;
+}
+
 /* ── Page on its way ─────────────────────────────────────────────────────────
    components/navigation-progress.tsx shows this thin bar across the top
    when a page takes a moment to come. It stretches quickly at first, then
