@@ -11349,6 +11349,103 @@ html.dark .bookplate {
   --shelf-back: color-mix(in oklab, var(--foreground) 4%, var(--background));
   --shelf-front: color-mix(in oklab, var(--foreground) 16%, var(--background));
 }
+/* ── Wooden bookcases ──────────────────────────────────────────────────────
+   "Bookcases" in Look > Covers and books (data-shelf-wood): the Spines
+   view's case, a year's shelf and the Shelf view's boards in a wood of
+   their own, whatever the theme. The back of a case is upright boards of
+   flat-sawn wood (public/textures/wood-grain.webp, drawn by
+   scripts/wood-grain.mjs in grey and multiplied over the wood's colour, so
+   one picture serves every wood); the shelves are the same wood a shade
+   lighter, lit along the top, with a darker edge underneath and a deeper
+   shadow on the back. Painted white is wood under a coat of paint, the
+   grain only just showing through. On a dark page every wood is a little
+   dimmer, as if the room's lamp were further off. */
+html[data-shelf-wood="oak"] {
+  --wood-ink: #fff3e0;
+  --wood-back: #9c6c3c;
+  --wood-top: #cfa06a;
+  --wood-front: #ad7b44;
+  --wood-paint: transparent;
+}
+html[data-shelf-wood="walnut"] {
+  --wood-ink: #fff3e0;
+  --wood-back: #5c3c26;
+  --wood-top: #94694a;
+  --wood-front: #6e4a30;
+  --wood-paint: transparent;
+}
+html[data-shelf-wood="mahogany"] {
+  --wood-ink: #fff3e0;
+  --wood-back: #64291c;
+  --wood-top: #a5553e;
+  --wood-front: #7c3624;
+  --wood-paint: transparent;
+}
+html[data-shelf-wood="white"] {
+  --wood-ink: #4a4036;
+  --wood-back: #e9e7e0;
+  --wood-top: #fbfaf6;
+  --wood-front: #eeece6;
+  --wood-paint: rgb(240 238 232 / 0.8);
+}
+html.dark[data-shelf-wood="white"] {
+  --wood-back: #c9c6bd;
+  --wood-top: #dddad2;
+  --wood-front: #cfccc4;
+  --wood-paint: rgb(205 202 194 / 0.8);
+}
+html.dark[data-shelf-wood]:not([data-shelf-wood="theme"]) {
+  --wood-dim: rgb(0 0 0 / 0.14);
+}
+html[data-shelf-wood]:not([data-shelf-wood="theme"]) .spine-shelf {
+  --shelf-back: var(--wood-back);
+  --shelf-top: var(--wood-top);
+  --shelf-front: var(--wood-front);
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      var(--shelf-top) 0 3px,
+      var(--shelf-front) 3px calc(var(--board) - 1px),
+      color-mix(in oklab, var(--shelf-front) 70%, #000) calc(var(--board) - 1px) var(--board),
+      rgb(0 0 0 / 0.34) var(--board),
+      transparent calc(var(--board) + 1rem) calc(var(--slot) + var(--board))
+    ),
+    linear-gradient(var(--wood-dim, transparent), var(--wood-dim, transparent)),
+    linear-gradient(var(--wood-paint), var(--wood-paint)),
+    url(/textures/wood-grain.webp) 0 0 / 67.5rem auto,
+    var(--shelf-back);
+  background-blend-mode: normal, normal, normal, multiply, normal;
+  border-inline-color: var(--shelf-front);
+  box-shadow:
+    inset 0.5rem 0 0.75rem -0.5rem rgb(0 0 0 / 0.35),
+    inset -0.5rem 0 0.75rem -0.5rem rgb(0 0 0 / 0.35),
+    0 14px 26px -16px rgb(0 0 0 / 0.55);
+}
+/* A book away from its place keeps it as an outline, drawn in a colour
+   that reads on the wood. */
+html[data-shelf-wood]:not([data-shelf-wood="theme"]) .book-spine[data-away] {
+  color: var(--wood-ink);
+  outline-color: color-mix(in oklab, var(--wood-ink) 55%, transparent);
+}
+/* The Shelf view: a board under each row of covers. */
+html[data-shelf-wood]:not([data-shelf-wood="theme"]) .shelf-slot::after {
+  background:
+    linear-gradient(var(--wood-dim, transparent), var(--wood-dim, transparent)),
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.07),
+      transparent 22%,
+      rgb(255 255 255 / 0.06) 47%,
+      transparent 70%,
+      rgb(0 0 0 / 0.05)
+    ),
+    linear-gradient(
+      var(--wood-top) 0 0.25rem,
+      var(--wood-front) 0.25rem calc(100% - 1px),
+      color-mix(in oklab, var(--wood-front) 70%, #000) 0
+    );
+  box-shadow: 0 10px 12px -7px rgb(0 0 0 / 0.5);
+}
 .spine-shelf[data-size="small"] {
   --spine-h: 9rem;
   --spine-scale: 0.75;

@@ -395,6 +395,10 @@ library, and an author's card from an author heading.
 - **Spines.** Or stand the books spine out in a bookcase, coloured from
   their covers, with the title running down each spine. Thick books are
   wider, and books you no longer have keep their place as an outline.
+- **Bookcases** can be oak, walnut, mahogany or painted white instead of
+  the theme's colours, with the grain of the wood behind the books: the
+  Spines view's case, the bookshelf's boards and a year's shelf in Year
+  in review (Look > Covers and books > Bookcases).
 - Books without a cover get one drawn with their title, bound in cloth
   with the title stamped in gilt, or half-bound in leather with marbled
   paper boards and the title on a printed label, the same paper inside as
@@ -788,7 +792,7 @@ one go:
 | Look | Style | The five styles above |
 | | Theme | A theme for each part of the app |
 | | Colours and page | Accent colour, background, cards, corners, spacing, dividers, rows that scroll sideways, light through the day, weather, and a wash of the cover's colours behind a book's page |
-| | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, shelf wear, dog-ears, gilt edges, bookplates, cover shadows |
+| | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, bookcases, shelf wear, dog-ears, gilt edges, bookplates, cover shadows |
 | | Text | Text size, fonts, book typography, your own words in handwriting, ruled writing boxes |
 | | Your own CSS | Styles of your own |
 | Motion and sound | Motion | Every animation, one by one |

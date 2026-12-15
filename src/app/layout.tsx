@@ -272,6 +272,7 @@ export default async function RootLayout({
       data-ribbon={prefs?.progressRibbon}
       data-shelf-wear={prefs?.shelfWear}
       data-dog-ears={prefs?.dogEars}
+      data-shelf-wood={prefs?.shelfWood}
       data-gilt-edges={prefs?.giltEdges}
       data-rating-style={prefs?.ratingStyle}
       data-cover-tone={prefs?.coverTone}
