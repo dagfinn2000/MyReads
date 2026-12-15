@@ -167,6 +167,7 @@ const HTML_ATTRIBUTES: Partial<Record<keyof Preferences, string>> = {
   dogEars: "data-dog-ears",
   shelfWood: "data-shelf-wood",
   giltEdges: "data-gilt-edges",
+  starFinish: "data-star-finish",
   ratingStyle: "data-rating-style",
   coverTone: "data-cover-tone",
   dividers: "data-dividers",
@@ -798,6 +799,16 @@ export function PreferencesForm({
                   { value: "off", label: "Plain edges" },
                 ]}
                 onChange={(v) => update({ giltEdges: v })}
+              />
+              <Choice
+                label="Rating stars"
+                hint="Stars in gold leaf with a deeper gold edge, which catch the light when you rate a book. Themes drawn in one ink keep their own."
+                value={prefs.starFinish}
+                options={[
+                  { value: "gilt", label: "Gold leaf" },
+                  { value: "plain", label: "Plain amber" },
+                ]}
+                onChange={(v) => update({ starFinish: v })}
               />
               <Choice
                 label="Bookplate"

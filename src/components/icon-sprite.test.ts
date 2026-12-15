@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -41,5 +43,13 @@ describe("sprite icons", () => {
     for (const name of Object.keys(SPRITE_PATHS)) {
       expect(sprite.split(`id="icon-${name}"`)).toHaveLength(2);
     }
+  });
+
+  it("holds every gradient the CSS paints with (gilt stars)", () => {
+    const css = readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
+    const ids = new Set([...css.matchAll(/url\(#([\w-]+)\)/g)].map((m) => m[1]));
+    expect(ids).toContain("gilt-leaf");
+    const sprite = renderToStaticMarkup(createElement(IconSprite));
+    for (const id of ids) expect(sprite.split(`id="${id}"`), id).toHaveLength(2);
   });
 });

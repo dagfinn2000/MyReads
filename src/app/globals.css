@@ -11082,6 +11082,45 @@ html.dark .cover-dogear {
   }
 }
 
+/* ── Gilt stars ────────────────────────────────────────────────────────────
+   "Rating stars: Gold leaf" (data-star-finish="gilt") fills every rating's
+   stars (rating-star in components/stars.tsx) with gold leaf, a band of
+   light running across it, and edges them in a deeper gold, from the
+   gradients in the icon sprite (components/icon-sprite.tsx). The edge is a
+   hair thinner than the plain star's outline, so more of the leaf shows.
+   The empty stars are blind-tooled, as a binder presses a mark without
+   gold: the outline only, faintly warm. Themes drawn in one ink (E-Paper,
+   Terminal, Newsprint, Blueprint, their twins and CRT Amber) keep their
+   one-colour stars. Picking a rating makes the stars catch the light one
+   after another (components/star-rating-input.tsx), when things may move. */
+html[data-star-finish="gilt"] .rating-star {
+  fill: var(--gilt-fill, url(#gilt-leaf));
+  stroke: var(--gilt-edge, url(#gilt-edge));
+  stroke-width: 1.5;
+}
+html.dark[data-star-finish="gilt"] .rating-star {
+  stroke: var(--gilt-edge, url(#gilt-edge-dark));
+}
+html[data-star-finish="gilt"] .rating-star-empty {
+  stroke: var(--gilt-blind, rgb(176 130 42 / 0.4));
+}
+html.dark[data-star-finish="gilt"] .rating-star-empty {
+  stroke: var(--gilt-blind, rgb(206 166 86 / 0.32));
+}
+.theme-is-e-paper,
+.theme-is-e-paper-dark,
+.theme-is-terminal,
+.theme-is-terminal-light,
+.theme-is-newsprint,
+.theme-is-newsprint-dark,
+.theme-is-blueprint,
+.theme-is-whiteprint,
+.theme-is-crt-amber {
+  --gilt-fill: currentColor;
+  --gilt-edge: currentColor;
+  --gilt-blind: currentColor;
+}
+
 /* ── Bookplates ────────────────────────────────────────────────────────────
    The "Ex libris" plate on a book you own (components/bookplate.tsx),
    under its cover: a small printed label, its paper the card's colour on

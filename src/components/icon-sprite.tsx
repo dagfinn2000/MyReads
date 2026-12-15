@@ -23,10 +23,37 @@ export const SPRITE_PATHS = {
 
 export type SpriteName = keyof typeof SPRITE_PATHS;
 
+/**
+ * Gold leaf for rating stars (Preferences > Look > Rating stars,
+ * globals.css "Gilt stars"): a fill with a band of light across it, and an
+ * edge a little darker than the leaf, deeper still on a light page. Each
+ * star's own box sets the gradient, so every star catches the light the
+ * same way. They live here, in a sprite that is never display: none, as a
+ * gradient in a hidden <svg> paints nothing.
+ */
+const GILT_GRADIENTS: { id: string; x2: number; stops: [number, string][] }[] = [
+  {
+    id: "gilt-leaf",
+    x2: 0.75,
+    stops: [[0, "#fff5c8"], [0.3, "#f4cb5c"], [0.52, "#d39c2c"], [0.66, "#f8de88"], [1, "#b77f18"]],
+  },
+  { id: "gilt-edge", x2: 0.6, stops: [[0, "#c99a3c"], [1, "#8d600f"]] },
+  { id: "gilt-edge-dark", x2: 0.6, stops: [[0, "#f7dc8c"], [1, "#a87414"]] },
+];
+
 /** The symbols, once per page (app/layout.tsx). */
 export function IconSprite() {
   return (
     <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute" }}>
+      <defs>
+        {GILT_GRADIENTS.map((g) => (
+          <linearGradient key={g.id} id={g.id} x1={0.1} y1={0} x2={g.x2} y2={1}>
+            {g.stops.map(([offset, colour]) => (
+              <stop key={offset} offset={offset} stopColor={colour} />
+            ))}
+          </linearGradient>
+        ))}
+      </defs>
       {Object.entries(SPRITE_PATHS).map(([name, paths]) => (
         <symbol key={name} id={`icon-${name}`} viewBox="0 0 24 24">
           {paths.map((d) => (

@@ -20,6 +20,21 @@ function pop(el: Element | null | undefined) {
 }
 
 /**
+ * With gilt stars (Look > Rating stars), the picked stars catch the light
+ * one after another, as if the page were tilted under a lamp. Skipped when
+ * animations are off; themes drawn in one ink brighten the same way.
+ */
+function glint(row: Element | null | undefined) {
+  if (!row || !motionAllowed() || document.documentElement.dataset.starFinish !== "gilt") return;
+  row.querySelectorAll(".rating-star").forEach((star, i) => {
+    star.animate(
+      [{ filter: "none" }, { filter: "brightness(1.3) saturate(1.08)", offset: 0.35 }, { filter: "none" }],
+      { duration: 650, delay: 120 + i * 70, easing: "ease-out" },
+    );
+  });
+}
+
+/**
  * Interactive 1–5 star rating input with half-star steps.
  *
  * Three ways to pick a value:
@@ -125,6 +140,7 @@ function StarInput({
     setValue(valueAt(e.clientX));
     setHover(null);
     pop(rowRef.current);
+    glint(rowRef.current);
     sound("rated");
   }
 
