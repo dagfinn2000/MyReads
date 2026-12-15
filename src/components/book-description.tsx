@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { descriptionMayOverflow, takesDropCap } from "@/lib/book-page";
+import { descriptionMayOverflow, dropCap } from "@/lib/book-page";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { fineText } from "@/lib/fine-type";
@@ -38,7 +38,7 @@ export function BookDescription({ text }: { text: string }) {
       <p
         ref={ref}
         id={id}
-        data-drop-cap={takesDropCap(text) ? "" : undefined}
+        data-drop-cap={dropCap(text)}
         className={cn(
           "long-text book-prose max-w-prose whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground",
           !expanded && "line-clamp-4",

@@ -138,7 +138,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Font", section: "Text", hint: "Everything, unless Headings or Long text below picks a face of its own. Some themes have a face of their own, like Terminal’s; a face picked here wins.", aka: ["typeface"] },
   { label: "Headings", section: "Text", hint: "Page titles, book titles and card titles." },
   { label: "Long text", section: "Text", hint: "Descriptions, reviews, quotes and notes." },
-  { label: "Book typography", section: "Text", hint: "A drop cap opening each book’s description and an ornament closing it, quotes hung on a large quote mark, and old-style numbers where the font has them." },
+  { label: "Book typography", section: "Text", hint: "A drop cap opening each book’s description and an ornament closing it, quotes hung on a large quote mark, and old-style numbers where the font has them. Illuminated paints the drop cap in gold, like a manuscript’s." },
   { label: "Your own words", section: "Text", hint: "Your reviews and notes, the notes on a read and why a quote stuck, and the boxes you write them in. Quotes and descriptions stay printed.", aka: ["handwriting", "pencil", "ink", "handwritten notes"] },
   { label: "Writing boxes", section: "Text", hint: "Where you write a review, a note or a quote.", aka: ["lined paper", "ruled lines", "notebook lines"] },
   { label: "Start page", section: "Pages and navigation", hint: "Where the app opens, and where the logo goes.", aka: ["home page", "first page"] },
