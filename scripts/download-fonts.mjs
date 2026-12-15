@@ -165,7 +165,7 @@ async function download(face) {
     }
   }
   const { file, kind, text } = await licence(face);
-  writeFileSync(join(dir, file), text);
+  writeFileSync(join(dir, file), text.replace(/\r\n?/g, "\n"));
   written.add(file);
   for (const old of readdirSync(dir)) if (!written.has(old)) rmSync(join(dir, old));
 
