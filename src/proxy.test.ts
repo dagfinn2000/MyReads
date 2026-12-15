@@ -11,7 +11,7 @@ import { NextRequest, type NextFetchEvent } from "next/server";
 
 process.env.AUTH_SECRET ??= "test-secret-for-the-proxy-test-only-32b";
 process.env.AUTH_TRUST_HOST = "true";
-const { default: proxy } = await import("@/proxy");
+const { default: proxy, config } = await import("@/proxy");
 
 const visit = (path: string) => proxy(new NextRequest(`http://localhost:3000${path}`), {} as NextFetchEvent);
 
@@ -44,5 +44,15 @@ describe("proxy", () => {
       expect(api.headers.get("content-security-policy")).toBeNull();
       expect(await api.json()).toEqual({ error: "Unauthorized" });
     }
+  });
+
+  it("leaves the font files alone, which browsers keep for good", () => {
+    // As Next reads the matcher: the whole path, from its first slash.
+    const runs = (path: string) => config.matcher.some((m) => new RegExp(`^${m}$`).test(path));
+    expect(runs("/fonts/lato/latin-normal-400.918b7dc3e2.woff2")).toBe(false);
+    expect(runs("/fonts/all.css")).toBe(false);
+    expect(runs("/themes/golden-gate.svg")).toBe(false);
+    expect(runs("/books")).toBe(true);
+    expect(runs("/textures/paper.png")).toBe(true);
   });
 });

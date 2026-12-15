@@ -68,6 +68,9 @@ export const config = {
   //  - the PWA manifest and app icons (fetched without credentials on install)
   //  - the pictures of the themes that bring their own (public/themes), which
   //    the sign-in pages show too
+  //  - the font files in public/fonts, which hold nothing private, and
+  //    which a browser keeps for good (next.config.ts): a redirect to /login
+  //    kept in their place would never go away
   //  - the monthly email's "Stop these emails" link, which is opened from
   //    a mail app with no session and checks a key of its own instead
   //  - the health check, which says only whether the database answers and
@@ -78,6 +81,6 @@ export const config = {
   //    offline is let through by auth.config.ts instead, so it gets its
   //    Content-Security-Policy here like every other page.)
   matcher: [
-    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|apple-icon.png|icons/|themes/|sw.js$).*)",
+    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|apple-icon.png|icons/|themes/|fonts/|sw.js$).*)",
   ],
 };

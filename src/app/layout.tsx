@@ -3,6 +3,7 @@ import "./globals.css";
 // Themes restyled from top to bottom, after the rest so they can reshape it.
 import "./restyles.css";
 import { headers } from "next/headers";
+import { preload } from "react-dom";
 import localFont from "next/font/local";
 import {
   Architects_Daughter,
@@ -39,6 +40,7 @@ import { cn } from "@/lib/utils";
 import { seasonIn } from "@/lib/book-accent";
 import { readingBookAccent } from "@/lib/book-accent-store";
 import { fontStyle, longTextIsSerif } from "@/lib/fonts";
+import { pickedFontFiles } from "@/lib/font-files";
 import {
   DARK_THEME_IDS,
   THEME_CLASS_PREFIX,
@@ -203,6 +205,13 @@ export default async function RootLayout({
     ...(bookAccent ? { "--book-accent-light": bookAccent.light, "--book-accent-dark": bookAccent.dark } : {}),
   };
   const picked = (id: string | undefined) => (id && id !== "theme" ? id : undefined);
+  // The picked faces that come in public/fonts: their rules go in the
+  // page, and their first files are asked for at once, ahead of the CSS
+  // that would find them.
+  const fontFiles = prefs ? pickedFontFiles(prefs) : null;
+  for (const href of fontFiles?.preloads ?? []) {
+    preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  }
 
   return (
     // suppressHydrationWarning: the theme init script mutates data-theme and
@@ -295,6 +304,7 @@ export default async function RootLayout({
             match. Must stay ahead of {children}. Browsers hide a nonce
             from the page once it's read, so hydration mustn't compare it. */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} suppressHydrationWarning />
+        {fontFiles?.css && <style data-picked-fonts="" dangerouslySetInnerHTML={{ __html: fontFiles.css }} />}
         <BackgroundScene
           background={
             (setting?.kind === "fixed" && THEME_SCENES[setting.id]) || (prefs?.background ?? "plain")

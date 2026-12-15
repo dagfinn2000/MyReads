@@ -23,7 +23,7 @@ the books you own, what you're reading and what you thought of them.
 - **Visit the reading room:** your library drawn as a pixel-art house to
   decorate, with a little you reading in the armchair.
 - **Make it yours** with 204 themes, forty of which restyle the whole
-  app, moving backgrounds, about fifty fonts, and a switch for every
+  app, moving backgrounds, about 150 fonts, and a switch for every
   animation, or pick a style from Simple to Everything on.
 - **Share with friends** on the same server, if you like: what you're
   reading, a shelf or two, and books to lend each other.

@@ -47,6 +47,13 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
+      {
+        // The font files in public/fonts (scripts/download-fonts.mjs), whose
+        // names change with what's in them: a browser keeps each for good,
+        // and needs no network to draw a face it has seen, offline too.
+        source: "/fonts/:face/:file([^/]+\\.woff2)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
 };

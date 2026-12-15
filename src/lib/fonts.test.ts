@@ -1,17 +1,22 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   FONTS,
   FONT_SLOTS,
+  HEADING_ONLY_KINDS,
   fontFamily,
   fontStyle,
   fontsFor,
   longTextIsSerif,
   pickFont,
 } from "@/lib/fonts";
+import FILES from "@/lib/font-files.json";
+import { pickedFontFiles } from "@/lib/font-files";
 
 const app = (file: string) => readFileSync(join(__dirname, "..", "app", file), "utf8");
+const PUBLIC = join(__dirname, "..", "..", "public");
+const files: Record<string, { css: string; preload: string; licence: string }> = FILES;
 
 describe("fonts", () => {
   it("gives every face its own id", () => {
@@ -38,11 +43,65 @@ describe("fonts", () => {
     expect(app("layout.tsx")).toContain("PICKABLE_FONT_VARIABLES,");
   });
 
-  it("offers display faces for headings only", () => {
+  it("offers script, display and fun faces for headings only", () => {
     expect(fontsFor("heading").length).toBe(FONTS.length);
-    expect(fontsFor("body").some((f) => f.kind === "display")).toBe(false);
-    expect(fontsFor("long").some((f) => f.kind === "display")).toBe(false);
-    for (const slot of FONT_SLOTS) expect(fontsFor(slot).length).toBeGreaterThan(35);
+    for (const kind of HEADING_ONLY_KINDS) {
+      expect(fontsFor("body").some((f) => f.kind === kind)).toBe(false);
+      expect(fontsFor("long").some((f) => f.kind === kind)).toBe(false);
+    }
+    expect(fontsFor("heading").length).toBeGreaterThan(150);
+    for (const slot of FONT_SLOTS) expect(fontsFor(slot).length).toBeGreaterThan(90);
+  });
+
+  it("has the files, rules and licence of every face that comes in public/fonts", () => {
+    const shipped = FONTS.filter((f) => f.google);
+    expect(Object.keys(files).sort()).toEqual(shipped.map((f) => f.id).sort());
+    const all = readFileSync(join(PUBLIC, "fonts", "all.css"), "utf8");
+    for (const font of shipped) {
+      const { css, preload, licence } = files[font.id];
+      expect(font.face, font.id).toBe(`"${font.google}"`);
+      expect(all, font.id).toContain(css);
+      expect(preload, font.id).toMatch(new RegExp(`^/fonts/${font.id}/latin-normal-[^/]+\\.woff2$`));
+      expect(licence, font.id).toMatch(/^(OFL-1\.1|Apache-2\.0|UFL-1\.0)$/);
+      const dir = join(PUBLIC, "fonts", font.id);
+      expect(readdirSync(dir).some((f) => /^(OFL|LICENSE|UFL)\.txt$/.test(f)), `${font.id} licence`).toBe(true);
+      const rules = css.split("\n");
+      for (const rule of rules) {
+        expect(rule, font.id).toMatch(new RegExp(`^@font-face\\{font-family:"${font.google}";`));
+        const url = rule.match(/url\((\/fonts\/[^)]+)\)/)?.[1];
+        expect(url && existsSync(join(PUBLIC, url)), `${font.id}: ${url}`).toBe(true);
+        expect(rule).toContain("font-display:swap");
+      }
+      // Latin, and its extended letters where the face has them.
+      expect(rules.some((r) => r.includes("/latin-normal-"))).toBe(true);
+      if (font.italic) expect(rules.some((r) => r.includes("-italic-")), `${font.id} italic`).toBe(true);
+    }
+  });
+
+  it("never names a face in public/fonts as next/font does", () => {
+    const loaded = new Set(
+      [...(app("layout.tsx") + app("fonts.ts")).matchAll(/^const \w+ = (\w+)\(\{/gm)].map((m) => m[1].replace(/_/g, " ")),
+    );
+    expect(loaded.size).toBeGreaterThan(20);
+    for (const font of FONTS) if (font.google) expect(loaded.has(font.google), font.google).toBe(false);
+  });
+
+  it("puts the picked faces' rules in the page, each once", () => {
+    expect(pickedFontFiles({ bodyFont: "theme", headingFont: "inter", longTextFont: "device-serif" })).toEqual({
+      css: "",
+      preloads: [],
+    });
+    const { css, preloads } = pickedFontFiles({ bodyFont: "lato", headingFont: "lobster", longTextFont: "lato" });
+    expect(css).toBe(`${files.lato.css}\n${files.lobster.css}`);
+    expect(preloads).toEqual([files.lato.preload, files.lobster.preload]);
+  });
+
+  it("lets a heading face with one weight be bold as drawn", () => {
+    // Lobster has one weight: every weight is that one, so a bold heading
+    // isn't thickened. Lora is variable, with weights of its own.
+    expect(files.lobster.css).toContain("font-weight:100 900");
+    expect(files.lora.css).toContain("font-weight:400 700");
+    expect(files["special-elite"].css).toContain("font-weight:400;");
   });
 
   it("reads stored picks, old ones too", () => {
@@ -63,7 +122,7 @@ describe("fonts", () => {
   it("sets a custom property only for the slots picked", () => {
     expect(fontStyle({ bodyFont: "theme", headingFont: "theme", longTextFont: "theme" })).toEqual({});
     expect(fontStyle({ bodyFont: "lexend", headingFont: "cinzel", longTextFont: "theme" })).toEqual({
-      "--body-face": "var(--font-lexend), ui-sans-serif, system-ui, sans-serif",
+      "--body-face": '"Lexend", ui-sans-serif, system-ui, sans-serif',
       "--heading-face": "var(--font-cinzel), ui-serif, Georgia, serif",
     });
     expect(fontFamily(FONTS.find((f) => f.id === "device-serif")!)).toMatch(/^ui-serif, "Iowan Old Style"/);
