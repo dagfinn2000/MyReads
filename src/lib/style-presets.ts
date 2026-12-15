@@ -126,7 +126,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
     sounds: "off",
   },
   calm: {
-    coverArt: ["drawn", "cloth"],
+    coverArt: ["drawn", "cloth", "marbled"],
     coverTone: "soft",
     ...TOUCHES,
     pageChange: "fade",
@@ -143,7 +143,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
     sounds: "off",
   },
   standard: {
-    coverArt: ["drawn", "cloth"],
+    coverArt: ["drawn", "cloth", "marbled"],
     coverTone: "full",
     ...TOUCHES,
     typography: "plain",
@@ -152,7 +152,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
     sounds: "off",
   },
   cosy: {
-    coverArt: "cloth",
+    coverArt: ["cloth", "marbled"],
     coverTone: "full",
     ...TOUCHES,
     typography: "bookish",
@@ -163,7 +163,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
     sounds: "on",
   },
   everything: {
-    coverArt: ["cloth", "drawn"],
+    coverArt: ["cloth", "drawn", "marbled"],
     coverTone: "full",
     ...TOUCHES,
     typography: "bookish",

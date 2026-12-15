@@ -717,6 +717,7 @@ export function PreferencesForm({
                 options={[
                   { value: "drawn", label: "A drawn cover with the title" },
                   { value: "cloth", label: "Clothbound, the title in gilt" },
+                  { value: "marbled", label: "Marbled boards and a leather spine, the title on a label" },
                   { value: "plain", label: "A plain grey box" },
                 ]}
                 onChange={(v) => update({ coverArt: v })}

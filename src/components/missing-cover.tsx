@@ -1,5 +1,5 @@
 import { SpriteIcon } from "@/components/icon-sprite";
-import { coverArt } from "@/lib/cover-art";
+import { coverArt, marbledPaper } from "@/lib/cover-art";
 import { fineText } from "@/lib/fine-type";
 
 /**
@@ -10,22 +10,27 @@ import { fineText } from "@/lib/fine-type";
  * setting down.
  *
  * The drawn cover is a coloured board with the title and first author,
- * coloured from the title (lib/cover-art.ts). The plain one is the old grey
- * box with a book icon.
+ * coloured from the title (lib/cover-art.ts). Bound in cloth or in marbled
+ * paper it is the same board, dressed by CSS; `data-paper` and the paper
+ * position say which marbled paper it gets and which part of it. The plain
+ * one is the old grey box with a book icon.
  */
 export function MissingCover({ title, author }: { title: string; author?: string }) {
   const art = coverArt(title);
+  const paper = marbledPaper(title);
   return (
     <>
       <div
         className="drawn-cover"
         data-layout={art.layout}
+        data-paper={paper.paper}
         style={
           {
             "--cover-hue": art.hue,
             "--cover-sat": `${art.saturation}%`,
             "--cover-light": `${art.lightness}%`,
             "--cover-title": `${art.titleSize}cqi`,
+            "--paper-at": `${paper.x}% ${paper.y}%`,
           } as React.CSSProperties
         }
         aria-hidden="true"

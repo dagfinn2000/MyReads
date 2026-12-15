@@ -148,8 +148,10 @@ export const CELEBRATIONS = ["confetti", "fireworks", "sparkles", "petals", "off
 
 /** What a book without a cover image shows: a drawn cover with its title,
  *  the same cover bound in cloth with its title in gilt (globals.css
- *  "Clothbound covers"), or the plain grey box. */
-export const COVER_ARTS = ["drawn", "cloth", "plain"] as const;
+ *  "Clothbound covers"), half-bound in leather with marbled paper boards
+ *  and a printed label (globals.css "Marbled boards"), or the plain grey
+ *  box. */
+export const COVER_ARTS = ["drawn", "cloth", "marbled", "plain"] as const;
 
 /** Accent colours that can replace a theme's own: buttons, links, focus
  *  rings and progress bars. "theme" keeps the theme's accent. Each has a

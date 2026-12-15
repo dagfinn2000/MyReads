@@ -106,6 +106,12 @@ export function openBook(cover: HTMLElement, bookId: string, navigate: () => voi
   const inside = element("div", "bo-inside");
   const colour = boardColour(cover);
   if (colour) inside.style.setProperty("--bo-board", colour);
+  // A book bound in marbled boards has the same paper inside.
+  const drawn = cover.querySelector<HTMLElement>(".drawn-cover[data-paper]");
+  if (drawn) {
+    inside.dataset.paper = drawn.dataset.paper;
+    inside.style.setProperty("--paper-at", drawn.style.getPropertyValue("--paper-at"));
+  }
   const insideShade = element("div", "bo-shade");
   inside.append(insideShade);
   board.append(front, inside);
@@ -246,7 +252,11 @@ function copyCover(cover: HTMLElement): HTMLElement {
  *  the endpaper then takes the theme's. */
 function boardColour(cover: HTMLElement): string | null {
   const drawn = cover.querySelector<HTMLElement>(".drawn-cover");
-  if (drawn?.offsetParent) return getComputedStyle(drawn).backgroundColor;
+  if (drawn?.offsetParent) {
+    // Marbled boards are leather where the board turns in.
+    const style = getComputedStyle(drawn);
+    return style.getPropertyValue("--leather").trim() || style.backgroundColor;
+  }
   const img = cover.querySelector("img");
   const url = img?.getAttribute("src");
   if (!img || !url) return null;

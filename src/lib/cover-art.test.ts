@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coverArt } from "@/lib/cover-art";
+import { coverArt, marbledPaper } from "@/lib/cover-art";
 
 describe("coverArt", () => {
   it("gives a title the same cover every time, whatever its case or spacing", () => {
@@ -34,5 +34,29 @@ describe("coverArt", () => {
     );
     // 50 titles should touch most of the twelve 30° slices.
     expect(hues.size).toBeGreaterThanOrEqual(9);
+  });
+});
+
+describe("marbledPaper", () => {
+  it("binds a book in a paper of its own leather's colours, cut from anywhere on the sheet", () => {
+    const papers = new Set<number>();
+    for (let i = 0; i < 300; i++) {
+      const title = `Book ${i}`;
+      const { paper, x, y } = marbledPaper(title);
+      expect(paper).toBeGreaterThanOrEqual(1);
+      expect(paper).toBeLessThanOrEqual(12);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(100);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(100);
+      papers.add(paper);
+      // Green leather (hue 100-170) gets the green papers, indigo (190-245)
+      // the indigo ones.
+      const { hue } = coverArt(title);
+      if (hue >= 100 && hue <= 170) expect([5, 6]).toContain(paper);
+      if (hue >= 190 && hue <= 245) expect([7, 8]).toContain(paper);
+    }
+    expect(papers.size).toBe(12);
+    expect(marbledPaper("  the hobbit")).toEqual(marbledPaper("The Hobbit"));
   });
 });
