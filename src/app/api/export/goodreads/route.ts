@@ -5,14 +5,21 @@ import { goodreadsCsv } from "@/lib/csv-export";
 import { dayKey } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { parsePreferences } from "@/lib/preferences";
+import { loadedAsSubresource, refusedResponse } from "@/lib/request-site";
 
 /**
  * GET /api/export/goodreads — the signed-in reader's library as a CSV file
  * in Goodreads' export layout (lib/csv-export.ts), which Goodreads,
  * StoryGraph and MyReads' own import all read. Every book, oldest added
  * first. It isn't a backup, so it doesn't move the Backup card's date.
+ *
+ * Not as a picture or the like (lib/request-site.ts), as /api/export: a
+ * page that names this address in an <img> would have the reader's
+ * browser build the whole file on every look.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  if (loadedAsSubresource(req.headers)) return refusedResponse();
+
   const session = await auth();
   if (!session?.user?.id) return noSessionResponse();
   const userId = session.user.id;

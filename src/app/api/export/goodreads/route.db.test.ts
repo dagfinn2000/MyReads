@@ -47,7 +47,19 @@ afterEach(async () => {
 describe("GET /api/export/goodreads", () => {
   it("needs a session", async () => {
     currentUserId = null;
-    expect((await GET()).status).toBe(401);
+    expect((await GET(new Request("http://localhost/api/export/goodreads"))).status).toBe(401);
+  });
+
+  // A page naming this address in an <img> would build the file on every look.
+  it("isn't served as a picture, a script or a stylesheet", async () => {
+    for (const dest of ["image", "script", "style"]) {
+      const res = await GET(new Request("http://localhost/api/export/goodreads", { headers: { "sec-fetch-dest": dest } }));
+      expect(res.status, dest).toBe(403);
+    }
+    // The Backup card's link, opened or downloaded.
+    const link = await GET(new Request("http://localhost/api/export/goodreads", { headers: { "sec-fetch-dest": "document" } }));
+    expect(link.status).toBe(200);
+    expect(link.headers.get("content-type")).toContain("text/csv");
   });
 
   it("gives the reader's books as a Goodreads CSV, and only theirs", async () => {
@@ -90,7 +102,7 @@ describe("GET /api/export/goodreads", () => {
       data: { userId: otherId, title: "Not mine", authors: ["Someone"], searchText: "not mine" },
     });
 
-    const res = await GET();
+    const res = await GET(new Request("http://localhost/api/export/goodreads"));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
     expect(res.headers.get("cache-control")).toBe("no-store");
@@ -127,7 +139,7 @@ describe("GET /api/export/goodreads", () => {
   });
 
   it("gives just the header for an empty library", async () => {
-    const text = await (await GET()).text();
+    const text = await (await GET(new Request("http://localhost/api/export/goodreads"))).text();
     expect(text.trim().split("\n")).toHaveLength(1);
     expect(text.startsWith("Book Id,Title,Author,")).toBe(true);
   });

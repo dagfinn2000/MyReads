@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { noSessionResponse } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { parsePreferences } from "@/lib/preferences";
+import { loadedAsSubresource, refusedResponse } from "@/lib/request-site";
 import { bookStatusName } from "@/lib/statuses";
 import {
   bookNotesMarkdown,
@@ -44,7 +45,12 @@ function disposition(name: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
 
+/** Not as a picture or the like (lib/request-site.ts), as /api/export: a
+ *  page that names this address in an <img> would have the reader's
+ *  browser zip every note on every look. */
 export async function GET(req: NextRequest) {
+  if (loadedAsSubresource(req.headers)) return refusedResponse();
+
   const session = await auth();
   if (!session?.user?.id) return noSessionResponse();
   const userId = session.user.id;

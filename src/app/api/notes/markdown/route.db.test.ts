@@ -65,6 +65,18 @@ describe("GET /api/notes/markdown", () => {
     expect((await get()).status).toBe(401);
   });
 
+  // A page naming this address in an <img> would zip every note on every look.
+  it("isn't served as a picture, a script or a stylesheet", async () => {
+    await book("Dune", userId, ["The spice must flow"]);
+    for (const dest of ["image", "script", "style"]) {
+      const res = await GET(new NextRequest("http://localhost/api/notes/markdown", { headers: { "sec-fetch-dest": dest } }));
+      expect(res.status, dest).toBe(403);
+    }
+    // The card's download link.
+    const link = await GET(new NextRequest("http://localhost/api/notes/markdown", { headers: { "sec-fetch-dest": "document" } }));
+    expect(link.status).toBe(200);
+  });
+
   it("gives one book's notes and quotes as a Markdown file", async () => {
     const dune = await book("Dune", userId, ["The spice must flow"], ["Fear is the mind-killer."]);
     const res = await get(`?book=${dune.id}`);
