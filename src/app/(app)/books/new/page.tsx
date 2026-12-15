@@ -39,7 +39,9 @@ export default async function NewBookPage({
     <div className="mx-auto grid grid-cols-1 max-w-3xl gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">Add book</h1>
-        <Button asChild variant="outline" size="sm">
+        {/* Its words wrap rather than run off a small phone in a theme with
+            a wide face (Newsprint, Terminal, Comic). */}
+        <Button asChild variant="outline" size="sm" className="h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal">
           <Link href="/books/import">
             <FileSpreadsheet data-slot="icon" />
             Import from Goodreads or StoryGraph

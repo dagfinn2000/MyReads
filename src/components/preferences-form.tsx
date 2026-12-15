@@ -193,7 +193,7 @@ const FONT_PREFS: Partial<Record<keyof Preferences, FontSlot>> = {
 /** The accent colour swatches, one round button each. */
 function AccentPicker({ value, onChange }: { value: Accent; onChange: (a: Accent) => void }) {
   return (
-    <div className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
+    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
       <div>
         <p className="text-sm font-medium">Accent colour</p>
         <p className="text-xs text-muted-foreground">
@@ -301,7 +301,7 @@ function BackgroundPicker({
 }) {
   const themed = useOwnBackgroundTheme();
   return (
-    <div className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-start sm:gap-4">
+    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-start sm:gap-4">
       <div>
         <p className="text-sm font-medium">Background</p>
         <p className="text-xs text-muted-foreground">
@@ -375,7 +375,7 @@ function Choice<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div data-setting={label} className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
+    <div data-setting={label} className="grid grid-cols-1 gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
       <div>
         <p className="text-sm font-medium">{label}</p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
@@ -416,7 +416,7 @@ function BookplateNameField({
     if (name !== value) onSave(name);
   }
   return (
-    <div className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
+    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
       <div>
         <label htmlFor="bookplate-name" className="text-sm font-medium">
           Name on the bookplate
@@ -1030,7 +1030,7 @@ export function PreferencesForm({
                 ]}
                 onChange={(v) => update({ sounds: v })}
               />
-              <div className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
                 <p className="text-sm font-medium">Volume</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <Select
@@ -1053,7 +1053,7 @@ export function PreferencesForm({
                 </div>
               </div>
               {prefs.sounds === "on" && (
-                <div className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:gap-4">
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[14rem_1fr] sm:gap-4">
                   <div>
                     <p className="text-sm font-medium">Which sounds</p>
                     <p className="text-xs text-muted-foreground">Turn one off and the rest still play.</p>
@@ -1217,7 +1217,7 @@ export function PreferencesForm({
                     options={REMINDER_TIMES.map((t) => ({ value: t, label: formatClock(t, prefs.dateFormat) }))}
                     onChange={(v) => update({ reminderTime: v })}
                   />
-                  <div className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
                     <p className="text-sm font-medium" id="reminder-days">
                       Days
                     </p>
