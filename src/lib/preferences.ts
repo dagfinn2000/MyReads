@@ -271,6 +271,11 @@ export const STAR_FINISHES = ["plain", "gilt"] as const;
  *  (components/bookplate.tsx, globals.css "Bookplates"). */
 export const BOOKPLATES = ["on", "off"] as const;
 
+/** The wax a finished book's seal is pressed in, on its reading card, with
+ *  the year it was finished, or no seal (components/wax-seal.tsx,
+ *  globals.css "Wax seals"). */
+export const WAX_SEALS = ["red", "green", "blue", "black", "gold", "off"] as const;
+
 /** The rules between sections (globals.css "Fine dividers"): a hairline
  *  that fades at its ends round a small lozenge, or the plain full line. */
 export const DIVIDERS = ["ornament", "plain"] as const;
@@ -524,6 +529,7 @@ export type DogEars = (typeof DOG_EARS)[number];
 export type ShelfWood = (typeof SHELF_WOODS)[number];
 export type GiltEdges = (typeof GILT_EDGES)[number];
 export type StarFinish = (typeof STAR_FINISHES)[number];
+export type WaxSeal = (typeof WAX_SEALS)[number];
 export type CoverTone = (typeof COVER_TONES)[number];
 export type Bookplate = (typeof BOOKPLATES)[number];
 export type Dividers = (typeof DIVIDERS)[number];
@@ -653,6 +659,7 @@ export type Preferences = {
   starFinish: StarFinish;
   coverTone: CoverTone;
   bookplate: Bookplate;
+  waxSeal: WaxSeal;
   /** The name on bookplates (lib/bookplate.ts); empty for the username. */
   bookplateName: string;
   dividers: Dividers;
@@ -894,6 +901,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   starFinish: "plain",
   coverTone: "full",
   bookplate: "on",
+  waxSeal: "off",
   bookplateName: "",
   dividers: "ornament",
   rowEdges: "fade",
@@ -1263,6 +1271,7 @@ export function parsePreferences(raw: unknown): Preferences {
     starFinish: pick(STAR_FINISHES, obj.starFinish, d.starFinish),
     coverTone: pick(COVER_TONES, obj.coverTone, d.coverTone),
     bookplate: pick(BOOKPLATES, obj.bookplate, d.bookplate),
+    waxSeal: pick(WAX_SEALS, obj.waxSeal, d.waxSeal),
     bookplateName: parseBookplateName(obj.bookplateName),
     dividers: pick(DIVIDERS, obj.dividers, d.dividers),
     rowEdges: pick(ROW_EDGES, obj.rowEdges, d.rowEdges),

@@ -11278,6 +11278,110 @@ html.dark .bookplate {
   letter-spacing: 0.04em;
 }
 
+/* ── Wax seals ─────────────────────────────────────────────────────────────
+   A finished book's seal on its reading card (components/wax-seal.tsx,
+   Look > Covers and books > Wax seal), in the card header's top right,
+   hanging a little below the title so the header keeps its height. The
+   wax is lit from the top left in its own lighter shade and goes deep at
+   the far edge; the pressed disc is flat wax, and what the matrix raised
+   (beads, book, year) is drawn three times: in light, in shadow and in
+   wax. Themes drawn in one ink press it in their ink. */
+.wax-seal-place {
+  margin: -0.4rem -0.25rem -0.75rem 0;
+}
+@media (width >= 40rem) {
+  .wax-seal-place {
+    margin-bottom: -2.25rem;
+  }
+  .wax-seal-place .wax-seal {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+}
+.wax-seal {
+  --wax: #a3201c;
+  --wax-light: #d9584c;
+  --wax-dark: #5a0c0a;
+  display: block;
+  width: 3.75rem;
+  height: 3.75rem;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35)) drop-shadow(0 3px 4px rgb(0 0 0 / 0.18));
+}
+.wax-seal[data-wax="green"] {
+  --wax: #2f6040;
+  --wax-light: #6aa078;
+  --wax-dark: #143222;
+}
+.wax-seal[data-wax="blue"] {
+  --wax: #26467a;
+  --wax-light: #5f82b8;
+  --wax-dark: #0f1f40;
+}
+.wax-seal[data-wax="black"] {
+  --wax: #2b2727;
+  --wax-light: #655d5b;
+  --wax-dark: #0b0909;
+}
+.wax-seal[data-wax="gold"] {
+  --wax: #b98a2e;
+  --wax-light: #efce7a;
+  --wax-dark: #6a4910;
+}
+.theme-is-e-paper .wax-seal,
+.theme-is-e-paper-dark .wax-seal,
+.theme-is-terminal .wax-seal,
+.theme-is-terminal-light .wax-seal,
+.theme-is-newsprint .wax-seal,
+.theme-is-newsprint-dark .wax-seal,
+.theme-is-blueprint .wax-seal,
+.theme-is-whiteprint .wax-seal,
+.theme-is-crt-amber .wax-seal {
+  --wax: color-mix(in oklab, var(--color-amber-500) 80%, #000);
+  --wax-light: color-mix(in oklab, var(--color-amber-500) 75%, #fff);
+  --wax-dark: color-mix(in oklab, var(--color-amber-500) 40%, #000);
+}
+.wax-seal-stop-light {
+  stop-color: var(--wax-light);
+}
+.wax-seal-stop {
+  stop-color: var(--wax);
+}
+.wax-seal-stop-dark {
+  stop-color: var(--wax-dark);
+}
+.wax-seal-pool {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.wax-seal-disc {
+  fill: var(--wax);
+}
+.wax-seal-light {
+  fill: rgb(255 255 255 / 0.32);
+  stroke: rgb(255 255 255 / 0.32);
+}
+.wax-seal-shade {
+  fill: rgb(0 0 0 / 0.42);
+  stroke: rgb(0 0 0 / 0.42);
+}
+.wax-seal-raised {
+  fill: var(--wax);
+  stroke: var(--wax);
+}
+.wax-seal-book {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.wax-seal-year {
+  stroke: none;
+  font-family: var(--font-literata), "Literata", Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+}
+
 /* ── Stickers ──────────────────────────────────────────────────────────────
    Stickers and stamps pinned on a cover (components/cover-stickers.tsx):
    each about a third of the cover's width, a little off straight, the

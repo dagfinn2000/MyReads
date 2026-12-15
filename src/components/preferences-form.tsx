@@ -828,6 +828,20 @@ export function PreferencesForm({
                 />
               )}
               <Choice
+                label="Wax seal"
+                hint="A book you’ve finished has a wax seal on its reading card, with the year you finished it, stamped on as you finish it."
+                value={prefs.waxSeal}
+                options={[
+                  { value: "red", label: "Red wax" },
+                  { value: "green", label: "Green wax" },
+                  { value: "blue", label: "Blue wax" },
+                  { value: "black", label: "Black wax" },
+                  { value: "gold", label: "Gold wax" },
+                  { value: "off", label: "No seal" },
+                ]}
+                onChange={(v) => update({ waxSeal: v })}
+              />
+              <Choice
                 label="Shadows under covers"
                 hint="A thin, even shadow under every cover, which lifts a little when the pointer is on one you can open."
                 value={prefs.coverShadows}

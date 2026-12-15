@@ -32,6 +32,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Card,
+  CardAction,
   CardContent,
   CardHeader,
   CardTitle,
@@ -44,6 +45,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RollingNumber } from "@/components/rolling-number";
+import { WaxSeal } from "@/components/wax-seal";
+import { calendarDay } from "@/lib/dates";
 
 /**
  * The "my reading of this book" panel on the detail page. On top, progress:
@@ -133,6 +136,18 @@ export function ReadingCard({
     <Card>
       <CardHeader>
         <CardTitle>My reading</CardTitle>
+        {/* A finished book is sealed, with the year it was finished; the
+            seal is stamped on as you finish it. */}
+        {prefs.waxSeal !== "off" && book.status === ReadingStatus.READ && (
+          <CardAction className="wax-seal-place">
+            <WaxSeal
+              seed={book.id}
+              wax={prefs.waxSeal}
+              year={book.dateFinished ? Number(calendarDay(book.dateFinished, prefs.timeZone).slice(0, 4)) : null}
+              press={state.finished ? state : undefined}
+            />
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="grid gap-4">
         {deadline && (

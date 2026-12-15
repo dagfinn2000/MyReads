@@ -114,6 +114,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Gilt edges", section: "Covers and books", hint: "A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition.", aka: ["gold edges", "gilded", "favourites", "five stars"] },
   { label: "Rating stars", section: "Covers and books", hint: "Stars in gold leaf with a deeper gold edge, which catch the light when you rate a book.", aka: ["gold stars", "gilt stars", "star colour"] },
   { label: "Bookplate", section: "Covers and books", hint: "An “Ex libris” plate under the cover of a printed book you own, with your name and its number in your library, counting in the order you added them.", aka: ["ex libris"] },
+  { label: "Wax seal", section: "Covers and books", hint: "A book you’ve finished has a wax seal on its reading card, with the year you finished it.", aka: ["seal", "stamp", "finished"] },
   { label: "Shadows under covers", section: "Covers and books", hint: "A thin, even shadow under every cover, which lifts a little when the pointer is on one you can open.", aka: ["cover shadow"] },
   { label: "Spacing", section: "Colours and page", hint: "On a book’s page and on Stats: more room between the cards, and the same steady space from one to the next." },
   { label: "Dividers", section: "Colours and page", hint: "Between the sections of a card and of this page, and before a book’s cards and Stats’ cards." },
