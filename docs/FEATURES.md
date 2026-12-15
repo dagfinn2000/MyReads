@@ -414,6 +414,7 @@ Covers and books (or Motion and sound, where it moves):
 | Shelf wear | Books untouched for a year gather dust; favourites look well worn |
 | Dog-eared corners | A book you stopped has its corner folded down to keep your place |
 | Gilt edges | A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition (not while you don’t use ratings) |
+| Rating stars | Every rating’s stars in gold leaf with a deeper gold edge, which catch the light when you rate a book; themes drawn in one ink keep theirs |
 | Softened covers | Off to start with: covers lose some of their colour so a full shelf is calm to look at, and come back to full colour under the pointer and on the book's page |
 | Bookplates | A printed book you own has an "Ex libris" plate with your name and its number in your library |
 | Shadows under covers | A thin shadow, so a pale cover doesn't melt into a pale page |
@@ -792,7 +793,7 @@ one go:
 | Look | Style | The five styles above |
 | | Theme | A theme for each part of the app |
 | | Colours and page | Accent colour, background, cards, corners, spacing, dividers, rows that scroll sideways, light through the day, weather, and a wash of the cover's colours behind a book's page |
-| | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, bookcases, shelf wear, dog-ears, gilt edges, bookplates, cover shadows |
+| | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, bookcases, shelf wear, dog-ears, gilt edges, rating stars, bookplates, cover shadows |
 | | Text | Text size, fonts, book typography, your own words in handwriting, ruled writing boxes |
 | | Your own CSS | Styles of your own |
 | Motion and sound | Motion | Every animation, one by one |

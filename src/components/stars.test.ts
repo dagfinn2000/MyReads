@@ -8,7 +8,8 @@ vi.mock("@/components/preferences-provider", () => ({ usePreferences: () => ({ r
 
 const { StarGraphic } = await import("@/components/stars");
 
-/** A rating as the stars were drawn when each was a component. */
+/** A rating as the stars were drawn when each was a component (classed
+ *  for gilt stars since). */
 function asComponents(value: number, sizeClass: string): string {
   const row = (filled: boolean) =>
     createElement(
@@ -18,7 +19,7 @@ function asComponents(value: number, sizeClass: string): string {
         createElement(SpriteIcon, {
           key: i,
           name: "star",
-          className: cn(sizeClass, "shrink-0", filled && "fill-current"),
+          className: cn(sizeClass, "shrink-0", filled ? "rating-star fill-current" : "rating-star-empty"),
         }),
       ),
     );

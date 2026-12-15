@@ -261,6 +261,11 @@ export const COVER_TONES = ["full", "soft"] as const;
  *  globals.css "Gilt edges"). */
 export const GILT_EDGES = ["on", "off"] as const;
 
+/** How rating stars are filled: the app's plain amber, or gold leaf with a
+ *  darker gold edge, which catches the light when you rate a book
+ *  (components/stars.tsx, globals.css "Gilt stars"). */
+export const STAR_FINISHES = ["plain", "gilt"] as const;
+
 /** Whether a book you own has a bookplate on its page, under the cover:
  *  "Ex libris", your name and its number in your library
  *  (components/bookplate.tsx, globals.css "Bookplates"). */
@@ -518,6 +523,7 @@ export type ShelfWearSetting = (typeof SHELF_WEARS)[number];
 export type DogEars = (typeof DOG_EARS)[number];
 export type ShelfWood = (typeof SHELF_WOODS)[number];
 export type GiltEdges = (typeof GILT_EDGES)[number];
+export type StarFinish = (typeof STAR_FINISHES)[number];
 export type CoverTone = (typeof COVER_TONES)[number];
 export type Bookplate = (typeof BOOKPLATES)[number];
 export type Dividers = (typeof DIVIDERS)[number];
@@ -644,6 +650,7 @@ export type Preferences = {
   dogEars: DogEars;
   shelfWood: ShelfWood;
   giltEdges: GiltEdges;
+  starFinish: StarFinish;
   coverTone: CoverTone;
   bookplate: Bookplate;
   /** The name on bookplates (lib/bookplate.ts); empty for the username. */
@@ -884,6 +891,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dogEars: "on",
   shelfWood: "theme",
   giltEdges: "on",
+  starFinish: "plain",
   coverTone: "full",
   bookplate: "on",
   bookplateName: "",
@@ -1252,6 +1260,7 @@ export function parsePreferences(raw: unknown): Preferences {
     dogEars: pick(DOG_EARS, obj.dogEars, d.dogEars),
     shelfWood: pick(SHELF_WOODS, obj.shelfWood, d.shelfWood),
     giltEdges: pick(GILT_EDGES, obj.giltEdges, d.giltEdges),
+    starFinish: pick(STAR_FINISHES, obj.starFinish, d.starFinish),
     coverTone: pick(COVER_TONES, obj.coverTone, d.coverTone),
     bookplate: pick(BOOKPLATES, obj.bookplate, d.bookplate),
     bookplateName: parseBookplateName(obj.bookplateName),

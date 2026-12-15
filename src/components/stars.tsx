@@ -16,6 +16,9 @@ const ROWS = new Map<string, { __html: string }>();
  * books. Called as a function, not drawn as a component, for the same
  * reason; it keeps no state.
  *
+ * The stars are classed rating-star (filled) and rating-star-empty, for
+ * gilt stars (globals.css "Gilt stars") to find them by.
+ *
  * w-max + shrink-0 keep the row at its natural width inside the clipping
  * container — without them the filled row's stars shrink to fit the
  * clipped width instead of being cut off, drifting out of alignment with
@@ -25,7 +28,10 @@ function starRow(sizeClass: string, filled = false) {
   const key = `${sizeClass}\n${filled}`;
   let html = ROWS.get(key);
   if (!html) {
-    const icon = spriteIconHtml("star", cn(sizeClass, "shrink-0", filled && "fill-current"));
+    const icon = spriteIconHtml(
+      "star",
+      cn(sizeClass, "shrink-0", filled ? "rating-star fill-current" : "rating-star-empty"),
+    );
     ROWS.set(key, (html = { __html: icon.repeat(5) }));
   }
   return <div className="flex w-max" dangerouslySetInnerHTML={html} />;
@@ -57,7 +63,7 @@ export function Stars(props: {
         <Star
           className={cn(
             props.size === "lg" ? "size-5" : "size-3.5",
-            "fill-current text-amber-500",
+            "rating-star fill-current text-amber-500",
           )}
         />
         {props.value}/10
