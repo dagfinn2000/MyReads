@@ -176,6 +176,15 @@ What keeps the app quick, with the test that guards each where one can.
 - **Fonts come early.** Geist, the default face, is preloaded; the Linux
   desktop themes' faces are asked for by the script that applies the
   theme before the first paint ([themes.ts](../src/lib/themes.ts)).
+- **A font no one picked costs nothing.** Of the ~150 fonts in
+  Look > Text, the 120-odd in `public/fonts` have no `@font-face` rule in
+  the CSS every page loads: a page carries the rules of the fonts its
+  reader picked, and asks for their first file at once
+  ([font-files.ts](../src/lib/font-files.ts)). The picker loads every
+  rule (7 KB) when it opens, but a font's file only once its name nears
+  the list's window. Their file names change with what's in them, so a
+  browser keeps them for good. (The fonts the themes use come through
+  next/font, whose rules every page has: 184 of them, 8 KB.)
 
 ## Still to do
 

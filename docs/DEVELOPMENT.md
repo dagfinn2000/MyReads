@@ -237,6 +237,7 @@ The choices behind the code, and the traps they avoid, grouped by part.
 - [Data and settings](#data-and-settings)
 - [Security](#security)
 - [Themes](#themes)
+- [Fonts](#fonts)
 - [Motion and speed](#motion-and-speed)
 - [The reading room](#the-reading-room)
 - [Jobs the server runs](#jobs-the-server-runs)
@@ -526,6 +527,39 @@ How a theme is made. [THEMES.md](THEMES.md) lists them all.
   - **Metro** colours the library's tiles by their place in the grid;
     each tile sits in a wrapper (`.card-in`), so the rule counts the
     wrapper (`:nth-child(8n + 2) > .surface`), not the tile.
+
+### Fonts
+
+The fonts in Look > Text ([fonts.ts](../src/lib/fonts.ts)) all come with
+the app, so a pick looks the same on every device and no reader's
+browser asks Google for anything.
+
+- **Most are files in `public/fonts`.** A face with `google` (written
+  with `shipped()`) has its files in `public/fonts/<id>/`: Latin and
+  Latin Extended, its weights in one variable file or as regular and
+  bold, its italics for serifs and slabs, and its licence beside them.
+  No page has their `@font-face` rules until a reader picks one: the
+  root layout writes the picked faces' rules into the page and preloads
+  their first file ([font-files.ts](../src/lib/font-files.ts)), and the
+  picker loads `public/fonts/all.css` when it opens. File names carry a
+  hash of what's in them, so `next.config.ts` lets browsers keep them for
+  a year, and the sign-in proxy leaves the folder alone (a redirect kept
+  that long would never go away).
+- **The themes' faces stay on next/font.** A face a theme or another part
+  of the app names in CSS (`var(--font-…)`) comes from
+  [layout.tsx](../src/app/layout.tsx) or
+  [fonts.ts](../src/app/fonts.ts), whose rules are in every page's CSS.
+  Keep that list short; a test fails if the same family is in both.
+- **Adding a face:** add a `shipped("Its Google name", kind, { note })`
+  line to `FONTS`, run `node scripts/download-fonts.mjs` (behind a proxy,
+  with `NODE_USE_ENV_PROXY=1`), and commit what it writes:
+  `public/fonts/<id>/`, `public/fonts/all.css` and
+  `src/lib/font-files.json`. It only fetches faces that aren't there
+  yet; give it ids to fetch those again, or `--all`. Script, display and
+  fun faces are offered for headings only, and one with a single weight
+  claims every weight, so a bold heading isn't smudged into a fake bold.
+  Look at it in the list at phone width, and in a heading on a card,
+  where it is smallest.
 
 ### Motion and speed
 

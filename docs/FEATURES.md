@@ -679,11 +679,19 @@ shared with anyone who isn't your friend.
 Look > Text.
 
 - **Text size**, and a **font** for everything, for headings and for long
-  text (descriptions, reviews, quotes, notes), from about fifty: sans
-  serifs like Inter, Lexend (for easy reading) and Atkinson Hyperlegible
-  (for low vision), book serifs like Literata and EB Garamond, slab
-  serifs, a typewriter, handwriting, and display faces for headings. A
-  font is only downloaded once you pick it.
+  text (descriptions, reviews, quotes, notes), from about 150: sans
+  serifs like Inter, Lexend (for easy reading), Atkinson Hyperlegible
+  (for low vision) and Andika (for those learning to read), book serifs
+  like Literata, EB Garamond and Ibarra Real Nova (from a 1780 Don
+  Quixote), slab serifs, typewriters and code faces, handwriting, and,
+  for headings only, script and calligraphy, display faces and some just
+  for fun (pirates, horror films, an 8-bit arcade). Each name in the list
+  is set in its own font. Type in the box at its top to find one by
+  name, kind or what it's like ("typewriter", "like Times", "Norwegian"),
+  or narrow the list to one kind with the buttons under it. A font is
+  only downloaded once you pick it, or scroll past it in the list, and
+  every font comes with MyReads: nothing is fetched from Google or
+  anyone else.
 - **Book typography.** Pick "Like a printed book" and long text gets a
   drop cap, hanging quote marks and old-style numbers, and lines that
   don't end a paragraph on one short word.
