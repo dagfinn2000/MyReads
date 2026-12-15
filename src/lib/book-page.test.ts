@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangeBookCards, descriptionMayOverflow, takesDropCap } from "@/lib/book-page";
+import { arrangeBookCards, descriptionMayOverflow, dropCap, takesDropCap } from "@/lib/book-page";
 import { DEFAULT_PREFERENCES, type BookPageCard } from "@/lib/preferences";
 
 const prefs = (
@@ -120,5 +120,27 @@ describe("takesDropCap", () => {
     expect(takesDropCap(`"${long}"`)).toBe(false);
     expect(takesDropCap(`“${long}”`)).toBe(false);
     expect(takesDropCap(`1984 ${long}`)).toBe(false);
+  });
+});
+
+describe("dropCap", () => {
+  const long = (start: string) => start + " " + "word ".repeat(60);
+
+  it("has no pigment for a description without a drop cap", () => {
+    expect(dropCap("Short.")).toBeUndefined();
+    expect(dropCap(long("“Quoted"))).toBeUndefined();
+  });
+
+  it("paints each letter in one of the three colours, the same every time", () => {
+    const seen = new Set<string>();
+    for (const letter of "ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ") {
+      const pigment = dropCap(long(letter + "nd so"));
+      expect(["blue", "red", "green"]).toContain(pigment);
+      expect(dropCap(long(letter + "lso"))).toBe(pigment);
+      seen.add(pigment!);
+    }
+    expect(seen.size).toBe(3);
+    // An accented letter takes its plain letter's colour.
+    expect(dropCap(long("Émile"))).toBe(dropCap(long("Emile")));
   });
 });

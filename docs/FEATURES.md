@@ -695,7 +695,9 @@ Look > Text.
   anyone else.
 - **Book typography.** Pick "Like a printed book" and long text gets a
   drop cap, hanging quote marks and old-style numbers, and lines that
-  don't end a paragraph on one short word.
+  don't end a paragraph on one short word. "Illuminated" does the same
+  but paints the drop cap like a manuscript's initial: a gold letter on
+  blue, red or green, with a vine behind it and a gold frame.
 - **Your own words in pencil or ink.** Your reviews and notes, the
   notes on a read, why a quote stuck and a loan's note can look
   handwritten, in soft pencil or blue-black ink, while quotes and

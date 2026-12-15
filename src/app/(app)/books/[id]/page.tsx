@@ -6,7 +6,7 @@ import { Library, Pencil, Repeat } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { seriesAnchor } from "@/lib/series-list";
 import { getPreferences, getSession, signedInUser } from "@/lib/current-user";
-import { arrangeBookCards, FORCED_CARD_NOTES, takesDropCap } from "@/lib/book-page";
+import { arrangeBookCards, dropCap, FORCED_CARD_NOTES } from "@/lib/book-page";
 import { similarBooks } from "@/lib/similar-books";
 import { orderByIds } from "@/lib/library-order";
 import type { BookPageCard } from "@/lib/preferences";
@@ -462,7 +462,7 @@ export default async function BookDetailPage({
               // which would otherwise refuse to wrap and overflow on phones.
               <p
                 className="long-text book-prose max-w-prose whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground"
-                data-drop-cap={takesDropCap(book.description) ? "" : undefined}
+                data-drop-cap={dropCap(book.description)}
               >
                 {fineText(book.description)}
               </p>

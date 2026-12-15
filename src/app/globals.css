@@ -7948,10 +7948,10 @@ html[data-long-font] .long-text {
 /* Numbers in long text set the way a book sets them: old-style figures,
    which sit on the line like small letters (1984 reads as part of the
    sentence, not as a row of capitals), in a serif (data-long-serif) or
-   with "Like a printed book". Only where the face has them: Georgia,
+   with "Like a printed book" or "Illuminated". Only where the face has them: Georgia,
    Palatino and most book serifs do; the app's own sans doesn't, and keeps
    its lining ones. */
-html:is([data-long-serif], [data-typography="bookish"]) .long-text {
+html:is([data-long-serif], [data-typography="bookish"], [data-typography="illuminated"]) .long-text {
   font-variant-numeric: oldstyle-nums proportional-nums;
 }
 
@@ -7964,13 +7964,13 @@ html:is([data-long-serif], [data-typography="bookish"]) .long-text {
    the same everywhere and takes the accent too. Quotes lose their rule and hang on a
    large opening quote mark instead. Long text wraps to avoid a last line
    of one short word. */
-html[data-typography="bookish"] .long-text {
+html:is([data-typography="bookish"], [data-typography="illuminated"]) .long-text {
   text-wrap: pretty;
 }
-html[data-typography="bookish"] .book-prose[data-drop-cap]:not(.line-clamp-4) {
+html:is([data-typography="bookish"], [data-typography="illuminated"]) .book-prose[data-drop-cap]:not(.line-clamp-4) {
   display: flow-root;
 }
-html[data-typography="bookish"] .book-prose[data-drop-cap]::first-letter {
+html:is([data-typography="bookish"], [data-typography="illuminated"]) .book-prose[data-drop-cap]::first-letter {
   initial-letter: 3;
   -webkit-initial-letter: 3;
   margin-right: 0.4em;
@@ -7980,7 +7980,7 @@ html[data-typography="bookish"] .book-prose[data-drop-cap]::first-letter {
 }
 /* Firefox has no initial-letter: a floated capital about three lines tall. */
 @supports not ((initial-letter: 3) or (-webkit-initial-letter: 3)) {
-  html[data-typography="bookish"] .book-prose[data-drop-cap]::first-letter {
+  html:is([data-typography="bookish"], [data-typography="illuminated"]) .book-prose[data-drop-cap]::first-letter {
     float: left;
     margin: 0.1em 0.12em 0 0;
     font-size: 3.55em;
@@ -7989,7 +7989,7 @@ html[data-typography="bookish"] .book-prose[data-drop-cap]::first-letter {
 }
 /* Drawn through no-break spaces, not as an inline-block, so it never wraps
    onto a line of its own: three monospace spaces make a box 1.8em wide. */
-html[data-typography="bookish"] .book-prose:not(.line-clamp-4)::after {
+html:is([data-typography="bookish"], [data-typography="illuminated"]) .book-prose:not(.line-clamp-4)::after {
   content: "\a0\a0\a0";
   margin-left: 0.4em;
   font-family: ui-monospace, monospace;
@@ -7998,12 +7998,12 @@ html[data-typography="bookish"] .book-prose:not(.line-clamp-4)::after {
   opacity: 0.8;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 24'%3E%3Cg transform='rotate(14 18 12)'%3E%3Cpath d='M34 12c-4-5-9.5-8.5-14.5-7-3 .9-4.3 3.6-3 6.2.2.3.2.5 0 .8-1.3 2.6 0 5.3 3 6.2 5 1.5 10.5-2 14.5-6.2Z'/%3E%3Cpath d='M16.6 12C12 12 7 10.6 4.4 7.4 3 5.6 4.4 3.4 6.4 4.2c1.2.5 1.4 2 .4 2.7' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
-html[data-typography="bookish"] blockquote.long-text {
+html:is([data-typography="bookish"], [data-typography="illuminated"]) blockquote.long-text {
   position: relative;
   border-left-color: transparent;
   padding-left: 2rem;
 }
-html[data-typography="bookish"] blockquote.long-text::before {
+html:is([data-typography="bookish"], [data-typography="illuminated"]) blockquote.long-text::before {
   content: "\201C";
   position: absolute;
   top: -0.06em;
@@ -8013,6 +8013,74 @@ html[data-typography="bookish"] blockquote.long-text::before {
   font-weight: 500;
   line-height: 1;
   color: color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+/* ── Illuminated capitals ──────────────────────────────────────────────────
+   "Illuminated" in Preferences › Text: everything "Like a printed book"
+   does, but the description's drop cap is painted the way a scribe's
+   initials were: the letter in burnished gold, in Uncial Antiqua's
+   manuscript capitals, on a square of ultramarine, vermilion or verdigris
+   (alternating by letter, as red and blue initials did down a page;
+   dropCapPigment in lib/book-page.ts) with a pale vine scrolling behind it,
+   framed in gold. The hedera at the end is gold too. A painted thing, so
+   the same on every theme. The face is declared here, from the file the
+   font list ships, and only downloaded once a capital needs it. */
+@font-face {
+  font-family: "MyReads Initials";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/uncial-antiqua/latin-normal-400.4aad6ac5e6.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153;
+}
+html[data-typography="illuminated"] .book-prose[data-drop-cap]::first-letter {
+  /* The box, padding and all, runs from the first line's capitals to the
+     third's baseline: the letter inside stands a little short of three
+     lines, with room round it for the vine. The browser sets the letter
+     where a bare one would sit and lets the padding push it down; the
+     negative margin takes it back up. */
+  initial-letter: 2.7 3;
+  -webkit-initial-letter: 2.7 3;
+  margin: -0.4em 0.42em 0 0;
+  padding: 0.18em 0.32em 0.12em;
+  border: 1.5px solid #c39a37;
+  border-radius: 1px;
+  font-family: "MyReads Initials", var(--font-literata), ui-serif, Georgia, serif;
+  font-weight: 400;
+  color: #efcf6a;
+  -webkit-text-stroke: 0.5px #8a6316;
+  text-shadow:
+    0 0.04em 0 #6a4a0c,
+    0 -0.02em 0 #fff2c2;
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23f4e3b0' stroke-width='1.1' stroke-linecap='round'><path d='M4 56C10 44 8 34 16 28s14-2 12 6-10 6-12 1 4-8 8-5'/><path d='M56 4C50 16 52 26 44 32s-14 2-12-6 10-6 12-1-4 8-8 5'/><path d='M6 8c8 2 12 8 10 14M54 52c-8-2-12-8-10-14'/><g fill='%23f4e3b0' stroke='none'><path d='M16 22c-3-2-3-6 0-8 2 3 2 6 0 8Z'/><path d='M44 38c3 2 3 6 0 8-2-3-2-6 0-8Z'/><circle cx='8' cy='34' r='1.4'/><circle cx='52' cy='26' r='1.4'/><circle cx='30' cy='6' r='1.2'/><circle cx='30' cy='54' r='1.2'/></g></svg>") center / 100% 100% no-repeat,
+    radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.14), transparent 65%),
+    var(--pigment);
+  box-shadow:
+    inset 0 0 0 2px var(--pigment),
+    inset 0 0 0 2.8px rgb(239 207 106 / 0.8),
+    0 1px 3px rgb(0 0 0 / 0.3);
+}
+html[data-typography="illuminated"] .book-prose[data-drop-cap] {
+  --pigment: #1d3577;
+}
+html[data-typography="illuminated"] .book-prose[data-drop-cap="red"] {
+  --pigment: #8e2a1c;
+}
+html[data-typography="illuminated"] .book-prose[data-drop-cap="green"] {
+  --pigment: #1f5641;
+}
+@supports not ((initial-letter: 3) or (-webkit-initial-letter: 3)) {
+  html[data-typography="illuminated"] .book-prose[data-drop-cap]::first-letter {
+    margin: 0.2em 0.3em 0 0;
+    padding: 0.08em 0.16em 0.04em;
+    font-size: 3.1em;
+    line-height: 0.95;
+  }
+}
+html[data-typography="illuminated"] .book-prose:not(.line-clamp-4)::after {
+  background: #b8902f;
+  opacity: 1;
 }
 
 /* ── Pencil and paper ──────────────────────────────────────────────────────

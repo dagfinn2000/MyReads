@@ -852,11 +852,12 @@ export function PreferencesForm({
               <FontPreview />
               <Choice
                 label="Book typography"
-                hint="A drop cap opening each book’s description and an ornament closing it, quotes hung on a large quote mark, and old-style numbers where the font has them."
+                hint="A drop cap opening each book’s description and an ornament closing it, quotes hung on a large quote mark, and old-style numbers where the font has them. Illuminated paints the drop cap in gold on colour, like a manuscript’s."
                 value={prefs.typography}
                 options={[
                   { value: "plain", label: "Plain" },
                   { value: "bookish", label: "Like a printed book" },
+                  { value: "illuminated", label: "Illuminated, like a manuscript" },
                 ]}
                 onChange={(v) => update({ typography: v })}
               />

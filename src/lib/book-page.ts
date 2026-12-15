@@ -56,3 +56,17 @@ export function takesDropCap(text: string): boolean {
   const first = text.trim().split("\n")[0];
   return first.length >= DROP_CAP_MIN && /^\p{L}/u.test(first);
 }
+
+/** The colour an illuminated drop cap is painted on: ultramarine,
+ *  vermilion or verdigris, by its letter, the way scribes took turns with
+ *  their pots of colour down a page. */
+export type DropCapPigment = "blue" | "red" | "green";
+const PIGMENTS: DropCapPigment[] = ["blue", "red", "green"];
+
+/** The value for a description's `data-drop-cap`: its pigment when it
+ *  takes a drop cap (takesDropCap), otherwise undefined, for no attribute. */
+export function dropCap(text: string): DropCapPigment | undefined {
+  if (!takesDropCap(text)) return undefined;
+  const letter = text.trim().normalize("NFD").codePointAt(0) ?? 0;
+  return PIGMENTS[letter % PIGMENTS.length];
+}

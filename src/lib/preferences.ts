@@ -110,8 +110,10 @@ export const TEXT_SIZES = ["normal", "large", "larger"] as const;
 
 /** Plain long text, or set like a printed book (globals.css, "Book
  *  typography"): a drop cap and an end ornament on a book's description,
- *  and quotes hung on a large quote mark. */
-export const TYPOGRAPHY_STYLES = ["plain", "bookish"] as const;
+ *  and quotes hung on a large quote mark. Illuminated is the same with the
+ *  drop cap painted like a manuscript's initial, in gold on colour
+ *  (globals.css "Illuminated capitals"). */
+export const TYPOGRAPHY_STYLES = ["plain", "bookish", "illuminated"] as const;
 
 /** How the reader's own words look (globals.css "Pencil and paper"): their
  *  reviews, notes, the notes on a read and why a quote stuck, and the boxes
