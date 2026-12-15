@@ -11681,6 +11681,9 @@ html[data-covers="plain"] .book-backdrop[data-drawn] {
     animation-range:
       0 3rem,
       calc(100% - 3rem) 100%;
+    /* A cover reached with the keyboard is scrolled clear of the fades,
+       ring and all (components/scroll-row-focus.tsx). */
+    scroll-padding-inline: 2.75rem;
   }
   html:not([data-row-edges="cut"]) .scroll-row[dir="rtl"] {
     mask-image: linear-gradient(
