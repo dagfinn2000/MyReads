@@ -111,6 +111,9 @@ describe("parsePreferences", () => {
     expect(parsePreferences({}).starFinish).toBe("plain");
     expect(parsePreferences({ starFinish: "gilt" }).starFinish).toBe("gilt");
     expect(parsePreferences({ starFinish: "silver" }).starFinish).toBe("plain");
+    expect(parsePreferences({}).waxSeal).toBe("off");
+    expect(parsePreferences({ waxSeal: "green" }).waxSeal).toBe("green");
+    expect(parsePreferences({ waxSeal: "purple" }).waxSeal).toBe("off");
     expect(parsePreferences({}).coverTone).toBe("full");
     expect(parsePreferences({ coverTone: "soft" }).coverTone).toBe("soft");
     expect(parsePreferences({ coverTone: "sepia" }).coverTone).toBe("full");

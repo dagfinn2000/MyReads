@@ -30,6 +30,7 @@ export const STYLE_KEYS = [
   "giltEdges",
   "starFinish",
   "bookplate",
+  "waxSeal",
   "coverShadows",
   "dividers",
   "rowEdges",
@@ -59,6 +60,7 @@ export type StyleValues = { [K in StyleKey]?: Fits<K> };
 
 const RIBBON = ["crimson", "navy", "green", "gold"] as const;
 const CELEBRATE = ["confetti", "fireworks", "sparkles", "petals"] as const;
+const WAX = ["red", "green", "blue", "black", "gold"] as const;
 
 /** Every touch on, as MyReads comes. The other styles start from it. */
 const TOUCHES = {
@@ -105,6 +107,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
     giltEdges: "off",
     starFinish: "plain",
     bookplate: "off",
+    waxSeal: "off",
     coverShadows: "off",
     dividers: "plain",
     rowEdges: "cut",
@@ -149,6 +152,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
     coverTone: "full",
     ...TOUCHES,
     starFinish: "plain",
+    waxSeal: "off",
     typography: "plain",
     ownWords: "printed",
     ...MOVING,
@@ -159,6 +163,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
     coverTone: "full",
     ...TOUCHES,
     starFinish: "gilt",
+    waxSeal: WAX,
     typography: ["bookish", "illuminated"],
     ownWords: ["pencil", "ink"],
     ...MOVING,
@@ -171,6 +176,7 @@ export const STYLE_VALUES: Record<StylePreset, StyleValues> = {
     coverTone: "full",
     ...TOUCHES,
     starFinish: "gilt",
+    waxSeal: WAX,
     typography: ["bookish", "illuminated"],
     ownWords: ["ink", "pencil"],
     ...MOVING,
@@ -259,6 +265,7 @@ const QUIET: { [K in StyleKey]: Preferences[K] } = {
   giltEdges: "off",
   starFinish: "plain",
   bookplate: "off",
+  waxSeal: "off",
   coverShadows: "off",
   dividers: "plain",
   rowEdges: "cut",
@@ -295,6 +302,7 @@ const GAUGE_OF: Record<StyleKey, "touches" | "motion" | "sound" | null> = {
   giltEdges: "touches",
   starFinish: "touches",
   bookplate: "touches",
+  waxSeal: "touches",
   coverShadows: "touches",
   dividers: "touches",
   rowEdges: "touches",
