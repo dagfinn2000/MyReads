@@ -245,6 +245,12 @@ export const SHELF_WEARS = ["on", "off"] as const;
  *  globals.css "Dog-ears"). */
 export const DOG_EARS = ["on", "off"] as const;
 
+/** What the bookcases are made of: the Shelf and Spines views' shelves and
+ *  a Year in review's shelf (globals.css "Wooden bookcases"). In the
+ *  theme's own colours, or in a wood whatever the theme: oak, walnut or
+ *  mahogany with its grain, or wood painted white. */
+export const SHELF_WOODS = ["theme", "oak", "walnut", "mahogany", "white"] as const;
+
 /** Covers in their full colours, or softened so a full shelf is calm to
  *  look at, coming back to full colour under the pointer and on the book's
  *  own page (globals.css "Softened covers"). */
@@ -510,6 +516,7 @@ export type CoverTilt = (typeof COVER_TILTS)[number];
 export type ProgressRibbon = (typeof PROGRESS_RIBBONS)[number];
 export type ShelfWearSetting = (typeof SHELF_WEARS)[number];
 export type DogEars = (typeof DOG_EARS)[number];
+export type ShelfWood = (typeof SHELF_WOODS)[number];
 export type GiltEdges = (typeof GILT_EDGES)[number];
 export type CoverTone = (typeof COVER_TONES)[number];
 export type Bookplate = (typeof BOOKPLATES)[number];
@@ -635,6 +642,7 @@ export type Preferences = {
   progressRibbon: ProgressRibbon;
   shelfWear: ShelfWearSetting;
   dogEars: DogEars;
+  shelfWood: ShelfWood;
   giltEdges: GiltEdges;
   coverTone: CoverTone;
   bookplate: Bookplate;
@@ -874,6 +882,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   progressRibbon: "crimson",
   shelfWear: "on",
   dogEars: "on",
+  shelfWood: "theme",
   giltEdges: "on",
   coverTone: "full",
   bookplate: "on",
@@ -1241,6 +1250,7 @@ export function parsePreferences(raw: unknown): Preferences {
     progressRibbon: pick(PROGRESS_RIBBONS, obj.progressRibbon, d.progressRibbon),
     shelfWear: pick(SHELF_WEARS, obj.shelfWear, d.shelfWear),
     dogEars: pick(DOG_EARS, obj.dogEars, d.dogEars),
+    shelfWood: pick(SHELF_WOODS, obj.shelfWood, d.shelfWood),
     giltEdges: pick(GILT_EDGES, obj.giltEdges, d.giltEdges),
     coverTone: pick(COVER_TONES, obj.coverTone, d.coverTone),
     bookplate: pick(BOOKPLATES, obj.bookplate, d.bookplate),

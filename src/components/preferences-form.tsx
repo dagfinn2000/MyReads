@@ -165,6 +165,7 @@ const HTML_ATTRIBUTES: Partial<Record<keyof Preferences, string>> = {
   progressRibbon: "data-ribbon",
   shelfWear: "data-shelf-wear",
   dogEars: "data-dog-ears",
+  shelfWood: "data-shelf-wood",
   giltEdges: "data-gilt-edges",
   ratingStyle: "data-rating-style",
   coverTone: "data-cover-tone",
@@ -754,6 +755,19 @@ export function PreferencesForm({
                   { value: "covers", label: "A row of covers" },
                 ]}
                 onChange={(v) => update({ upNextLook: v })}
+              />
+              <Choice
+                label="Bookcases"
+                hint="The shelves books stand on in the library’s Shelf and Spines views, and a year’s shelf in Year in review."
+                value={prefs.shelfWood}
+                options={[
+                  { value: "theme", label: "In the theme’s colours" },
+                  { value: "oak", label: "Oak" },
+                  { value: "walnut", label: "Walnut" },
+                  { value: "mahogany", label: "Mahogany" },
+                  { value: "white", label: "Painted white" },
+                ]}
+                onChange={(v) => update({ shelfWood: v })}
               />
               <Choice
                 label="Shelf wear"

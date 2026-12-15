@@ -108,6 +108,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Reading progress on covers", section: "Covers and books", hint: "A ribbon hangs from the top of a book you’re reading, down to how far you’ve got.", aka: ["ribbon", "bookmark"] },
   { label: "Reading progress on spines", section: "Covers and books", hint: "In the library’s Spines view, a book you’re reading is in full colour only as far up as you’ve read, and fills up to there as the shelf opens.", aka: ["spine fill"] },
   { label: "Up next on Now reading", section: "Covers and books", hint: "A pile restacks itself when you put your list in another order." },
+  { label: "Bookcases", section: "Covers and books", hint: "Oak, walnut, mahogany or painted white shelves for the Shelf and Spines views and a year’s shelf.", aka: ["wood", "wooden shelves", "shelf colour"] },
   { label: "Shelf wear", section: "Covers and books", hint: "Books untouched for a year or more gather a little dust, and ones read again and again, or rated 4½ stars or more, look well worn." },
   { label: "Dog-eared corners", section: "Covers and books", hint: "A book you stopped reading has its top corner folded down, to keep your place for another go. The page you stopped at shows under the pointer." },
   { label: "Gilt edges", section: "Covers and books", hint: "A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition.", aka: ["gold edges", "gilded", "favourites", "five stars"] },
