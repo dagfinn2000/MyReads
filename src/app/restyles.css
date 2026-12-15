@@ -13230,6 +13230,19 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
     flex: none;
     font-size: 1.1875rem;
   }
+  /* Add book's two tabs: the second goes under the first on the
+     smallest phones rather than past the screen's edge. */
+  .theme-is-metro [data-slot="tabs-list"] {
+    max-width: 100%;
+    height: auto;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    row-gap: 0.25rem;
+  }
+  .theme-is-metro [data-slot="tabs-list"] > [data-slot="tabs-trigger"] {
+    flex: none;
+    height: auto;
+  }
 }
 .theme-is-metro [data-slot="tabs-list"] {
   gap: 1.25rem;
