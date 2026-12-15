@@ -166,6 +166,7 @@ const HTML_ATTRIBUTES: Partial<Record<keyof Preferences, string>> = {
   shelfWear: "data-shelf-wear",
   dogEars: "data-dog-ears",
   giltEdges: "data-gilt-edges",
+  ratingStyle: "data-rating-style",
   coverTone: "data-cover-tone",
   dividers: "data-dividers",
   rowEdges: "data-row-edges",
@@ -775,7 +776,7 @@ export function PreferencesForm({
               />
               <Choice
                 label="Gilt edges"
-                hint="A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition."
+                hint="A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition. Not while you don’t use ratings."
                 value={prefs.giltEdges}
                 options={[
                   { value: "on", label: "Gild my five-star books" },

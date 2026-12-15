@@ -408,7 +408,7 @@ Covers and books (or Motion and sound, where it moves):
 | Spines that fill | A book you're reading is in full colour on its spine only as far as you've read |
 | Shelf wear | Books untouched for a year gather dust; favourites look well worn |
 | Dog-eared corners | A book you stopped has its corner folded down to keep your place |
-| Gilt edges | A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition |
+| Gilt edges | A book you gave five stars has its top and fore-edge in gold leaf, like a fine edition (not while you don’t use ratings) |
 | Softened covers | Off to start with: covers lose some of their colour so a full shelf is calm to look at, and come back to full colour under the pointer and on the book's page |
 | Bookplates | A printed book you own has an "Ex libris" plate with your name and its number in your library |
 | Shadows under covers | A thin shadow, so a pale cover doesn't melt into a pale page |

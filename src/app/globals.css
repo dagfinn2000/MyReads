@@ -10744,8 +10744,12 @@ html[data-cover-tone="soft"] .hero-cover > :is(img, .drawn-cover) {
    gold and the book page's cover a proper edge. With 3D covers on, the
    page edges peeking out at the side are gilt too. Drawn under the
    stickers, the dog-ear and the ribbon, which lie on top of the cover.
-   "Gilt edges" in Preferences (data-gilt-edges) turns it off. */
-html[data-gilt-edges="off"] .cover-gilt {
+   "Gilt edges" in Preferences (data-gilt-edges) turns it off, and so does
+   "Don't use ratings" (data-rating-style): with no stars anywhere, gold
+   on some books would rank them by ratings the reader chose not to see
+   (an import from Goodreads brings its five stars along). */
+html[data-gilt-edges="off"] .cover-gilt,
+html[data-rating-style="off"] .cover-gilt {
   display: none;
 }
 .cover-gilt {
@@ -10775,10 +10779,10 @@ html[data-gilt-edges="off"] .cover-gilt {
     linear-gradient(180deg, #9a7628, #ecd58a 18%, #b8913a 45%, #f0dc96 75%, #a4802f);
   box-shadow: -0.5px 0 0 var(--gilt-seam);
 }
-html[data-cover-3d]:not([data-gilt-edges="off"]) .book-cover[data-gilt] {
+html[data-cover-3d]:not([data-gilt-edges="off"], [data-rating-style="off"]) .book-cover[data-gilt] {
   --cover-pages: #d8b866;
 }
-html.dark[data-cover-3d]:not([data-gilt-edges="off"]) .book-cover[data-gilt] {
+html.dark[data-cover-3d]:not([data-gilt-edges="off"], [data-rating-style="off"]) .book-cover[data-gilt] {
   --cover-pages: #c7a554;
 }
 

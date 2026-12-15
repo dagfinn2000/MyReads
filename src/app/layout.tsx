@@ -264,6 +264,7 @@ export default async function RootLayout({
       data-shelf-wear={prefs?.shelfWear}
       data-dog-ears={prefs?.dogEars}
       data-gilt-edges={prefs?.giltEdges}
+      data-rating-style={prefs?.ratingStyle}
       data-cover-tone={prefs?.coverTone}
       data-dividers={prefs?.dividers}
       data-row-edges={prefs?.rowEdges}
