@@ -90,14 +90,19 @@ jobs:
   docker:
     runs-on: ubuntu-latest
 
+    # The server refuses a known or short AUTH_SECRET (lib/auth-secret.ts),
+    # so the check makes a real one, as the setup steps tell an operator to.
+    env:
+      POSTGRES_PASSWORD: ci
+
     steps:
       - uses: actions/checkout@v5
 
+      - name: Make an AUTH_SECRET
+        run: echo "AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
       - name: Build and start with Docker Compose
         run: docker compose up --build --detach --wait --wait-timeout 300
-        env:
-          POSTGRES_PASSWORD: ci
-          AUTH_SECRET: ci-secret-for-the-compose-check
 
       - name: Sign-in page answers
         run: curl --fail --silent --show-error --output /dev/null http://localhost:3000/login
@@ -115,13 +120,20 @@ jobs:
       # a script that can't load or reach the database only shows up here.
       - name: Housekeeping scripts run in the image
         run: docker compose exec -T app node scripts/prune-metadata-cache.mjs | grep 'pruned'
-        env:
-          POSTGRES_PASSWORD: ci
-          AUTH_SECRET: ci-secret-for-the-compose-check
+
+      # Someone who skips "paste the output of openssl rand" keeps the
+      # example from .env.example, which would let anyone sign in as anyone.
+      # The server must stop and say why rather than start.
+      - name: The example AUTH_SECRET stops the server
+        run: |
+          if docker compose run --rm -e AUTH_SECRET=generate-a-random-32-byte-base64-string app > refused.log 2>&1; then
+            cat refused.log
+            echo "The server started with the example AUTH_SECRET"
+            exit 1
+          fi
+          cat refused.log
+          grep -q "AUTH_SECRET is still the example value" refused.log
 
       - name: Container logs
         if: failure()
         run: docker compose logs
-        env:
-          POSTGRES_PASSWORD: ci
-          AUTH_SECRET: ci-secret-for-the-compose-check
