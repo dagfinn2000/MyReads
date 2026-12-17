@@ -6,7 +6,9 @@ people who use it, and change it to fit their own server: who runs it,
 how to reach them, and how often backups leave the machine.
 
 Everything below lives on the server you sign in to. MyReads sends
-nothing to its makers, has no analytics, and shows no ads.
+nothing to its makers, has no analytics, and shows no ads. It asks search
+engines not to list the server or its sign-in page (`robots.txt` and a
+`noindex` tag).
 
 ## What's kept
 
