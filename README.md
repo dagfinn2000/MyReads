@@ -125,6 +125,14 @@ The first start builds the app, so it takes a few minutes.
 setting, email, backups, moving to another server, and what to do when
 something goes wrong.
 
+## Security and privacy
+
+[How MyReads protects your data](docs/SECURITY-MODEL.md) says what it
+defends against and has a checklist for running a server safely.
+[What MyReads keeps about you](docs/PRIVACY.md) is a page to share with
+the people who use your server. Found a security problem? Report it
+privately, as [SECURITY.md](SECURITY.md) explains.
+
 ## Development
 
 MyReads is a [Next.js](https://nextjs.org/) app with PostgreSQL and

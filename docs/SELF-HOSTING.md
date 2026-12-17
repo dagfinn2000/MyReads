@@ -15,6 +15,7 @@ settings, keep your books backed up, and fix the usual problems. The
 - [Where your data is](#where-your-data-is)
 - [Cleaning up cover images](#cleaning-up-cover-images)
 - [Who signed in: the security log](#who-signed-in-the-security-log)
+- [If you think your server was broken into](#if-you-think-your-server-was-broken-into)
 - [When something goes wrong](#when-something-goes-wrong)
 
 ## What you need
@@ -264,6 +265,11 @@ server:
 docker compose cp app:/app/data/backups ./myreads-backups
 ```
 
+Backups are plain zip files holding every library, its notes and the
+monthly email's address, so keep copies that leave the server on
+encrypted storage: an encrypted disk, or an encrypted backup tool such as
+restic or Borg.
+
 What's inside a backup is described in
 [BACKUP-FORMAT.md](BACKUP-FORMAT.md), and the addresses a script can
 download one from in [API.md](API.md#backups).
@@ -338,6 +344,26 @@ docker compose logs app | grep '"username":"dagny"'         # one account
 Docker keeps the last 100 MB of the log (ten files of 10 MB), which is
 months of a household's sign-ins. Errors are logged the same way, with
 `"kind":"server-error"`.
+
+## If you think your server was broken into
+
+For example after the security log shows sign-ins you don't recognise:
+
+1. **Sign everyone out.** Make a new secret with `openssl rand -base64
+   32`, put it in `.env` as `AUTH_SECRET`, and run `docker compose up -d`.
+   Every session ends at once.
+2. **Have every reader change their password**, and remove passkeys they
+   don't recognise (Account › Signing in). Change `POSTGRES_PASSWORD` too
+   if `.env` may have been read ([how](#when-something-goes-wrong)).
+3. **Read the log** to see what happened and since when:
+   `docker compose logs app | grep '"security"'`
+   ([the security log](#who-signed-in-the-security-log)).
+4. **Restore if needed.** If libraries were changed or deleted, each
+   reader can restore a backup from before it happened on the Account
+   page's Backup card.
+5. **Update MyReads** ([Updating](#updating)), and if you think MyReads
+   itself had a hole, report it privately
+   ([SECURITY.md](../SECURITY.md)).
 
 ## When something goes wrong
 
