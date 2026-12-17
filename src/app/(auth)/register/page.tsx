@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/current-user";
 import { usableInvite } from "@/lib/friends";
+import { registrationOpen } from "@/lib/registration";
 import { searchParam } from "@/lib/utils";
 import { RegisterForm } from "@/components/register-form";
 
@@ -30,7 +31,7 @@ export default async function RegisterPage({
     <RegisterForm
       invite={invite ? { token: invite.id, inviter: invite.inviter } : null}
       inviteGone={!!token && !invite}
-      closed={process.env.DISABLE_REGISTRATION === "true"}
+      closed={!(await registrationOpen())}
     />
   );
 }

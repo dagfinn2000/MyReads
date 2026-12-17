@@ -61,12 +61,12 @@ To see whether it's ready, run `docker compose ps`: the app says
 
 ## First steps
 
-- **Close registration.** Once you have your account, add
-  `DISABLE_REGISTRATION=true` to `.env` and run `docker compose up -d`
-  again, so nobody else can sign up. Each account has its own library.
-  To bring someone in later, make an invite link on your Friends page:
-  it works even with registration closed. To stop invite links too, add
-  `DISABLE_INVITES=true`.
+- **Invite the others.** Once your account exists, sign-up closes by
+  itself, so strangers who find the server can't make accounts. To bring
+  someone in, make an invite link on your Friends page and send it to
+  them. Each account has its own library. To let anyone sign up instead,
+  add `REGISTRATION=open` to `.env` and run `docker compose up -d`; to
+  stop invite links too, add `DISABLE_INVITES=true`.
 - **Set up HTTPS** if you want the phone features. See below.
 - **Download a backup** from the Account page now and then, and keep it
   somewhere other than the server. See [Backups](#backups).
@@ -170,7 +170,7 @@ made in the app instead (on the Account page).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `DISABLE_REGISTRATION` | `false` | `true` stops new accounts from being made, except with an invite link. |
+| `REGISTRATION` | `first` | Who can sign up without an invite link: `first` (only the first account), `open` (anyone) or `closed` (nobody). `DISABLE_REGISTRATION=true`, the older setting, means `closed`. |
 | `DISABLE_INVITES` | `false` | `true` turns off invite links, so with registration closed no one new can join. |
 | `APP_PORT` | `3000` | The port MyReads is on. `127.0.0.1:3000` keeps it to this machine. |
 | `GOOGLE_BOOKS_API_KEY` | none | Adds Google Books to search, which often has better descriptions and page counts. |

@@ -31,7 +31,8 @@ export function RegisterForm({
   invite?: { token: string; inviter: string } | null;
   /** The address had an invite that no longer works. */
   inviteGone?: boolean;
-  /** DISABLE_REGISTRATION is set on the server. */
+  /** The server takes no new accounts without an invite
+   *  (lib/registration.ts). */
   closed?: boolean;
 }) {
   const router = useRouter();
