@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
+import { sessionOutlived } from "@/lib/session-limit";
 
 /**
  * Edge-safe half of the Auth.js configuration.
@@ -45,10 +46,16 @@ export const authConfig = {
       if (nextUrl.pathname === "/offline") return true;
       return !!auth?.user;
     },
-    /** Persist the user id into the JWT at sign-in. */
+    /** Persist the user id into the JWT at sign-in. Afterwards the proxy
+     *  turns away a cookie past its 30 days (lib/session-limit.ts), which
+     *  needs no database; whether it was signed out of is checked in
+     *  auth.ts, where every page and action reads the session. */
     jwt({ token, user }) {
-      if (user) token.id = user.id;
-      return token;
+      if (user) {
+        token.id = user.id;
+        return token;
+      }
+      return sessionOutlived(token) ? null : token;
     },
     /** Expose the user id on the session object (see types/next-auth.d.ts). */
     session({ session, token }) {

@@ -5,10 +5,11 @@ import { prisma } from "@/lib/prisma";
 /**
  * Signing in and staying signed in (src/auth.ts), against a real database:
  * the password check, its throttle, and session revocation. A session is a
- * JWT with no row behind it, so the only thing that ends one early is the
- * account's tokenVersion moving on: a password change, "Sign out
- * everywhere else" or a deleted account must each stop old cookies, and
- * nothing a cookie holder can send may move a cookie along by itself.
+ * JWT with no row behind it, so what ends one early is the account's
+ * tokenVersion moving on (a password change, "Sign out everywhere else" or
+ * a deleted account must each stop old cookies, and nothing a cookie holder
+ * can send may move a cookie along by itself), or Sign out listing its id
+ * (lib/session-ids.ts). Every session also ends 30 days after sign-in.
  *
  * Auth.js itself is stood in for: what's under test is the config MyReads
  * hands it (its authorize and jwt callbacks), driven the way Auth.js
@@ -23,6 +24,7 @@ interface Provider {
 }
 interface Config {
   providers: Provider[];
+  events: { signOut: (message: { token: Token | null }) => Promise<void> };
   callbacks: {
     jwt: (args: { token: Token; user?: unknown; trigger?: string; session?: unknown }) => Promise<Token | null>;
     session: (args: { session: { user?: { id?: string } }; token: Token }) => unknown;
@@ -49,8 +51,11 @@ vi.mock("next-auth", () => {
         handlers: {},
         signIn: async () => undefined,
         auth: async () => (state.token ? { user: { id: state.token.id } } : null),
+        // What Auth.js does on sign out with JWT sessions: hands the
+        // cookie's token to the signOut event, then clears the cookie.
         signOut: async (opts: unknown) => {
           state.signOuts.push(opts);
+          await state.config.events.signOut({ token: state.token });
           state.token = null;
         },
         // What Auth.js does with a session update: runs the jwt callback
@@ -70,7 +75,10 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
 await import("@/auth");
+const { authConfig } = await import("@/auth.config");
 const { loginLimiter } = await import("@/lib/rate-limit");
+const { forgetEndedSignOuts } = await import("@/lib/session-ids");
+const { SESSION_LIMIT_SECONDS } = await import("@/lib/session-limit");
 const { changePassword, deleteAccount } = await import("@/lib/actions/account");
 const { signOutEverywhereElse } = await import("@/lib/actions/passkeys");
 const { keepSessionProof } = await import("@/lib/session-keep");
@@ -195,8 +203,35 @@ describe("staying signed in", () => {
     expect(session.user.id).toBe(userId);
   });
 
-  it("keeps a cookie made before token versions existed working", async () => {
-    expect(await stillSignedIn({ id: userId })).toBe(true);
+  it("gives each sign-in an id and a sign-in time of its own", async () => {
+    const [a, b] = [await sessionFor(userId), await sessionFor(userId)];
+    expect(a.sid).toEqual(expect.any(String));
+    expect(a.sid).not.toBe(b.sid);
+    expect(Math.abs((a.signedInAt as number) - Date.now() / 1000)).toBeLessThan(5);
+  });
+
+  it("sends a cookie from before sessions had ids to sign in once more", async () => {
+    // It could neither be signed out of nor told apart from a copy.
+    expect(await stillSignedIn({ id: userId })).toBe(false);
+    expect(await stillSignedIn({ id: userId, tokenVersion: 0 })).toBe(false);
+    const token = await sessionFor(userId);
+    expect(await stillSignedIn({ ...token, sid: undefined })).toBe(false);
+    expect(await stillSignedIn({ ...token, signedInAt: undefined })).toBe(false);
+  });
+
+  it("ends a session 30 days after sign-in, however often it was renewed", async () => {
+    const token = await sessionFor(userId);
+    const daysAgo = (days: number) => ({ ...token, signedInAt: Math.floor(Date.now() / 1000) - days * 86_400 });
+    expect(await stillSignedIn(daysAgo(29))).toBe(true);
+    expect(await stillSignedIn(daysAgo(31))).toBe(false);
+    expect(await stillSignedIn({ ...token, signedInAt: (token.signedInAt as number) - SESSION_LIMIT_SECONDS })).toBe(false);
+    // Nor one that claims to have signed in tomorrow.
+    expect(await stillSignedIn(daysAgo(-1))).toBe(false);
+    // The proxy turns it away too, without the database.
+    const lean = authConfig.callbacks.jwt as unknown as (args: { token: Token }) => Token | null;
+    expect(lean({ token: daysAgo(29) })).not.toBeNull();
+    expect(lean({ token: daysAgo(31) })).toBeNull();
+    expect(lean({ token: { id: userId } })).toBeNull();
   });
 
   it("ends a session whose account was deleted, or that names no account", async () => {
@@ -228,6 +263,49 @@ describe("staying signed in", () => {
     expect(await update({ keepSession: keepSessionProof(userId, 1, Date.now() - 61_000) })).toBeNull();
     // Only the server's own proof for this account moves it.
     expect(await update({ keepSession: keepSessionProof(userId, 1) })).toMatchObject({ id: userId, tokenVersion: 1 });
+  });
+});
+
+describe("signing out", () => {
+  it("ends the session on the server too, so a copy of its cookie stops working", async () => {
+    state.token = await sessionFor(userId);
+    const copy = { ...state.token };
+    const otherBrowser = await sessionFor(userId);
+    expect(await stillSignedIn(copy)).toBe(true);
+
+    const { signOut } = await import("@/auth");
+    await signOut({ redirectTo: "/login" });
+
+    expect(state.token).toBeNull();
+    expect(await stillSignedIn(copy)).toBe(false);
+    // Signing out in one browser leaves the reader's others signed in.
+    expect(await stillSignedIn(otherBrowser)).toBe(true);
+    const row = await prisma.signedOutSession.findUniqueOrThrow({ where: { id: copy.sid as string } });
+    expect(row.userId).toBe(userId);
+    expect(row.expiresAt.getTime()).toBe(((copy.signedInAt as number) + SESSION_LIMIT_SECONDS) * 1000);
+  });
+
+  it("signs out without complaint when there's nothing to record", async () => {
+    const { signOut } = await import("@/auth");
+    for (const token of [null, { id: userId }, { ...(await sessionFor(userId)), id: "no-such-account" }]) {
+      state.token = token;
+      await expect(signOut({ redirectTo: "/login" })).resolves.toBeUndefined();
+    }
+  });
+
+  it("forgets a signed-out session once it would have ended anyway", async () => {
+    const ended = { ...(await sessionFor(userId)), signedInAt: Math.floor(Date.now() / 1000) - SESSION_LIMIT_SECONDS - 60 };
+    const recent = await sessionFor(userId);
+    const { signOut } = await import("@/auth");
+    for (const token of [ended, recent]) {
+      state.token = token;
+      await signOut({ redirectTo: "/login" });
+    }
+    expect(await forgetEndedSignOuts(new Date())).toBeGreaterThanOrEqual(1);
+    const left = await prisma.signedOutSession.findMany({ where: { userId }, select: { id: true } });
+    expect(left.map((r) => r.id)).toEqual([recent.sid]);
+    // Still refused: a listed id is the only thing that stops a copy.
+    expect(await stillSignedIn(recent)).toBe(false);
   });
 });
 
