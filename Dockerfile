@@ -77,28 +77,33 @@ RUN --mount=type=cache,id=myreads-npm,target=/root/.npm \
     npm install -g --no-audit --no-fund --prefer-offline prisma@7.10.1
 
 # The covers and backups volumes start out as copies of these folders,
-# owner included, so the app's own user can write to both.
+# owner included, so the app's own user can write to both. That and Next's
+# cache of resized images are all it may write: the app's code below
+# stays root's, readable but not writable by the user it runs as, so a
+# server process that was ever tricked into writing files couldn't change
+# its own code.
 RUN addgroup -S nodejs -g 1001 && adduser -S nextjs -u 1001 -G nodejs && \
-    mkdir -p /app/data/covers /app/data/backups && chown -R nextjs:nodejs /app/data
+    mkdir -p /app/data/covers /app/data/backups /app/.next/cache && \
+    chown -R nextjs:nodejs /app/data /app/.next/cache
 
 # Everything that doesn't come out of `next build` first, straight from the
 # source, so these layers stay cached while the app's code changes.
-COPY --chown=nextjs:nodejs --chmod=755 docker-entrypoint.sh ./
-COPY --chown=nextjs:nodejs prisma ./prisma
-COPY --chown=nextjs:nodejs prisma.config.ts ./
+COPY --chmod=755 docker-entrypoint.sh ./
+COPY prisma ./prisma
+COPY prisma.config.ts ./
 # Housekeeping scripts run by the entrypoint (metadata cache prune) and by
 # hand (orphaned cover prune). They resolve @prisma/client and
 # @prisma/adapter-pg out of the standalone bundle's node_modules.
-COPY --chown=nextjs:nodejs scripts ./scripts
+COPY scripts ./scripts
 # Standalone output deliberately omits public/ — without this copy the PWA
 # icons 404 in production and Android silently ignores the manifest.
-COPY --chown=nextjs:nodejs public ./public
+COPY public ./public
 
 # The server's node_modules, then the rest of the standalone bundle. A code
 # change usually leaves the first layer identical, and so cached.
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone-node_modules ./node_modules
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder /app/.next/standalone-node_modules ./node_modules
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 
 USER nextjs
 EXPOSE 3000

@@ -128,6 +128,16 @@ jobs:
       - name: Housekeeping scripts run in the image
         run: docker compose exec -T app node scripts/prune-metadata-cache.mjs | grep 'pruned'
 
+      # The app's code belongs to root, so the server process can't rewrite
+      # it; only its data folders and Next's image cache are its own.
+      - name: The server can't change its own code
+        run: |
+          if docker compose exec -T app sh -c 'touch /app/server.js' 2>/dev/null; then
+            echo "::error::The app's user can write to its own code."
+            exit 1
+          fi
+          docker compose exec -T app sh -c 'for d in /app/data/covers /app/data/backups /app/.next/cache; do touch "$d/.write-check" && rm "$d/.write-check" || exit 1; done'
+
       # Someone who skips "paste the output of openssl rand" keeps the
       # example from .env.example, which would let anyone sign in as anyone.
       # The server must stop and say why rather than start.
