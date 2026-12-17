@@ -10732,7 +10732,10 @@ html[data-cover-3d] .book-cover::after {
    cover a proper ribbon. "Reading progress on covers" in Preferences
    (data-ribbon on <html>) picks the colour, or the plain bar under the
    cover (.cover-bar) that the ribbon replaced. The Spines view's bookmark
-   takes the same colour. */
+   takes the same colour. It hangs over the frame's edge, outside the
+   lines a drawn cover's title and author keep to (and a marbled cover's
+   label), so it never hides a letter: 12% in, it hid the end of "A Wizard
+   of Earthsea" on the book page. */
 html {
   --ribbon: #a3172f;
 }
@@ -10757,7 +10760,7 @@ html[data-ribbon="bar"] .cover-ribbon {
 .cover-ribbon {
   position: absolute;
   top: 0;
-  right: 12%;
+  right: 4.5%;
   width: clamp(3px, 7.5cqi, 1rem);
   height: calc(16% + var(--ribbon-at, 0) * 84%);
   filter: drop-shadow(0.5px 1px 1px rgb(0 0 0 / 0.45));
