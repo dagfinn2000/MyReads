@@ -1,0 +1,72 @@
+# What MyReads keeps about you
+
+What a MyReads server stores about each reader, who else sees any of it,
+and how long it's kept. Whoever runs a server can hand this page to the
+people who use it, and change it to fit their own server: who runs it,
+how to reach them, and how often backups leave the machine.
+
+Everything below lives on the server you sign in to. MyReads sends
+nothing to its makers, has no analytics, and shows no ads.
+
+## What's kept
+
+| What | Why | Where |
+| --- | --- | --- |
+| Your username | To sign you in, and so friends can find you | Database |
+| Your password, as a bcrypt hash (never the password itself) | To check it when you sign in | Database |
+| Your passkeys' public keys and the names you give them (never anything secret) | To check a passkey sign-in | Database |
+| Your books, shelves, ratings, reviews, notes, quotes, moods, reading history, goals, challenges, loans and settings | It's your library | Database, and in backups |
+| Cover photos you upload | To show them | The `covers` folder |
+| Your email address, only if you turn on the monthly email | To send it | Database (your settings) |
+| A place for the weather, only if you turn on Weather outside, rounded to about 10 km | To ask what the weather is | Database (your settings) |
+| Each browser that takes reading reminders: its push address and a name like "Firefox on Linux" | To send the reminder | Database |
+| Your friends, what you share with them, and invite links you've made | For sharing | Database |
+| Sign-ins, failed sign-ins and account changes, with your username and the address you came from | To notice and trace a break-in | The server's log |
+| The addresses that recently got a password wrong | To slow down guessing | The server's memory, only for 15 minutes to an hour |
+
+## Who else sees it
+
+- **Your friends** on the same server see what you share with them under
+  Friends › What friends can see, and the shelves you share. Nothing else.
+- **Whoever runs the server** can read everything on it, as with any
+  self-hosted app.
+- **Book catalogues.** When you search for a book or scan a barcode, the
+  server sends what you typed, or the ISBN, to Open Library
+  (openlibrary.org) and the National Library of Norway (api.nb.no), and
+  to Google Books (googleapis.com) if the server has a key for it. They
+  see the server's address, not yours, and nothing about who asked.
+- **Cover hosts.** Your browser loads covers from wherever they're kept,
+  such as covers.openlibrary.org, so those sites see your address. A
+  cover you upload, or one the server saved, comes from the server
+  itself.
+- **Open-Meteo** (open-meteo.com), only with Weather outside on: your
+  browser asks it for the weather at your rounded place.
+- **Push services**, only with reading reminders on: the server sends an
+  encrypted reminder through your browser's own service (Google's,
+  Mozilla's or Apple's), which can't read it.
+- **Your server's mail service**, only with the monthly email on: it
+  carries the email to your address.
+
+## How long it's kept
+
+- **Your library** is kept until you delete it.
+- **A book you delete** waits 30 days in Recently deleted, then goes for
+  good.
+- **Nightly backups** keep the newest 7 copies of each library by default
+  (`BACKUP_KEEP`).
+- **Book search answers** are kept for a week, so a search works when a
+  catalogue is down.
+- **The security log** keeps the newest 100 MB, which is months on a
+  household's server.
+- **A session you sign out of** is remembered for up to 30 days, so a
+  copy of its cookie can't be used.
+- **Delete account**, on the Account page, removes your library,
+  covers, settings, passkeys, friends and the server's backups of it at
+  once. Lines in the security log stay until the log rotates out. A
+  backup you downloaded yourself is yours to delete.
+
+## Taking it with you
+
+**Download backup** on the Account page saves everything in your library
+as a zip, and **Download CSV** saves it in the layout Goodreads and
+StoryGraph import. Both work at any time, and need nobody's permission.
