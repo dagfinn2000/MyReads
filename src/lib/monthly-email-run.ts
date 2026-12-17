@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { requireAuthSecret } from "@/lib/auth-secret";
 import { calendarDay, zonedDayStart } from "@/lib/dates";
 import { ReadingStatus } from "@/lib/enums";
 import { goalReadingDays } from "@/lib/goal-progress";
@@ -171,7 +172,7 @@ export function emailSite(prefs: Pick<Preferences, "emailSite">): string | null 
  *  the account and the address, so it stops working when either changes. */
 export function unsubscribeToken(userId: string, address: string): string {
   return crypto
-    .createHmac("sha256", process.env.AUTH_SECRET ?? "")
+    .createHmac("sha256", requireAuthSecret())
     .update(`monthly-email:${userId}:${address.toLowerCase()}`)
     .digest("base64url")
     .slice(0, 32);

@@ -40,7 +40,9 @@ MyReads runs as two containers: the app, and a PostgreSQL database.
 2. Open `.env` in a text editor and change two values:
    - `POSTGRES_PASSWORD`: any long random string. Pick it now: the
      database keeps the password it was first started with.
-   - `AUTH_SECRET`: paste the output of `openssl rand -base64 32`.
+   - `AUTH_SECRET`: paste the output of `openssl rand -base64 32`. MyReads
+     won't start with the example value or anything shorter than 32
+     characters, since anyone who knows it could sign in as any reader.
 
 3. Start MyReads:
 
@@ -299,6 +301,12 @@ docker compose logs -f app   # what it's doing (Ctrl+C to stop watching)
 **`docker compose up` stops with "Set POSTGRES_PASSWORD in .env" or "Set
 AUTH_SECRET in .env".** The value is missing from `.env`, or `.env` isn't
 in the folder you ran the command in.
+
+**The app keeps restarting, and its log says "AUTH_SECRET is still the
+example value" (or "is N characters long", or "is a simple pattern").**
+Make a real one with `openssl rand -base64 32`, put it in `.env` as
+`AUTH_SECRET`, and run `docker compose up -d`. A new secret signs everyone
+out once.
 
 **The page doesn't open after the first start.** The first build takes a
 few minutes. Wait until `docker compose ps` says `healthy`.

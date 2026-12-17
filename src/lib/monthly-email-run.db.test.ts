@@ -13,6 +13,9 @@ import { prisma } from "@/lib/prisma";
  * the links use, and the link that stops it without signing in.
  */
 
+// The stop link is signed with AUTH_SECRET; CI's database job sets none.
+process.env.AUTH_SECRET ??= "monthly-email-db-test-secret-0123456789";
+
 let currentUserId: string | null = null;
 vi.mock("@/auth", () => ({
   auth: async () => (currentUserId ? { user: { id: currentUserId } } : null),
