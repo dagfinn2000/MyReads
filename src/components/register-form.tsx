@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { shakeNo } from "@/lib/motion";
+import { PASSWORD_MIN_LENGTH } from "@/lib/password-length";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -170,12 +171,17 @@ export function RegisterForm({
               type="password"
               autoComplete="new-password"
               required
-              minLength={8}
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={72}
+              aria-describedby="password-hint"
             />
+            <p id="password-hint" className="text-xs text-muted-foreground">
+              At least {PASSWORD_MIN_LENGTH} characters. A few words you&apos;ll remember make a good one.
+            </p>
           </div>
           <div className="auth-row grid gap-2" style={{ "--i": 3 } as React.CSSProperties}>
             <Label htmlFor="confirm">Confirm password</Label>
-            <Input id="confirm" name="confirm" type="password" required minLength={8} />
+            <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} />
           </div>
           {error && <p role="alert" className="auth-error text-sm text-destructive">{error}</p>}
           <Button

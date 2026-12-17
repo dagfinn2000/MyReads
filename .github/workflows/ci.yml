@@ -113,7 +113,7 @@ jobs:
         run: >-
           curl --fail --silent --show-error --output /dev/null
           -H 'Content-Type: application/json'
-          -d '{"username":"ci-check","password":"ci-check-password-123"}'
+          -d '{"username":"ci-check","password":"quiet shelves of autumn books"}'
           http://localhost:3000/api/register
 
       # The entrypoint runs this on every start but never stops for it, so

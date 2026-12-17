@@ -846,6 +846,12 @@ The `g` keys work for the pages in your top bar.
 
 ## Signing in
 
+- **Passwords** are at least 15 characters, as NIST's guidance for
+  passwords asks; a few words you'll remember make a good one. There are
+  no rules about digits or symbols, but a password on a list of common or
+  leaked ones, an easy pattern like `abcdefghijklmnop`, or one with your
+  username in it is refused. A password set before this rule keeps
+  working.
 - **Passkeys.** On the Account page under Signing in, add a passkey after
   typing your password. Then sign in with your fingerprint, face or
   screen lock instead of your password. Your password still works too.

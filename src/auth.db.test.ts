@@ -323,7 +323,16 @@ describe("changing the password", () => {
   it("refuses a new password that's too short", async () => {
     state.token = await sessionFor(userId);
     const result = await changePassword({}, form({ currentPassword: PASSWORD, newPassword: "short" }));
-    expect(result.error).toMatch(/at least/i);
+    expect(result.error).toMatch(/at least 15/i);
+  });
+
+  it("refuses a common new password, and one with the username in it", async () => {
+    state.token = await sessionFor(userId);
+    const change = (newPassword: string) => changePassword({}, form({ currentPassword: PASSWORD, newPassword }));
+    expect((await change("passwordpassword")).error).toMatch(/common or leaked/);
+    expect((await change(`all about ${username} and books`)).error).toMatch(/username/);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(user.passwordHash).toBe(passwordHash);
   });
 
   it("signs in with the new password only, and signs out every session, this one too", async () => {

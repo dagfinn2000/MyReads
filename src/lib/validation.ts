@@ -4,6 +4,7 @@ import { normalizeIsbn } from "@/lib/isbn";
 import { CHAPTER_MAX, tidyChapter } from "@/lib/book-notes";
 import { parseStopReason } from "@/lib/stop-reasons";
 import { DAY_MS } from "@/lib/dates";
+import { passwordProblem } from "@/lib/password-rules";
 
 /**
  * What a stored cover URL may be: a cover kept on this server
@@ -28,10 +29,11 @@ export function passwordBytes(password: string): number {
   return new TextEncoder().encode(password).length;
 }
 
-/** Shared by registration and the change-password form. */
+/** Shared by registration and the change-password form: at least 15
+ *  characters and not a common or easily guessed one (lib/password-rules.ts),
+ *  which also checks it against the username where that's known. */
 export const passwordSchema = z
   .string()
-  .min(8, "Password must be at least 8 characters")
   // bcrypt only uses the first 72 bytes; reject rather than silently
   // truncate. Counted in bytes, not characters: 40 "ø"s are 80 bytes, and
   // bcrypt would treat any password starting with the same 36 as this one.
@@ -39,20 +41,31 @@ export const passwordSchema = z
   .refine(
     (p) => passwordBytes(p) <= PASSWORD_MAX_BYTES,
     "Password must be at most 72 characters (æ, ø and å count as two, emoji as four)",
-  );
+  )
+  .superRefine((p, ctx) => {
+    const problem = passwordProblem(p);
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  });
 
-export const registerSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3, "Username must be at least 3 characters")
-    .max(32, "Username must be at most 32 characters")
-    .regex(
-      /^[a-zA-Z0-9._-]+$/,
-      "Username may only contain letters, numbers, and . _ -",
-    ),
-  password: passwordSchema,
-});
+export const registerSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .min(3, "Username must be at least 3 characters")
+      .max(32, "Username must be at most 32 characters")
+      .regex(
+        /^[a-zA-Z0-9._-]+$/,
+        "Username may only contain letters, numbers, and . _ -",
+      ),
+    password: passwordSchema,
+  })
+  .superRefine(({ username, password }, ctx) => {
+    // Only what the username adds: the password's own problems are
+    // reported once, above.
+    const problem = passwordProblem(password) ? null : passwordProblem(password, username);
+    if (problem) ctx.addIssue({ code: "custom", path: ["password"], message: problem });
+  });
 
 /** Account page: change password. The current password re-proves identity —
  *  a stolen session cookie alone must not be enough to take the account. */

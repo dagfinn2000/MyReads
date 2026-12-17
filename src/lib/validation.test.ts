@@ -7,6 +7,7 @@ import {
   passwordSchema,
   pastReadSchema,
   readingSchema,
+  registerSchema,
 } from "@/lib/validation";
 import bcrypt from "bcryptjs";
 
@@ -245,11 +246,23 @@ describe("loanSchema", () => {
 describe("passwordSchema", () => {
   const ok = (p: string) => passwordSchema.safeParse(p).success;
 
-  it("takes 8 to 72 plain characters", () => {
-    expect(ok("1234567")).toBe(false);
-    expect(ok("12345678")).toBe(true);
-    expect(ok("x".repeat(72))).toBe(true);
-    expect(ok("x".repeat(73))).toBe(false);
+  it("takes 15 to 72 plain characters, and no common or easy ones", () => {
+    expect(ok("a short phrase")).toBe(false);
+    expect(ok("a longer phrase")).toBe(true);
+    const phrase = "the quiet library by the harbour where gulls cry and rain falls on tins";
+    expect(phrase.length).toBe(71);
+    expect(ok(`${phrase}s`)).toBe(true);
+    expect(ok(`${phrase}s!`)).toBe(false);
+    expect(ok("passwordpassword")).toBe(false);
+    expect(ok("1234567890123456")).toBe(false);
+  });
+
+  it("keeps the username out of a new account's password", () => {
+    const sign = (username: string, password: string) => registerSchema.safeParse({ username, password });
+    expect(sign("gulls", "the quiet harbour gulls cry").error?.issues[0]?.message).toMatch(/username/);
+    expect(sign("gulls", "the quiet harbour terns cry").success).toBe(true);
+    // A password with problems of its own reports them once, not twice.
+    expect(sign("gulls", "short").error?.issues).toHaveLength(1);
   });
 
   // bcrypt reads only the first 72 bytes, so a longer password would match
@@ -262,9 +275,10 @@ describe("passwordSchema", () => {
     expect(ok(long)).toBe(false);
     expect(passwordSchema.safeParse(long).error?.issues[0]?.message).toMatch(/æ, ø and å count as two/);
 
-    expect(ok("ø".repeat(36))).toBe(true);
-    expect(ok("ø".repeat(37))).toBe(false);
-    expect(ok("📚".repeat(18))).toBe(true);
-    expect(ok("📚".repeat(19))).toBe(false);
+    const nordic = "blåbær på brød ved fjorden"; // 26 letters, 31 bytes
+    expect(ok(`${nordic} ${nordic}`.slice(0, 50))).toBe(true);
+    expect(ok("ø blåbærsyltetøy ved den grå fjorden før påske, år etter år, så klart")).toBe(false); // 83 bytes
+    expect(ok("📚 bøker 🌧 regn ☕ te 🕯 lys 📚 bøker 🌧 regn ☕ te")).toBe(true);
+    expect(ok("📚 bøker 🌧 regn ☕ te 🕯 lys 📚 bøker 🌧 regn ☕ te 🕯 lys")).toBe(false);
   });
 });
