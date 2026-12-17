@@ -23,8 +23,14 @@ on:
         required: false
         default: main
 
+# Writing the tag and release, reading CI's results for the commit, and
+# signing what's attached (a provenance attestation, through GitHub's own
+# signing service).
 permissions:
   contents: write
+  checks: read
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -43,9 +49,25 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ inputs.target }}
+
+      # Only a commit that passed CI (ci.yml's check and docker jobs) is
+      # released: one that failed, or that CI never saw, is refused.
+      - name: CI passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$(git rev-parse HEAD)"
+          for job in check docker; do
+            result="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=$job&per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | if any(. == "success") then "success" else (first // "none") end')"
+            if [ "$result" != "success" ]; then
+              echo "::error::CI's $job job hasn't passed for ${sha:0:7} (it says: $result). Release a commit that passed."
+              exit 1
+            fi
+          done
 
       # A release whose download says another version would confuse
       # everyone who installs it.
@@ -56,6 +78,22 @@ jobs:
             echo "::error::package.json at $TARGET says $version, not ${TAG#v}."
             exit 1
           fi
+
+      # What the release is made of, for anyone checking it: the source as
+      # a tarball, and a list of every package that ships with it (a
+      # CycloneDX software bill of materials, from the lockfile).
+      - name: Source tarball and bill of materials
+        run: |
+          mkdir -p "$RUNNER_TEMP/assets"
+          git archive --format=tar.gz --prefix="myreads-${TAG#v}/" -o "$RUNNER_TEMP/assets/myreads-${TAG#v}.tar.gz" HEAD
+          npm sbom --package-lock-only --omit dev --sbom-format cyclonedx > "$RUNNER_TEMP/assets/myreads-${TAG#v}.cdx.json"
+
+      # A signed statement that these files were built here, from this
+      # commit, by this workflow; `gh attestation verify <file> --repo
+      # dagfinn2000/MyReads` checks it.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/assets/*
 
       # Tags the commit checked out (not the branch, which may move on while
       # this runs). gh refuses if a release with this tag already exists.
@@ -68,5 +106,6 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$(git rev-parse HEAD)" \
             --title "$TITLE" \
-            --notes-file "$RUNNER_TEMP/notes.md"
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP"/assets/*
           echo "Published $TAG at $(git rev-parse --short HEAD)."

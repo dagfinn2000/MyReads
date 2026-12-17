@@ -1,0 +1,55 @@
+name: Security
+
+# Looks for security problems on every change and once a week, beside the
+# checks in ci.yml. Tooling only: it runs in GitHub's cloud and never ships
+# with the app. Results show in the repository's Security tab.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays 05:17 UTC, so an advisory published against a package we
+    # already ship is noticed within the week even if nothing changes.
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  # GitHub's static analysis for JavaScript and TypeScript: injection,
+  # unsafe redirects, path traversal and the like.
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+
+  # Known advisories in what ships (development tools left out). Fails on a
+  # high or critical one, so it can't go unnoticed.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22"
+      - name: npm audit of what ships
+        run: npm audit --omit=dev --audit-level=high
+
+  # A pull request that adds a package with a known high advisory, or
+  # changes one to a version with one, says so before it's merged.
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
