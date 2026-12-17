@@ -5,6 +5,7 @@ import { changePassword } from "@/lib/actions/account";
 import type { ActionState } from "@/lib/actions/helpers";
 import { submitKeepingInput } from "@/lib/submit-form";
 import { saved } from "@/lib/save-failure";
+import { PASSWORD_MIN_LENGTH } from "@/lib/password-length";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,9 +47,13 @@ export function ChangePasswordForm() {
           type="password"
           autoComplete="new-password"
           required
-          minLength={8}
+          minLength={PASSWORD_MIN_LENGTH}
           maxLength={72}
+          aria-describedby="new-password-hint"
         />
+        <p id="new-password-hint" className="text-xs text-muted-foreground">
+          At least {PASSWORD_MIN_LENGTH} characters. A few words you&apos;ll remember make a good one.
+        </p>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="confirm-password">Confirm new password</Label>

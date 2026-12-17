@@ -6,6 +6,7 @@ import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { deleteCachedCovers } from "@/lib/covers";
 import { checkPassword } from "@/lib/password-check";
+import { passwordProblem } from "@/lib/password-rules";
 import { removeServerBackups } from "@/lib/server-backups-run";
 import { changePasswordSchema } from "@/lib/validation";
 import type { ActionState } from "@/lib/actions/helpers";
@@ -49,6 +50,8 @@ export async function changePassword(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
+  const problem = passwordProblem(parsed.data.newPassword, user.username);
+  if (problem) return { error: problem };
 
   const verified = await checkPassword(user, parsed.data.currentPassword);
   if ("error" in verified) return verified;
