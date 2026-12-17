@@ -6,6 +6,7 @@ import { describeDay } from "@/lib/reading-log";
 import { dayKey } from "@/lib/dates";
 import { formatLength } from "@/lib/progress-units";
 import { removeFromOutbox, savedWhen, type OutboxItem } from "@/lib/outbox";
+import { signInHref } from "@/lib/return-path";
 import { cn } from "@/lib/utils";
 import { useOffline } from "@/components/offline-provider";
 import { usePreferences } from "@/components/preferences-provider";
@@ -100,8 +101,11 @@ export function SyncStatus() {
         <div className="flex flex-wrap gap-2">
           {state === "signed-out" && (
             <Button asChild size="sm">
-              {/* A full load: the sign-in page isn't part of this app. */}
-              <a href="/login">Sign in</a>
+              {/* A full load: the sign-in page isn't part of this app.
+                  Only shown once a send found the session gone, so in the
+                  browser, and signing in comes back to this page, where the
+                  outbox then sends what waited. */}
+              <a href={signInHref(window.location.pathname + window.location.search)}>Sign in</a>
             </Button>
           )}
           {waiting.length > 0 && online && state !== "signed-out" && (

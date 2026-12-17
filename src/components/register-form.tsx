@@ -6,6 +6,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { shakeNo } from "@/lib/motion";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-length";
+import { signInHref } from "@/lib/return-path";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -198,7 +199,12 @@ export function RegisterForm({
             style={{ "--i": 5 } as React.CSSProperties}
           >
             Already registered?{" "}
-            <Link href="/login" className="underline underline-offset-4 hover:text-foreground">
+            {/* With an invite, signing in comes back to it on the Friends
+                page, where it can still be accepted. */}
+            <Link
+              href={invite ? signInHref(`/friends?invite=${encodeURIComponent(invite.token)}`) : "/login"}
+              className="underline underline-offset-4 hover:text-foreground"
+            >
               Sign in
             </Link>
           </p>

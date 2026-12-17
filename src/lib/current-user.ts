@@ -1,9 +1,11 @@
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { parseLibraryView, type LibraryView } from "@/lib/library-view";
+import { signInHref } from "@/lib/return-path";
 import {
   DEFAULT_PREFERENCES,
   parsePreferences,
@@ -29,12 +31,23 @@ export const getSession = cache(() => authOrUnavailable());
 /**
  * The signed-in user, for a page. The proxy sends anyone signed out to
  * sign in before a page renders; a session revoked since (auth.ts) still
- * reaches the page, empty, and goes there from here.
+ * reaches the page, empty, and goes there from here, to come back to this
+ * page afterwards (the proxy names it in `x-return-path`).
  */
 export async function signedInUser(): Promise<Session["user"]> {
   const session = await getSession();
-  if (!session?.user?.id) redirect("/login");
+  if (!session?.user?.id) redirect(signInHref(await askedPage()));
   return session.user;
+}
+
+/** The page this request asked for, as the proxy saw it; "/" outside a
+ *  request (tests). */
+async function askedPage(): Promise<string> {
+  try {
+    return (await headers()).get("x-return-path") ?? "/";
+  } catch {
+    return "/";
+  }
 }
 
 /**

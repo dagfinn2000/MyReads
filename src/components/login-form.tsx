@@ -7,6 +7,7 @@ import { getProviders, signIn } from "next-auth/react";
 import { KeyRound } from "lucide-react";
 import { shakeNo } from "@/lib/motion";
 import { isConnectionError } from "@/lib/outbox";
+import { returnPath } from "@/lib/return-path";
 import { passkeySignInOptions } from "@/lib/actions/passkeys";
 import { getPasskey, passkeyAutofill, passkeyErrorText, usePasskeySupport } from "@/lib/passkey-client";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,9 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const justChangedPassword = searchParams.get("changed") === "1";
+  // Back to the page that sent the reader here: a book someone linked, an
+  // invite, the page open when the session ran out.
+  const next = returnPath(searchParams.get("callbackUrl"));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const canPasskey = usePasskeySupport() === null;
@@ -105,11 +109,11 @@ export function LoginForm() {
       if (failure) {
         failed(failure.error, failure.wrong);
       } else {
-        router.push("/");
+        router.push(next);
         router.refresh();
       }
     },
-    [failed, router],
+    [failed, router, next],
   );
 
   // Passkeys show up among the username box's suggestions where the
@@ -179,7 +183,7 @@ export function LoginForm() {
     if (failure) {
       failed(failure.error, failure.wrong);
     } else {
-      router.push("/");
+      router.push(next);
       router.refresh();
     }
   }
