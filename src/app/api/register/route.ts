@@ -5,13 +5,14 @@ import { prisma } from "@/lib/prisma";
 import { usableInvite } from "@/lib/friends";
 import { friendPair } from "@/lib/friends-rules";
 import { clientIp, registerLimiter } from "@/lib/rate-limit";
+import { FIRST_ACCOUNT_LOCK, registrationMode, registrationOpen } from "@/lib/registration";
 import { registerSchema } from "@/lib/validation";
 
 /**
  * POST /api/register — create a new account.
  *
- * Open by default so first-run setup is painless; set DISABLE_REGISTRATION=true
- * once your own account exists if the instance is reachable from the internet.
+ * Open until the first account exists, so first-run setup is painless,
+ * then closed (lib/registration.ts; REGISTRATION=open keeps it open).
  * Rate-limited per IP either way, so an open instance can't be flooded with
  * junk accounts.
  *
@@ -40,12 +41,7 @@ export async function POST(req: Request) {
     );
   }
 
-  if (process.env.DISABLE_REGISTRATION === "true" && !invite) {
-    return NextResponse.json(
-      { error: "Registration is closed on this server. Ask someone who uses it for an invite link." },
-      { status: 403 },
-    );
-  }
+  if (!invite && !(await registrationOpen())) return registrationClosed();
 
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {
@@ -72,6 +68,12 @@ export async function POST(req: Request) {
   const passwordHash = await bcrypt.hash(parsed.data.password, 12);
   try {
     await prisma.$transaction(async (tx) => {
+      // Two sign-ups at once on a new server would both find no account
+      // above; the lock lets one finish first, and the other then finds it.
+      if (!invite && registrationMode() === "first") {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${FIRST_ACCOUNT_LOCK})`;
+        if (await tx.user.findFirst({ select: { id: true } })) throw new NotFirst();
+      }
       const user = await tx.user.create({ data: { username, passwordHash }, select: { id: true } });
       if (!invite) return;
       const used = await tx.invite.deleteMany({
@@ -87,6 +89,7 @@ export async function POST(req: Request) {
       });
     });
   } catch (err) {
+    if (err instanceof NotFirst) return registrationClosed();
     if (err instanceof InviteGone) {
       return NextResponse.json(
         { error: "This invite link was used a moment ago. Ask for a new one." },
@@ -112,3 +115,13 @@ export async function POST(req: Request) {
 /** The invite went between the look and the sign-up: another sign-up on the
  *  same link, or its inviter cancelled it. Rolls the account back. */
 class InviteGone extends Error {}
+
+/** Someone else made the server's first account a moment ago. */
+class NotFirst extends Error {}
+
+function registrationClosed() {
+  return NextResponse.json(
+    { error: "Registration is closed on this server. Ask someone who uses it for an invite link." },
+    { status: 403 },
+  );
+}

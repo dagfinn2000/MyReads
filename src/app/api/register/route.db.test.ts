@@ -1,16 +1,18 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { registerLimiter } from "@/lib/rate-limit";
 import { POST } from "@/app/api/register/route";
 
 /**
- * POST /api/register makes an account, open to anyone who can reach the
- * server: names are stored in lower case so "Ann" and "ann" are one
- * account, the password is only ever kept as a bcrypt hash, a taken name
- * is a 409 (also when two sign-ups race), and one address can't make
- * accounts, or probe for taken names, without limit.
+ * POST /api/register makes an account: names are stored in lower case so
+ * "Ann" and "ann" are one account, the password is only ever kept as a
+ * bcrypt hash, a taken name is a 409 (also when two sign-ups race), and one
+ * address can't make accounts, or probe for taken names, without limit.
+ * Who may sign up without an invite is lib/registration.ts's call: by
+ * default only the server's first account. Most tests here open it
+ * (REGISTRATION=open), since the test database always has accounts.
  */
 
 let ip: string;
@@ -36,12 +38,15 @@ const name = (n = "") => {
 
 beforeEach(() => {
   delete process.env.DISABLE_REGISTRATION;
+  process.env.REGISTRATION = "open";
   stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   ip = `198.51.100.${stamp}`;
 });
 
 afterEach(async () => {
   delete process.env.DISABLE_REGISTRATION;
+  delete process.env.REGISTRATION;
+  vi.restoreAllMocks();
   registerLimiter.clear(`register:${ip}`);
   await prisma.user.deleteMany({ where: { username: { in: made.splice(0) } } });
 });
@@ -96,11 +101,41 @@ describe("POST /api/register", () => {
     expect(await prisma.user.count({ where: { username: { in: made } } })).toBe(0);
   });
 
-  it("is closed with DISABLE_REGISTRATION=true", async () => {
+  it("is closed with DISABLE_REGISTRATION=true, whatever REGISTRATION says", async () => {
     process.env.DISABLE_REGISTRATION = "true";
     const n = name();
     const res = await register({ username: n, password: "a long enough password" });
     expect(res.status).toBe(403);
+    expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
+  });
+
+  it("is closed with REGISTRATION=closed", async () => {
+    process.env.REGISTRATION = "closed";
+    const n = name();
+    expect((await register({ username: n, password: "a long enough password" })).status).toBe(403);
+    expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
+  });
+
+  it("by default takes only the server's first account", async () => {
+    delete process.env.REGISTRATION;
+    await prisma.user.create({ data: { username: name("first").toLowerCase(), passwordHash: "x" } });
+    const n = name();
+    const res = await register({ username: n, password: "a long enough password" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: "Registration is closed on this server. Ask someone who uses it for an invite link.",
+    });
+    expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
+  });
+
+  it("won't make a second first account when another sign-up got there a moment before", async () => {
+    // The look before the form found no account; by the time this sign-up
+    // holds the lock, one exists.
+    delete process.env.REGISTRATION;
+    await prisma.user.create({ data: { username: name("first").toLowerCase(), passwordHash: "x" } });
+    vi.spyOn(prisma.user, "findFirst").mockResolvedValueOnce(null);
+    const n = name();
+    expect((await register({ username: n, password: "a long enough password" })).status).toBe(403);
     expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
   });
 
