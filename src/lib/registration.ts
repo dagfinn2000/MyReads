@@ -26,7 +26,13 @@ export function registrationMode(): RegistrationMode {
 export async function registrationOpen(): Promise<boolean> {
   const mode = registrationMode();
   if (mode !== "first") return mode === "open";
-  return (await prisma.user.findFirst({ select: { id: true } })) === null;
+  return !(await hasAccounts());
+}
+
+/** Whether anyone has an account on this server yet. A new server sends
+ *  its first visitor from sign-in to making that first account. */
+export async function hasAccounts(): Promise<boolean> {
+  return (await prisma.user.findFirst({ select: { id: true } })) !== null;
 }
 
 /** Held while a first account is made, so two sign-ups at the same moment

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/current-user";
+import { hasAccounts } from "@/lib/registration";
 import { returnPath } from "@/lib/return-path";
 import { searchParam } from "@/lib/utils";
 import { LoginForm } from "@/components/login-form";
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * Sends an already-signed-in visitor to the library, or to the page the
- * sign-in was asked from (lib/return-path.ts).
+ * sign-in was asked from (lib/return-path.ts), and the first visitor to a
+ * server with no accounts yet to make one.
  *
  * This check lives here rather than in the middleware because only the full
  * auth config resolves a session against the database. The middleware sees
@@ -25,6 +27,10 @@ export default async function LoginPage({
 }) {
   const session = await getSession();
   if (session?.user?.id) redirect(returnPath(searchParam((await searchParams).callbackUrl)));
+  // A new server has nobody to sign in: its first visitor is the person
+  // setting it up, who needs the first account. (A database that isn't
+  // answering just shows the form, which says so when it's used.)
+  if (!(await hasAccounts().catch(() => true))) redirect("/register");
 
   // useSearchParams needs a Suspense boundary to keep this page
   // prerenderable; the fallback is the same card without the notice.
