@@ -58,7 +58,8 @@ quotes, loans, shelves and more like it.
 
 A new, empty library opens with a welcome and three ways to start: add
 books, bring a library from Goodreads, StoryGraph or another MyReads
-server, or pick a theme.
+server, or pick a theme. The tabs, shelves and filters wait until there's
+a book to use them on, and Stats says what will fill in as you read.
 
 ### Import from Goodreads or StoryGraph
 
