@@ -37,6 +37,19 @@ describe("security headers", () => {
     }
   });
 
+  it("keeps browsers on https, keeps other pages out of window.opener, and allows only the camera and location", async () => {
+    for (const path of ["/", "/books", "/login", "/api/export", "/api/email/unsubscribe"]) {
+      const h = await headersFor(path);
+      // A year, and only this host: other apps may share the domain.
+      expect(h.get("Strict-Transport-Security"), path).toBe("max-age=31536000");
+      expect(h.get("Cross-Origin-Opener-Policy"), path).toBe("same-origin");
+      const policy = h.get("Permissions-Policy") ?? "";
+      expect(policy, path).toContain("camera=(self)");
+      expect(policy, path).toContain("geolocation=(self)");
+      expect(policy, path).toContain("microphone=()");
+    }
+  });
+
   it("gives every page the site's policy", async () => {
     for (const path of ["/", "/books", "/books/abc", "/login", "/api/export", "/api/emails"]) {
       const h = await headersFor(path);

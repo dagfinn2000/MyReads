@@ -57,6 +57,17 @@ afterEach(async () => {
 });
 
 describe("GET /api/covers/[filename]", () => {
+  it("serves a reader's own photo only to a live session, but a catalogue cover to any that passed the proxy", async () => {
+    await fs.writeFile(path.join(process.env.COVERS_DIR!, "upload-1234.png"), png);
+    expect((await get("upload-1234.png")).status).toBe(200);
+    // A session ended since (Sign out, a password change) still opens its
+    // cookie, so the proxy lets it by; the full check doesn't.
+    currentUserId = null;
+    expect((await get("upload-1234.png")).status).toBe(404);
+    expect((await get("upload-1234.png", "?w=160")).status).toBe(404);
+    expect((await get("book-abc.png")).status).toBe(200);
+  });
+
   it("serves a cover with its type, kept privately and never sniffed", async () => {
     const res = await get("book-abc.png");
     expect(res.status).toBe(200);

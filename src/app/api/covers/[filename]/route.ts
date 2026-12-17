@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { auth } from "@/auth";
 import { COVER_WIDTHS } from "@/lib/cover-src";
 import { coverFilePath, coverThumbnail } from "@/lib/covers";
 import { MIME_BY_KIND, type ImageKind } from "@/lib/image-type";
@@ -14,7 +15,14 @@ const KIND_BY_EXT: Record<string, ImageKind> = {
 
 /** GET /api/covers/[filename] — serves a locally cached cover image, or with
  *  ?w=<width> (one of COVER_WIDTHS) a smaller copy of it as WebP, falling
- *  back to the cover itself if the copy can't be made. */
+ *  back to the cover itself if the copy can't be made.
+ *
+ *  The proxy only checks that the cookie opens, not that its session is
+ *  still live, which costs a database look and every page shows dozens of
+ *  covers. That's enough for catalogue covers, but a photo a reader took
+ *  ("upload-…") can be personal, so it gets the full check: a session
+ *  ended by a password change, "Sign out everywhere else" or Sign out
+ *  gets a 404 (audit T-10). */
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ filename: string }> },
@@ -24,6 +32,9 @@ export async function GET(
   const safe = path.basename(filename);
   const kind = KIND_BY_EXT[path.extname(safe).toLowerCase()];
   if (!kind) return new NextResponse("Not found", { status: 404 });
+  if (safe.startsWith("upload-") && !(await auth())?.user?.id) {
+    return new NextResponse("Not found", { status: 404 });
+  }
 
   const width = Number(new URL(req.url).searchParams.get("w"));
   const thumb = (COVER_WIDTHS as readonly number[]).includes(width)
