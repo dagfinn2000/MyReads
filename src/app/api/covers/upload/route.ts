@@ -19,7 +19,7 @@ const MAX_BYTES = 10 * 1024 * 1024;
  */
 export async function POST(req: Request) {
   // Only from MyReads' own cover picker (lib/request-site.ts).
-  if (fromAnotherSite(req.headers)) return refusedResponse();
+  if (fromAnotherSite(req.headers)) return refusedResponse(req);
 
   const session = await auth();
   if (!session?.user?.id) {

@@ -67,6 +67,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # The app's log holds the security record (sign-ins, failed ones,
+    # account changes; lib/security-log.ts). Kept to ten files of 10 MB,
+    # so it lasts a known while and never fills the disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "10"
     # Reports whether the app is actually serving, not merely that the process
     # is alive — a container stuck on a failed migration would otherwise look
     # healthy to anything watching it. /login is the one page that needs no

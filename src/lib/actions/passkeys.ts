@@ -7,10 +7,12 @@ import { signOut, unstable_update } from "@/auth";
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
+import { actionIp } from "@/lib/action-ip";
 import { checkPassword } from "@/lib/password-check";
 import { clientIp, loginLimiter, passkeyAskLimiter } from "@/lib/rate-limit";
 import { MAX_PASSKEYS, expectedSite, issueChallenge, passkeyName, takeChallenge } from "@/lib/passkeys";
 import { keepSessionProof } from "@/lib/session-keep";
+import { securityLog } from "@/lib/security-log";
 import { PASSKEY_ALGORITHMS, WebAuthnError, userHandle, verifyRegistration } from "@/lib/webauthn";
 
 /**
@@ -33,7 +35,7 @@ export async function passkeyRegistrationOptions(password: unknown) {
   const site = expectedSite(await headers());
   if (!site) return { error: NOT_HERE } as const;
   const [user, existing] = await Promise.all([
-    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { username: true, passwordHash: true } }),
+    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, username: true, passwordHash: true } }),
     prisma.passkey.findMany({ where: { userId }, select: { id: true, transports: true } }),
   ]);
   if (existing.length >= MAX_PASSKEYS) {
@@ -102,6 +104,7 @@ export async function addPasskey(raw: unknown): Promise<{ error?: string; name?:
         name,
       },
     });
+    securityLog("passkey-added", { userId, ip: clientIp(h) });
     revalidatePath("/account");
     return { name };
   } catch (e) {
@@ -130,7 +133,8 @@ export async function removePasskey(id: unknown): Promise<void> {
   const userId = await requireUserId();
   const pid = idSchema.safeParse(id);
   if (!pid.success) return;
-  await prisma.passkey.deleteMany({ where: { id: pid.data, userId } });
+  const { count } = await prisma.passkey.deleteMany({ where: { id: pid.data, userId } });
+  if (count) securityLog("passkey-removed", { userId, ip: await actionIp() });
   revalidatePath("/account");
 }
 
@@ -175,6 +179,7 @@ export async function signOutEverywhereElse(): Promise<{ error?: string }> {
     data: { tokenVersion: { increment: 1 } },
     select: { tokenVersion: true },
   });
+  securityLog("signed-out-elsewhere", { userId, ip: await actionIp() });
   const proof = keepSessionProof(userId, tokenVersion);
   // Without AUTH_SECRET there's no proof to make: this one goes too.
   if (!proof) await signOut({ redirectTo: "/login" });

@@ -24,6 +24,7 @@ interface Provider {
 }
 interface Config {
   providers: Provider[];
+  logger: { error: (error: Error) => void };
   events: { signOut: (message: { token: Token | null }) => Promise<void> };
   callbacks: {
     jwt: (args: { token: Token; user?: unknown; trigger?: string; session?: unknown }) => Promise<Token | null>;
@@ -263,6 +264,59 @@ describe("staying signed in", () => {
     expect(await update({ keepSession: keepSessionProof(userId, 1, Date.now() - 61_000) })).toBeNull();
     // Only the server's own proof for this account moves it.
     expect(await update({ keepSession: keepSessionProof(userId, 1) })).toMatchObject({ id: userId, tokenVersion: 1 });
+  });
+});
+
+describe("the security log", () => {
+  /** The security lines written while `fn` runs, as records. */
+  async function logged(fn: () => Promise<unknown>) {
+    const lines: string[] = [];
+    const keep = (line: unknown) => {
+      if (typeof line === "string" && line.includes('"kind":"security"')) lines.push(line);
+    };
+    const log = vi.spyOn(console, "log").mockImplementation(keep);
+    const warn = vi.spyOn(console, "warn").mockImplementation(keep);
+    try {
+      await fn().catch(() => undefined);
+    } finally {
+      log.mockRestore();
+      warn.mockRestore();
+    }
+    return lines.map((l) => JSON.parse(l) as Record<string, string>);
+  }
+
+  it("records failed sign-ins with the name, address and time, then the lock", async () => {
+    const records = await logged(async () => {
+      for (let i = 0; i < 11; i++) await signInWith(username, "wrong").catch(() => null);
+    });
+    expect(records).toHaveLength(11);
+    expect(records[0]).toMatchObject({ event: "sign-in-failed", username, ip, method: "password", reason: "wrong password" });
+    expect(Date.parse(records[0].time)).toBeGreaterThan(Date.now() - 60_000);
+    expect(records[10]).toMatchObject({ event: "sign-in-locked", username, ip });
+    expect(JSON.stringify(records)).not.toContain("wrong\"");
+  });
+
+  it("records a sign-in, a password change and a sign-out by account", async () => {
+    const records = await logged(async () => {
+      await signInWith(username, PASSWORD);
+      state.token = await sessionFor(userId);
+      await changePassword({}, form({ currentPassword: PASSWORD, newPassword: "a brand new password" }));
+    });
+    expect(records.map((r) => r.event)).toEqual(["sign-in", "password-changed", "sign-out"]);
+    for (const r of records) expect(r.userId).toBe(userId);
+    expect(JSON.stringify(records)).not.toMatch(/a brand new password|correct horse/);
+  });
+
+  it("leaves Auth.js's stack trace for a failed sign-in out, but not other errors", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    class CredentialsSignin extends Error {
+      type = "CredentialsSignin";
+    }
+    state.config.logger.error(new CredentialsSignin("CredentialsSignin"));
+    expect(error).not.toHaveBeenCalled();
+    state.config.logger.error(new Error("database went away"));
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
   });
 });
 

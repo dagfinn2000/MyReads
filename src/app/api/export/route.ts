@@ -18,7 +18,7 @@ import { loadedAsSubresource, refusedResponse } from "@/lib/request-site";
  * build the whole backup and count as one.
  */
 export async function GET(req: Request) {
-  if (loadedAsSubresource(req.headers)) return refusedResponse();
+  if (loadedAsSubresource(req.headers)) return refusedResponse(req);
 
   const session = await auth();
   if (!session?.user?.id) {

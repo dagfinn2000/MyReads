@@ -49,7 +49,7 @@ function disposition(name: string): string {
  *  page that names this address in an <img> would have the reader's
  *  browser zip every note on every look. */
 export async function GET(req: NextRequest) {
-  if (loadedAsSubresource(req.headers)) return refusedResponse();
+  if (loadedAsSubresource(req.headers)) return refusedResponse(req);
 
   const session = await auth();
   if (!session?.user?.id) return noSessionResponse();
