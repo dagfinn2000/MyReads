@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 /** Every address but those under /api/email/ (see headers() below). */
 export const SITE_POLICY_PATHS = "/:path((?!api/email/).*)";
 
+/** What the browser may let pages use: see headers() below. */
+export const PERMISSIONS_POLICY = "camera=(self), geolocation=(self), microphone=(), payment=(), usb=()";
+
 const nextConfig: NextConfig = {
   // Standalone output produces a self-contained server bundle that the
   // Dockerfile copies into a minimal runtime image (no full node_modules).
@@ -30,6 +33,20 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           // Browsers take each response for the type it says it is.
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // Once a browser has opened MyReads over https, it keeps to https
+          // for a year, so a fake sign-in page can't be served over plain
+          // http on a hostile network. Browsers ignore it over http (and
+          // for addresses like 192.168.1.20), so an http-only home server
+          // is unaffected. Not includeSubDomains: other apps may share the
+          // domain.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          // The camera (the barcode scanner) and location (the weather's
+          // "use my location") only for MyReads' own pages; nothing else
+          // it never uses.
+          { key: "Permissions-Policy", value: PERMISSIONS_POLICY },
+          // A page MyReads opens in a new tab, or one that opens MyReads,
+          // can't reach back into it through window.opener.
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         ],
       },
       {

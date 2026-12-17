@@ -90,20 +90,32 @@ MyReads that adds https. You need a domain name (such as
 ```
 books.example.com {
 	reverse_proxy localhost:3000
+	header Strict-Transport-Security "max-age=31536000"
 }
 ```
 
-Ports 80 and 443 need to reach the server for the certificate.
+Ports 80 and 443 need to reach the server for the certificate. Caddy
+sends visitors who type `http://` on to `https://` by itself.
 
 ### With nginx
 
 ```nginx
+# Someone who types http:// is sent on to https://.
+server {
+    listen 80;
+    server_name books.example.com;
+    return 301 https://$host$request_uri;
+}
+
 server {
     listen 443 ssl;
     server_name books.example.com;
 
     ssl_certificate     /path/to/fullchain.pem;
     ssl_certificate_key /path/to/privkey.pem;
+
+    # Browsers keep to https for this address for a year.
+    add_header Strict-Transport-Security "max-age=31536000" always;
 
     # Backups and phone photos are bigger than nginx's 1 MB default.
     client_max_body_size 200m;
@@ -137,6 +149,10 @@ they like, and get a fresh set of tries with each.
 
 ### Good to know
 
+- **https for good.** Once a browser has opened MyReads over https, it
+  keeps to https for that address for a year (MyReads sends
+  `Strict-Transport-Security`, and so do the examples above). To go back
+  to plain http, use another address, such as the server's IP.
 - **More than one proxy** in front (a CDN and then nginx, say)? Set
   `TRUSTED_PROXY_HOPS=2`. Otherwise everyone shares one limit on wrong
   passwords.
