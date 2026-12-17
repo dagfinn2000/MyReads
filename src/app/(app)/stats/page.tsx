@@ -74,6 +74,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { fineText } from "@/lib/fine-type";
 
 export const dynamic = "force-dynamic";
@@ -432,6 +433,11 @@ export default async function StatsPage({
   }
   const maxFormat = Math.max(...formatCounts.values(), 0);
 
+  // A reader with no books yet gets one card saying what will fill in here,
+  // rather than eight that each say they're empty. The totals, the goal and
+  // challenges stay: a goal is a good thing to set on day one.
+  const noBooks = books.length === 0;
+
   return (
     <div className="stats-page grid grid-cols-1 gap-6">
       <InkWatcher />
@@ -568,7 +574,9 @@ export default async function StatsPage({
         />
       )}
 
-      {calendar && (
+      {noBooks && <StatsStartCard />}
+
+      {calendar && !noBooks && (
         <Card>
           <CardHeader>
             <CardTitle>Reading days</CardTitle>
@@ -594,7 +602,7 @@ export default async function StatsPage({
 
       {versus && <YearVersusCard versus={versus} />}
 
-      {!hidden.has("habits") && (
+      {!hidden.has("habits") && !noBooks && (
         <ReadingHabitsCard
           habits={habits}
           words={words}
@@ -607,7 +615,7 @@ export default async function StatsPage({
         />
       )}
 
-      {pile && (
+      {pile && !noBooks && (
         <ToReadPileCard
           // Only what the covers show goes to the browser.
           pile={{
@@ -627,143 +635,172 @@ export default async function StatsPage({
         />
       )}
 
-      {prefs.ratingBreakdown && ratingsCard}
+      {prefs.ratingBreakdown && !noBooks && ratingsCard}
 
-      <div className="stats-pair grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Without the breakdown it is only the chart, half the width. */}
-        {!prefs.ratingBreakdown && ratingsCard}
-        {!hidden.has("perYear") && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Books read per year</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-2">
-              {years.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Finish a book (with a finished date) and it shows up here.
-                </p>
-              ) : (
-                <>
-                  {years.map(([year, count]) => (
-                    <Link
-                      key={year}
-                      href={`/stats/year/${year}`}
-                      className="-mx-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-accent/50"
-                      title={`${year} in review`}
-                    >
-                      <Bar label={String(year)} value={count} max={maxYear} />
-                    </Link>
-                  ))}
-                  <p className="pt-1 text-xs text-muted-foreground">
-                    Click a year for its full wrap-up.
+      {!noBooks && (
+        <div className="stats-pair grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* Without the breakdown it is only the chart, half the width. */}
+          {!prefs.ratingBreakdown && ratingsCard}
+          {!hidden.has("perYear") && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Books read per year</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-2">
+                {years.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Finish a book (with a finished date) and it shows up here.
                   </p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {!hidden.has("tags") && (
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                Genres &amp; tags
-                {breakdownNote && (
-                  <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
+                ) : (
+                  <>
+                    {years.map(([year, count]) => (
+                      <Link
+                        key={year}
+                        href={`/stats/year/${year}`}
+                        className="-mx-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-accent/50"
+                        title={`${year} in review`}
+                      >
+                        <Bar label={String(year)} value={count} max={maxYear} />
+                      </Link>
+                    ))}
+                    <p className="pt-1 text-xs text-muted-foreground">
+                      Click a year for its full wrap-up.
+                    </p>
+                  </>
                 )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-2">
-              {topTags.length === 0 ? (
+              </CardContent>
+            </Card>
+          )}
+
+          {!hidden.has("tags") && (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  Genres &amp; tags
+                  {breakdownNote && (
+                    <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-2">
+                {topTags.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {byPeriod && breakdownBooks.length === 0
+                      ? nothingRead
+                      : "Tag your books to see the breakdown."}
+                  </p>
+                ) : (
+                  topTags.map(([tag, count]) => (
+                    <Bar key={tag} label={tag} value={count} max={maxTag} />
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {usesMoods && !hidden.has("moods") && (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  Moods
+                  {breakdownNote && (
+                    <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-2">
+                {topMoods.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{nothingRead}</p>
+                ) : (
+                  topMoods.map((m) => (
+                    <MoodBar key={m.key} mood={m} value={moodCounts.get(m.key)!} max={maxMood} />
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {!hidden.has("formats") && (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  Formats
+                  {breakdownNote && (
+                    <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-2">
+                {[...formatCounts.entries()].map(([label, count]) => (
+                  <Bar key={label} label={label} value={count} max={maxFormat} />
+                ))}
+                {formatCounts.size === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    {byPeriod ? nothingRead : "No books yet."}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {stopped && <StoppedCard summary={stopped} fmt={fmt} />}
+
+          {randomQuote && !hidden.has("quote") && (
+            <Card>
+              <CardHeader>
+                <CardTitle>From your quotes</CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 gap-3">
+                <blockquote className="long-text whitespace-pre-line break-words border-l-2 border-primary/50 pl-3 text-sm leading-relaxed">
+                  {fineText(randomQuote.text)}
+                </blockquote>
                 <p className="text-sm text-muted-foreground">
-                  {byPeriod && breakdownBooks.length === 0
-                    ? nothingRead
-                    : "Tag your books to see the breakdown."}
+                  —{" "}
+                  <Link
+                    href={`/books/${randomQuote.bookId}`}
+                    className="font-medium hover:underline"
+                  >
+                    {randomQuote.bookTitle}
+                  </Link>
+                  {randomQuote.page != null && `, p. ${randomQuote.page}`}
+                  {" · "}
+                  <Link href="/quotes" className="hover:underline">
+                    browse all {quoteCount}
+                  </Link>
                 </p>
-              ) : (
-                topTags.map(([tag, count]) => (
-                  <Bar key={tag} label={tag} value={count} max={maxTag} />
-                ))
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {usesMoods && !hidden.has("moods") && (
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                Moods
-                {breakdownNote && (
-                  <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
-                )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-2">
-              {topMoods.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{nothingRead}</p>
-              ) : (
-                topMoods.map((m) => (
-                  <MoodBar key={m.key} mood={m} value={moodCounts.get(m.key)!} max={maxMood} />
-                ))
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {!hidden.has("formats") && (
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                Formats
-                {breakdownNote && (
-                  <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
-                )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-2">
-              {[...formatCounts.entries()].map(([label, count]) => (
-                <Bar key={label} label={label} value={count} max={maxFormat} />
-              ))}
-              {formatCounts.size === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  {byPeriod ? nothingRead : "No books yet."}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {stopped && <StoppedCard summary={stopped} fmt={fmt} />}
-
-        {randomQuote && !hidden.has("quote") && (
-          <Card>
-            <CardHeader>
-              <CardTitle>From your quotes</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-3">
-              <blockquote className="long-text whitespace-pre-line break-words border-l-2 border-primary/50 pl-3 text-sm leading-relaxed">
-                {fineText(randomQuote.text)}
-              </blockquote>
-              <p className="text-sm text-muted-foreground">
-                —{" "}
-                <Link
-                  href={`/books/${randomQuote.bookId}`}
-                  className="font-medium hover:underline"
-                >
-                  {randomQuote.bookTitle}
-                </Link>
-                {randomQuote.page != null && `, p. ${randomQuote.page}`}
-                {" · "}
-                <Link href="/quotes" className="hover:underline">
-                  browse all {quoteCount}
-                </Link>
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** What a reader with no books yet sees in place of the cards that need
+ *  books: what will show up here, and the two ways to start. */
+function StatsStartCard() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Your stats fill in as you read</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <p className="max-w-prose text-sm text-muted-foreground">
+          Add your books and update the page you&rsquo;re on as you go. This page then shows the
+          days you read and the hours you read at, how you rate what you finish, how long books
+          wait on your to-read pile, your genres, moods and formats, and each year in review.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm">
+            <Link href="/books/new">Add a book</Link>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/books/import">Import from Goodreads or StoryGraph</Link>
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

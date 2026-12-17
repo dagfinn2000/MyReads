@@ -485,6 +485,18 @@ export default async function BooksPage({
           })),
         ].sort((a, b) => a.name.localeCompare(b.name, prefs.sortAlphabet || undefined));
 
+  // A library with nothing in it yet, and nothing made for it: the page is
+  // all welcome (LibraryWelcome). Tabs of noughts, shelf chips and a dozen
+  // filters for books that aren't there only pushed it below the fold on a
+  // phone. They come back with the first book, or shelf, or saved view.
+  const firstRun =
+    counts.all === 0 &&
+    !hasFilters &&
+    binCount === 0 &&
+    chipShelves.length === 0 &&
+    savedViews.length === 0 &&
+    !draft;
+
   return (
     <div className="grid grid-cols-1 gap-4">
       {justDeleted && <JustDeletedNotice id={justDeleted.id} title={fineText(justDeleted.title)} />}
@@ -500,12 +512,14 @@ export default async function BooksPage({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost">
-            <Link href="/books/tidy" title="Books missing a cover or page count, maybe-duplicates and more">
-              <Sparkles data-slot="icon" />
-              Tidy up
-            </Link>
-          </Button>
+          {!firstRun && (
+            <Button asChild variant="ghost">
+              <Link href="/books/tidy" title="Books missing a cover or page count, maybe-duplicates and more">
+                <Sparkles data-slot="icon" />
+                Tidy up
+              </Link>
+            </Button>
+          )}
           <Button asChild>
             <Link href="/books/new">
               <Plus data-slot="icon" />
@@ -515,47 +529,51 @@ export default async function BooksPage({
         </div>
       </div>
 
-      <ShelfTabs
-        current={values.shelf}
-        currentKey={values.statusKey}
-        counts={counts}
-        keyCounts={keyCounts}
-        searchParams={flatParams}
-        hidden={prefs.hiddenStatusTabs}
-        statuses={prefs}
-      />
-      <ShelfChips
-        shelves={chipShelves}
-        activeShelfId={values.shelfId}
-        searchParams={flatParams}
-      />
-      {draft && (
-        <SmartShelfDraftBar
-          draft={draft}
-          rules={smartRulesQuery(new URLSearchParams(flatParams).toString())}
-          matching={sorted.length}
-          shelves={chipShelves}
-          view={{ group: values.group, sort: values.sort, dir: values.dir }}
-        />
+      {!firstRun && (
+        <>
+          <ShelfTabs
+            current={values.shelf}
+            currentKey={values.statusKey}
+            counts={counts}
+            keyCounts={keyCounts}
+            searchParams={flatParams}
+            hidden={prefs.hiddenStatusTabs}
+            statuses={prefs}
+          />
+          <ShelfChips
+            shelves={chipShelves}
+            activeShelfId={values.shelfId}
+            searchParams={flatParams}
+          />
+          {draft && (
+            <SmartShelfDraftBar
+              draft={draft}
+              rules={smartRulesQuery(new URLSearchParams(flatParams).toString())}
+              matching={sorted.length}
+              shelves={chipShelves}
+              view={{ group: values.group, sort: values.sort, dir: values.dir }}
+            />
+          )}
+          <SavedViewChips
+            views={orderByIds(savedViews, prefs.savedViewOrder)}
+            currentQuery={canonicalViewQuery({ ...flatParams, ...values })}
+            clearHref={`/books?${new URLSearchParams({
+              group: values.group,
+              sort: values.sort,
+              dir: values.dir,
+            })}`}
+          />
+          <FilterBar
+            values={values}
+            allTags={allTags}
+            tagCounts={tagCounts}
+            moodCounts={moodCounts}
+            display={accountView}
+            ratingStyle={prefs.ratingStyle}
+            finishedYears={finishedYears}
+          />
+        </>
       )}
-      <SavedViewChips
-        views={orderByIds(savedViews, prefs.savedViewOrder)}
-        currentQuery={canonicalViewQuery({ ...flatParams, ...values })}
-        clearHref={`/books?${new URLSearchParams({
-          group: values.group,
-          sort: values.sort,
-          dir: values.dir,
-        })}`}
-      />
-      <FilterBar
-        values={values}
-        allTags={allTags}
-        tagCounts={tagCounts}
-        moodCounts={moodCounts}
-        display={accountView}
-        ratingStyle={prefs.ratingStyle}
-        finishedYears={finishedYears}
-      />
 
       {/* Mounted even when nothing matches, so a bulk change that empties
           the view still shows how it went (LibraryView shows `empty`). */}
