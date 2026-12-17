@@ -105,6 +105,27 @@ model User {
   loansToMe        Loan[]        @relation("LoanBorrower")
   /// Friends' books this reader asked to borrow.
   borrowRequests   BorrowRequest[]
+  /// Sessions this reader signed out of whose cookies haven't expired yet.
+  signedOutSessions SignedOutSession[]
+}
+
+/// A session its reader signed out of (lib/session-ids.ts). Sessions are
+/// JWT cookies with no row behind them, so Sign out alone would only clear
+/// the cookie in that one browser, and a copy of it would keep working.
+/// Each sign-in gets an id of its own in the cookie, and Sign out puts it
+/// here; auth.ts refuses a cookie whose id is listed. A row is only needed
+/// until the cookie could no longer be used anyway, so an hourly job
+/// deletes it after `expiresAt`.
+model SignedOutSession {
+  /// The session's id, from its cookie.
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// When the session would have ended by itself: 30 days after sign-in.
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 /// Two readers on this server who are friends, or one asking the other.

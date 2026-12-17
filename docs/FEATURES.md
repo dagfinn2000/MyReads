@@ -857,6 +857,9 @@ The `g` keys work for the pages in your top bar.
   ([Running your server](SELF-HOSTING.md#all-settings)).
 - **Sign out everywhere else** signs out every other browser and phone,
   and keeps this one. Changing your password signs out everywhere.
+- **Sign out** ends that session on the server too, so a copy of its
+  cookie stops working. A browser stays signed in for at most 30 days
+  after you sign in on it, however often you use it.
 
 ## Backups
 

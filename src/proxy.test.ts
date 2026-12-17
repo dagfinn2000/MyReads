@@ -13,7 +13,22 @@ process.env.AUTH_SECRET ??= "test-secret-for-the-proxy-test-only-32b";
 process.env.AUTH_TRUST_HOST = "true";
 const { default: proxy, config } = await import("@/proxy");
 
-const visit = (path: string) => proxy(new NextRequest(`http://localhost:3000${path}`), {} as NextFetchEvent);
+// Next sets x-forwarded-proto on every request; without it Auth.js takes
+// the address for https and looks for the __Secure- cookie instead.
+const visit = (path: string, cookie?: string) =>
+  proxy(
+    new NextRequest(`http://localhost:3000${path}`, cookie ? { headers: { cookie, "x-forwarded-proto": "http" } } : undefined),
+    {} as NextFetchEvent,
+  );
+
+/** A session cookie as Auth.js makes one, with these claims. */
+async function sessionCookie(claims: Record<string, unknown>): Promise<string> {
+  const { encode } = await import("@auth/core/jwt");
+  const name = "authjs.session-token";
+  const value = await encode({ token: { id: "u1", sub: "u1", ...claims }, secret: process.env.AUTH_SECRET!, salt: name });
+  return `${name}=${value}`;
+}
+const secondsAgo = (days: number) => Math.floor(Date.now() / 1000) - days * 86_400;
 
 describe("proxy", () => {
   it("gives a page it lets through a policy with a fresh nonce, on the response and the request", async () => {
@@ -34,6 +49,16 @@ describe("proxy", () => {
     const page = await visit("/books");
     expect(page.status).toBe(307);
     expect(new URL(page.headers.get("location")!).pathname).toBe("/login");
+  });
+
+  it("turns away a session 30 days after its sign-in, and one from before sessions had ids", async () => {
+    const fresh = await visit("/books", await sessionCookie({ sid: "s1", signedInAt: secondsAgo(29) }));
+    expect(fresh.headers.get("x-middleware-next")).toBe("1");
+    for (const claims of [{ sid: "s1", signedInAt: secondsAgo(31) }, {}]) {
+      const page = await visit("/books", await sessionCookie(claims));
+      expect(page.status).toBe(307);
+      expect(new URL(page.headers.get("location")!).pathname).toBe("/login");
+    }
   });
 
   it("answers a signed-out API request with 401, not the sign-in page", async () => {

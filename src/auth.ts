@@ -7,6 +7,8 @@ import { authConfig } from "@/auth.config";
 import { clientIp, loginLimiter } from "@/lib/rate-limit";
 import { passkeySignIn } from "@/lib/passkey-sign-in";
 import { keptVersion } from "@/lib/session-keep";
+import { isSignedOut, recordSignOut } from "@/lib/session-ids";
+import { newSessionClaims, sessionId, sessionOutlived } from "@/lib/session-limit";
 
 const credentialsSchema = z.object({
   username: z.string().min(1),
@@ -99,6 +101,14 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       },
     }),
   ],
+  events: {
+    /** Sign out ends the session on the server, not only in this browser
+     *  (lib/session-ids.ts). With JWT sessions Auth.js hands over the
+     *  cookie's token. */
+    async signOut(message) {
+      await recordSignOut("token" in message ? message.token : null);
+    },
+  },
   callbacks: {
     ...authConfig.callbacks,
     /**
@@ -115,18 +125,22 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
      * instead: every page and server action resolves its session through
      * this config, so a revoked session can neither read nor write.
      *
-     * Tokens minted before the column existed carry no version and are read
-     * as 0, matching the column default — upgrading an existing instance
-     * doesn't sign anyone out.
+     * Each sign-in also gets an id and a sign-in time of its own
+     * (lib/session-limit.ts): a session signed out of is refused by its id
+     * (lib/session-ids.ts), and every session ends 30 days after sign-in
+     * however often the cookie was renewed. A cookie made before these
+     * existed has neither and is sent to sign in once more.
      */
     async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.tokenVersion = user.tokenVersion ?? 0;
+        Object.assign(token, newSessionClaims());
         return token;
       }
 
       if (typeof token.id !== "string") return null;
+      if (sessionOutlived(token)) return null;
 
       // "Sign out everywhere else" moving this session onto the account's
       // new version, with a proof only the server can make
@@ -136,12 +150,16 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         if (kept !== null) token.tokenVersion = kept;
       }
 
-      const current = await prisma.user.findUnique({
-        where: { id: token.id },
-        select: { tokenVersion: true },
-      });
+      const [current, signedOut] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: token.id },
+          select: { tokenVersion: true },
+        }),
+        isSignedOut(sessionId(token)!),
+      ]);
       // Deleted account: the row is gone, so the cookie must stop working.
       if (!current) return null;
+      if (signedOut) return null;
       if (current.tokenVersion !== (token.tokenVersion ?? 0)) return null;
 
       return token;
