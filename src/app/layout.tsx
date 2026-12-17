@@ -148,6 +148,9 @@ export const metadata: Metadata = {
   description: "Personal self-hosted library and reading tracker",
   // Installed-PWA polish on iOS (the manifest covers Android/desktop).
   appleWebApp: { capable: true, title: "MyReads", statusBarStyle: "default" },
+  // A private library: kept out of search results even where a link to the
+  // sign-in page turns up somewhere (and see app/robots.ts).
+  robots: { index: false, follow: false },
 };
 
 export default async function RootLayout({

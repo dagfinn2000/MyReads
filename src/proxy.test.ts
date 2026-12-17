@@ -97,4 +97,10 @@ describe("proxy", () => {
     expect(runs("/books")).toBe(true);
     expect(runs("/textures/paper.png")).toBe(true);
   });
+
+  it("lets search engines read robots.txt, which asks them to stay away", () => {
+    const runs = (path: string) => config.matcher.some((m) => new RegExp(`^${m}$`).test(path));
+    expect(runs("/robots.txt")).toBe(false);
+    expect(runs("/robots.txt/x")).toBe(true);
+  });
 });
