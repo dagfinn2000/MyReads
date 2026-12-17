@@ -866,6 +866,9 @@ The `g` keys work for the pages in your top bar.
 - **Sign out** ends that session on the server too, so a copy of its
   cookie stops working. A browser stays signed in for at most 30 days
   after you sign in on it, however often you use it.
+- Signing in takes you back to the page you opened: a book someone sent
+  you, the page you were on when your session ended, or an invite link
+  you opened while signed out.
 
 ## Backups
 

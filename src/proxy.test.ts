@@ -45,6 +45,23 @@ describe("proxy", () => {
     expect(a.headers.get("content-security-policy")).not.toBe(b.headers.get("content-security-policy"));
   });
 
+  it("tells the page which page was asked for, never a client's own say", async () => {
+    const page = await visit("/stats?period=year&_rsc=abc1", await sessionCookie({ sid: "s1", signedInAt: secondsAgo(1) }));
+    expect(page.headers.get("x-middleware-next")).toBe("1");
+    expect(page.headers.get("x-middleware-request-x-return-path")).toBe("/stats?period=year");
+    const forged = await proxy(
+      new NextRequest("http://localhost:3000/books", {
+        headers: {
+          cookie: await sessionCookie({ sid: "s1", signedInAt: secondsAgo(1) }),
+          "x-forwarded-proto": "http",
+          "x-return-path": "//evil.example",
+        },
+      }),
+      {} as NextFetchEvent,
+    );
+    expect(forged.headers.get("x-middleware-request-x-return-path")).toBe("/books");
+  });
+
   it("still sends a signed-out visitor to /login", async () => {
     const page = await visit("/books");
     expect(page.status).toBe(307);

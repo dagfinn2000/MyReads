@@ -1,13 +1,16 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/current-user";
+import { returnPath } from "@/lib/return-path";
+import { searchParam } from "@/lib/utils";
 import { LoginForm } from "@/components/login-form";
 import { Card } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Sends an already-signed-in visitor to the library.
+ * Sends an already-signed-in visitor to the library, or to the page the
+ * sign-in was asked from (lib/return-path.ts).
  *
  * This check lives here rather than in the middleware because only the full
  * auth config resolves a session against the database. The middleware sees
@@ -15,9 +18,13 @@ export const dynamic = "force-dynamic";
  * a password change or a deleted account — and when it made this decision, a
  * revoked session bounced between /login and /books forever.
  */
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await getSession();
-  if (session?.user?.id) redirect("/");
+  if (session?.user?.id) redirect(returnPath(searchParam((await searchParams).callbackUrl)));
 
   // useSearchParams needs a Suspense boundary to keep this page
   // prerenderable; the fallback is the same card without the notice.

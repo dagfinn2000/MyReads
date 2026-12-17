@@ -48,6 +48,13 @@ export default async function proxy(req: NextRequest, ev: NextFetchEvent): Promi
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("content-security-policy", policy);
   requestHeaders.set("x-nonce", nonce);
+  // The page asked for, so a page that finds its session ended (signed out
+  // elsewhere, say) can send the reader back to it after signing in again
+  // (lib/current-user.ts). Set here, so a client can't choose it; a
+  // client-side navigation's `_rsc` key isn't part of the page.
+  const asked = req.nextUrl.clone();
+  asked.searchParams.delete("_rsc");
+  requestHeaders.set("x-return-path", asked.pathname + asked.search);
   const page = NextResponse.next({ request: { headers: requestHeaders } });
   // The session cookie, when the auth layer renewed it.
   for (const cookie of res.headers.getSetCookie()) page.headers.append("set-cookie", cookie);
