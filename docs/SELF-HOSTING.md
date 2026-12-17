@@ -14,6 +14,7 @@ settings, keep your books backed up, and fix the usual problems. The
 - [Updating](#updating)
 - [Where your data is](#where-your-data-is)
 - [Cleaning up cover images](#cleaning-up-cover-images)
+- [Who signed in: the security log](#who-signed-in-the-security-log)
 - [When something goes wrong](#when-something-goes-wrong)
 
 ## What you need
@@ -302,6 +303,25 @@ docker compose exec app node scripts/prune-covers.mjs --yes  # delete
 
 Files less than a day old are always kept. Old book-search results are
 cleaned up by themselves every time the app starts.
+
+## Who signed in: the security log
+
+MyReads writes a line to its log for every sign-in, failed sign-in,
+sign-out and sign-up, and for every change to how an account is
+protected: a new password, a passkey added or removed, "Sign out
+everywhere else", a backup restored, an account deleted. Each says when,
+which account and from which address. Passwords, email addresses and
+session cookies are never written.
+
+```bash
+docker compose logs app | grep '"security"'                 # everything
+docker compose logs app | grep '"sign-in-failed"'           # wrong passwords
+docker compose logs app | grep '"username":"dagny"'         # one account
+```
+
+Docker keeps the last 100 MB of the log (ten files of 10 MB), which is
+months of a household's sign-ins. Errors are logged the same way, with
+`"kind":"server-error"`.
 
 ## When something goes wrong
 

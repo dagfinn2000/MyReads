@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { clientIp } from "@/lib/rate-limit";
+import { securityLog } from "@/lib/security-log";
 
 /**
  * Where a request to one of the app's own addresses came from, as the
@@ -74,8 +76,12 @@ export function loadedAsSubresource(headers: Headers): boolean {
   return !!dest && SUBRESOURCES.has(dest.toLowerCase());
 }
 
-/** The answer to a request one of these checks refused. */
-export function refusedResponse(): NextResponse {
+/** The answer to a request one of these checks refused, which goes in the
+ *  security log (lib/security-log.ts) when the request is given. */
+export function refusedResponse(req?: Request): NextResponse {
+  if (req) {
+    securityLog("cross-site-refused", { ip: clientIp(req.headers), path: new URL(req.url).pathname });
+  }
   return NextResponse.json(
     { error: "This address only answers MyReads' own pages." },
     { status: 403, headers: { "Cache-Control": "no-store" } },

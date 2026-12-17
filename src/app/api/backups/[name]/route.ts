@@ -22,7 +22,7 @@ const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 }
  * Not as a picture or the like, as for /api/export.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ name: string }> }) {
-  if (loadedAsSubresource(req.headers)) return refusedResponse();
+  if (loadedAsSubresource(req.headers)) return refusedResponse(req);
 
   const session = await auth();
   if (!session?.user?.id) {

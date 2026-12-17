@@ -1,0 +1,88 @@
+/**
+ * A record of what happens to accounts (audit T-06): who signed in or
+ * failed to, from where, and when, and every change to how an account is
+ * protected. One JSON line per event on the server's output, where `docker
+ * compose logs app` and any log collector already look, so a break-in can
+ * be noticed and traced. docker-compose.yml rotates the log, keeping about
+ * 100 MB.
+ *
+ * Never a password, a token, a cookie, an email address or a passkey's key:
+ * only the fields below can be written, and each is a short plain value.
+ *
+ *   docker compose logs app | grep '"security"'
+ */
+
+export type SecurityEvent =
+  /** Signed in (password or passkey). */
+  | "sign-in"
+  /** A wrong password, an unknown name or a passkey that didn't check out. */
+  | "sign-in-failed"
+  /** Refused without a check: the name or address had too many failures. */
+  | "sign-in-locked"
+  | "sign-out"
+  | "sign-up"
+  /** Sign-up closed, too many from one address, or an invite gone. */
+  | "sign-up-refused"
+  /** The current password, asked for before a change, was wrong. */
+  | "password-check-failed"
+  | "password-changed"
+  | "passkey-added"
+  | "passkey-removed"
+  /** "Sign out everywhere else": every other session ended. */
+  | "signed-out-elsewhere"
+  | "account-deleted"
+  | "backup-restored"
+  /** A request to a guarded API address from another site's page. */
+  | "cross-site-refused";
+
+export interface SecurityDetails {
+  userId?: string;
+  username?: string;
+  /** The client address as the rate limits see it (lib/rate-limit.ts). */
+  ip?: string;
+  /** How: "password", "passkey", "invite". */
+  method?: string;
+  /** Why it was refused, in a word or two. */
+  reason?: string;
+  /** The address asked for, for refused requests. */
+  path?: string;
+}
+
+const FIELDS: (keyof SecurityDetails)[] = ["userId", "username", "ip", "method", "reason", "path"];
+
+/** Failures are warnings, so a collector can pick them out. */
+const WARNINGS = new Set<SecurityEvent>([
+  "sign-in-failed",
+  "sign-in-locked",
+  "sign-up-refused",
+  "password-check-failed",
+  "cross-site-refused",
+]);
+
+/** The line `securityLog` writes, without writing it. */
+export function securityLine(event: SecurityEvent, details: SecurityDetails = {}, now = new Date()): string {
+  const record: Record<string, string> = {
+    time: now.toISOString(),
+    level: WARNINGS.has(event) ? "warn" : "info",
+    kind: "security",
+    event,
+  };
+  for (const field of FIELDS) {
+    const value = details[field];
+    // Short, plain values only: a typed username can hold anything. (JSON
+    // escapes a line break anyway, so none can forge a second line.)
+    if (typeof value === "string" && value) record[field] = value.replace(/[\u0000-\u001f\u007f]/g, "?").slice(0, 200);
+  }
+  return JSON.stringify(record);
+}
+
+/** Writes one event to the server's log. Never throws. */
+export function securityLog(event: SecurityEvent, details: SecurityDetails = {}): void {
+  try {
+    const line = securityLine(event, details);
+    if (WARNINGS.has(event)) console.warn(line);
+    else console.log(line);
+  } catch {
+    // Logging must never stop a sign-in.
+  }
+}

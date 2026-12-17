@@ -18,7 +18,7 @@ import { loadedAsSubresource, refusedResponse } from "@/lib/request-site";
  * browser build the whole file on every look.
  */
 export async function GET(req: Request) {
-  if (loadedAsSubresource(req.headers)) return refusedResponse();
+  if (loadedAsSubresource(req.headers)) return refusedResponse(req);
 
   const session = await auth();
   if (!session?.user?.id) return noSessionResponse();

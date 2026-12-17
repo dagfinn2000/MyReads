@@ -5,8 +5,10 @@ import { signOut } from "@/auth";
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { deleteCachedCovers } from "@/lib/covers";
+import { actionIp } from "@/lib/action-ip";
 import { checkPassword } from "@/lib/password-check";
 import { passwordProblem } from "@/lib/password-rules";
+import { securityLog } from "@/lib/security-log";
 import { removeServerBackups } from "@/lib/server-backups-run";
 import { changePasswordSchema } from "@/lib/validation";
 import type { ActionState } from "@/lib/actions/helpers";
@@ -61,6 +63,7 @@ export async function changePassword(
     where: { id: user.id },
     data: { passwordHash, tokenVersion: { increment: 1 } },
   });
+  securityLog("password-changed", { userId: user.id, username: user.username, ip: await actionIp() });
 
   // Throws Next's redirect — never returns.
   await signOut({ redirectTo: "/login?changed=1" });
@@ -100,6 +103,7 @@ export async function deleteAccount(
   ];
 
   await prisma.user.delete({ where: { id: user.id } });
+  securityLog("account-deleted", { userId: user.id, username: user.username, ip: await actionIp() });
 
   // One look at which covers are still in use, not one search of every
   // book in the instance per cover (tolerates already-missing files).

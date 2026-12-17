@@ -9,6 +9,7 @@ import { passkeySignIn } from "@/lib/passkey-sign-in";
 import { keptVersion } from "@/lib/session-keep";
 import { isSignedOut, recordSignOut } from "@/lib/session-ids";
 import { newSessionClaims, sessionId, sessionOutlived } from "@/lib/session-limit";
+import { securityLog } from "@/lib/security-log";
 
 const credentialsSchema = z.object({
   username: z.string().min(1),
@@ -48,9 +49,11 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         if (!parsed.success) return null;
 
         const username = parsed.data.username.trim().toLowerCase();
+        const ip = clientIp(request.headers);
         const userKey = `login:u:${username}`;
-        const ipKey = `login:ip:${clientIp(request.headers)}`;
+        const ipKey = `login:ip:${ip}`;
         if (loginLimiter.blocked(userKey) || loginLimiter.blocked(ipKey)) {
+          securityLog("sign-in-locked", { username, ip, method: "password" });
           throw new RateLimited();
         }
 
@@ -67,11 +70,18 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         if (!user || !valid) {
           loginLimiter.hit(userKey);
           loginLimiter.hit(ipKey);
+          securityLog("sign-in-failed", {
+            username,
+            ip,
+            method: "password",
+            reason: user ? "wrong password" : "no such account",
+          });
           return null;
         }
 
         loginLimiter.clear(userKey);
         loginLimiter.clear(ipKey);
+        securityLog("sign-in", { userId: user.id, username, ip, method: "password" });
         return {
           id: user.id,
           name: user.username,
@@ -90,13 +100,19 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       name: "Passkey",
       credentials: { response: {} },
       async authorize(credentials, request) {
-        const ipKey = `login:ip:${clientIp(request.headers)}`;
-        if (loginLimiter.blocked(ipKey)) throw new RateLimited();
+        const ip = clientIp(request.headers);
+        const ipKey = `login:ip:${ip}`;
+        if (loginLimiter.blocked(ipKey)) {
+          securityLog("sign-in-locked", { ip, method: "passkey" });
+          throw new RateLimited();
+        }
         const user = await passkeySignIn(credentials?.response, request.headers);
         if (!user) {
           loginLimiter.hit(ipKey);
+          securityLog("sign-in-failed", { ip, method: "passkey" });
           return null;
         }
+        securityLog("sign-in", { userId: user.id, username: user.username, ip, method: "passkey" });
         return { id: user.id, name: user.username, tokenVersion: user.tokenVersion };
       },
     }),
@@ -106,7 +122,20 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
      *  (lib/session-ids.ts). With JWT sessions Auth.js hands over the
      *  cookie's token. */
     async signOut(message) {
-      await recordSignOut("token" in message ? message.token : null);
+      const token = "token" in message ? message.token : null;
+      await recordSignOut(token);
+      if (typeof token?.id === "string") securityLog("sign-out", { userId: token.id });
+    },
+  },
+  /**
+   * A failed sign-in is an answer, not a fault: it is written to the
+   * security log above, with the name, address and time, so Auth.js's own
+   * stack trace for each one is left out. Every other error still prints.
+   */
+  logger: {
+    error(error) {
+      if ((error as { type?: string }).type === "CredentialsSignin") return;
+      console.error("[auth][error]", error);
     },
   },
   callbacks: {

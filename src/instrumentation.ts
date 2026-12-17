@@ -1,5 +1,7 @@
+import type { Instrumentation } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { authSecretProblem } from "@/lib/auth-secret";
+import { serverErrorLine } from "@/lib/server-error-log";
 
 /**
  * Runs once when the server starts (Next's instrumentation hook). It first
@@ -28,3 +30,10 @@ export async function register() {
     await startServerJobsFromEnv();
   }
 }
+
+/** Every error a request runs into, as one JSON line for the log
+ *  (lib/server-error-log.ts). */
+export const onRequestError: Instrumentation.onRequestError = (error, request, context) => {
+  const line = serverErrorLine(error, request, context);
+  if (line) console.error(line);
+};

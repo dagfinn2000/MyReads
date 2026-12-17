@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { loginLimiter } from "@/lib/rate-limit";
+import { securityLog } from "@/lib/security-log";
 
 /**
  * Rate-limited bcrypt check of an account's password, for the things a
@@ -10,15 +11,17 @@ import { loginLimiter } from "@/lib/rate-limit";
  * pool together and these forms aren't a side door for guessing.
  */
 export async function checkPassword(
-  user: { username: string; passwordHash: string },
+  user: { id: string; username: string; passwordHash: string },
   password: string,
 ): Promise<{ error: string } | { ok: true }> {
   const key = `login:u:${user.username}`;
   if (loginLimiter.blocked(key)) {
+    securityLog("password-check-failed", { userId: user.id, username: user.username, reason: "locked" });
     return { error: "Too many failed attempts — wait a few minutes and try again." };
   }
   if (!(await bcrypt.compare(password, user.passwordHash))) {
     loginLimiter.hit(key);
+    securityLog("password-check-failed", { userId: user.id, username: user.username, reason: "wrong password" });
     return { error: "Current password is incorrect" };
   }
   loginLimiter.clear(key);

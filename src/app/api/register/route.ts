@@ -6,6 +6,7 @@ import { usableInvite } from "@/lib/friends";
 import { friendPair } from "@/lib/friends-rules";
 import { clientIp, registerLimiter } from "@/lib/rate-limit";
 import { FIRST_ACCOUNT_LOCK, registrationMode, registrationOpen } from "@/lib/registration";
+import { securityLog } from "@/lib/security-log";
 import { registerSchema } from "@/lib/validation";
 
 /**
@@ -23,8 +24,10 @@ import { registerSchema } from "@/lib/validation";
  * sign-ups racing on one link make one account.
  */
 export async function POST(req: Request) {
-  const ipKey = `register:${clientIp(req.headers)}`;
+  const ip = clientIp(req.headers);
+  const ipKey = `register:${ip}`;
   if (registerLimiter.blocked(ipKey)) {
+    securityLog("sign-up-refused", { ip, reason: "too many" });
     return NextResponse.json(
       { error: "Too many registration attempts — try again later" },
       { status: 429 },
@@ -35,13 +38,14 @@ export async function POST(req: Request) {
   const inviteToken = body && typeof body === "object" ? (body as { invite?: unknown }).invite : undefined;
   const invite = inviteToken === undefined || inviteToken === "" ? null : await usableInvite(inviteToken);
   if (inviteToken !== undefined && inviteToken !== "" && !invite) {
+    securityLog("sign-up-refused", { ip, reason: "invite gone" });
     return NextResponse.json(
       { error: "This invite link has been used, cancelled or has expired. Ask for a new one." },
       { status: 410 },
     );
   }
 
-  if (!invite && !(await registrationOpen())) return registrationClosed();
+  if (!invite && !(await registrationOpen())) return registrationClosed(ip);
 
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {
@@ -66,6 +70,7 @@ export async function POST(req: Request) {
   }
 
   const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+  let userId = "";
   try {
     await prisma.$transaction(async (tx) => {
       // Two sign-ups at once on a new server would both find no account
@@ -75,6 +80,7 @@ export async function POST(req: Request) {
         if (await tx.user.findFirst({ select: { id: true } })) throw new NotFirst();
       }
       const user = await tx.user.create({ data: { username, passwordHash }, select: { id: true } });
+      userId = user.id;
       if (!invite) return;
       const used = await tx.invite.deleteMany({
         where: { id: invite.id, expiresAt: { gt: new Date() } },
@@ -89,7 +95,7 @@ export async function POST(req: Request) {
       });
     });
   } catch (err) {
-    if (err instanceof NotFirst) return registrationClosed();
+    if (err instanceof NotFirst) return registrationClosed(ip);
     if (err instanceof InviteGone) {
       return NextResponse.json(
         { error: "This invite link was used a moment ago. Ask for a new one." },
@@ -109,6 +115,7 @@ export async function POST(req: Request) {
     throw err;
   }
 
+  securityLog("sign-up", { userId, username, ip, method: invite ? "invite" : undefined });
   return NextResponse.json({ ok: true }, { status: 201 });
 }
 
@@ -119,7 +126,8 @@ class InviteGone extends Error {}
 /** Someone else made the server's first account a moment ago. */
 class NotFirst extends Error {}
 
-function registrationClosed() {
+function registrationClosed(ip: string) {
+  securityLog("sign-up-refused", { ip, reason: "closed" });
   return NextResponse.json(
     { error: "Registration is closed on this server. Ask someone who uses it for an invite link." },
     { status: 403 },
