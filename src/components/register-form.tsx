@@ -28,6 +28,7 @@ export function RegisterForm({
   invite = null,
   inviteGone = false,
   closed = false,
+  first = null,
 }: {
   invite?: { token: string; inviter: string } | null;
   /** The address had an invite that no longer works. */
@@ -35,6 +36,9 @@ export function RegisterForm({
   /** The server takes no new accounts without an invite
    *  (lib/registration.ts). */
   closed?: boolean;
+  /** This is the server's first account: "then-invites" when sign-up
+   *  closes after it (REGISTRATION=first), "plain" otherwise. */
+  first?: "then-invites" | "plain" | null;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -145,7 +149,13 @@ export function RegisterForm({
       <CardHeader className="auth-row">
         <CardTitle aria-level={1}>Create account</CardTitle>
         <CardDescription>
-          {invite ? `${invite.inviter} invited you. You’ll be friends as soon as your account is made.` : "Set up your library"}
+          {invite
+            ? `${invite.inviter} invited you. You’ll be friends as soon as your account is made.`
+            : first === "then-invites"
+              ? "This server is new: make its first account. Everyone after you joins with an invite link from your Friends page."
+              : first
+                ? "This server is new: make its first account."
+                : "Set up your library"}
         </CardDescription>
       </CardHeader>
       <CardContent className={inviteGone ? "grid gap-4" : undefined}>
@@ -194,20 +204,23 @@ export function RegisterForm({
           >
             {busy ? "Creating…" : "Create account"}
           </Button>
-          <p
-            className="auth-row text-center text-sm text-muted-foreground"
-            style={{ "--i": 5 } as React.CSSProperties}
-          >
-            Already registered?{" "}
-            {/* With an invite, signing in comes back to it on the Friends
-                page, where it can still be accepted. */}
-            <Link
-              href={invite ? signInHref(`/friends?invite=${encodeURIComponent(invite.token)}`) : "/login"}
-              className="underline underline-offset-4 hover:text-foreground"
+          {/* A new server has nobody to sign in as yet. */}
+          {!first && (
+            <p
+              className="auth-row text-center text-sm text-muted-foreground"
+              style={{ "--i": 5 } as React.CSSProperties}
             >
-              Sign in
-            </Link>
-          </p>
+              Already registered?{" "}
+              {/* With an invite, signing in comes back to it on the Friends
+                  page, where it can still be accepted. */}
+              <Link
+                href={invite ? signInHref(`/friends?invite=${encodeURIComponent(invite.token)}`) : "/login"}
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                Sign in
+              </Link>
+            </p>
+          )}
         </form>
       </CardContent>
     </Card>

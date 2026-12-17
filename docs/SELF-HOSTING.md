@@ -55,8 +55,9 @@ MyReads runs as two containers: the app, and a PostgreSQL database.
    The first start builds the app, which takes a few minutes. The database
    is set up by itself.
 
-4. Open <http://localhost:3000> (or `http://<the server's address>:3000`),
-   register an account, and add your first book.
+4. Open <http://localhost:3000> (or `http://<the server's address>:3000`).
+   A new server opens on making its first account: make yours, and add
+   your first book.
 
 To see whether it's ready, run `docker compose ps`: the app says
 `healthy` once it answers.

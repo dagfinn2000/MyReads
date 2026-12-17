@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/current-user";
 import { usableInvite } from "@/lib/friends";
-import { registrationOpen } from "@/lib/registration";
+import { hasAccounts, registrationMode, registrationOpen } from "@/lib/registration";
 import { searchParam } from "@/lib/utils";
 import { RegisterForm } from "@/components/register-form";
 
@@ -27,11 +27,13 @@ export default async function RegisterPage({
   }
 
   const invite = token ? await usableInvite(token) : null;
+  const [open, first] = await Promise.all([registrationOpen(), hasAccounts().then((any) => !any)]);
   return (
     <RegisterForm
       invite={invite ? { token: invite.id, inviter: invite.inviter } : null}
       inviteGone={!!token && !invite}
-      closed={!(await registrationOpen())}
+      closed={!open}
+      first={first ? (registrationMode() === "first" ? "then-invites" : "plain") : null}
     />
   );
 }
