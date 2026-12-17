@@ -120,16 +120,30 @@ Without `client_max_body_size`, nginx refuses uploads over 1 MB, which
 stops most backups from being restored and most phone photos from being
 uploaded as covers.
 
+### Then close the side door
+
+When the proxy runs on the same machine, add this to `.env` and run
+`docker compose up -d`, so MyReads itself can only be reached through
+the proxy:
+
+```
+APP_PORT=127.0.0.1:3000
+```
+
+MyReads counts wrong passwords and sign-ups by the address the proxy
+reports. Someone who reaches port 3000 directly can report any address
+they like, and get a fresh set of tries with each.
+
 ### Good to know
 
-- **Only through the proxy.** When the proxy runs on the same machine,
-  set `APP_PORT=127.0.0.1:3000` in `.env` so MyReads itself can only be
-  reached through the proxy. MyReads counts wrong passwords and sign-ups
-  by the address the proxy reports, and someone who reaches it directly
-  can report any address they like.
 - **More than one proxy** in front (a CDN and then nginx, say)? Set
   `TRUSTED_PROXY_HOPS=2`. Otherwise everyone shares one limit on wrong
   passwords.
+- **No proxy at all**, but strangers can reach port 3000? Set
+  `TRUSTED_PROXY_HOPS=0`. MyReads then ignores the address a visitor
+  claims and counts everyone together, so a stranger's wrong passwords
+  can make others wait up to 15 minutes too. A proxy with https is
+  better.
 - **The address changes on the way?** If the proxy sends MyReads a
   different address from the one you open, set `AUTH_URL` to the one you
   open, such as `https://books.example.com`. Passkeys and the links in
@@ -168,7 +182,7 @@ made in the app instead (on the Account page).
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `AUTH_URL` | none | The address you open MyReads at, such as `https://books.example.com`. Only needed when the proxy changes the address. |
-| `TRUSTED_PROXY_HOPS` | `1` | How many proxies sit in front of MyReads. |
+| `TRUSTED_PROXY_HOPS` | `1` | How many proxies sit in front of MyReads. `0` for none: everyone then shares one limit on wrong passwords. |
 
 **Email** (see [Email](#email))
 

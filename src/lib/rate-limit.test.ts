@@ -150,8 +150,19 @@ describe("clientIp", () => {
 
   it("falls back to one hop when TRUSTED_PROXY_HOPS is nonsense", () => {
     const headers = new Headers({ "x-forwarded-for": "10.0.0.7, 172.16.0.1" });
-    withHops("not-a-number", () => expect(clientIp(headers)).toBe("172.16.0.1"));
-    withHops("0", () => expect(clientIp(headers)).toBe("172.16.0.1"));
+    for (const hops of ["not-a-number", "-1", "1.5", ""]) {
+      withHops(hops, () => expect(clientIp(headers), hops).toBe("172.16.0.1"));
+    }
+  });
+
+  it("ignores the header with no proxy in front, where the client writes all of it", () => {
+    // Every try with a new made-up address would otherwise get a fresh budget.
+    withHops("0", () => {
+      expect(clientIp(new Headers({ "x-forwarded-for": "1.2.3.4" }))).toBe("unknown");
+      expect(clientIp(new Headers({ "x-forwarded-for": "5.6.7.8, 9.9.9.9" }))).toBe("unknown");
+      expect(clientIp(new Headers())).toBe("unknown");
+    });
+    withHops(" 0 ", () => expect(clientIp(new Headers({ "x-forwarded-for": "1.2.3.4" }))).toBe("unknown"));
   });
 
   it("falls back to a shared pool key without the header", () => {

@@ -92,10 +92,20 @@ export class RateLimiter {
  * deployment; too high hands trust back to the client, too low keys on your
  * own proxy's address and throttles everyone as one pool.
  *
+ * 0 means nothing sits in front. Then every entry in the header came from
+ * the client, who could pick a new address for each try (audit T-04), so
+ * the header is ignored and every client counts as one pool. The app can't
+ * see the connection's own address (Next fills the header with it only
+ * when the client sent none, which can't be told apart), so one pool is
+ * the safe choice.
+ *
  * No header at all (direct LAN access, no proxy) falls back to a shared key —
  * better to throttle direct-connection clients as one pool than not at all.
  */
 export function clientIp(headers: Headers): string {
+  const trusted = trustedProxyHops();
+  if (trusted === 0) return "unknown";
+
   const forwarded = headers.get("x-forwarded-for");
   if (!forwarded) return "unknown";
 
@@ -105,14 +115,19 @@ export function clientIp(headers: Headers): string {
     .filter(Boolean);
   if (chain.length === 0) return "unknown";
 
-  const hops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? "1", 10);
-  const trusted = Number.isFinite(hops) && hops >= 1 ? hops : 1;
-
   // Clamp: a chain shorter than the configured hop count means the header
   // didn't come through the expected path, so use the leftmost entry we have
   // rather than reading off the end of the array.
   const index = Math.max(chain.length - trusted, 0);
   return chain[index] || "unknown";
+}
+
+/** TRUSTED_PROXY_HOPS as a whole number of 0 or more; 1 when it's unset
+ *  or isn't one. */
+export function trustedProxyHops(): number {
+  const raw = (process.env.TRUSTED_PROXY_HOPS ?? "").trim();
+  if (!/^\d+$/.test(raw)) return 1;
+  return Number.parseInt(raw, 10);
 }
 
 // Module-level singletons, hung on globalThis so dev hot-reload doesn't
