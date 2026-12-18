@@ -16,6 +16,7 @@ settings, keep your books backed up, and fix the usual problems. The
 - [Where your data is](#where-your-data-is)
 - [Cleaning up cover images](#cleaning-up-cover-images)
 - [Forgotten passwords](#forgotten-passwords)
+- [Dashboards and scripts](#dashboards-and-scripts)
 - [Who signed in: the security log](#who-signed-in-the-security-log)
 - [If you think your server was broken into](#if-you-think-your-server-was-broken-into)
 - [When something goes wrong](#when-something-goes-wrong)
@@ -437,14 +438,25 @@ to 15 minutes. `docker compose restart app` ends that at once.
 
 Running from source, `npm run myreads -- users` does the same.
 
+## Dashboards and scripts
+
+Each reader can make API keys on their Account page, under **API keys**,
+for a dashboard such as [Homepage](https://gethomepage.dev), for Home
+Assistant, or for scripts of their own. A key reads that reader's library
+and stats through `/api/v1`, and logs reading only if they allow it. The
+addresses, and ready-to-paste settings for Homepage and Home Assistant,
+are in [the API](API.md#reading-data-with-an-api-key). There is nothing to
+set up on the server.
+
 ## Who signed in: the security log
 
 MyReads writes a line to its log for every sign-in, failed sign-in,
 sign-out and sign-up, and for every change to how an account is
 protected: a new password, a password reset by you, a passkey added or
-removed, "Sign out everywhere else", a backup restored, an account
-deleted. Each says when,
-which account and from which address. Passwords, email addresses and
+removed, single sign-on linked or unlinked, an API key made or deleted,
+"Sign out everywhere else", a backup restored, an account deleted. An API
+key that isn't the server's gets a line too. Each says when, which
+account and from which address. Passwords, API keys, email addresses and
 session cookies are never written.
 
 ```bash

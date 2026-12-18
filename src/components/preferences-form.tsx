@@ -1896,7 +1896,7 @@ export function PreferencesForm({
     {
       id: "account",
       label: "Account",
-      hint: "Password, passkeys, backups",
+      hint: "Password, passkeys, API keys, backups",
       icon: UserRound,
       content: account,
     },

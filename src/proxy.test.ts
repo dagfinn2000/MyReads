@@ -103,4 +103,12 @@ describe("proxy", () => {
     expect(runs("/robots.txt")).toBe(false);
     expect(runs("/robots.txt/x")).toBe(true);
   });
+
+  it("leaves the API under /api/v1 to check its own keys", () => {
+    const runs = (path: string) => config.matcher.some((m) => new RegExp(`^${m}$`).test(path));
+    expect(runs("/api/v1/stats")).toBe(false);
+    expect(runs("/api/v1/books/abc/progress")).toBe(false);
+    expect(runs("/api/v10/stats")).toBe(true);
+    expect(runs("/api/export")).toBe(true);
+  });
 });

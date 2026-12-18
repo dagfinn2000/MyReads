@@ -10,7 +10,16 @@ import { SsoButton } from "@/components/sso-button";
  * (lib/password-check.ts). This sends the reader round the provider and
  * back to the Account page.
  */
-export function SignInAgain({ name, what }: { name: string; what: string }) {
+export function SignInAgain({
+  name,
+  what,
+  back = "/account#signing-in",
+}: {
+  name: string;
+  what: string;
+  /** Where the provider sends the reader back to. */
+  back?: string;
+}) {
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="grid max-w-sm gap-3">
@@ -19,7 +28,7 @@ export function SignInAgain({ name, what }: { name: string; what: string }) {
         sign-in in the last ten minutes.
       </p>
       <div>
-        <SsoButton name={name} label="Sign in again with" redirectTo="/account#signing-in" onError={setError} />
+        <SsoButton name={name} label="Sign in again with" redirectTo={back} onError={setError} />
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
