@@ -3,6 +3,7 @@ import { getSession } from "@/lib/current-user";
 import { usableInvite } from "@/lib/friends";
 import { hasAccounts, registrationMode, registrationOpen } from "@/lib/registration";
 import { searchParam } from "@/lib/utils";
+import { ssoConfig } from "@/lib/sso-rules";
 import { RegisterForm } from "@/components/register-form";
 
 export const dynamic = "force-dynamic";
@@ -28,8 +29,13 @@ export default async function RegisterPage({
 
   const invite = token ? await usableInvite(token) : null;
   const [open, first] = await Promise.all([registrationOpen(), hasAccounts().then((any) => !any)]);
+  // Single sign-on makes accounts of its own (OIDC_NEW_ACCOUNTS), whatever
+  // REGISTRATION says; an invite's account is made by the form, which
+  // makes the two friends.
+  const sso = ssoConfig();
   return (
     <RegisterForm
+      sso={sso?.newAccounts && !invite ? { name: sso.name } : null}
       invite={invite ? { token: invite.id, inviter: invite.inviter } : null}
       inviteGone={!!token && !invite}
       closed={!open}

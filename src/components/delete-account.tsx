@@ -7,6 +7,7 @@ import { keepOnFailure } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SignInAgain } from "@/components/sign-in-again";
 
 /** A failed delete says why in the form rather than leaving the page. */
 const deleteAccountKeepingPage = keepOnFailure(deleteAccount);
@@ -17,7 +18,15 @@ const deleteAccountKeepingPage = keepOnFailure(deleteAccount);
  * On success the server action signs out and redirects — nothing to render
  * after that.
  */
-export function DeleteAccount({ bookCount }: { bookCount: number }) {
+export function DeleteAccount({
+  bookCount,
+  noPassword = null,
+}: {
+  bookCount: number;
+  /** An account single sign-on made: a recent sign-in stands in for the
+   *  password it doesn't have (lib/password-check.ts). */
+  noPassword?: { name: string; fresh: boolean } | null;
+}) {
   const [confirming, setConfirming] = useState(false);
   const [state, formAction, pending] = useActionState(deleteAccountKeepingPage, {});
 
@@ -47,20 +56,24 @@ export function DeleteAccount({ bookCount }: { bookCount: number }) {
           backup first.
         </span>
       </p>
-      <div className="grid gap-2">
-        <Label htmlFor="delete-password">Your password</Label>
-        <Input
-          id="delete-password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          autoFocus
-        />
-      </div>
+      {noPassword && !noPassword.fresh ? (
+        <SignInAgain name={noPassword.name} what="delete it" />
+      ) : noPassword ? null : (
+        <div className="grid gap-2">
+          <Label htmlFor="delete-password">Your password</Label>
+          <Input
+            id="delete-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            autoFocus
+          />
+        </div>
+      )}
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       <div className="flex gap-2">
-        <Button type="submit" variant="destructive" disabled={pending}>
+        <Button type="submit" variant="destructive" disabled={pending || (!!noPassword && !noPassword.fresh)}>
           {pending ? "Deleting…" : "Delete my account"}
         </Button>
         <Button

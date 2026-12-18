@@ -168,6 +168,12 @@ export const SETTINGS: SettingEntry[] = [
     aka: ["passkey", "face id", "touch id", "fingerprint", "windows hello", "webauthn"],
   },
   {
+    label: "Single sign-on",
+    section: "Signing in",
+    hint: "Only when the server has it set up.",
+    aka: ["sso", "oidc", "openid", "authentik", "authelia", "keycloak", "pocket id", "link"],
+  },
+  {
     label: "Sign out everywhere else",
     section: "Signing in",
     aka: ["sign out", "log out", "sessions", "other devices", "lost phone"],

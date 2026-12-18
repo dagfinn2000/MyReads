@@ -17,6 +17,7 @@ engines not to list the server or its sign-in page (`robots.txt` and a
 | Your username | To sign you in, and so friends can find you | Database |
 | Your password, as a bcrypt hash (never the password itself) | To check it when you sign in | Database |
 | Your passkeys' public keys and the names you give them (never anything secret) | To check a passkey sign-in | Database |
+| With single sign-on: your identity provider's id for you, and your email address or username there | To know it's you when you sign in that way | Database |
 | Your books, shelves, ratings, reviews, notes, quotes, moods, reading history, goals, challenges, loans and settings | It's your library | Database, and in backups |
 | Cover photos you upload | To show them | The `covers` folder |
 | Your email address, only if you turn on the monthly email | To send it | Database (your settings) |

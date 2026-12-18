@@ -9,11 +9,16 @@ import { PASSWORD_MIN_LENGTH } from "@/lib/password-length";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SignInAgain } from "@/components/sign-in-again";
 
 /** Change-password form on the account page. The confirm field is checked
  *  here (it only guards against typos); everything real — current-password
- *  verification, new-password rules — happens in the server action. */
-export function ChangePasswordForm() {
+ *  verification, new-password rules — happens in the server action.
+ *
+ *  `noPassword` is for an account single sign-on made: it sets a first
+ *  password, with no current one to type, once the reader has signed in
+ *  in the last ten minutes (`fresh`). */
+export function ChangePasswordForm({ noPassword = null }: { noPassword?: { name: string; fresh: boolean } | null }) {
   const [state, formAction, pending] = useActionState(
     async (prev: ActionState, formData: FormData): Promise<ActionState> => {
       if (formData.get("newPassword") !== formData.get("confirm")) {
@@ -24,21 +29,25 @@ export function ChangePasswordForm() {
     {},
   );
 
+  if (noPassword && !noPassword.fresh) return <SignInAgain name={noPassword.name} what="set a password" />;
+
   return (
     // Sent from onSubmit so a wrong password or a typo in the confirm field
     // leaves what was typed, rather than emptying all three fields. A
     // change that works signs out and goes to the sign-in page.
     <form action={formAction} onSubmit={submitKeepingInput(formAction)} className="grid max-w-sm gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="current-password">Current password</Label>
-        <Input
-          id="current-password"
-          name="currentPassword"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-      </div>
+      {!noPassword && (
+        <div className="grid gap-2">
+          <Label htmlFor="current-password">Current password</Label>
+          <Input
+            id="current-password"
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+        </div>
+      )}
       <div className="grid gap-2">
         <Label htmlFor="new-password">New password</Label>
         <Input
@@ -72,7 +81,7 @@ export function ChangePasswordForm() {
       </p>
       <div>
         <Button type="submit" variant="outline" disabled={pending}>
-          {pending ? "Changing…" : "Change password"}
+          {pending ? (noPassword ? "Setting…" : "Changing…") : noPassword ? "Set password" : "Change password"}
         </Button>
       </div>
     </form>

@@ -10,6 +10,8 @@ import { isConnectionError } from "@/lib/outbox";
 import { returnPath } from "@/lib/return-path";
 import { passkeySignInOptions } from "@/lib/actions/passkeys";
 import { getPasskey, passkeyAutofill, passkeyErrorText, usePasskeySupport } from "@/lib/passkey-client";
+import { ssoRefusalText } from "@/lib/sso-rules";
+import { SsoButton } from "@/components/sso-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,14 +83,20 @@ async function trySignIn(
  *  The card and its rows rise in as the page opens, the shelf above bobs
  *  while it signs in (aria-busy) and the card shakes at a wrong password:
  *  "Sign-in page motion" in globals.css. */
-export function LoginForm() {
+export function LoginForm({ sso = null }: { sso?: { name: string } | null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const justChangedPassword = searchParams.get("changed") === "1";
+  // Back from single sign-on without being signed in: why, in words. An
+  // `error` is Auth.js's own (the provider didn't answer, say); a
+  // password's errors stay on this page and never come back that way.
+  const ssoProblem = sso
+    ? ssoRefusalText(searchParams.get("sso") ?? (searchParams.get("error") ? "failed" : null), sso.name)
+    : null;
   // Back to the page that sent the reader here: a book someone linked, an
   // invite, the page open when the session ran out.
   const next = returnPath(searchParams.get("callbackUrl"));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(ssoProblem);
   const [busy, setBusy] = useState(false);
   const canPasskey = usePasskeySupport() === null;
   const card = useRef<HTMLDivElement>(null);
@@ -243,6 +251,16 @@ export function LoginForm() {
               <KeyRound data-slot="icon" />
               Sign in with a passkey
             </Button>
+          )}
+          {sso && (
+            <SsoButton
+              name={sso.name}
+              redirectTo={next}
+              disabled={busy}
+              onError={(text) => failed(text, false)}
+              className="auth-row"
+              style={{ "--i": 5 } as React.CSSProperties}
+            />
           )}
           <p
             className="auth-row text-center text-sm text-muted-foreground"

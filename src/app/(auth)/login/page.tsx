@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/current-user";
 import { hasAccounts } from "@/lib/registration";
 import { returnPath } from "@/lib/return-path";
+import { ssoConfig } from "@/lib/sso-rules";
 import { searchParam } from "@/lib/utils";
 import { LoginForm } from "@/components/login-form";
 import { Card } from "@/components/ui/card";
@@ -32,11 +33,14 @@ export default async function LoginPage({
   // answering just shows the form, which says so when it's used.)
   if (!(await hasAccounts().catch(() => true))) redirect("/register");
 
+  // Single sign-on's button, when the server has it (OIDC_* settings).
+  const sso = ssoConfig();
+
   // useSearchParams needs a Suspense boundary to keep this page
   // prerenderable; the fallback is the same card without the notice.
   return (
     <Suspense fallback={<Card className="w-full max-w-sm" />}>
-      <LoginForm />
+      <LoginForm sso={sso ? { name: sso.name } : null} />
     </Suspense>
   );
 }

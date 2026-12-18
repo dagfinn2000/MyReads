@@ -819,7 +819,7 @@ one go:
 | | Reading room | The room, your avatar, and the candle |
 | Dates and sorting | Dates and numbers | Date and number formats, time zone, first day of the week |
 | | Sorting | How titles and authors sort, with Norwegian, Danish, Swedish and German alphabets |
-| Account | | Your password, passkeys, signing out other devices, backups, a CSV file for Goodreads or StoryGraph, and deleting your account |
+| Account | | Your password, passkeys, single sign-on, signing out other devices, backups, a CSV file for Goodreads or StoryGraph, and deleting your account |
 
 ## Keyboard shortcuts
 
@@ -862,6 +862,13 @@ The `g` keys work for the pages in your top bar.
   to the address they were made on. Behind a proxy that changes the
   address, the server needs `AUTH_URL`
   ([Running your server](SELF-HOSTING.md#all-settings)).
+- **Single sign-on**, when the server has it: **Sign in with Authentik**
+  (or whatever the server calls its identity provider) on the sign-in
+  page. If you had an account before, link it first, on the Account page
+  under Signing in, with your password. An account that single sign-on
+  made has no password until you set one; changing it, adding a passkey
+  or deleting the account then asks you to have signed in in the last ten
+  minutes instead.
 - **Sign out everywhere else** signs out every other browser and phone,
   and keeps this one. Changing your password signs out everywhere.
 - **Sign out** ends that session on the server too, so a copy of its

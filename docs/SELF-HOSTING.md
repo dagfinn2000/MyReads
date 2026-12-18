@@ -10,6 +10,7 @@ settings, keep your books backed up, and fix the usual problems. The
 - [HTTPS, for your phone](#https-for-your-phone)
 - [All settings](#all-settings)
 - [Email](#email)
+- [Single sign-on](#single-sign-on)
 - [Backups](#backups)
 - [Updating](#updating)
 - [Where your data is](#where-your-data-is)
@@ -215,6 +216,15 @@ made in the app instead (on the Account page).
 | `SMTP_USER`, `SMTP_PASSWORD` | none | The login, if your mail server wants one. |
 | `SMTP_FROM` | `SMTP_USER` | Who the email comes from, such as `"MyReads <books@example.com>"`. |
 
+**Single sign-on** (see [Single sign-on](#single-sign-on))
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `OIDC_ISSUER` | none | Your identity provider's issuer address. Without it, single sign-on is off. |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | none | The client you made for MyReads at the provider. |
+| `OIDC_NAME` | `single sign-on` | What the button says after "Sign in with", such as `Authentik`. |
+| `OIDC_NEW_ACCOUNTS` | `on` | `off` lets only accounts linked on the Account page sign in this way. |
+
 **Rarely needed**
 
 | Setting | Default | What it does |
@@ -247,6 +257,62 @@ SMTP_FROM="MyReads <books@example.com>"
 
 Then run `docker compose up -d`, and press **Send it to me** under
 Reading > Monthly email to try it.
+
+## Single sign-on
+
+If your other apps sign in through an identity provider such as
+Authentik, Authelia, Pocket ID or Keycloak, MyReads can too: the sign-in
+page gets a **Sign in with Authentik** button (or whatever you call it).
+
+1. At your provider, make a client for MyReads (Authentik and Pocket ID
+   call it an application). It needs:
+   - the redirect address `https://<your MyReads address>/api/auth/callback/oidc`,
+     such as `https://books.example.com/api/auth/callback/oidc`
+   - the scopes `openid`, `profile` and `email`
+   - a client secret (a "confidential" client)
+2. Add its details to `.env`, and run `docker compose up -d`:
+
+   ```bash
+   OIDC_ISSUER=https://auth.example.com/application/o/myreads/
+   OIDC_CLIENT_ID=the-client-id
+   OIDC_CLIENT_SECRET=the-client-secret
+   OIDC_NAME=Authentik
+   ```
+
+The issuer is an address your provider shows. Copy it exactly, with or
+without the slash at the end:
+
+| Provider | Where to find it | Looks like |
+| --- | --- | --- |
+| Authentik | The provider's page, "OpenID Configuration Issuer" | `https://auth.example.com/application/o/myreads/` |
+| Authelia | Authelia's own address | `https://auth.example.com` |
+| Pocket ID | Pocket ID's own address | `https://id.example.com` |
+| Keycloak | The realm's address | `https://keycloak.example.com/realms/home` |
+
+For Authelia, the client in its `configuration.yml` needs
+`token_endpoint_auth_method: client_secret_basic` (its default).
+
+**Who gets in.** Someone who signs in through the provider and has no
+account here gets one, named after their username there, as long as that
+name is free. Limit who can use MyReads in the provider itself (in
+Authentik, by binding the application to a group). With a provider
+anyone can join, such as Google, set `OIDC_NEW_ACCOUNTS=off`, and then
+only accounts linked on the Account page can sign in this way.
+
+**People who already have an account** link it themselves: on the
+Account page under Signing in, **Link Authentik**, with their password.
+MyReads never matches a provider's account to one here by name or email
+address alone, since those can often be changed at the provider. When
+the names match and nothing is linked, the sign-in page says to sign in
+with the password and link it.
+
+**Accounts single sign-on made** have no password. Their owners can set
+one on the Account page, after signing in within the last ten minutes,
+and the same goes for adding a passkey or deleting the account.
+`myreads reset-password` ([Forgotten passwords](#forgotten-passwords))
+gives one a password too.
+
+Passwords and passkeys keep working beside single sign-on.
 
 ## Backups
 
@@ -459,6 +525,12 @@ also needs Chrome or Edge; in other browsers, type the ISBN instead.
 
 **Restoring a backup or uploading a cover fails behind nginx.** Add
 `client_max_body_size 200m;` (see [With nginx](#with-nginx)).
+
+**"Sign in with" says it didn't work.** The app's log says why
+(`docker compose logs app | grep auth`). Usually `OIDC_ISSUER` doesn't
+match what the provider calls itself (copy it exactly), the server can't
+reach the provider, or the provider's redirect address doesn't match
+yours (check `AUTH_URL` behind a proxy).
 
 **Passkeys won't work.** They need https, and they belong to the address
 they were made on. If the proxy changes the address, set `AUTH_URL`.
