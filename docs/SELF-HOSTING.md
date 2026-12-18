@@ -22,7 +22,8 @@ settings, keep your books backed up, and fix the usual problems. The
 ## What you need
 
 - A computer or server that stays on, such as a home server, a NAS that
-  runs Docker, or a small cloud server.
+  runs Docker, a Raspberry Pi 4 or 5 with a 64-bit system, or a small
+  cloud server.
 - [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
 - For the phone features (barcode camera, reminders, installing the app,
   working offline): an address with **https**. See
@@ -53,8 +54,8 @@ MyReads runs as two containers: the app, and a PostgreSQL database.
    docker compose up -d
    ```
 
-   The first start builds the app, which takes a few minutes. The database
-   is set up by itself.
+   The first start downloads MyReads, ready-made for your kind of
+   machine, and sets up the database by itself.
 
 4. Open <http://localhost:3000> (or `http://<the server's address>:3000`).
    A new server opens on making its first account: make yours, and add
@@ -222,6 +223,7 @@ made in the app instead (on the Account page).
 | `VAPID_SUBJECT` | the project page | A `mailto:` or `https:` address push services can contact about your reminders. |
 | `COVER_FETCH_ALLOW_PRIVATE` | `false` | `true` lets MyReads fetch cover images from your own network. Leave it off unless you host covers there. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `myreads` | The database's user and name. Set before the first start. |
+| `MYREADS_VERSION` | `3` | Which ready-made image to run: see [Updating](#updating). |
 
 Reading reminders need no setup: the server makes its own key the first
 time and keeps it in the database.
@@ -287,17 +289,37 @@ same with their own backup.
 ```bash
 cd MyReads
 git pull
-docker compose up -d --build
+docker compose up -d --pull always
 ```
 
-An update rebuilds only what changed, so it takes much less time than
-the first build. Docker keeps what it downloaded and compiled for the next
-one; `docker builder prune` frees that space, and the build after it is a
-full one again.
-
-Database changes are applied by themselves when the app starts. Read the
-"Before you upgrade" part of the
+`git pull` brings the newest `docker-compose.yml` and docs, and `--pull
+always` downloads the newest MyReads and PostgreSQL 16, then restarts
+whatever changed. Database changes are applied by themselves when the app
+starts. Read the "Before you upgrade" part of the
 [release notes](https://github.com/dagfinn2000/MyReads/releases) first.
+
+**Which version.** `MYREADS_VERSION` in `.env` picks the image:
+
+| Value | What you get |
+| --- | --- |
+| `3` (the default) | The newest 3.x release. These never need you to do anything first. |
+| `3.1.0` | Exactly that version, until you change it. |
+| `edge` | The newest code, before it's released, to try things early. |
+
+A new major version (4) is never downloaded by itself, since it may ask
+you to do something first; its release notes say what.
+
+**Building it yourself.** `docker compose up -d --build` builds MyReads
+from the code in this folder instead, which takes a few minutes and about
+2 GB of memory. The result has the same name as the ready-made image, so
+the next `--pull always` puts the ready-made one back. Docker keeps what
+it compiled for the next build; `docker builder prune` frees that space.
+
+**Checking where an image came from.** Each one is signed by the GitHub
+workflow that built it, from this repository's code.
+[GitHub's CLI](https://cli.github.com/) checks it:
+`gh attestation verify oci://ghcr.io/dagfinn2000/myreads:3 --repo
+dagfinn2000/MyReads`.
 
 **From 2.x to 3.0**, read [Upgrading to 3.0](UPGRADING.md) first: the
 database can only be upgraded from 2.5.
@@ -408,8 +430,11 @@ Make a real one with `openssl rand -base64 32`, put it in `.env` as
 `AUTH_SECRET`, and run `docker compose up -d`. A new secret signs everyone
 out once.
 
-**The page doesn't open after the first start.** The first build takes a
-few minutes. Wait until `docker compose ps` says `healthy`.
+**The page doesn't open after the first start.** Wait until `docker
+compose ps` says `healthy`; the first start sets up the database. If the
+log says it's building MyReads, the ready-made image couldn't be
+downloaded (no internet, or a machine that isn't 64-bit), and the build
+takes a few minutes.
 
 **The app keeps restarting, and its log says authentication failed.**
 `POSTGRES_PASSWORD` was changed after the first start, but the database

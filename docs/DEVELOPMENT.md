@@ -83,6 +83,14 @@ and the app reaches its database. The image build leaves out Next's type
 check, since the first job has done it; build it with
 `--build-arg MYREADS_SKIP_TYPE_CHECK=0` to check there too.
 
+The ready-made image ([.github/workflows/image.yml](../.github/workflows/image.yml))
+is built on a runner of each kind, `linux/amd64` and `linux/arm64`, and
+published at `ghcr.io/dagfinn2000/myreads`: as `edge` and `sha-<commit>`
+on every push to `main`, and with the version (`3.1.0`, `3.1`, `3`,
+`latest`) by the Release workflow. A pull request that changes the
+Dockerfile, the packages or the database schema builds both kinds without
+publishing.
+
 ## Changing the database
 
 1. Change [prisma/schema.prisma](../prisma/schema.prisma).
@@ -150,7 +158,8 @@ live in `docs/`, next to FEATURES.md. A new setting in `.env` goes in
 3. Publish it from the Releases page on GitHub, or run the Release
    workflow ([release.yml](../.github/workflows/release.yml)) with the
    tag, a title and the notes. The workflow checks that `package.json`
-   has the same version, then tags the commit and publishes the release.
+   has the same version, builds and publishes the Docker image for that
+   version, then tags the commit and publishes the release.
    Its form in the Actions tab takes one line only, so send multi-line
    notes from the command line:
 
