@@ -55,6 +55,9 @@ reader's browser ──https──▶ reverse proxy ──▶ MyReads app ──
   server: who's signed in (an encrypted cookie, checked against the
   database), what they may touch, and that the input has the right shape
   and size. Pages run only scripts the server marked for that page.
+- **Scripts and apps to app.** Dashboards and scripts reach `/api/v1`
+  with an API key a reader made, which acts only for that reader, only
+  there, and only reads unless the reader let it log reading.
 - **Proxy to app.** The app trusts the proxy's word about the visitor's
   address (`TRUSTED_PROXY_HOPS`) for its rate limits. Nothing else is
   taken from the proxy on trust.
@@ -84,6 +87,7 @@ written reason.
 | Passkeys need the device to check it's you (user verification). | `src/lib/webauthn.ts` |
 | Single sign-on finds an account only by the provider's own id for the person, never by a name or email address; linking one to an existing account takes its password. Auth.js checks state, PKCE, nonce and the ID token. | `src/lib/sso.ts`, `src/auth.ts` |
 | An account without a password (made by single sign-on) proves it's its owner by a sign-in in the last ten minutes. | `src/lib/password-check.ts` |
+| API keys are kept only as SHA-256 hashes, shown once, made only after the password, and work only under `/api/v1`, which takes no session cookie. | `src/lib/api-keys.ts`, `src/lib/api-v1.ts` |
 | The server won't start with a missing, example or short `AUTH_SECRET`. | `src/lib/auth-secret.ts` |
 | Sign-ins, failures and account changes go to the security log; passwords, tokens and email addresses never do. | `src/lib/security-log.ts` |
 | Each security fix comes with a test that fails without it. | `*.test.ts` |

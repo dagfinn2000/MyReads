@@ -18,6 +18,7 @@ engines not to list the server or its sign-in page (`robots.txt` and a
 | Your password, as a bcrypt hash (never the password itself) | To check it when you sign in | Database |
 | Your passkeys' public keys and the names you give them (never anything secret) | To check a passkey sign-in | Database |
 | With single sign-on: your identity provider's id for you, and your email address or username there | To know it's you when you sign in that way | Database |
+| API keys you make: a fingerprint of each (never the key), its name, and when it was last used | To check a key when a script or app uses it | Database |
 | Your books, shelves, ratings, reviews, notes, quotes, moods, reading history, goals, challenges, loans and settings | It's your library | Database, and in backups |
 | Cover photos you upload | To show them | The `covers` folder |
 | Your email address, only if you turn on the monthly email | To send it | Database (your settings) |
@@ -64,9 +65,9 @@ engines not to list the server or its sign-in page (`robots.txt` and a
 - **A session you sign out of** is remembered for up to 30 days, so a
   copy of its cookie can't be used.
 - **Delete account**, on the Account page, removes your library,
-  covers, settings, passkeys, friends and the server's backups of it at
-  once. Lines in the security log stay until the log rotates out. A
-  backup you downloaded yourself is yours to delete.
+  covers, settings, passkeys, API keys, friends and the server's backups
+  of it at once. Lines in the security log stay until the log rotates
+  out. A backup you downloaded yourself is yours to delete.
 
 ## Taking it with you
 

@@ -133,10 +133,10 @@ into an account in use never undoes a choice made since.
 ## Not in a backup
 
 What belongs to the server rather than to one library stays out: the
-password and passkeys, friends and friend requests, invite links, what
-the reader shares with friends (the "What friends can see" switches and
-each shelf's sharing), asks to borrow, Recently deleted, and reading
-reminders' browsers. A loan to a friend is in `loans` by their username,
+password, passkeys, single sign-on and API keys, friends and friend
+requests, invite links, what the reader shares with friends (the "What
+friends can see" switches and each shelf's sharing), asks to borrow,
+Recently deleted, and reading reminders' browsers. A loan to a friend is in `loans` by their username,
 as any other loan; a book a friend lent is a book with `ownership`
 `BORROWED` and their username in `borrowedFrom`. Restored shelves are
 shared with no one.

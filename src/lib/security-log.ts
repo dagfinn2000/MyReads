@@ -35,6 +35,11 @@ export type SecurityEvent =
    *  account, or unlinked from it. */
   | "sso-linked"
   | "sso-unlinked"
+  /** An API key made or deleted on the Account page (lib/api-keys.ts). */
+  | "api-key-created"
+  | "api-key-deleted"
+  /** A request to /api/v1 with a key that isn't one of the server's. */
+  | "api-key-refused"
   /** "Sign out everywhere else": every other session ended. */
   | "signed-out-elsewhere"
   | "account-deleted"
@@ -47,7 +52,8 @@ export interface SecurityDetails {
   username?: string;
   /** The client address as the rate limits see it (lib/rate-limit.ts). */
   ip?: string;
-  /** How: "password", "passkey", "single sign-on", "invite". */
+  /** How: "password", "passkey", "single sign-on", "invite"; for an API
+   *  key, what it may do ("read", "read and log reading"). */
   method?: string;
   /** Why it was refused, in a word or two. */
   reason?: string;
@@ -64,6 +70,7 @@ const WARNINGS = new Set<SecurityEvent>([
   "sign-up-refused",
   "password-check-failed",
   "cross-site-refused",
+  "api-key-refused",
 ]);
 
 /** The line `securityLog` writes, without writing it. */

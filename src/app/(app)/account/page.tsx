@@ -25,6 +25,7 @@ import { ChangePasswordForm } from "@/components/change-password-form";
 import { DeleteAccount } from "@/components/delete-account";
 import { PasskeySettings, SignOutEverywhereElse } from "@/components/passkey-settings";
 import { SsoSettings } from "@/components/sso-settings";
+import { ApiKeySettings } from "@/components/api-key-settings";
 import { PreferencesForm } from "@/components/preferences-form";
 import { SettingsFinder } from "@/components/settings-finder";
 import { RestoreBackup } from "@/components/restore-backup";
@@ -53,7 +54,7 @@ export default async function AccountPage({
   const sso = ssoConfig();
   const asked = await searchParams;
 
-  const [user, bookCount, current, prefs, savedViews, copies, pushDevices, passkeys, identity, session] = await Promise.all([
+  const [user, bookCount, current, prefs, savedViews, copies, pushDevices, passkeys, identity, session, apiKeys] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: { username: true, createdAt: true, lastBackupAt: true, lastMonthlyEmail: true, passwordHash: true },
@@ -79,6 +80,11 @@ export default async function AccountPage({
     }),
     sso ? ssoIdentityFor(userId, sso) : null,
     getSession(),
+    prisma.apiKey.findMany({
+      where: { userId },
+      select: { id: true, name: true, start: true, canWrite: true, createdAt: true, lastUsedAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
   if (!user) return null;
   // An account single sign-on made has no password: a sign-in in the last
@@ -204,6 +210,26 @@ export default async function AccountPage({
                   <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Other devices</h3>
                   <SignOutEverywhereElse />
                 </section>
+              </CardContent>
+            </Card>
+
+            <Card id="api-keys" className="scroll-mt-20">
+              <CardHeader>
+                <CardTitle>API keys</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ApiKeySettings
+                  prefs={prefs}
+                  noPassword={noPassword}
+                  keys={apiKeys.map((k) => ({
+                    id: k.id,
+                    name: k.name,
+                    start: k.start,
+                    canWrite: k.canWrite,
+                    createdAt: k.createdAt.toISOString(),
+                    lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
+                  }))}
+                />
               </CardContent>
             </Card>
 

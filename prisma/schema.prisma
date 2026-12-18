@@ -110,6 +110,9 @@ model User {
   /// The identity provider's account this one signs in with, when single
   /// sign-on is set up (lib/sso.ts).
   ssoIdentities    SsoIdentity[]
+  /// Keys scripts and other apps (Homepage, Home Assistant) call /api/v1
+  /// with for this account (lib/api-keys.ts).
+  apiKeys          ApiKey[]
 }
 
 /// An account at the server's identity provider (OIDC_ISSUER: Authentik,
@@ -134,6 +137,29 @@ model SsoIdentity {
 
   @@unique([issuer, subject])
   @@unique([userId, issuer])
+}
+
+/// A key a script or another app uses to call /api/v1 for this account
+/// (lib/api-keys.ts), made on the Account page. Only the key's SHA-256 is
+/// kept: the key itself is shown once, when it's made, and can't be read
+/// back from here.
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// What the reader calls it ("Homepage").
+  name       String
+  /// The key's first characters ("mr_Xy4q"), to tell keys apart.
+  start      String
+  /// SHA-256 of the whole key, as hex.
+  hash       String    @unique
+  /// Whether it may log reading too, rather than only read.
+  canWrite   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  /// Kept to within a few minutes (lib/api-keys.ts).
+  lastUsedAt DateTime?
+
+  @@index([userId])
 }
 
 /// A session its reader signed out of (lib/session-ids.ts). Sessions are

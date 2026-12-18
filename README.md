@@ -29,6 +29,9 @@ the books you own, what you're reading and what you thought of them.
   reading, a shelf or two, and books to lend each other.
 - **Keep it safe:** download everything as one zip and restore it on any
   MyReads server. The server also saves a copy every night.
+- **Fit into your server:** ready-made images for PCs and the Raspberry
+  Pi, sign-in through Authentik, Authelia, Keycloak or another identity
+  provider, and API keys for Homepage, Home Assistant and your scripts.
 
 It works on a phone and installs on the home screen like an app. Each
 person gets their own account and library, and shares nothing until they

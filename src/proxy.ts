@@ -82,6 +82,8 @@ export const config = {
   //    a mail app with no session and checks a key of its own instead
   //  - the health check, which says only whether the database answers and
   //    is asked by the sign-in page and by monitors without a session
+  //  - the API under /api/v1, which takes API keys rather than the session
+  //    cookie and checks them itself (lib/api-v1.ts)
   //  - robots.txt, which asks search engines to stay away (app/robots.ts)
   //    and is read by them without a session
   //  - the service worker, which a redirect to /login would keep from
@@ -90,6 +92,6 @@ export const config = {
   //    offline is let through by auth.config.ts instead, so it gets its
   //    Content-Security-Policy here like every other page.)
   matcher: [
-    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|robots.txt$|apple-icon.png|icons/|themes/|fonts/|sw.js$).*)",
+    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|api/v1/|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|robots.txt$|apple-icon.png|icons/|themes/|fonts/|sw.js$).*)",
   ],
 };

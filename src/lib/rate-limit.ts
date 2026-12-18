@@ -138,6 +138,8 @@ const globalForRateLimit = globalThis as unknown as {
   metadataLimiter?: RateLimiter;
   uploadLimiter?: RateLimiter;
   passkeyAskLimiter?: RateLimiter;
+  apiKeyLimiter?: RateLimiter;
+  apiUseLimiter?: RateLimiter;
 };
 
 /** Failed sign-in attempts: 10 per username (and 10 per IP) per 15 minutes.
@@ -178,3 +180,16 @@ export const metadataLimiter = (globalForRateLimit.metadataLimiter ??=
  */
 export const uploadLimiter = (globalForRateLimit.uploadLimiter ??=
   new RateLimiter(60, 60 * 60_000));
+
+/** Wrong API keys: 20 per IP per 15 minutes, counted like failed sign-ins.
+ *  A key is 256 random bits, so this isn't what keeps one from being
+ *  guessed; it keeps a script with a deleted key from filling the log. */
+export const apiKeyLimiter = (globalForRateLimit.apiKeyLimiter ??=
+  new RateLimiter(20, 15 * 60_000));
+
+/** Requests with one API key: 120 a minute. A dashboard asks every few
+ *  seconds at most; a loop gone wrong asks far more, and each stats answer
+ *  reads the whole library. */
+export const API_REQUESTS_PER_MINUTE = 120;
+export const apiUseLimiter = (globalForRateLimit.apiUseLimiter ??=
+  new RateLimiter(API_REQUESTS_PER_MINUTE, 60_000));

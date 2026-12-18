@@ -39,7 +39,7 @@ changes which links it shows and in what order.
 | **Room** | The reading room: your library drawn as a pixel-art house |
 | **Series** | Every series you have and how far you are (off by default) |
 | **Authors** | Every author in your library (off by default) |
-| **Account** | Settings, password, passkeys, backups, and a CSV file for Goodreads or StoryGraph (the person icon) |
+| **Account** | Settings, password, passkeys, API keys, backups, and a CSV file for Goodreads or StoryGraph (the person icon) |
 | **Friends** | Other people on your server: what they're reading, requests, books lent between you, and invite links (the two-person icon, once you have a friend) |
 
 The top bar also has quick find (the magnifier), a backup download, the
@@ -819,7 +819,7 @@ one go:
 | | Reading room | The room, your avatar, and the candle |
 | Dates and sorting | Dates and numbers | Date and number formats, time zone, first day of the week |
 | | Sorting | How titles and authors sort, with Norwegian, Danish, Swedish and German alphabets |
-| Account | | Your password, passkeys, single sign-on, signing out other devices, backups, a CSV file for Goodreads or StoryGraph, and deleting your account |
+| Account | | Your password, passkeys, single sign-on, signing out other devices, API keys, backups, a CSV file for Goodreads or StoryGraph, and deleting your account |
 
 ## Keyboard shortcuts
 
@@ -877,6 +877,17 @@ The `g` keys work for the pages in your top bar.
 - Signing in takes you back to the page you opened: a book someone sent
   you, the page you were on when your session ended, or an invite link
   you opened while signed out.
+
+## API keys
+
+- **API keys** on the Account page let a script or another app read your
+  library and stats: a dashboard like Homepage, Home Assistant, or your
+  own scripts. Give a key a name, and tick **It can log reading too** if
+  it should log pages as well. Making one asks for your password.
+- A key is shown once, so copy it when it's made. Each one lists when it
+  was made and last used, and deleting it stops it at once.
+- What a key can ask for, with examples for Homepage and Home Assistant,
+  is in [the API](API.md#reading-data-with-an-api-key).
 
 ## Backups
 

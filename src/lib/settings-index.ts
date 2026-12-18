@@ -179,6 +179,12 @@ export const SETTINGS: SettingEntry[] = [
     aka: ["sign out", "log out", "sessions", "other devices", "lost phone"],
   },
   {
+    label: "API keys",
+    section: null,
+    hint: "For Homepage, Home Assistant and your own scripts.",
+    aka: ["api", "token", "homepage", "home assistant", "dashboard", "widget", "integration", "script"],
+  },
+  {
     label: "Backup",
     section: null,
     aka: ["export", "download", "restore", "zip", "import", "goodreads", "storygraph", "csv"],
