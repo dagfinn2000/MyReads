@@ -869,6 +869,11 @@ The `g` keys work for the pages in your top bar.
   made has no password until you set one; changing it, adding a passkey
   or deleting the account then asks you to have signed in in the last ten
   minutes instead.
+- **Forgot your password?** on the sign-in page emails you a link to
+  choose a new one, when the server can send email and you've given an
+  address on the Account page, under Signing in > Password reset by
+  email. You confirm that address from its inbox first. Otherwise
+  whoever runs the server can give you a new password.
 - **Sign out everywhere else** signs out every other browser and phone,
   and keeps this one. Changing your password signs out everywhere.
 - **Sign out** ends that session on the server too, so a copy of its

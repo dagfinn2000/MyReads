@@ -140,6 +140,8 @@ const globalForRateLimit = globalThis as unknown as {
   passkeyAskLimiter?: RateLimiter;
   apiKeyLimiter?: RateLimiter;
   apiUseLimiter?: RateLimiter;
+  resetAskLimiter?: RateLimiter;
+  resetMailLimiter?: RateLimiter;
 };
 
 /** Failed sign-in attempts: 10 per username (and 10 per IP) per 15 minutes.
@@ -193,3 +195,13 @@ export const apiKeyLimiter = (globalForRateLimit.apiKeyLimiter ??=
 export const API_REQUESTS_PER_MINUTE = 120;
 export const apiUseLimiter = (globalForRateLimit.apiUseLimiter ??=
   new RateLimiter(API_REQUESTS_PER_MINUTE, 60_000));
+
+/** "Forgot your password?": 10 asks per IP an hour, counting every ask,
+ *  so nobody can use the form to flood an inbox or probe for accounts. */
+export const resetAskLimiter = (globalForRateLimit.resetAskLimiter ??=
+  new RateLimiter(10, 60 * 60_000));
+
+/** Emails about one account's password resets and its address: 3 an hour
+ *  per account, however many addresses ask. */
+export const resetMailLimiter = (globalForRateLimit.resetMailLimiter ??=
+  new RateLimiter(3, 60 * 60_000));

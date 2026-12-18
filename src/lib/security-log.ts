@@ -27,8 +27,14 @@ export type SecurityEvent =
   | "password-check-failed"
   | "password-changed"
   /** Given a new password by the server's owner (`myreads reset-password`,
-   *  scripts/myreads.mjs, which writes this line itself). */
+   *  scripts/myreads.mjs, which writes this line itself), or chosen
+   *  through a link emailed by "Forgot your password?". */
   | "password-reset"
+  /** "Forgot your password?" asked for a link for this account. */
+  | "password-reset-asked"
+  /** An address for password resets confirmed, or removed. */
+  | "recovery-email-set"
+  | "recovery-email-removed"
   | "passkey-added"
   | "passkey-removed"
   /** An identity at the server's single sign-on provider linked to an
@@ -52,7 +58,8 @@ export interface SecurityDetails {
   username?: string;
   /** The client address as the rate limits see it (lib/rate-limit.ts). */
   ip?: string;
-  /** How: "password", "passkey", "single sign-on", "invite"; for an API
+  /** How: "password", "passkey", "single sign-on", "invite", "email
+   *  link"; for an API
    *  key, what it may do ("read", "read and log reading"). */
   method?: string;
   /** Why it was refused, in a word or two. */

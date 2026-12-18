@@ -1,8 +1,9 @@
 /**
  * Sending email, through the SMTP server whoever runs MyReads names in
- * SMTP_HOST and the settings beside it (.env.example). Today only the
- * monthly email uses it (lib/monthly-email-run.ts). Without SMTP_HOST
- * nothing is ever sent, and Preferences says email isn't set up here.
+ * SMTP_HOST and the settings beside it (.env.example): the monthly email
+ * (lib/monthly-email-run.ts) and password resets (lib/password-reset.ts).
+ * Without SMTP_HOST nothing is ever sent, and Preferences says email isn't
+ * set up here.
  *
  * nodemailer does the talking; it is loaded only when a message goes.
  * Server only: the form checks addresses with lib/email-address.ts.

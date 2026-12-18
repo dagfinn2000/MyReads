@@ -59,9 +59,9 @@ async function trySignIn(
           error:
             provider === "passkey"
               ? "That passkey didn’t sign you in. It may have been removed from your account."
-              : // MyReads sends no reset emails: the way back in is the
-                // server's owner (`myreads reset-password`, docs/SELF-HOSTING.md).
-                "Wrong username or password. Forgotten it? Whoever runs this server can give you a new one.",
+              : // "Forgot your password?" under the box is the way back in:
+                // an emailed link, or the server's owner (docs/SELF-HOSTING.md).
+                "Wrong username or password.",
           wrong: true,
         };
   }
@@ -229,6 +229,12 @@ export function LoginForm({ sso = null }: { sso?: { name: string } | null }) {
               autoComplete="current-password"
               required
             />
+            <Link
+              href="/forgot-password"
+              className="justify-self-end text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Forgot your password?
+            </Link>
           </div>
           {error && <p role="alert" className="auth-error text-sm text-destructive">{error}</p>}
           <Button

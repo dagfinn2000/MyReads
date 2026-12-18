@@ -9,6 +9,9 @@ import { sessionOutlived } from "@/lib/session-limit";
  * anything Node-only. The full config in `auth.ts` spreads this object and
  * adds the Credentials provider.
  */
+/** The pages of a password reset by email (lib/password-reset.ts). */
+const PASSWORD_RESET_PAGES = new Set(["/forgot-password", "/reset-password", "/confirm-email"]);
+
 export const authConfig = {
   pages: {
     signIn: "/login",
@@ -45,6 +48,9 @@ export const authConfig = {
         nextUrl.pathname.startsWith("/register");
 
       if (isAuthPage) return true;
+      // Forgotten passwords by email: asked for, and the emailed links
+      // opened, by someone who may well not be signed in.
+      if (PASSWORD_RESET_PAGES.has(nextUrl.pathname)) return true;
       // The page the service worker keeps to show offline: it holds nothing
       // private, and a redirect to /login would keep it from being saved.
       if (nextUrl.pathname === "/offline") return true;

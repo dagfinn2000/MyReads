@@ -174,6 +174,12 @@ export const SETTINGS: SettingEntry[] = [
     aka: ["sso", "oidc", "openid", "authentik", "authelia", "keycloak", "pocket id", "link"],
   },
   {
+    label: "Password reset by email",
+    section: "Signing in",
+    hint: "Only when the server can send email.",
+    aka: ["forgot password", "forgotten password", "recovery", "reset", "email"],
+  },
+  {
     label: "Sign out everywhere else",
     section: "Signing in",
     aka: ["sign out", "log out", "sessions", "other devices", "lost phone"],
