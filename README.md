@@ -104,7 +104,8 @@ Compose.
 4. Open <http://localhost:3000>, register an account, and add your first
    book.
 
-The first start builds the app, so it takes a few minutes.
+The first start downloads MyReads, made for PCs, servers and the
+Raspberry Pi (4 or 5, with a 64-bit system).
 
 ## Next steps
 
@@ -117,8 +118,8 @@ The first start builds the app, so it takes a few minutes.
   for Caddy and nginx.
 - **Keep a backup elsewhere.** Download one from the Account page now and
   then. The server's nightly copies sit on the same disk as your library.
-- **Update** with `git pull` and `docker compose up -d --build`. What
-  changed is on the [Releases](https://github.com/dagfinn2000/MyReads/releases)
+- **Update** with `git pull` and `docker compose up -d --pull always`.
+  What changed is on the [Releases](https://github.com/dagfinn2000/MyReads/releases)
   page. Coming from 2.x? Read [Upgrading to 3.0](docs/UPGRADING.md) first.
 
 **[Running your server](docs/SELF-HOSTING.md)** has the rest: every
