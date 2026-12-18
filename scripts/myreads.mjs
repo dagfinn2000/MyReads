@@ -39,6 +39,16 @@ export function temporaryPassword(pick = randomInt) {
   return groups.join("-");
 }
 
+/** How an account can sign in, in words: "password, 2 passkeys". An
+ *  account single sign-on made has no password (an empty hash). */
+export function signInWays({ passwordHash, passkeys, sso }) {
+  const ways = [];
+  if (passwordHash) ways.push("password");
+  if (passkeys) ways.push(passkeys === 1 ? "passkey" : `${passkeys} passkeys`);
+  if (sso) ways.push("single sign-on");
+  return ways.join(", ") || "nothing";
+}
+
 /** Every account, oldest first, with what the owner may want to know to
  *  tell them apart: no titles, notes or anything else from inside. */
 export async function listUsers(db) {
@@ -47,14 +57,15 @@ export async function listUsers(db) {
     select: {
       username: true,
       createdAt: true,
-      _count: { select: { books: true, passkeys: true } },
+      passwordHash: true,
+      _count: { select: { books: true, passkeys: true, ssoIdentities: true } },
     },
   });
   return users.map((u) => ({
     username: u.username,
     joined: u.createdAt.toISOString().slice(0, 10),
     books: u._count.books,
-    passkeys: u._count.passkeys,
+    signIn: signInWays({ passwordHash: u.passwordHash, passkeys: u._count.passkeys, sso: u._count.ssoIdentities }),
   }));
 }
 
@@ -174,7 +185,7 @@ export async function main(args, out = console) {
         ["username", "Username"],
         ["joined", "Joined"],
         ["books", "Books"],
-        ["passkeys", "Passkeys"],
+        ["signIn", "Signs in with"],
       ]);
       out.log(lines.join("\n"));
       out.log(`\n${users.length} ${users.length === 1 ? "account" : "accounts"}.`);

@@ -17,6 +17,7 @@ import { reportSaveFailure, saveError, saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SignInAgain } from "@/components/sign-in-again";
 
 export interface PasskeyRow {
   id: string;
@@ -38,7 +39,17 @@ type Note = { text: string; error?: boolean } | null;
  * to add one on this device or in a password manager, and each one
  * renamable and removable. Checking them is lib/webauthn.ts.
  */
-export function PasskeySettings({ passkeys, prefs }: { passkeys: PasskeyRow[]; prefs: Preferences }) {
+export function PasskeySettings({
+  passkeys,
+  prefs,
+  noPassword = null,
+}: {
+  passkeys: PasskeyRow[];
+  prefs: Preferences;
+  /** An account single sign-on made: a recent sign-in stands in for the
+   *  password it doesn't have (lib/password-check.ts). */
+  noPassword?: { name: string; fresh: boolean } | null;
+}) {
   const router = useRouter();
   const unavailable = usePasskeySupport();
   const [busy, setBusy] = useState(false);
@@ -205,6 +216,8 @@ export function PasskeySettings({ passkeys, prefs }: { passkeys: PasskeyRow[]; p
 
       {unavailable && unavailable !== "checking" ? (
         <p className="text-sm text-muted-foreground">{UNAVAILABLE_TEXT[unavailable]}</p>
+      ) : asking && noPassword && !noPassword.fresh ? (
+        <SignInAgain name={noPassword.name} what="add a passkey" />
       ) : asking ? (
         <form
           className="grid max-w-sm gap-3"
@@ -251,8 +264,11 @@ export function PasskeySettings({ passkeys, prefs }: { passkeys: PasskeyRow[]; p
             variant="outline"
             disabled={busy || unavailable === "checking"}
             onClick={() => {
-              setAsking(true);
               setNote(null);
+              // No password to ask for: the server checks the sign-in is
+              // recent instead.
+              if (noPassword?.fresh) void add();
+              else setAsking(true);
             }}
           >
             <Plus data-slot="icon" />

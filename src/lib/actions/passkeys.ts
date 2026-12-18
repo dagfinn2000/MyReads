@@ -8,7 +8,7 @@ import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { actionIp } from "@/lib/action-ip";
-import { checkPassword } from "@/lib/password-check";
+import { confirmOwner } from "@/lib/password-check";
 import { clientIp, loginLimiter, passkeyAskLimiter } from "@/lib/rate-limit";
 import { MAX_PASSKEYS, expectedSite, issueChallenge, passkeyName, takeChallenge } from "@/lib/passkeys";
 import { keepSessionProof } from "@/lib/session-keep";
@@ -41,10 +41,9 @@ export async function passkeyRegistrationOptions(password: unknown) {
   if (existing.length >= MAX_PASSKEYS) {
     return { error: `An account can have ${MAX_PASSKEYS} passkeys. Remove one to add another.` } as const;
   }
-  if (typeof password !== "string" || !password) return { error: "Enter your password first." } as const;
-  // bcrypt reads at most 72 bytes; a longer string is no password of ours.
-  if (password.length > 1000) return { error: "Current password is incorrect" } as const;
-  const verified = await checkPassword(user, password);
+  // An account single sign-on made has no password: a recent sign-in
+  // stands in for it (lib/password-check.ts).
+  const verified = await confirmOwner(user, password, "Enter your password first.");
   if ("error" in verified) return { error: verified.error } as const;
   return {
     options: {

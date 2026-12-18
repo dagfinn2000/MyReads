@@ -1,5 +1,7 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import type { OIDCConfig } from "next-auth/providers";
+import { cookies, headers } from "next/headers";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -10,6 +12,8 @@ import { keptVersion } from "@/lib/session-keep";
 import { isSignedOut, recordSignOut } from "@/lib/session-ids";
 import { newSessionClaims, sessionId, sessionOutlived } from "@/lib/session-limit";
 import { securityLog } from "@/lib/security-log";
+import { resolveSsoSignIn } from "@/lib/sso";
+import { LINK_COOKIE, linkProofUser, type SsoConfig, ssoConfig } from "@/lib/sso-rules";
 
 const credentialsSchema = z.object({
   username: z.string().min(1),
@@ -24,8 +28,36 @@ class RateLimited extends CredentialsSignin {
 }
 
 /**
+ * Signing in through the server's own identity provider (lib/sso-rules.ts
+ * has the settings), when it's set up. Auth.js checks everything the
+ * provider sends back (state, PKCE, nonce, the ID token's signature and
+ * issuer); the `signIn` callback below then decides which MyReads account
+ * that is. The id `profile` gives is the provider's, until then.
+ */
+function ssoProvider(config: SsoConfig): OIDCConfig<Record<string, unknown>> {
+  return {
+    id: "oidc",
+    name: config.name,
+    type: "oidc",
+    issuer: config.issuer,
+    clientId: config.clientId,
+    clientSecret: config.clientSecret,
+    checks: ["pkce", "state", "nonce"],
+    authorization: { params: { scope: "openid profile email" } },
+    // The ID token is still checked, but the name and email address come
+    // from the userinfo endpoint (checked to be the same person): several
+    // providers, Authelia among them, leave them out of the ID token.
+    idToken: false,
+    profile: (profile) => ({ id: String(profile.sub ?? "") }),
+  };
+}
+
+const sso = ssoConfig();
+
+/**
  * Full Auth.js setup (Node runtime): the edge-safe base config plus the
- * Credentials provider that checks username/password against the database.
+ * Credentials provider that checks username/password against the database,
+ * passkeys, and single sign-on when it's set up.
  */
 export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
@@ -60,9 +92,11 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         const user = await prisma.user.findUnique({ where: { username } });
         // Compare against a real hash even for unknown users, so response
         // timing doesn't reveal whether the username exists.
+        // An account single sign-on made has no password (an empty hash,
+        // lib/sso-rules.ts), and is timed like the others too.
         const valid = await bcrypt.compare(
           parsed.data.password,
-          user?.passwordHash ??
+          user?.passwordHash ||
             // cost-12 hash of a random throwaway string
             "$2b$12$ZIgPF.pZ5kI2j99acoA77etRoBI8rt0AYAxOK8wKk52ZBwSHqA2Ky",
         );
@@ -74,7 +108,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
             username,
             ip,
             method: "password",
-            reason: user ? "wrong password" : "no such account",
+            reason: !user ? "no such account" : user.passwordHash ? "wrong password" : "single sign-on only",
           });
           return null;
         }
@@ -116,6 +150,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         return { id: user.id, name: user.username, tokenVersion: user.tokenVersion };
       },
     }),
+    ...(sso ? [ssoProvider(sso)] : []),
   ],
   events: {
     /** Sign out ends the session on the server, not only in this browser
@@ -124,6 +159,13 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
     async signOut(message) {
       const token = "token" in message ? message.token : null;
       await recordSignOut(token);
+      // A link to single sign-on started in this browser goes with the
+      // session, so the next person to sign in here can't finish it.
+      try {
+        (await cookies()).delete(LINK_COOKIE);
+      } catch {
+        // Not in a request (tests): nothing to delete.
+      }
       if (typeof token?.id === "string") securityLog("sign-out", { userId: token.id });
     },
   },
@@ -140,6 +182,49 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   },
   callbacks: {
     ...authConfig.callbacks,
+    /**
+     * Passwords and passkeys have been checked by `authorize` above by the
+     * time this runs. A single sign-on is turned into a MyReads account
+     * here (lib/sso.ts): the provider's user becomes that account, for the
+     * `jwt` callback below. A refusal goes back to the sign-in page, or to
+     * the Account page for a link, saying why (lib/sso-rules.ts).
+     */
+    async signIn({ user, account, profile }) {
+      if (account?.provider !== "oidc") return true;
+      const ip = clientIp(await headers());
+      const subject = typeof profile?.sub === "string" ? profile.sub : null;
+      if (!sso || !subject) {
+        securityLog("sign-in-failed", { ip, method: "single sign-on", reason: "no subject" });
+        return "/login?sso=failed";
+      }
+      const jar = await cookies();
+      const linkUserId = linkProofUser(jar.get(LINK_COOKIE)?.value);
+      if (jar.has(LINK_COOKIE)) jar.delete(LINK_COOKIE);
+
+      const outcome = await resolveSsoSignIn({
+        config: sso,
+        subject,
+        profile: profile as Record<string, unknown>,
+        linkUserId,
+      });
+      if (!outcome.ok) {
+        securityLog("sign-in-failed", {
+          userId: linkUserId ?? undefined,
+          ip,
+          method: "single sign-on",
+          reason: outcome.code,
+        });
+        return linkUserId ? `/account?sso=${outcome.code}#single-sign-on` : `/login?sso=${outcome.code}`;
+      }
+      const { id, username, tokenVersion } = outcome.user;
+      if (outcome.created) securityLog("sign-up", { userId: id, username, ip, method: "single sign-on" });
+      if (outcome.linked) securityLog("sso-linked", { userId: id, username, ip });
+      securityLog("sign-in", { userId: id, username, ip, method: "single sign-on" });
+      // The cookie holds the MyReads account, and nothing else from the
+      // provider (no email address or picture).
+      Object.assign(user, { id, name: username, tokenVersion, email: null, image: null });
+      return true;
+    },
     /**
      * Session revocation. JWT sessions have no server-side row to delete, so
      * a stolen cookie would otherwise stay valid for its full lifetime even

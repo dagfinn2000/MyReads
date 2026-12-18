@@ -67,6 +67,14 @@ services:
       DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-false}
       DISABLE_INVITES: ${DISABLE_INVITES:-false}
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      # Single sign-on through your own identity provider (Authentik,
+      # Authelia, Pocket ID, Keycloak...), off without OIDC_ISSUER; see
+      # .env.example.
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_NAME: ${OIDC_NAME:-}
+      OIDC_NEW_ACCOUNTS: ${OIDC_NEW_ACCOUNTS:-on}
       COVER_FETCH_ALLOW_PRIVATE: ${COVER_FETCH_ALLOW_PRIVATE:-false}
     volumes:
       - covers:/app/data/covers

@@ -6,6 +6,7 @@ import {
   listUsers,
   main,
   resetPassword,
+  signInWays,
   securityLine,
   table,
   temporaryPassword,
@@ -67,7 +68,7 @@ describe("listUsers", () => {
       username,
       joined: new Date().toISOString().slice(0, 10),
       books: 1,
-      passkeys: 0,
+      signIn: "password",
     });
   });
 });
@@ -112,8 +113,8 @@ describe("main", () => {
   it("lists the accounts as a table", async () => {
     const t = terminal();
     expect(await main(["users"], t.out)).toBe(0);
-    expect(t.text()).toMatch(/^Username\s+Joined\s+Books\s+Passkeys/);
-    expect(t.text()).toMatch(new RegExp(`\\n${username}\\s+\\d{4}-\\d\\d-\\d\\d\\s+1\\s+0`));
+    expect(t.text()).toMatch(/^Username\s+Joined\s+Books\s+Signs in with/);
+    expect(t.text()).toMatch(new RegExp(`\\n${username}\\s+\\d{4}-\\d\\d-\\d\\d\\s+1\\s+password`));
   });
 
   it("resets a password, prints it once and logs who and how, never the password", async () => {
@@ -144,6 +145,22 @@ describe("main", () => {
     const unknown = terminal();
     expect(await main(["reset-password", "nobody-by-this-name"], unknown.out)).toBe(1);
     expect(unknown.errors()).toContain('There\'s no account called "nobody-by-this-name"');
+  });
+});
+
+describe("signInWays", () => {
+  it("names each way in, and an account single sign-on made has no password", () => {
+    expect(signInWays({ passwordHash: "$2b$12$x", passkeys: 0, sso: 0 })).toBe("password");
+    expect(signInWays({ passwordHash: "$2b$12$x", passkeys: 2, sso: 1 })).toBe("password, 2 passkeys, single sign-on");
+    expect(signInWays({ passwordHash: "", passkeys: 1, sso: 1 })).toBe("passkey, single sign-on");
+    expect(signInWays({ passwordHash: "", passkeys: 0, sso: 0 })).toBe("nothing");
+  });
+
+  it("gives an account single sign-on made a password it can sign in with", async () => {
+    await prisma.user.update({ where: { id: userId }, data: { passwordHash: "" } });
+    const reset = await resetPassword(prisma, username);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(await bcrypt.compare(reset!.password, user.passwordHash)).toBe(true);
   });
 });
 

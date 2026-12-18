@@ -12,6 +12,10 @@ import { sessionOutlived } from "@/lib/session-limit";
 export const authConfig = {
   pages: {
     signIn: "/login",
+    // A sign-in that failed on the way (single sign-on's provider not
+    // answering, say) comes back to the sign-in page, which says so,
+    // rather than to Auth.js's own bare page.
+    error: "/login",
   },
   // JWT sessions are the standard pairing with the Credentials provider
   // (database sessions require an adapter flow Credentials doesn't use),
@@ -57,11 +61,14 @@ export const authConfig = {
       }
       return sessionOutlived(token) ? null : token;
     },
-    /** Expose the user id on the session object (see types/next-auth.d.ts). */
+    /** Expose the user id on the session object (see types/next-auth.d.ts),
+     *  and when this sign-in happened: an account with no password proves
+     *  it's its owner by a recent sign-in (lib/sso-rules.ts). */
     session({ session, token }) {
       if (session.user && typeof token.id === "string") {
         session.user.id = token.id;
       }
+      if (typeof token.signedInAt === "number") session.signedInAt = token.signedInAt;
       return session;
     },
   },

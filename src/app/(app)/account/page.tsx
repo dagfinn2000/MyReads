@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { FileDown, FileSpreadsheet, HardDriveDownload } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser, getPreferences, signedInUser } from "@/lib/current-user";
+import { getCurrentUser, getPreferences, getSession, signedInUser } from "@/lib/current-user";
 import { backupStatusText } from "@/lib/backup";
 import { formatDate, formatDayKey, formatFileSize, formatNumber } from "@/lib/display";
 import { orderByIds } from "@/lib/library-order";
@@ -13,6 +13,9 @@ import { lastMonth, nextMonthlyEmail } from "@/lib/monthly-email";
 import { remindersEnabled } from "@/lib/reminders";
 import { serverBackupConfig, serverBackupNote } from "@/lib/server-backups";
 import { listServerBackups } from "@/lib/server-backups-run";
+import { ssoIdentityFor } from "@/lib/sso";
+import { hasPassword, signedInRecently, ssoConfig, ssoRefusalText } from "@/lib/sso-rules";
+import { searchParam } from "@/lib/utils";
 import {
   BackupDownloadButton,
   BackupReminderSetting,
@@ -21,6 +24,7 @@ import {
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { DeleteAccount } from "@/components/delete-account";
 import { PasskeySettings, SignOutEverywhereElse } from "@/components/passkey-settings";
+import { SsoSettings } from "@/components/sso-settings";
 import { PreferencesForm } from "@/components/preferences-form";
 import { SettingsFinder } from "@/components/settings-finder";
 import { RestoreBackup } from "@/components/restore-backup";
@@ -35,16 +39,24 @@ import {
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Account · MyReads" };
 
-export default async function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id: userId } = await signedInUser();
 
   // Null with server backups off, and then the card is as it always was.
   const serverBackups = serverBackupConfig();
+  // Null without single sign-on (OIDC_* settings), and then neither is
+  // its section.
+  const sso = ssoConfig();
+  const asked = await searchParams;
 
-  const [user, bookCount, current, prefs, savedViews, copies, pushDevices, passkeys] = await Promise.all([
+  const [user, bookCount, current, prefs, savedViews, copies, pushDevices, passkeys, identity, session] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { username: true, createdAt: true, lastBackupAt: true, lastMonthlyEmail: true },
+      select: { username: true, createdAt: true, lastBackupAt: true, lastMonthlyEmail: true, passwordHash: true },
     }),
     prisma.book.count({ where: { userId } }),
     getCurrentUser(),
@@ -65,8 +77,24 @@ export default async function AccountPage() {
       select: { id: true, name: true, createdAt: true, lastUsedAt: true },
       orderBy: { createdAt: "asc" },
     }),
+    sso ? ssoIdentityFor(userId, sso) : null,
+    getSession(),
   ]);
   if (!user) return null;
+  // An account single sign-on made has no password: a sign-in in the last
+  // ten minutes stands in for it (lib/password-check.ts).
+  const noPassword = hasPassword(user)
+    ? null
+    : { name: sso?.name ?? "single sign-on", fresh: signedInRecently(session?.signedInAt) };
+  // Back from linking: that it worked, or why not.
+  const ssoNotice = !sso
+    ? null
+    : searchParam(asked.linked) === "1"
+      ? { text: `Linked. You can now sign in with ${sso.name}.`, error: false }
+      : (() => {
+          const text = ssoRefusalText(searchParam(asked.sso), sso.name);
+          return text ? { text, error: true } : null;
+        })();
   // As stored, so the form can tell "never set" from a chosen zone.
   const stored = current?.preferences ?? DEFAULT_PREFERENCES;
   const timeZones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")])];
@@ -127,10 +155,10 @@ export default async function AccountPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Change password</CardTitle>
+                <CardTitle>{noPassword ? "Set a password" : "Change password"}</CardTitle>
               </CardHeader>
               <CardContent>
-                <ChangePasswordForm />
+                <ChangePasswordForm noPassword={noPassword} />
               </CardContent>
             </Card>
 
@@ -143,6 +171,7 @@ export default async function AccountPage() {
                   <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Passkeys</h3>
                   <PasskeySettings
                     prefs={prefs}
+                    noPassword={noPassword}
                     passkeys={passkeys.map((p) => ({
                       id: p.id,
                       name: p.name,
@@ -151,6 +180,26 @@ export default async function AccountPage() {
                     }))}
                   />
                 </section>
+                {sso && (
+                  <section id="single-sign-on" className="grid scroll-mt-20 gap-3" data-setting="Single sign-on">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                      Single sign-on
+                    </h3>
+                    <SsoSettings
+                      name={sso.name}
+                      identity={
+                        identity && {
+                          label: identity.label,
+                          createdAt: identity.createdAt.toISOString(),
+                          lastUsedAt: identity.lastUsedAt?.toISOString() ?? null,
+                        }
+                      }
+                      hasPassword={!noPassword}
+                      notice={ssoNotice}
+                      prefs={prefs}
+                    />
+                  </section>
+                )}
                 <section className="grid gap-3" data-setting="Sign out everywhere else">
                   <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Other devices</h3>
                   <SignOutEverywhereElse />
@@ -237,7 +286,7 @@ export default async function AccountPage() {
                       Download backup
                     </a>
                   </Button>
-                  <DeleteAccount bookCount={bookCount} />
+                  <DeleteAccount bookCount={bookCount} noPassword={noPassword} />
                 </div>
               </CardContent>
             </Card>

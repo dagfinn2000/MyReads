@@ -31,6 +31,10 @@ export type SecurityEvent =
   | "password-reset"
   | "passkey-added"
   | "passkey-removed"
+  /** An identity at the server's single sign-on provider linked to an
+   *  account, or unlinked from it. */
+  | "sso-linked"
+  | "sso-unlinked"
   /** "Sign out everywhere else": every other session ended. */
   | "signed-out-elsewhere"
   | "account-deleted"
@@ -43,7 +47,7 @@ export interface SecurityDetails {
   username?: string;
   /** The client address as the rate limits see it (lib/rate-limit.ts). */
   ip?: string;
-  /** How: "password", "passkey", "invite". */
+  /** How: "password", "passkey", "single sign-on", "invite". */
   method?: string;
   /** Why it was refused, in a word or two. */
   reason?: string;

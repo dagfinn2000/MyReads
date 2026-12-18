@@ -8,6 +8,7 @@ import { shakeNo } from "@/lib/motion";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-length";
 import { signInHref } from "@/lib/return-path";
 import { Button } from "@/components/ui/button";
+import { SsoButton } from "@/components/sso-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,7 +30,10 @@ export function RegisterForm({
   inviteGone = false,
   closed = false,
   first = null,
+  sso = null,
 }: {
+  /** Single sign-on, when it makes accounts here (lib/sso-rules.ts). */
+  sso?: { name: string } | null;
   invite?: { token: string; inviter: string } | null;
   /** The address had an invite that no longer works. */
   inviteGone?: boolean;
@@ -130,6 +134,17 @@ export function RegisterForm({
             New accounts need an invite link from someone who already uses
             this MyReads. They can make one on their Friends page.
           </p>
+          {sso && (
+            <SsoButton
+              name={sso.name}
+              label="Sign up with"
+              redirectTo="/"
+              onError={setError}
+              className="auth-row"
+              style={{ "--i": 2 } as React.CSSProperties}
+            />
+          )}
+          {error && <p role="alert" className="auth-error text-sm text-destructive">{error}</p>}
           <p
             className="auth-row text-center text-sm text-muted-foreground"
             style={{ "--i": 2 } as React.CSSProperties}
@@ -204,6 +219,17 @@ export function RegisterForm({
           >
             {busy ? "Creating…" : "Create account"}
           </Button>
+          {sso && (
+            <SsoButton
+              name={sso.name}
+              label="Sign up with"
+              redirectTo="/"
+              disabled={busy}
+              onError={setError}
+              className="auth-row"
+              style={{ "--i": 4 } as React.CSSProperties}
+            />
+          )}
           {/* A new server has nobody to sign in as yet. */}
           {!first && (
             <p

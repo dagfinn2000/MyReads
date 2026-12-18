@@ -107,6 +107,33 @@ model User {
   borrowRequests   BorrowRequest[]
   /// Sessions this reader signed out of whose cookies haven't expired yet.
   signedOutSessions SignedOutSession[]
+  /// The identity provider's account this one signs in with, when single
+  /// sign-on is set up (lib/sso.ts).
+  ssoIdentities    SsoIdentity[]
+}
+
+/// An account at the server's identity provider (OIDC_ISSUER: Authentik,
+/// Authelia, Pocket ID, Keycloak...) that signs in to this MyReads account
+/// (lib/sso.ts). Made when the reader links it on the Account page, or when
+/// single sign-on made the account. One per account and provider, and one
+/// account per identity.
+model SsoIdentity {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The provider's issuer address, as OIDC_ISSUER names it.
+  issuer     String
+  /// The provider's own id for the person (the `sub` claim), which never
+  /// changes, unlike their name or email address.
+  subject    String
+  /// What the Account page shows it as: their email address or username
+  /// at the provider, when it said.
+  label      String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  @@unique([issuer, subject])
+  @@unique([userId, issuer])
 }
 
 /// A session its reader signed out of (lib/session-ids.ts). Sessions are

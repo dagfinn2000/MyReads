@@ -7,6 +7,8 @@ declare module "next-auth" {
     user: {
       id: string;
     } & DefaultSession["user"];
+    /** When this session signed in, in seconds (lib/session-limit.ts). */
+    signedInAt?: number;
   }
 
   // What `authorize` returns and the `jwt` callback receives at sign-in.

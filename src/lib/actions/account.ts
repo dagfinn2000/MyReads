@@ -6,11 +6,12 @@ import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { deleteCachedCovers } from "@/lib/covers";
 import { actionIp } from "@/lib/action-ip";
-import { checkPassword } from "@/lib/password-check";
+import { checkPassword, confirmOwner } from "@/lib/password-check";
 import { passwordProblem } from "@/lib/password-rules";
+import { hasPassword } from "@/lib/sso-rules";
 import { securityLog } from "@/lib/security-log";
 import { removeServerBackups } from "@/lib/server-backups-run";
-import { changePasswordSchema } from "@/lib/validation";
+import { changePasswordSchema, passwordSchema } from "@/lib/validation";
 import type { ActionState } from "@/lib/actions/helpers";
 
 /**
@@ -45,20 +46,29 @@ export async function changePassword(
 ): Promise<ActionState> {
   const user = await requireUser();
 
-  const parsed = changePasswordSchema.safeParse({
-    currentPassword: formData.get("currentPassword"),
-    newPassword: formData.get("newPassword"),
-  });
+  // An account single sign-on made has no password yet, so there's none to
+  // type: a recent sign-in proves it's the owner (lib/password-check.ts).
+  const first = !hasPassword(user);
+  const parsed = first
+    ? passwordSchema.safeParse(formData.get("newPassword"))
+    : changePasswordSchema.safeParse({
+        currentPassword: formData.get("currentPassword"),
+        newPassword: formData.get("newPassword"),
+      });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const problem = passwordProblem(parsed.data.newPassword, user.username);
+  const newPassword = typeof parsed.data === "string" ? parsed.data : parsed.data.newPassword;
+  const problem = passwordProblem(newPassword, user.username);
   if (problem) return { error: problem };
 
-  const verified = await checkPassword(user, parsed.data.currentPassword);
+  const verified =
+    typeof parsed.data === "string"
+      ? await confirmOwner(user, null, "")
+      : await checkPassword(user, parsed.data.currentPassword);
   if ("error" in verified) return verified;
 
-  const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
+  const passwordHash = await bcrypt.hash(newPassword, 12);
   await prisma.user.update({
     where: { id: user.id },
     data: { passwordHash, tokenVersion: { increment: 1 } },
@@ -84,11 +94,7 @@ export async function deleteAccount(
 ): Promise<ActionState> {
   const user = await requireUser();
 
-  const password = formData.get("password");
-  if (typeof password !== "string" || !password) {
-    return { error: "Enter your password to confirm" };
-  }
-  const verified = await checkPassword(user, password);
+  const verified = await confirmOwner(user, formData.get("password"), "Enter your password to confirm");
   if ("error" in verified) return verified;
 
   // Collect the cover paths *before* the delete (the rows are about to go),
