@@ -340,7 +340,7 @@ docker compose exec app myreads reset-password dagny   # a new password for dagn
 
 It prints a new password made of five groups of four letters and digits,
 such as `k7pm-xq4r-n2wd-h9ft-c3vb`. Give it to them, and ask them to
-choose their own on the Account page, under Security > Password. Every
+choose their own with **Change password** on the Account page. Every
 browser they were signed in on is signed out, and the security log gets a
 `"password-reset"` line. This works for your own account too.
 

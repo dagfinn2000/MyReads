@@ -204,8 +204,8 @@ ${reset.username}'s new password:
 
     ${reset.password}
 
-Give it to them, and ask them to choose their own on the Account page,
-under Security > Password. Every browser they were signed in on has been
+Give it to them, and ask them to choose their own with Change password
+on the Account page. Every browser they were signed in on has been
 signed out.
 
 After many wrong tries, signing in can stay locked for up to 15 minutes.
