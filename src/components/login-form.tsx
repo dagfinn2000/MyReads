@@ -57,7 +57,9 @@ async function trySignIn(
           error:
             provider === "passkey"
               ? "That passkey didn’t sign you in. It may have been removed from your account."
-              : "Invalid username or password",
+              : // MyReads sends no reset emails: the way back in is the
+                // server's owner (`myreads reset-password`, docs/SELF-HOSTING.md).
+                "Wrong username or password. Forgotten it? Whoever runs this server can give you a new one.",
           wrong: true,
         };
   }

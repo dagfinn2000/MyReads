@@ -35,7 +35,9 @@ MyReads is built to hold up against:
   code.
 
 It does not defend against someone who controls the server itself, its
-database or its `.env` file: they can read everything. Keep those safe
+database or its `.env` file: they can read everything, and give any
+account a new password (`myreads reset-password`, which the security log
+records). Keep those safe
 ([checklist](#checklist-for-running-a-server)).
 
 ## Where the boundaries are

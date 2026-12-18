@@ -85,6 +85,10 @@ RUN --mount=type=cache,id=myreads-npm,target=/root/.npm \
 RUN addgroup -S nodejs -g 1001 && adduser -S nextjs -u 1001 -G nodejs && \
     mkdir -p /app/data/covers /app/data/backups /app/.next/cache && \
     chown -R nextjs:nodejs /app/data /app/.next/cache
+# The server's own command, `myreads` (scripts/myreads.mjs), so that
+# `docker compose exec app myreads users` works from any folder.
+RUN printf '#!/bin/sh\nexec node /app/scripts/myreads.mjs "$@"\n' > /usr/local/bin/myreads && \
+    chmod 755 /usr/local/bin/myreads
 
 # Everything that doesn't come out of `next build` first, straight from the
 # source, so these layers stay cached while the app's code changes.
@@ -92,8 +96,9 @@ COPY --chmod=755 docker-entrypoint.sh ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 # Housekeeping scripts run by the entrypoint (metadata cache prune) and by
-# hand (orphaned cover prune). They resolve @prisma/client and
-# @prisma/adapter-pg out of the standalone bundle's node_modules.
+# hand (orphaned cover prune), and the server's own command, `myreads`.
+# They resolve @prisma/client, @prisma/adapter-pg and bcryptjs out of the
+# standalone bundle's node_modules.
 COPY scripts ./scripts
 # Standalone output deliberately omits public/ — without this copy the PWA
 # icons 404 in production and Android silently ignores the manifest.
