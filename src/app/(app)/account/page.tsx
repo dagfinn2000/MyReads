@@ -26,6 +26,7 @@ import { DeleteAccount } from "@/components/delete-account";
 import { PasskeySettings, SignOutEverywhereElse } from "@/components/passkey-settings";
 import { SsoSettings } from "@/components/sso-settings";
 import { ApiKeySettings } from "@/components/api-key-settings";
+import { RecoveryEmailSettings } from "@/components/recovery-email-settings";
 import { PreferencesForm } from "@/components/preferences-form";
 import { SettingsFinder } from "@/components/settings-finder";
 import { RestoreBackup } from "@/components/restore-backup";
@@ -57,7 +58,14 @@ export default async function AccountPage({
   const [user, bookCount, current, prefs, savedViews, copies, pushDevices, passkeys, identity, session, apiKeys] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { username: true, createdAt: true, lastBackupAt: true, lastMonthlyEmail: true, passwordHash: true },
+      select: {
+        username: true,
+        createdAt: true,
+        lastBackupAt: true,
+        lastMonthlyEmail: true,
+        passwordHash: true,
+        recoveryEmail: true,
+      },
     }),
     prisma.book.count({ where: { userId } }),
     getCurrentUser(),
@@ -203,6 +211,18 @@ export default async function AccountPage({
                       hasPassword={!noPassword}
                       notice={ssoNotice}
                       prefs={prefs}
+                    />
+                  </section>
+                )}
+                {mailEnabled() && (
+                  <section className="grid gap-3" data-setting="Password reset by email">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                      Password reset by email
+                    </h3>
+                    <RecoveryEmailSettings
+                      address={user.recoveryEmail}
+                      suggested={prefs.emailAddress}
+                      noPassword={noPassword}
                     />
                   </section>
                 )}

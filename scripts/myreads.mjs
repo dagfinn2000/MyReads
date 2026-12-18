@@ -9,9 +9,9 @@
  * From source, `npm run myreads -- <command>` does the same.
  *
  * reset-password is the way back in when someone has forgotten their
- * password, the server's owner included: MyReads sends no reset emails, as
- * most servers have no mail set up. It gives the account a new password
- * made here, signs it out everywhere (as changing the password on the
+ * password, the server's owner included, on a server with no mail set up
+ * or for an account with no email for resets. It gives the account a new
+ * password made here, signs it out everywhere (as changing the password on the
  * Account page does) and writes a line to the security log
  * (lib/security-log.ts).
  */

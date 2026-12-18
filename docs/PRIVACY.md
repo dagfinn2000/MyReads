@@ -22,6 +22,7 @@ engines not to list the server or its sign-in page (`robots.txt` and a
 | Your books, shelves, ratings, reviews, notes, quotes, moods, reading history, goals, challenges, loans and settings | It's your library | Database, and in backups |
 | Cover photos you upload | To show them | The `covers` folder |
 | Your email address, only if you turn on the monthly email | To send it | Database (your settings) |
+| An email address for password resets, only if you give one, and the address of the server you confirmed it from | To send a link when you forget your password | Database |
 | A place for the weather, only if you turn on Weather outside, rounded to about 10 km | To ask what the weather is | Database (your settings) |
 | Each browser that takes reading reminders: its push address and a name like "Firefox on Linux" | To send the reminder | Database |
 | Your friends, what you share with them, and invite links you've made | For sharing | Database |

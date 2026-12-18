@@ -75,6 +75,13 @@ model User {
   /// was sent, or let go because the reader had already read: what keeps
   /// it to one a day (lib/reminders.ts). Null = never.
   lastReminderDay  String?
+  /// Where "Forgot your password?" sends a reset link (lib/password-reset.ts),
+  /// lowercased: an address the reader gave on the Account page and then
+  /// confirmed from its inbox. Null = no resets by email.
+  recoveryEmail    String?
+  /// The site the reader confirmed it from ("https://books.example.org"),
+  /// for the link when AUTH_URL isn't set.
+  recoverySite     String?
   /// The month (YYYY-MM) the last monthly email was about, or let go
   /// because nothing was read in it: what keeps it to one a month
   /// (lib/monthly-email.ts). Null = never.

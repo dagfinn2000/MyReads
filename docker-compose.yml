@@ -53,8 +53,8 @@ services:
       # Reading reminders, on unless set to off; see .env.example.
       READING_REMINDERS: ${READING_REMINDERS:-on}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
-      # A mail server for the monthly email, off without SMTP_HOST; see
-      # .env.example.
+      # A mail server for the monthly email and password resets, off
+      # without SMTP_HOST; see .env.example.
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-}

@@ -241,8 +241,10 @@ time and keeps it in the database.
 
 ## Email
 
-The monthly reading email needs a mail server. Each reader then turns it
-on for themselves, with their own address, in Reading > Monthly email on their Account page.
+The monthly reading email and password resets by email need a mail
+server. Each reader then turns the monthly email on for themselves, with
+their own address, in Reading > Monthly email on their Account page, and
+can give an address for [forgotten passwords](#forgotten-passwords).
 
 Any mail service with SMTP works: your own email provider (Gmail and
 others want an app password), a sending service such as Postmark or
@@ -419,8 +421,16 @@ cleaned up by themselves every time the app starts.
 
 ## Forgotten passwords
 
-MyReads sends no reset emails, so when someone forgets their password,
-you give them a new one. In the folder with `docker-compose.yml`:
+With [email](#email) set up, readers can reset a forgotten password
+themselves. On the Account page, under Signing in > Password reset by
+email, they give an address and confirm it from its inbox. Then **Forgot
+your password?** on the sign-in page emails them a link to choose a new
+one. The link works once, for an hour, and goes only to that confirmed
+address. Its address is `AUTH_URL`, or the address they had MyReads open
+at when they confirmed.
+
+Without email, or for an account with no address, you give them a new
+password. In the folder with `docker-compose.yml`:
 
 ```bash
 docker compose exec app myreads users                  # who has an account
@@ -452,10 +462,12 @@ set up on the server.
 
 MyReads writes a line to its log for every sign-in, failed sign-in,
 sign-out and sign-up, and for every change to how an account is
-protected: a new password, a password reset by you, a passkey added or
-removed, single sign-on linked or unlinked, an API key made or deleted,
-"Sign out everywhere else", a backup restored, an account deleted. An API
-key that isn't the server's gets a line too. Each says when, which
+protected: a new password, a password reset by you or by an emailed
+link, a passkey added or removed, single sign-on linked or unlinked, an
+address for resets confirmed or removed, an API key made or deleted,
+"Sign out everywhere else", a backup restored, an account deleted. An
+asked-for reset link and an API key that isn't the server's get a line
+too. Each says when, which
 account and from which address. Passwords, API keys, email addresses and
 session cookies are never written.
 
@@ -556,7 +568,9 @@ server needs to reach them. Answers are kept for a week, and when a
 catalogue is down MyReads uses the last answer it got, so a search that
 worked before keeps working.
 
-**Someone has forgotten their password.** Give them a new one: see
+**Someone has forgotten their password.** With email set up and an
+address confirmed, **Forgot your password?** sends them a link.
+Otherwise give them a new one: see
 [Forgotten passwords](#forgotten-passwords).
 
 **The monthly email doesn't arrive.** Check that `SMTP_HOST` is set, then
