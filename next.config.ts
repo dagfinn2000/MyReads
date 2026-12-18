@@ -11,9 +11,10 @@ const nextConfig: NextConfig = {
   // Dockerfile copies into a minimal runtime image (no full node_modules).
   output: "standalone",
   // Shipped as packages in that bundle rather than folded into the
-  // server's code: @prisma/adapter-pg so the housekeeping scripts in
-  // scripts/ can import it, undici (lib/net-guard.ts) to load as Node does.
-  serverExternalPackages: ["@prisma/adapter-pg", "undici"],
+  // server's code: @prisma/adapter-pg and bcryptjs so the scripts in
+  // scripts/ (housekeeping, and the `myreads` command's reset-password)
+  // can import them, undici (lib/net-guard.ts) to load as Node does.
+  serverExternalPackages: ["@prisma/adapter-pg", "bcryptjs", "undici"],
   // No "X-Powered-By: Next.js" on every response.
   poweredByHeader: false,
   // The Docker build sets MYREADS_SKIP_TYPE_CHECK=1 to leave out the type

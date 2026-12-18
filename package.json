@@ -20,6 +20,7 @@
     "db:studio": "prisma studio",
     "db:prune": "node --env-file-if-exists=.env scripts/prune-metadata-cache.mjs",
     "covers:prune": "node --env-file-if-exists=.env scripts/prune-covers.mjs",
+    "myreads": "node --env-file-if-exists=.env scripts/myreads.mjs",
     "perf": "node --env-file-if-exists=.env scripts/perf.mjs"
   },
   "dependencies": {

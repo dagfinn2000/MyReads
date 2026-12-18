@@ -130,6 +130,14 @@ jobs:
 
       # The app's code belongs to root, so the server process can't rewrite
       # it; only its data folders and Next's image cache are its own.
+      # `myreads` (scripts/myreads.mjs) finds its packages in the image,
+      # and a reset reaches the server's own log as well as the terminal.
+      - name: The server's own command runs in the image
+        run: |
+          docker compose exec -T app myreads users | grep -q '^ci-check '
+          docker compose exec -T app myreads reset-password ci-check | grep -qE '^    [a-z2-9]{4}(-[a-z2-9]{4}){4}$'
+          docker compose logs app | grep -q '"event":"password-reset"'
+
       - name: The server can't change its own code
         run: |
           if docker compose exec -T app sh -c 'touch /app/server.js' 2>/dev/null; then

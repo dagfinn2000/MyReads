@@ -26,6 +26,9 @@ export type SecurityEvent =
   /** The current password, asked for before a change, was wrong. */
   | "password-check-failed"
   | "password-changed"
+  /** Given a new password by the server's owner (`myreads reset-password`,
+   *  scripts/myreads.mjs, which writes this line itself). */
+  | "password-reset"
   | "passkey-added"
   | "passkey-removed"
   /** "Sign out everywhere else": every other session ended. */

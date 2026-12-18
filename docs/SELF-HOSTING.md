@@ -14,6 +14,7 @@ settings, keep your books backed up, and fix the usual problems. The
 - [Updating](#updating)
 - [Where your data is](#where-your-data-is)
 - [Cleaning up cover images](#cleaning-up-cover-images)
+- [Forgotten passwords](#forgotten-passwords)
 - [Who signed in: the security log](#who-signed-in-the-security-log)
 - [If you think your server was broken into](#if-you-think-your-server-was-broken-into)
 - [When something goes wrong](#when-something-goes-wrong)
@@ -327,12 +328,34 @@ docker compose exec app node scripts/prune-covers.mjs --yes  # delete
 Files less than a day old are always kept. Old book-search results are
 cleaned up by themselves every time the app starts.
 
+## Forgotten passwords
+
+MyReads sends no reset emails, so when someone forgets their password,
+you give them a new one. In the folder with `docker-compose.yml`:
+
+```bash
+docker compose exec app myreads users                  # who has an account
+docker compose exec app myreads reset-password dagny   # a new password for dagny
+```
+
+It prints a new password made of five groups of four letters and digits,
+such as `k7pm-xq4r-n2wd-h9ft-c3vb`. Give it to them, and ask them to
+choose their own with **Change password** on the Account page. Every
+browser they were signed in on is signed out, and the security log gets a
+`"password-reset"` line. This works for your own account too.
+
+After many wrong tries, signing in to that account stays locked for up
+to 15 minutes. `docker compose restart app` ends that at once.
+
+Running from source, `npm run myreads -- users` does the same.
+
 ## Who signed in: the security log
 
 MyReads writes a line to its log for every sign-in, failed sign-in,
 sign-out and sign-up, and for every change to how an account is
-protected: a new password, a passkey added or removed, "Sign out
-everywhere else", a backup restored, an account deleted. Each says when,
+protected: a new password, a password reset by you, a passkey added or
+removed, "Sign out everywhere else", a backup restored, an account
+deleted. Each says when,
 which account and from which address. Passwords, email addresses and
 session cookies are never written.
 
@@ -423,6 +446,9 @@ how many there are.
 server needs to reach them. Answers are kept for a week, and when a
 catalogue is down MyReads uses the last answer it got, so a search that
 worked before keeps working.
+
+**Someone has forgotten their password.** Give them a new one: see
+[Forgotten passwords](#forgotten-passwords).
 
 **The monthly email doesn't arrive.** Check that `SMTP_HOST` is set, then
 press **Send it to me** in Reading > Monthly email: it says what went
