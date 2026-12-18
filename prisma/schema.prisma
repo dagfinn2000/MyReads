@@ -140,7 +140,7 @@ model SsoIdentity {
 }
 
 /// A key a script or another app uses to call /api/v1 for this account
-/// (lib/api-keys.ts), made on the Account page. Only the key's SHA-256 is
+/// (lib/api-keys.ts), made on the Account page. Only a hash of the key is
 /// kept: the key itself is shown once, when it's made, and can't be read
 /// back from here.
 model ApiKey {
@@ -151,7 +151,7 @@ model ApiKey {
   name       String
   /// The key's first characters ("mr_Xy4q"), to tell keys apart.
   start      String
-  /// SHA-256 of the whole key, as hex.
+  /// The whole key's scrypt hash, as hex (lib/api-keys.ts).
   hash       String    @unique
   /// Whether it may log reading too, rather than only read.
   canWrite   Boolean   @default(false)

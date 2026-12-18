@@ -40,7 +40,7 @@ export async function createApiKey(input: {
   const verified = await confirmOwner(user, input.password, "Enter your password first.");
   if ("error" in verified) return verified;
 
-  const made = makeApiKey();
+  const made = await makeApiKey();
   await prisma.apiKey.create({
     data: { userId, name: name.data, start: made.start, hash: made.hash, canWrite },
   });

@@ -1,4 +1,5 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes, scrypt } from "node:crypto";
+import { promisify } from "node:util";
 import { z } from "zod";
 
 /**
@@ -6,10 +7,12 @@ import { z } from "zod";
  * to /api/v1 to act for one account (docs/API.md). A key is "mr_" and 32
  * random bytes in base64url, sent as `Authorization: Bearer mr_…`.
  *
- * Only a SHA-256 of the key is kept (ApiKey.hash). A key is 256 random
- * bits, so a fast hash is enough: nobody can guess one from its hash, and
- * a lookup by hash costs one indexed read rather than a bcrypt per request.
- * The key itself is shown once, when it's made.
+ * Only a hash of the key is kept (ApiKey.hash), and the key itself is
+ * shown once, when it's made. A key is 256 random bits, which no hash
+ * could be searched for, so the hash is a light scrypt with one salt for
+ * the whole server: about 8 ms on the thread pool, where a bcrypt for
+ * every request would cost a quarter of a second, and the same key always
+ * gives the same hash, so a request finds its key by one indexed read.
  */
 
 export const API_KEY_PREFIX = "mr_";
@@ -22,14 +25,23 @@ const START_LENGTH = API_KEY_PREFIX.length + 4;
 
 const KEY_SHAPE = /^mr_[A-Za-z0-9_-]{43}$/;
 
-export function hashApiKey(key: string): string {
-  return createHash("sha256").update(key).digest("hex");
+const scryptAsync = promisify(scrypt) as (
+  password: string,
+  salt: string,
+  length: number,
+  options: { N: number; r: number; p: number },
+) => Promise<Buffer>;
+
+/** The stored form of a key, as hex. */
+export async function hashApiKey(key: string): Promise<string> {
+  const hash = await scryptAsync(key, "myreads-api-key", 32, { N: 4096, r: 8, p: 1 });
+  return hash.toString("hex");
 }
 
 /** A new key, its start and its hash. Only the hash and start are kept. */
-export function makeApiKey(): { key: string; start: string; hash: string } {
+export async function makeApiKey(): Promise<{ key: string; start: string; hash: string }> {
   const key = API_KEY_PREFIX + randomBytes(32).toString("base64url");
-  return { key, start: key.slice(0, START_LENGTH), hash: hashApiKey(key) };
+  return { key, start: key.slice(0, START_LENGTH), hash: await hashApiKey(key) };
 }
 
 /** Whether a string could be one of our keys at all, before any lookup. */

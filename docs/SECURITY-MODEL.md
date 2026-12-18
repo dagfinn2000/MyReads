@@ -87,7 +87,7 @@ written reason.
 | Passkeys need the device to check it's you (user verification). | `src/lib/webauthn.ts` |
 | Single sign-on finds an account only by the provider's own id for the person, never by a name or email address; linking one to an existing account takes its password. Auth.js checks state, PKCE, nonce and the ID token. | `src/lib/sso.ts`, `src/auth.ts` |
 | An account without a password (made by single sign-on) proves it's its owner by a sign-in in the last ten minutes. | `src/lib/password-check.ts` |
-| API keys are kept only as SHA-256 hashes, shown once, made only after the password, and work only under `/api/v1`, which takes no session cookie. | `src/lib/api-keys.ts`, `src/lib/api-v1.ts` |
+| API keys are kept only as scrypt hashes, shown once, made only after the password, and work only under `/api/v1`, which takes no session cookie. | `src/lib/api-keys.ts`, `src/lib/api-v1.ts` |
 | The server won't start with a missing, example or short `AUTH_SECRET`. | `src/lib/auth-secret.ts` |
 | Sign-ins, failures and account changes go to the security log; passwords, tokens and email addresses never do. | `src/lib/security-log.ts` |
 | Each security fix comes with a test that fails without it. | `*.test.ts` |

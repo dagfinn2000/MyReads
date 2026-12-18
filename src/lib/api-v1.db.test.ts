@@ -84,11 +84,9 @@ describe("making and deleting keys", () => {
 
   it("stops at the most keys an account can have", async () => {
     const { makeApiKey } = await import("@/lib/api-keys");
+    const keys = await Promise.all(Array.from({ length: MAX_API_KEYS }, () => makeApiKey()));
     await prisma.apiKey.createMany({
-      data: Array.from({ length: MAX_API_KEYS }, (_, i) => {
-        const k = makeApiKey();
-        return { userId, name: `k${i}`, start: k.start, hash: k.hash };
-      }),
+      data: keys.map((k, i) => ({ userId, name: `k${i}`, start: k.start, hash: k.hash })),
     });
     const res = await createApiKey({ name: "One more", canWrite: false, password: PASSWORD });
     expect(res.error).toMatch(/can have 20 API keys/);

@@ -9,13 +9,14 @@ import {
 } from "@/lib/api-keys";
 
 describe("makeApiKey", () => {
-  it("makes a long random key, its start and its hash", () => {
-    const a = makeApiKey();
-    const b = makeApiKey();
+  it("makes a long random key, its start and its hash", async () => {
+    const a = await makeApiKey();
+    const b = await makeApiKey();
     expect(a.key).toMatch(/^mr_[A-Za-z0-9_-]{43}$/);
     expect(a.key).not.toBe(b.key);
     expect(a.start).toBe(a.key.slice(0, 7));
-    expect(a.hash).toBe(hashApiKey(a.key));
+    expect(a.hash).toBe(await hashApiKey(a.key));
+    expect(a.hash).not.toBe(b.hash);
     expect(a.hash).toMatch(/^[0-9a-f]{64}$/);
     expect(looksLikeApiKey(a.key)).toBe(true);
   });

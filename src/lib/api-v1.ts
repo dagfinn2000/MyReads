@@ -62,7 +62,7 @@ export async function apiCaller(
 
   const found = looksLikeApiKey(key)
     ? await prisma.apiKey.findUnique({
-        where: { hash: hashApiKey(key) },
+        where: { hash: await hashApiKey(key) },
         select: { id: true, userId: true, canWrite: true, lastUsedAt: true },
       })
     : null;
