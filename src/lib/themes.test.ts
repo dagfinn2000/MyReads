@@ -203,7 +203,7 @@ describe("THEMES", () => {
     };
     const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     for (const selector of [':root,\n[data-theme="light"]', ".dark"]) {
-      const body = css.match(new RegExp(`\\n${selector.replace(/[.[\]]/g, "\\$&")} \\{([^}]*)\\}`))![1];
+      const body = css.match(new RegExp(`\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`))![1];
       for (const surface of ["muted", "background", "card"]) {
         expect(ratio(grey(body, "muted-foreground"), grey(body, surface)), `${selector} on ${surface}`).toBeGreaterThanOrEqual(4.5);
       }
