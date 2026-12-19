@@ -16,8 +16,9 @@ import { useGlide } from "@/lib/glide";
 import { FORMAT_LABELS, OWNERSHIP_LABELS, formatNumber } from "@/lib/display";
 import { orderByIds } from "@/lib/library-order";
 import { cn } from "@/lib/utils";
-import type { FormatPrefs } from "@/lib/display";
-import type { LibraryDisplay } from "@/lib/library-view";
+import type { CardPrefs } from "@/components/book-card";
+import { CardDetailsDialog } from "@/components/card-details-dialog";
+import { compactSize, type LibraryDisplay } from "@/lib/library-view";
 import { pickButtonTitle, tabStatus } from "@/lib/pick";
 import { usePreferences } from "@/components/preferences-provider";
 import { useSound } from "@/components/sounds";
@@ -77,18 +78,29 @@ const PAGE_STEP = 200;
 
 /** Columns per breakpoint for each cover size (the View menu). */
 const GRID_COLUMNS: Record<LibraryDisplay["cardSize"], string> = {
+  tiny: "grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10",
   small: "grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8",
   medium: "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5",
   large: "grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
+  huge: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
 };
 
-/** Space between cards. A bookshelf has none across, so its ledges join
- *  up; its slots pad the covers apart instead (globals.css). */
-const GRID_GAPS: Record<LibraryDisplay["cardSize"], string> = {
-  small: "gap-2 sm:gap-3",
-  medium: "gap-3 sm:gap-4",
-  large: "gap-4",
+/** Space between cards, by cover size and density (the View menu). A
+ *  bookshelf has none across, so its ledges join up; its slots pad the
+ *  covers apart instead (globals.css). */
+const GRID_GAPS: Record<LibraryDisplay["density"], Record<LibraryDisplay["cardSize"], string>> = {
+  snug: { tiny: "gap-1", small: "gap-1.5", medium: "gap-2", large: "gap-2.5", huge: "gap-3" },
+  cosy: { tiny: "gap-1.5 sm:gap-2", small: "gap-2 sm:gap-3", medium: "gap-3 sm:gap-4", large: "gap-4", huge: "gap-5" },
+  roomy: { tiny: "gap-3", small: "gap-3 sm:gap-4", medium: "gap-4 sm:gap-6", large: "gap-6", huge: "gap-8" },
 };
+
+/** Space between list rows. */
+const LIST_GAPS: Record<LibraryDisplay["density"], string> = { snug: "gap-1", cosy: "gap-2", roomy: "gap-3" };
+
+/** The spine sizes there are: the two ends stand in for the ones beyond. */
+function spineSize(size: LibraryDisplay["cardSize"]): string {
+  return size === "tiny" ? "small" : size === "huge" ? "large" : size;
+}
 
 /** A card's key for the order cards rise in (lib/card-cascade.ts): the
  *  book, and its section when grouped, where a book can show twice. */
@@ -388,12 +400,14 @@ export function LibraryView({
     <div
       className={cn(
         spines ? "spine-shelf" : "grid",
-        list && "gap-2",
+        list && LIST_GAPS[display.density],
         !list && !spines && GRID_COLUMNS[display.cardSize],
-        style === "shelf" ? "bookshelf gap-y-6" : !list && !spines && GRID_GAPS[display.cardSize],
+        style === "shelf"
+          ? "bookshelf gap-y-6"
+          : !list && !spines && GRID_GAPS[display.density][display.cardSize],
         selectMode && "no-lift",
       )}
-      data-size={spines ? display.cardSize : undefined}
+      data-size={spines ? spineSize(display.cardSize) : undefined}
     >
       {items.map((book) => (
         <LibraryCell
@@ -416,13 +430,33 @@ export function LibraryView({
   // While selecting, an empty view keeps the bar, so a change that emptied
   // it (a delete, or a status moving every book off this tab) shows how it
   // went; otherwise there's nothing here to count or pick.
-  if (totalCount === 0 && !selectMode) return empty;
+  // "Choose what cards show" (the View menu), with a few books to show
+  // the cards on.
+  const detailsDialog = (
+    <CardDetailsDialog
+      display={display}
+      samples={(groups ? groups.flatMap((g) => g.books) : books).slice(0, 4)}
+      ratings={prefs.ratingStyle !== "off"}
+      fields={prefs.customFields}
+      prefs={prefs}
+    />
+  );
+
+  if (totalCount === 0 && !selectMode) {
+    return (
+      <>
+        {empty}
+        {detailsDialog}
+      </>
+    );
+  }
 
   return (
     // While selecting, room at the bottom so the action bar never covers
     // the last books. data-library-view tells a closing book page that the
     // library itself is back, not its loading skeleton (lib/cover-flight.ts).
     <div ref={glideRef} className={cn("grid gap-4", selectMode && "pb-80 sm:pb-48")} data-library-view="">
+      {detailsDialog}
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground tabular-nums">
           {totalCount} book{totalCount === 1 ? "" : "s"}
@@ -784,7 +818,18 @@ const CARD_DISPLAY = [
   "showOwnership",
   "rowDate",
   "showPageCount",
+  "density",
+  "showAuthor",
+  "showPublished",
+  "showFormat",
+  "showMoods",
+  "showTags",
 ] as const satisfies readonly (keyof LibraryDisplay)[];
+
+/** The same display for a card: the fields above, and the same own fields. */
+function sameDisplay(a: LibraryDisplay, b: LibraryDisplay): boolean {
+  return CARD_DISPLAY.every((k) => a[k] === b[k]) && a.showFields.join() === b.showFields.join();
+}
 
 function sameValue(a: unknown, b: unknown): boolean {
   return (
@@ -816,7 +861,7 @@ interface CellProps {
   /** Back from a book's page: no rising in. */
   returning: boolean;
   display: LibraryDisplay;
-  formatPrefs: FormatPrefs;
+  formatPrefs: CardPrefs;
   /** A spine's colour, in the Spines view. */
   colour: string | undefined;
   selectMode: boolean;
@@ -896,7 +941,7 @@ const LibraryCell = memo(
     sameBook(a.book, b.book) &&
     a.step === b.step &&
     a.returning === b.returning &&
-    CARD_DISPLAY.every((k) => a.display[k] === b.display[k]) &&
+    sameDisplay(a.display, b.display) &&
     a.formatPrefs === b.formatPrefs &&
     a.colour === b.colour &&
     a.selectMode === b.selectMode &&
@@ -915,7 +960,7 @@ const LibraryCard = memo(
     if (display.layout === "list") {
       return <BookRow book={book} details={display} formatPrefs={formatPrefs} />;
     }
-    const compact = display.cardSize === "small";
+    const compact = compactSize(display.cardSize);
     switch (display.cardStyle) {
       case "spines":
         return <BookSpine book={book} colour={colour!} />;
@@ -924,12 +969,12 @@ const LibraryCard = memo(
       case "covers":
         return <BookCoverTile book={book} compact={compact} />;
       default:
-        return <BookCard book={book} details={display} compact={compact} />;
+        return <BookCard book={book} details={display} compact={compact} formatPrefs={formatPrefs} />;
     }
   },
   (a, b) =>
     sameBook(a.book, b.book) &&
-    CARD_DISPLAY.every((k) => a.display[k] === b.display[k]) &&
+    sameDisplay(a.display, b.display) &&
     a.formatPrefs === b.formatPrefs &&
     a.colour === b.colour,
 );

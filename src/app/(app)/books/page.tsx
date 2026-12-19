@@ -30,6 +30,7 @@ import {
 import { parseFilters } from "@/lib/library-filters";
 import { resolveBookWhere } from "@/lib/library-where";
 import { naturalDir, parseLibraryView } from "@/lib/library-view";
+import { cardExtras } from "@/lib/card-details";
 import { seriesKey } from "@/lib/series";
 import { customStatusOf } from "@/lib/statuses";
 import { seriesAnchor } from "@/lib/series-list";
@@ -96,6 +97,8 @@ const librarySelect = {
   timesRead: true,
   // Pinned on the cover (lib/stickers.ts).
   stickers: true,
+  // The reader's own fields, for cards that show some (lib/card-details.ts).
+  fields: true,
 } satisfies Prisma.BookSelect;
 
 /** What the card actually receives: the selected columns plus whether the
@@ -116,6 +119,7 @@ function toCardBook<B extends LibraryBook & { shelves?: unknown }>({
   tags: _tags,
   moods: _moods,
   shelves: _shelves,
+  fields: _fields,
   finishBy: _finishBy,
   timesRead: _timesRead,
   stickers,
@@ -379,7 +383,11 @@ export default async function BooksPage({
     const lastLog = new Map(lastLogs.map((l) => [l.bookId, l._max.date]));
     for (const b of visibleBooks) wearOf.set(b.id, shelfWear(b, lastLog.get(b.id) ?? null, now));
   }
-  const toCard = (b: (typeof visibleBooks)[number]) => ({ ...toCardBook(b), ...wearFields(wearOf.get(b.id)) });
+  const toCard = (b: (typeof visibleBooks)[number]) => ({
+    ...toCardBook(b),
+    ...wearFields(wearOf.get(b.id)),
+    ...cardExtras(b, accountView, prefs.customFields, prefs),
+  });
 
   // Series headings say how far through each series the reader is. That
   // takes the whole library: on the Want to Read tab, the books already

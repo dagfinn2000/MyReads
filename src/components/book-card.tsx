@@ -1,5 +1,5 @@
 import type { Book } from "@prisma/client";
-import { BookOwnership, ReadingStatus } from "@/lib/enums";
+import { BookFormat, BookOwnership, ReadingStatus } from "@/lib/enums";
 import {
   ArrowLeftRight,
   CalendarClock,
@@ -17,12 +17,15 @@ import { Badge } from "@/components/ui/badge";
 import { Stars } from "@/components/stars";
 import { StatusBadge } from "@/components/status-badge";
 import {
+  FORMAT_LABELS,
   OWNERSHIP_BADGE_LABELS,
   OWNERSHIP_LABELS,
   formatDate,
   formatNumber,
   type FormatPrefs,
 } from "@/lib/display";
+import { MOOD_CHIP, bookMoods, type CustomMood } from "@/lib/moods";
+import { MoodIcon } from "@/components/mood-icon";
 import { coverArt } from "@/lib/cover-art";
 import { dustGrain, stoppedAt, stoppedNote, type StoppedAt } from "@/lib/shelf-wear";
 import { coverAt, coverSrcSet, hasCoverCopies } from "@/lib/cover-src";
@@ -240,13 +243,36 @@ export type BookCardBook = Pick<
   dateFinished?: Date | null;
   /** Pinned on its cover (lib/stickers.ts); left out when there are none. */
   stickers?: string[];
+  /** Sent only when the View menu shows them: the year it came out, its
+   *  format, moods, genres and tags, and the reader's own fields as
+   *  "Name: value" lines. */
+  publishedYear?: string | null;
+  format?: BookFormat;
+  moods?: string[];
+  tags?: string[];
+  fieldLines?: string[];
 } & CoverWear;
 
 /** Which details a card or row shows (the library's View menu). */
 export type CardDetails = Pick<
   LibraryDisplay,
-  "showRating" | "showStatus" | "showSeries" | "showOwnership" | "rowDate" | "showPageCount"
+  | "showRating"
+  | "showStatus"
+  | "showSeries"
+  | "showOwnership"
+  | "rowDate"
+  | "showPageCount"
+  | "density"
+  | "showAuthor"
+  | "showPublished"
+  | "showFormat"
+  | "showMoods"
+  | "showTags"
 >;
+
+/** What a card reads from Preferences: the formats its dates and numbers
+ *  are written in, and the reader's own moods. */
+export type CardPrefs = FormatPrefs & { customMoods?: CustomMood[] };
 
 const ALL_DETAILS: CardDetails = {
   showRating: true,
@@ -255,7 +281,16 @@ const ALL_DETAILS: CardDetails = {
   showOwnership: false,
   rowDate: "none",
   showPageCount: false,
+  density: "cosy",
+  showAuthor: true,
+  showPublished: false,
+  showFormat: false,
+  showMoods: false,
+  showTags: false,
 };
+
+/** Most moods or tags a card shows; the book page has the rest. */
+const CHIPS_SHOWN = 3;
 
 /** Reading progress as 0–1 while a book is being read, else null. */
 function readingProgress(book: BookCardBook): number | null {
@@ -347,10 +382,11 @@ function seriesLabel(book: BookCardBook): string {
   return `${book.seriesName}${book.seriesNumber != null ? ` #${book.seriesNumber}` : ""}`;
 }
 
-/** A list row's extra line: the date added or finished and the page count,
- *  as the View menu asks. Empty when there is nothing to show (a date
+/** A card's or row's line of facts: the date added or finished, the page
+ *  count, the year it came out and an ebook's or audiobook's format, as
+ *  the View menu asks. Empty when there is nothing to show (a date
  *  finished for a book not finished, say). */
-function rowFacts(book: BookCardBook, details: CardDetails, formatPrefs?: FormatPrefs): string {
+export function cardFacts(book: BookCardBook, details: CardDetails, formatPrefs?: FormatPrefs): string {
   const facts: string[] = [];
   if (details.rowDate === "added" && book.createdAt) {
     facts.push(`Added ${formatDate(book.createdAt, formatPrefs)}`);
@@ -361,8 +397,69 @@ function rowFacts(book: BookCardBook, details: CardDetails, formatPrefs?: Format
   if (details.showPageCount && book.pageCount) {
     facts.push(`${formatNumber(book.pageCount, formatPrefs)} pages`);
   }
+  if (details.showPublished && book.publishedYear) facts.push(book.publishedYear);
+  if (details.showFormat && book.format && book.format !== BookFormat.PHYSICAL) {
+    facts.push(FORMAT_LABELS[book.format]);
+  }
   return facts.join(" · ");
 }
+
+/** A book's moods and tags as small chips, the first few of each, as the
+ *  View menu asks. Moods on the smallest covers are their icons alone,
+ *  each named by its tooltip and to screen readers. */
+function DetailChips({
+  book,
+  details,
+  prefs,
+  compact,
+  className,
+}: {
+  book: BookCardBook;
+  details: CardDetails;
+  prefs?: CardPrefs;
+  compact?: boolean;
+  className?: string;
+}) {
+  const moods = details.showMoods && book.moods?.length ? bookMoods(book.moods, { customMoods: prefs?.customMoods ?? [] }).slice(0, CHIPS_SHOWN) : [];
+  const tags = details.showTags && book.tags?.length ? book.tags.slice(0, CHIPS_SHOWN) : [];
+  if (moods.length === 0 && tags.length === 0) return null;
+  return (
+    <span className={cn("card-chips flex min-w-0 flex-wrap gap-1", className)}>
+      {moods.map((m) =>
+        compact ? (
+          <span key={m.key} title={m.name} className={cn("mood-chip inline-flex size-5 items-center justify-center rounded-full", MOOD_CHIP[m.color])}>
+            <MoodIcon mood={m} className="size-3" />
+            <span className="sr-only">{m.name}</span>
+          </span>
+        ) : (
+          <Badge key={m.key} className={cn("mood-chip h-5 max-w-full gap-1 px-1.5 text-[10px]", MOOD_CHIP[m.color])}>
+            <MoodIcon mood={m} className="size-3" />
+            <span className="truncate">{m.name}</span>
+          </Badge>
+        ),
+      )}
+      {tags.map((t) => (
+        <Badge key={t} variant="outline" className="h-5 max-w-full px-1.5 text-[10px] font-normal text-muted-foreground">
+          <span className="truncate">{t}</span>
+        </Badge>
+      ))}
+    </span>
+  );
+}
+
+/** Padding inside a card, by density and cover size. */
+const CARD_PADDING: Record<CardDetails["density"], [compact: string, roomy: string]> = {
+  snug: ["gap-1 p-1.5", "gap-1.5 p-2"],
+  cosy: ["gap-1.5 p-2", "gap-2 p-3"],
+  roomy: ["gap-2 p-2.5", "gap-2.5 p-4"],
+};
+
+/** Padding inside a list row, by density. */
+const ROW_PADDING: Record<CardDetails["density"], string> = {
+  snug: "gap-2.5 p-1.5",
+  cosy: "gap-3 p-2",
+  roomy: "gap-4 p-3",
+};
 
 /**
  * One line per book for the library's list layout: a small cover, title,
@@ -379,14 +476,17 @@ export function BookRow({
   /** The reader's date and number formats, for the date and page count
    *  line. Passed in so this file stays free of hooks: server pages import
    *  BookCover from it. */
-  formatPrefs?: FormatPrefs;
+  formatPrefs?: CardPrefs;
 }) {
   const progress = readingProgress(book);
-  const facts = rowFacts(book, details, formatPrefs);
+  const facts = [cardFacts(book, details, formatPrefs), ...(book.fieldLines ?? [])].filter(Boolean).join(" · ");
   return (
     <BookLink
       bookId={book.id}
-      className="surface lift group flex items-center gap-3 rounded-lg border bg-card p-2 shadow-(--surface-shadow) transition-colors hover:border-ring/60"
+      className={cn(
+        "surface lift group flex items-center rounded-lg border bg-card shadow-(--surface-shadow) transition-colors hover:border-ring/60",
+        ROW_PADDING[details.density],
+      )}
     >
       <BookCover
         book={book}
@@ -400,13 +500,19 @@ export function BookRow({
         <p className="truncate font-heading text-sm font-medium group-hover:underline">
           {fineText(book.title)}
         </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {fineText(book.authors.join(", "))}
-          {details.showSeries && book.seriesName && (
-            <span className="italic text-muted-foreground"> · {fineText(seriesLabel(book))}</span>
-          )}
-        </p>
+        {(details.showAuthor || (details.showSeries && book.seriesName)) && (
+          <p className="truncate text-xs text-muted-foreground">
+            {details.showAuthor && fineText(book.authors.join(", "))}
+            {details.showSeries && book.seriesName && (
+              <span className="italic text-muted-foreground">
+                {details.showAuthor && " · "}
+                {fineText(seriesLabel(book))}
+              </span>
+            )}
+          </p>
+        )}
         {facts && <p className="truncate text-xs text-muted-foreground tabular-nums">{facts}</p>}
+        <DetailChips book={book} details={details} prefs={formatPrefs} className="mt-0.5 flex-nowrap overflow-hidden" />
         {progress !== null && (
           <div
             className="cover-bar mt-0.5 h-1 max-w-40 rounded-full bg-muted"
@@ -423,7 +529,7 @@ export function BookRow({
         {details.showRating && book.rating ? <Stars value={book.rating} /> : null}
         {details.showOwnership && book.ownership && <OwnershipBadge ownership={book.ownership} />}
         {book.lentOut && <LentBadge overdue={book.overdue} />}
-            {book.finishSoon && <FinishSoonBadge soon={book.finishSoon} />}
+        {book.finishSoon && <FinishSoonBadge soon={book.finishSoon} />}
         {details.showStatus && (
           <StatusBadge status={book.status} statusKey={book.statusKey} className="hidden text-[10px] sm:inline-flex" />
         )}
@@ -437,20 +543,24 @@ export function BookCard({
   book,
   details = ALL_DETAILS,
   compact = false,
+  formatPrefs,
 }: {
   book: BookCardBook;
   details?: CardDetails;
   /** Small covers: tighter padding, no author line. */
   compact?: boolean;
+  /** For the facts line and moods the View menu can add. */
+  formatPrefs?: CardPrefs;
 }) {
   const progress = readingProgress(book);
+  const facts = cardFacts(book, details, formatPrefs);
 
   return (
     <BookLink
       bookId={book.id}
       className={cn(
         "surface lift group flex flex-col rounded-lg border bg-card shadow-(--surface-shadow) transition-colors hover:border-ring/60",
-        compact ? "gap-1.5 p-2" : "gap-2 p-3",
+        CARD_PADDING[details.density][compact ? 0 : 1],
       )}
     >
       <BookCover
@@ -483,7 +593,7 @@ export function BookCard({
         >
           {fineText(book.title)}
         </p>
-        {!compact && (
+        {!compact && details.showAuthor && (
           <p className="line-clamp-1 text-xs text-muted-foreground">
             {fineText(book.authors.join(", "))}
           </p>
@@ -493,6 +603,13 @@ export function BookCard({
             {fineText(seriesLabel(book))}
           </p>
         )}
+        {facts && <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground tabular-nums">{facts}</p>}
+        {book.fieldLines?.map((line) => (
+          <p key={line} className="line-clamp-1 text-[11px] leading-snug text-muted-foreground">
+            {fineText(line)}
+          </p>
+        ))}
+        <DetailChips book={book} details={details} prefs={formatPrefs} compact={compact} className="pt-0.5" />
         {/* flex-wrap: on narrow cards the badge drops below the stars
             instead of overflowing the card. */}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-1">
