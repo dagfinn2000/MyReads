@@ -68,6 +68,7 @@ import { parseCustomStatuses, parseStatusNames, type CustomStatus, type StatusNa
 import { parseBookFields, type BookField } from "@/lib/book-fields";
 import { parseCustomMoods, parseHiddenMoods, type CustomMood } from "@/lib/moods";
 import { parseTidySkips } from "@/lib/tidy";
+import { parseShortcutKeys, type ShortcutKeys } from "@/lib/shortcut-keys";
 
 /**
  * Per-account preferences — everything on the Account page's Preferences
@@ -816,6 +817,9 @@ export type Preferences = {
    *  (lib/shortcuts.ts). On unless turned off: they change nothing on
    *  screen. */
   keyboardShortcuts: boolean;
+  /** The reader's own keys for them, only those changed from the usual
+   *  (lib/shortcut-keys.ts); "" turns one off. */
+  shortcutKeys: Partial<ShortcutKeys>;
   hiddenStats: HideableStat[];
   /** The Stats page's cards in the reader's order, every one of them
    *  (hidden ones too, so they come back where they were). */
@@ -1057,6 +1061,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   hiddenNav: [],
   shownNav: [],
   keyboardShortcuts: true,
+  shortcutKeys: {},
   hiddenStats: [],
   statsOrder: [...HIDEABLE_STATS],
   defaultViewId: "",
@@ -1462,6 +1467,7 @@ export function parsePreferences(raw: unknown): Preferences {
     hiddenNav: pickList(HIDEABLE_NAV, obj.hiddenNav),
     shownNav: pickList(OPTIONAL_NAV, obj.shownNav),
     keyboardShortcuts: bool(obj.keyboardShortcuts, d.keyboardShortcuts),
+    shortcutKeys: parseShortcutKeys(obj.shortcutKeys),
     hiddenStats: pickList(HIDEABLE_STATS, obj.hiddenStats),
     statsOrder: parseStatsOrder(obj.statsOrder),
     defaultViewId:

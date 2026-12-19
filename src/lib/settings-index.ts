@@ -167,7 +167,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Writing boxes", section: "Text", hint: "Where you write a review, a note or a quote.", aka: ["lined paper", "ruled lines", "notebook lines"] },
   { label: "Start page", section: "Pages and navigation", hint: "Where the app opens, and where the logo goes.", aka: ["home page", "first page"] },
   { label: "Library opens on", section: "Pages and navigation" },
-  { label: "Keyboard shortcuts", section: "Pages and navigation", aka: ["hotkeys", "keys"] },
+  { label: "Keyboard shortcuts", section: "Pages and navigation", hint: "Change any key, or turn one off, in the list they open.", aka: ["hotkeys", "keys", "key bindings", "rebind", "custom shortcuts"] },
   { label: "The reading room", section: "Reading room", aka: ["room", "house"] },
   { label: "Show my avatar in the room", section: "Reading room" },
   { label: "Light a candle while the reading timer runs", section: "Reading room" },

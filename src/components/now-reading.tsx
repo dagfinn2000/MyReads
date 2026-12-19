@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CloudUpload, Hourglass } from "lucide-react";
 import { undoMoveFromReading } from "@/lib/actions/progress";
 import { dayKey } from "@/lib/dates";
+import { LOG_HASH } from "@/lib/shortcuts";
 import { lastReadText } from "@/lib/on-this-day";
 import { pendingPage, removeFromOutbox, type OutboxItem, type SentResult } from "@/lib/outbox";
 import { nowReadingPaceText, pagesPerDay } from "@/lib/pace";
@@ -28,6 +29,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { fineText } from "@/lib/fine-type";
 import { saved } from "@/lib/save-failure";
 import { RollingNumber } from "@/components/rolling-number";
+
+/** The book logged last, or started last when none has been logged. */
+export function bookReadLast(books: readonly Pick<NowReadingBook, "id" | "progress" | "dateStarted">[]): string | null {
+  let best: { id: string; at: number } | null = null;
+  for (const book of books) {
+    const last = book.progress.at(-1)?.date ?? book.dateStarted;
+    const at = last ? new Date(last).getTime() : 0;
+    if (!best || at > best.at) best = { id: book.id, at };
+  }
+  return best?.id ?? null;
+}
 
 export interface NowReadingBook extends QuickLogBook, LogBook {
   authors: string[];
@@ -70,7 +82,17 @@ export function NowReading({
 }) {
   const [order] = useState(() => books.map((b) => b.id));
   const [moved, setMoved] = useState<Map<string, Moved>>(() => new Map());
-  const [focusId, setFocusId] = useState<string | null>(null);
+  // Opened to log pages (the home-screen shortcut, or p elsewhere: the
+  // address ends #log, which a saved copy serves offline too): straight
+  // into the box of the book read last. Read once, as the page arrives.
+  const [focusId, setFocusId] = useState<string | null>(() =>
+    typeof window !== "undefined" && window.location.hash === LOG_HASH ? bookReadLast(books) : null,
+  );
+  useEffect(() => {
+    if (window.location.hash !== LOG_HASH) return;
+    // Done with: a reload shouldn't jump to the box again.
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }, []);
   // The same function every time, so the rows can skip redrawing.
   const handleMoved = useCallback(
     (id: string, result: MovedResult) =>

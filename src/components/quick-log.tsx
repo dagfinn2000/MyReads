@@ -301,6 +301,7 @@ export function QuickLog({
             e.preventDefault();
             log();
           }}
+          data-quick-log=""
           className="flex flex-wrap items-center gap-2"
         >
           <Label htmlFor={id}>{unitLabel(info)}</Label>

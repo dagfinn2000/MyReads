@@ -921,6 +921,10 @@ download.
 - **Install it like an app.** Add MyReads to your phone's home screen
   from the browser's menu. It opens offline too (see
   [Reading without a connection](#reading-without-a-connection)).
+- **Log pages from the home screen.** Long-press the MyReads icon and
+  pick **Log pages**: Now reading opens with the box for the book you
+  read last ready to type in, offline as well. The same menu has Now
+  reading, Do I own this? and Add a book.
 - The top bar shows the same links as icons.
 
 ## Settings
@@ -1005,6 +1009,9 @@ any page to see them.
 | `?` | Show the shortcuts |
 | `/` | Search the library |
 | `n` | Add a book |
+| `p` | Log pages: the box on this page, or the book you read last on Now reading |
+| `t` | Choose a theme (opens the palette menu) |
+| `+` and `-` | Bigger or smaller text and spacing, on this device ([reading comfort](#text-and-fonts)) |
 | `e` | Edit the book whose page you're on |
 | `g` then `l` | Library |
 | `g` then `r` | Now reading |
@@ -1016,6 +1023,14 @@ any page to see them.
 | `g` then `a` | Authors |
 
 The `g` keys work for the pages in your top bar.
+
+**Your own keys.** In the list (`?`), **Change keys** turns each key
+into a button: press it, then the key you want. Any letter of any
+alphabet, digit or sign will do, capitals count as their own keys, and
+Backspace turns a shortcut off. Two shortcuts can't share a key, though
+a `g` key may be the same as a single one; **Put back the usual keys**
+undoes them all. They're saved with your account, so every computer you
+sign in on has them.
 
 ## Signing in
 

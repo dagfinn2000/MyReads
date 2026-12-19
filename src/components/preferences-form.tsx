@@ -1635,7 +1635,7 @@ export function PreferencesForm({
                     links={[...inBar]}
                     trigger={
                       <button type="button" className="underline underline-offset-2 hover:text-foreground">
-                        See them all
+                        See them all, or change their keys
                       </button>
                     }
                   />
