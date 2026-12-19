@@ -22,6 +22,7 @@ import { LOG_PAGES_HREF, SHORTCUT_LABELS, readShortcut, shortcutGroups, type Pen
 import { OPEN_THEME_PICKER_EVENT } from "@/lib/theme-picker-event";
 import { PREFS_CHANGED_EVENT } from "@/lib/wear-look";
 import { cn } from "@/lib/utils";
+import { useLookSteps } from "@/components/look-history";
 import { usePreferences } from "@/components/preferences-provider";
 import { openQuickFind, useIsMac } from "@/components/quick-find";
 import { Button } from "@/components/ui/button";
@@ -109,6 +110,7 @@ export function KeyboardShortcuts() {
   const pathname = usePathname();
   const links = topBarLinks(prefs);
   const keys = resolveShortcutKeys(prefs.shortcutKeys);
+  const steps = useLookSteps();
   const [open, setOpen] = useState(false);
   const pending = useRef<Pending>(null);
   /** Stops waiting for the library's search box, while / waits for it. */
@@ -175,6 +177,10 @@ export function KeyboardShortcuts() {
         if (next !== stop) storeComfort(COMFORT_STOPS[next].comfort);
         break;
       }
+      case "look":
+        if (action.step === "undo") steps.undo();
+        else steps.redo();
+        break;
     }
   });
 

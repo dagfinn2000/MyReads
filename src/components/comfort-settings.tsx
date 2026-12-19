@@ -65,7 +65,14 @@ export function ComfortSlider({
   const shown = shownComfort(own, accountTextSize);
   const stop = comfortStop(shown);
   const exact = sameComfort(COMFORT_STOPS[stop].comfort, shown);
-  const words = own ? (exact ? COMFORT_STOPS[stop].name : "Fine-tuned") : "As your account has it";
+  // The menu's row is narrow: there the account's size goes by its stop's name.
+  const words = own
+    ? exact
+      ? COMFORT_STOPS[stop].name
+      : "Fine-tuned"
+    : compact
+      ? COMFORT_STOPS[stop].name
+      : "As your account has it";
   return (
     <div className={cn("grid gap-1", compact && "px-1.5 py-1")}>
       <span className="flex items-baseline justify-between gap-2 text-sm">

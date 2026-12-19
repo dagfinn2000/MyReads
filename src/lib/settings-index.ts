@@ -35,6 +35,12 @@ export const SETTINGS: SettingEntry[] = [
     hint: "Your whole look in one go: wear one from the gallery or one shared here, save your own, share it.",
     aka: ["gallery", "save my look", "share my look", "skins", "outfits", "look code", "shared here", "community", "friends' looks"],
   },
+  {
+    label: "History",
+    section: null,
+    hint: "Every change to your look on this device, to undo, redo or go back to before.",
+    aka: ["undo", "redo", "look history", "go back", "revert", "changes"],
+  },
   { label: "Motion and sound", section: null },
   { label: "Pages", section: null },
   { label: "Dates and sorting", section: null, aka: ["region", "language"] },

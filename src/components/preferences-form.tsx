@@ -72,6 +72,7 @@ import { HOME_SIZE_OPTIONS } from "@/lib/home";
 import { PartThemesForm } from "@/components/part-themes-form";
 import { mirrorPreferences } from "@/lib/preferences-html";
 import { PREFS_CHANGED_EVENT } from "@/lib/wear-look";
+import { lookChange, recordLookChange } from "@/lib/look-history";
 import { OwnThemesForm } from "@/components/own-themes-form";
 import { OwnAccentRow, WallpaperSettings } from "@/components/own-look-settings";
 import { playSample } from "@/components/sounds";
@@ -93,6 +94,7 @@ import { StylePresets } from "@/components/style-presets";
 import { LooksCard } from "@/components/looks-card";
 import { Button } from "@/components/ui/button";
 import { ComfortSettings } from "@/components/comfort-settings";
+import { LookHistoryCard } from "@/components/look-history";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -519,6 +521,9 @@ export function PreferencesForm({
   }, []);
 
   function update(patch: Partial<Preferences>) {
+    // A change to the look is a step in its history, to undo
+    // (lib/look-history.ts); other settings aren't.
+    recordLookChange(lookChange({ theme: "", prefs }, { prefs: patch }));
     setPrefs((p) => ({ ...p, ...patch }));
     mirrorPreferences(patch, prefs);
     setStatus("saving");
@@ -573,6 +578,7 @@ export function PreferencesForm({
         <>
           <StylePresets prefs={prefs} update={update} />
           <LooksCard prefs={prefs} update={update} shared={sharedLooks} />
+          <LookHistoryCard save={update} />
           <GroupCard title="Look" description="Your theme, the page round your books, the covers themselves and the text, one setting at a time.">
             <Section title="Theme" id="themes">
               <p className="text-sm text-muted-foreground">

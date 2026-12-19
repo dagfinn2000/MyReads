@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ThemeSwatches } from "@/components/theme-swatches";
 import { ComfortRow } from "@/components/comfort-settings";
+import { LookHistoryRow } from "@/components/look-history";
 import { useAllThemes } from "@/components/use-all-themes";
 import { usePreferences } from "@/components/preferences-provider";
 import { isWorn, wearLook } from "@/lib/wear-look";
@@ -464,6 +465,7 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
             onClick={toggleDeviceOnly}
           />
           <ComfortRow accountTextSize={prefs.textSize} onLeave={() => setOpen(false)} />
+          <LookHistoryRow onLeave={() => setOpen(false)} />
           {ownTheme && (
             <p className="rounded-md bg-muted/60 px-2 py-1.5 text-xs text-muted-foreground">
               This page has a theme of its own, set in{" "}
