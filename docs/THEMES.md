@@ -70,6 +70,9 @@ Good to know:
   the season or the cover of the book you're reading.
 - **A theme for one part of the app.** Look > Theme can give
   Stats, the reading room or another part a theme of its own.
+- **A theme for one shelf.** In the library, **View > (shelf)’s own
+  look** gives a status tab or shelf a theme it wears while it's on
+  screen. It wins over the part's and the device's theme there.
 - **Some themes bring a picture.** A theme with a picture of its own
   (a desktop, a forest, a sky) shows it instead of the background you
   picked in Look > Colours and page. Your background comes back when you change

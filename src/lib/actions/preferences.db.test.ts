@@ -17,7 +17,9 @@ const refreshed = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, refresh: () => refreshed() }));
 
 const { savePreferences } = await import("@/lib/actions/preferences");
-const { rememberLibraryView, saveLibraryView } = await import("@/lib/actions/library-view");
+const { rememberLibraryView, saveLibraryView, setShelfOwnView, setShelfTheme } = await import(
+  "@/lib/actions/library-view"
+);
 const { saveView, deleteView } = await import("@/lib/actions/saved-views");
 const { setReadingGoal } = await import("@/lib/actions/goals");
 const { saveTheme } = await import("@/lib/actions/theme");
@@ -38,6 +40,68 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await prisma.user.deleteMany({ where: { id: { in: [userId, otherUserId] } } });
+});
+
+async function storedShelfViews(id = userId) {
+  return (await prisma.user.findUniqueOrThrow({ where: { id } })).shelfViews;
+}
+
+describe("a shelf's own look", () => {
+  it("starts a shelf's own view as the view on screen, then changes only it", async () => {
+    await saveLibraryView({ cardSize: "large", density: "roomy" });
+    await setShelfOwnView("status:READ", true, { sort: "title", dir: "asc", evil: 1 } as Record<string, unknown>);
+    const own = (await storedShelfViews()) as Record<string, { view: Record<string, unknown> }>;
+    expect(own["status:READ"].view).toMatchObject({ cardSize: "large", density: "roomy", sort: "title", dir: "asc" });
+    expect(own["status:READ"].view).not.toHaveProperty("cover3d");
+    expect(own["status:READ"].view).not.toHaveProperty("evil");
+
+    // On the shelf: its own view changes, the library's doesn't...
+    await saveLibraryView({ layout: "list" }, "status:READ");
+    await rememberLibraryView({ sort: "rating", dir: "desc" }, "status:READ");
+    // ...but for 3D covers, which are drawn everywhere.
+    await saveLibraryView({ cover3d: true, cardSize: "small" }, "status:READ");
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect((user.shelfViews as Record<string, { view: object }>)["status:READ"].view).toMatchObject({
+      layout: "list",
+      sort: "rating",
+      cardSize: "small",
+    });
+    expect(user.libraryView).toEqual({ cardSize: "large", density: "roomy", cover3d: true });
+
+    // A shelf without one saves to the library, as before.
+    await saveLibraryView({ layout: "list" }, "status:WANT_TO_READ");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).libraryView).toMatchObject({
+      layout: "list",
+    });
+  });
+
+  it("keeps a theme apart from the view, and forgets the shelf when both go", async () => {
+    await setShelfTheme("shelf:abc", "terminal");
+    await setShelfOwnView("shelf:abc", true);
+    await setShelfOwnView("shelf:abc", false);
+    expect(await storedShelfViews()).toEqual({ "shelf:abc": { theme: "terminal" } });
+    await setShelfTheme("shelf:abc", null);
+    expect(await storedShelfViews()).toEqual({});
+  });
+
+  it("only takes real shelves and themes the reader has", async () => {
+    await setShelfTheme("status:all", "terminal");
+    await setShelfTheme("shelf:abc", "no-such-theme");
+    await setShelfTheme("shelf:abc", "own-nope0000");
+    await setShelfOwnView("__proto__", true);
+    expect(await storedShelfViews()).toBeNull();
+    await savePreferences({ ownThemes: [{ id: "own-dark0001", name: "Ink", page: "#16181d", card: "#1f2229", text: "#ecebe8", accent: "#88b4ff" }] });
+    await setShelfTheme("shelf:abc", "own-dark0001");
+    expect(await storedShelfViews()).toEqual({ "shelf:abc": { theme: "own-dark0001" } });
+  });
+
+  it("leaves another account's shelves alone", async () => {
+    currentUserId = otherUserId;
+    await setShelfTheme("status:READ", "terminal");
+    currentUserId = userId;
+    expect(await storedShelfViews()).toBeNull();
+    expect(await storedShelfViews(otherUserId)).toEqual({ "status:READ": { theme: "terminal" } });
+  });
 });
 
 async function storedPreferences(id = userId) {

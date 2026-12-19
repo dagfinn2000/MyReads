@@ -53,6 +53,7 @@ import {
 } from "@/lib/themes";
 import { ThemeClock } from "@/components/theme-clock";
 import { ownThemeRefs, ownThemeRefsAttribute, ownThemesCss } from "@/lib/own-themes";
+import { shelfThemesAttribute } from "@/lib/shelf-views";
 
 // The app's own face. Its variable feeds --font-sans (globals.css), which a
 // face picked for everything (Preferences › Text, lib/fonts.ts) replaces.
@@ -319,6 +320,9 @@ export default async function RootLayout({
           ? JSON.stringify(prefs.partThemes)
           : undefined
       }
+      // Themes the library wears on a status tab or shelf, which the
+      // pre-paint script picks from (lib/shelf-views.ts).
+      data-shelf-themes={user ? shelfThemesAttribute(user.shelfViews) : undefined}
       // 3D covers, from the library's View menu.
       data-cover-3d={user?.libraryView.cover3d ? "" : undefined}
       suppressHydrationWarning

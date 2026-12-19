@@ -5,6 +5,8 @@ import type { Session } from "next-auth";
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { parseLibraryView, type LibraryView } from "@/lib/library-view";
+import { ownThemeRefs } from "@/lib/own-themes";
+import { parseShelfViews, type ShelfViews } from "@/lib/shelf-views";
 import { signInHref } from "@/lib/return-path";
 import {
   DEFAULT_PREFERENCES,
@@ -73,6 +75,9 @@ export const getCurrentUser = cache(
     preferences: Preferences;
     /** For the 3D covers switch, which the root layout applies everywhere. */
     libraryView: LibraryView;
+    /** Status tabs and shelves with a view or theme of their own; the
+     *  layout gives the pre-paint script their themes. */
+    shelfViews: ShelfViews;
     /** For the backup reminder the shell shows. */
     lastBackupAt: Date | null;
   } | null> => {
@@ -81,13 +86,22 @@ export const getCurrentUser = cache(
 
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true, theme: true, preferences: true, libraryView: true, lastBackupAt: true },
+      select: {
+        id: true,
+        theme: true,
+        preferences: true,
+        libraryView: true,
+        shelfViews: true,
+        lastBackupAt: true,
+      },
     });
     if (!user) return null;
+    const preferences = parsePreferences(user.preferences);
     return {
       ...user,
-      preferences: parsePreferences(user.preferences),
+      preferences,
       libraryView: parseLibraryView(user.libraryView),
+      shelfViews: parseShelfViews(user.shelfViews, ownThemeRefs(preferences.ownThemes)),
     };
   },
 );

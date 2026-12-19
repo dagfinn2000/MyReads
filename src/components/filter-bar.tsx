@@ -12,6 +12,7 @@ import {
   Search,
 } from "lucide-react";
 import { rememberLibraryView } from "@/lib/actions/library-view";
+import type { ShelfOnScreen } from "@/components/shelf-view-dialog";
 import { FORMAT_LABELS, formatNumber } from "@/lib/display";
 import { activeFilterChips, searchPlaceholder } from "@/lib/library-filters";
 import { naturalDir, type LibraryDisplay } from "@/lib/library-view";
@@ -236,6 +237,7 @@ export function FilterBar({
   tagCounts,
   moodCounts,
   display,
+  shelf,
   ratingStyle,
   finishedYears,
 }: {
@@ -247,6 +249,9 @@ export function FilterBar({
   moodCounts: Record<string, number>;
   /** Card size, layout and card details, for the View menu. */
   display: LibraryDisplay;
+  /** The status tab or shelf on screen, whose own view a sort changes
+   *  when it keeps one. */
+  shelf?: ShelfOnScreen;
   ratingStyle: RatingStyle;
   /** Years "Finished in" offers, newest first. */
   finishedYears: number[];
@@ -323,7 +328,7 @@ export function FilterBar({
         sort: next.sort || "createdAt",
         dir: next.dir || "desc",
         group: next.group || "none",
-      }).catch(reportSaveFailure);
+      }, shelf?.scope || undefined).catch(reportSaveFailure);
     }
   }
 
@@ -472,7 +477,7 @@ export function FilterBar({
           />
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:order-last">
-          <MemoViewMenu display={display} ratings={ratings} />
+          <MemoViewMenu display={display} ratings={ratings} shelf={shelf} />
           <SaveViewDialog query={canonicalViewQuery({ ...current, q: search })} />
         </div>
 

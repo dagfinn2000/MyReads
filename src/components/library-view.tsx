@@ -146,6 +146,7 @@ export function LibraryView({
   shelves,
   shelfLooks,
   display,
+  shelfScope,
   empty,
 }: {
   /** Only the books being rendered — the server sorts everything and slices.
@@ -171,6 +172,9 @@ export function LibraryView({
   shelfLooks?: Record<string, ShelfLook>;
   /** Cover size, grid or list, and which details cards show. */
   display: LibraryDisplay;
+  /** The status tab or shelf on screen (lib/shelf-views.ts), whose own
+   *  view the card details change when it keeps one. */
+  shelfScope?: string;
   /** What to show when no book matches. */
   empty: React.ReactNode;
 }) {
@@ -439,6 +443,7 @@ export function LibraryView({
       ratings={prefs.ratingStyle !== "off"}
       fields={prefs.customFields}
       prefs={prefs}
+      scope={shelfScope}
     />
   );
 

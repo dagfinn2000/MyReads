@@ -2,6 +2,7 @@ import { CrossfadeLink } from "@/components/crossfade-link";
 import type { ReadingStatus } from "@/lib/enums";
 import { statusTabsToShow } from "@/lib/library-order";
 import { STATUS_COLOR_DOT, statusName, type StatusPrefs } from "@/lib/statuses";
+import { shelfLinkParams, type ShelfLinkViews } from "@/lib/shelf-views";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,6 +21,7 @@ export function ShelfTabs({
   searchParams,
   hidden = [],
   statuses = { statusNames: {}, customStatuses: [] },
+  linkViews,
 }: {
   current: string;
   /** The reader's own status picked under the current tab, or "". */
@@ -32,6 +34,8 @@ export function ShelfTabs({
   /** Status tabs left out (Preferences > Library). */
   hidden?: ReadingStatus[];
   statuses?: StatusPrefs;
+  /** Shelves with a view of their own, which their links open in. */
+  linkViews?: ShelfLinkViews;
 }) {
   const tabs = [
     { key: "all", label: "All" },
@@ -43,6 +47,7 @@ export function ShelfTabs({
     else params.set("shelf", shelf);
     if (statusKey) params.set("statusKey", statusKey);
     else params.delete("statusKey");
+    shelfLinkParams(params, linkViews);
     const qs = params.toString();
     return `/books${qs ? `?${qs}` : ""}`;
   };

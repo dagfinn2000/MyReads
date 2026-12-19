@@ -517,6 +517,52 @@ describe("export -> import round trip", () => {
     });
   });
 
+  it("brings shelf views back, a shelf's pointed at the restored shelf", async () => {
+    const [club, smart] = await Promise.all([
+      prisma.shelf.create({ data: { userId: sourceUserId, name: "Club" } }),
+      prisma.smartShelf.create({ data: { userId: sourceUserId, name: "Short", rules: "pages=..200" } }),
+    ]);
+    await prisma.user.update({
+      where: { id: sourceUserId },
+      data: {
+        shelfViews: {
+          "status:READ": { view: { layout: "list", sort: "title" }, theme: "terminal" },
+          [`shelf:${club.id}`]: { theme: "sage" },
+          [`shelf:${smart.id}`]: { view: { cardSize: "small" } },
+          "shelf:gone-shelf": { theme: "sage" },
+        },
+      },
+    });
+
+    const payload = await exportLibrary();
+    expect(payload.settings.shelfViews).toEqual(
+      expect.arrayContaining([
+        { scope: "status:READ", view: { layout: "list", sort: "title" }, theme: "terminal" },
+        { shelfName: "Club", theme: "sage" },
+        { shelfName: "Short", view: { cardSize: "small" } },
+      ]),
+    );
+    expect(payload.settings.shelfViews).toHaveLength(3);
+
+    // The account already has a view of its own for Read: that one stays.
+    await prisma.user.update({
+      where: { id: targetUserId },
+      data: { shelfViews: { "status:READ": { view: { layout: "grid" } } } },
+    });
+    await importLibrary(targetUserId, payload);
+    const target = await prisma.user.findUniqueOrThrow({
+      where: { id: targetUserId },
+      include: { shelves: true, smartShelves: true },
+    });
+    const clubId = target.shelves.find((s) => s.name === "Club")?.id;
+    const smartId = target.smartShelves.find((s) => s.name === "Short")?.id;
+    expect(target.shelfViews).toEqual({
+      "status:READ": { view: { layout: "grid" } },
+      [`shelf:${clubId}`]: { theme: "sage" },
+      [`shelf:${smartId}`]: { view: { cardSize: "small" } },
+    });
+  });
+
   it("points a saved view kept to one shelf at the restored shelf", async () => {
     const shelf = await prisma.shelf.create({ data: { userId: sourceUserId, name: "Cosy" } });
     await prisma.savedView.create({

@@ -32,7 +32,8 @@ import { resolveBookWhere } from "@/lib/library-where";
 import { naturalDir, parseLibraryView } from "@/lib/library-view";
 import { cardExtras } from "@/lib/card-details";
 import { seriesKey } from "@/lib/series";
-import { customStatusOf } from "@/lib/statuses";
+import { bookStatusName, customStatusOf } from "@/lib/statuses";
+import { ownViewScopes, shelfScope, shelfViewOf, type ShelfLinkViews } from "@/lib/shelf-views";
 import { seriesAnchor } from "@/lib/series-list";
 import { authorAnchor } from "@/lib/authors-list";
 import { finishSoonBadge, type FinishSoon } from "@/lib/finish-by";
@@ -50,6 +51,7 @@ import { OverdueNotice } from "@/components/overdue-notice";
 import { SavedViewChips } from "@/components/saved-view-chips";
 import { ShelfChips } from "@/components/shelf-chips";
 import { ShelfTabs } from "@/components/shelf-tabs";
+import { ShelfViewDialog, ShelfThemeSync, type ShelfOnScreen } from "@/components/shelf-view-dialog";
 import { SmartShelfDraftBar } from "@/components/smart-shelf-rules";
 import { Button } from "@/components/ui/button";
 
@@ -249,7 +251,12 @@ export default async function BooksPage({
   // A smart shelf whose rules are being chosen, if any.
   const draft = parseDraft(jar.get(DRAFT_COOKIE)?.value);
 
-  const accountView = user?.libraryView ?? parseLibraryView(null);
+  const libraryView = user?.libraryView ?? parseLibraryView(null);
+  // The status tab or shelf on screen, and its own view if it keeps one
+  // (lib/shelf-views.ts): that, not the library's, is what's drawn.
+  const shelfViews = user?.shelfViews ?? {};
+  const scope = shelfScope(filters);
+  const accountView = shelfViewOf(libraryView, shelfViews[scope]);
   // Sort and grouping from the account only fill in a param-less visit; the
   // display settings (card size, layout, card details) always apply.
   const savedView = hasViewParams ? parseLibraryView(null) : accountView;
@@ -497,6 +504,33 @@ export default async function BooksPage({
           })),
         ].sort((a, b) => a.name.localeCompare(b.name, prefs.sortAlphabet || undefined));
 
+  // The status tab or shelf on screen, for its look dialog, and what links
+  // to the others keep of the sort (lib/shelf-views.ts).
+  const shelfEntry = shelfViews[scope];
+  const shelfName = !scope
+    ? ""
+    : scope.startsWith("shelf:")
+      ? (chipShelves.find((s) => s.id === values.shelfId)?.name ?? "")
+      : bookStatusName({ status: values.shelf as ReadingStatus, statusKey: values.statusKey }, prefs);
+  const shelfOnScreen: ShelfOnScreen = {
+    scope: shelfName ? scope : "",
+    name: shelfName,
+    own: !!shelfEntry?.view,
+    theme: shelfEntry?.theme,
+  };
+  const shelfThemes = Object.fromEntries(
+    Object.entries(shelfViews).flatMap(([key, v]) => (v.theme ? [[key, v.theme]] : [])),
+  );
+  const ownScopes = ownViewScopes(shelfViews);
+  const linkViews: ShelfLinkViews | undefined =
+    ownScopes.length > 0
+      ? {
+          current: scope,
+          own: ownScopes,
+          library: { group: libraryView.group, sort: libraryView.sort, dir: libraryView.dir },
+        }
+      : undefined;
+
   // A library with nothing in it yet, and nothing made for it: the page is
   // all welcome (LibraryWelcome). Tabs of noughts, shelf chips and a dozen
   // filters for books that aren't there only pushed it below the fold on a
@@ -511,6 +545,12 @@ export default async function BooksPage({
 
   return (
     <div className="grid grid-cols-1 gap-4">
+      <ShelfThemeSync scope={shelfOnScreen.scope} themes={shelfThemes} />
+      <ShelfViewDialog
+        shelf={shelfOnScreen}
+        themes={shelfThemes}
+        current={{ ...accountView, group: values.group, sort: values.sort, dir: values.dir }}
+      />
       {justDeleted && <JustDeletedNotice id={justDeleted.id} title={fineText(justDeleted.title)} />}
       {overdueNote && (
         <OverdueNotice
@@ -551,11 +591,13 @@ export default async function BooksPage({
             searchParams={flatParams}
             hidden={prefs.hiddenStatusTabs}
             statuses={prefs}
+            linkViews={linkViews}
           />
           <ShelfChips
             shelves={chipShelves}
             activeShelfId={values.shelfId}
             searchParams={flatParams}
+            linkViews={linkViews}
           />
           {draft && (
             <SmartShelfDraftBar
@@ -581,6 +623,7 @@ export default async function BooksPage({
             tagCounts={tagCounts}
             moodCounts={moodCounts}
             display={accountView}
+            shelf={shelfOnScreen}
             ratingStyle={prefs.ratingStyle}
             finishedYears={finishedYears}
           />
@@ -611,6 +654,7 @@ export default async function BooksPage({
             : undefined
         }
         display={accountView}
+        shelfScope={scope}
         empty={
           counts.all === 0 && !hasFilters ? (
             <LibraryWelcome themeCount={THEMES.length} />
