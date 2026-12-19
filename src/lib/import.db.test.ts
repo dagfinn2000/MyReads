@@ -667,6 +667,7 @@ describe("the photo behind the pages", () => {
     const url = `/api/covers/upload-${uuid()}.png`;
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
     await importLibrary(userId, payload([], settings(url)), async (f) => (`/api/covers/${f}` === url ? png : null));
+    await fs.rm(coverFilePath(url.slice("/api/covers/".length)), { force: true });
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(user.preferences).toEqual({
       background: "photo",

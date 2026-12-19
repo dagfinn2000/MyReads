@@ -25,6 +25,9 @@ import { formatLength } from "@/lib/progress-units";
 import { dayKey } from "@/lib/dates";
 import { shelfWear, stoppedAt } from "@/lib/shelf-wear";
 import { BookBackdrop, BookCover, giltEdged, readingAt } from "@/components/book-card";
+import { CoverColours } from "@/components/cover-colours";
+import { coverColoursCss } from "@/lib/cover-theme";
+import { coverFilePalette, drawnCoverColour } from "@/lib/cover-palette";
 import { BookPageCover } from "@/components/book-page-cover";
 import { Bookplate } from "@/components/bookplate";
 import { bookplateCountWhere, takesBookplate } from "@/lib/bookplate";
@@ -286,11 +289,23 @@ export default async function BookDetailPage({
     quotes: book.quotes.length > 0 || book.notes.length > 0,
   });
 
+  // The page in its cover's colours: a cached cover's own, or the colour a
+  // book without one is drawn in (unless drawn covers are off).
+  const coverCss =
+    prefs.bookBackdrop !== "colours"
+      ? ""
+      : book.coverUrl
+        ? coverColoursCss(await coverFilePalette(book.coverUrl))
+        : prefs.coverArt === "plain"
+          ? ""
+          : coverColoursCss([drawnCoverColour(book.title)]);
+
   return (
     <>
       {/* Outside the positioned page below, so the wash still runs the
           full width of the window. */}
       <BookBackdrop book={book} />
+      {coverCss && <CoverColours css={coverCss} />}
       {/* Both column definitions clamp their track minimums to 0 — with the
           default (auto) minimum, one unbreakable token in the description
           (Open Library URLs, say) would stretch the whole page past the

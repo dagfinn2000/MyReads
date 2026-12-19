@@ -665,9 +665,11 @@ export function PreferencesForm({
               <WeatherSettings value={prefs.weather} place={prefs.weatherPlace} onChange={update} />
               <Choice
                 label="Behind a book’s page"
+                hint="“All through” gives the page, its cards, text and accent the cover’s colours, kept easy to read, in light themes and dark."
                 value={prefs.bookBackdrop}
                 options={[
                   { value: "cover", label: "A soft wash of its cover’s colours" },
+                  { value: "colours", label: "Its cover’s colours, all through" },
                   { value: "plain", label: "Nothing" },
                 ]}
                 onChange={(v) => update({ bookBackdrop: v })}
