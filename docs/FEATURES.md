@@ -193,6 +193,20 @@ is already in your library.
 
 ![Now reading, with the daily goal met, a timer running and the Up next list](now-reading.png)
 
+### Make Now reading your home page
+
+- **Arrange** at the top of Now reading folds its cards to tiles: drag
+  one into place, show or hide it with the eye, and pick how wide it is
+  on a computer with the little bar (Small, Half, Large or Full width).
+  Small and Half cards sit side by side; a phone shows them one under
+  another.
+- **More cards to add**: the year so far (books, pages and your goal),
+  reading days (your streak and the last five weeks), the books you
+  finished lately, a quote for today (a different one of yours each
+  day) and what friends are reading.
+- Pages > Now reading page holds the same choices. Pick Now reading as
+  the start page there to open MyReads on it.
+
 ### Reading timer
 
 - Press **Start timer** when you sit down with a book. The time goes with

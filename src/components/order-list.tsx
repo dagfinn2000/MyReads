@@ -56,6 +56,7 @@ export function OrderList<T extends string>({
   locked,
   onShow,
   onReorder,
+  extra,
   children,
 }: {
   heading: string;
@@ -67,6 +68,8 @@ export function OrderList<T extends string>({
   locked?: (item: T) => string | undefined;
   onShow: (item: T, shown: boolean) => void;
   onReorder: (order: T[]) => void;
+  /** More controls for a row, before its arrows (a card's size, say). */
+  extra?: (item: T) => React.ReactNode;
   /** Notes under the list. */
   children?: React.ReactNode;
 }) {
@@ -117,6 +120,7 @@ export function OrderList<T extends string>({
                 )}
               </label>
               <span className="ml-auto flex shrink-0 gap-1">
+                {extra?.(item)}
                 <Button
                   ref={refocus.ref(`${item}-up`)}
                   type="button"

@@ -495,6 +495,49 @@ export const DAILY_GOAL_PAGES = ["5", "10", "15", "20", "25", "30", "40", "50", 
 export const DAILY_GOAL_MINUTES = ["5", "10", "15", "20", "30", "45", "60", "90", "120"] as const;
 
 /** Cards on a book's page, in their default order. */
+/** The cards Now reading can show, in the order MyReads comes in: the
+ *  reader picks which show, how wide each is and where it goes (Arrange on
+ *  the page, or Account › Pages › Now reading page). */
+export const HOME_CARDS = [
+  "goal",
+  "reading",
+  "soon",
+  "onThisDay",
+  "upNext",
+  "year",
+  "streak",
+  "finished",
+  "quote",
+  "friends",
+] as const;
+
+export const HOME_CARD_LABELS: Record<(typeof HOME_CARDS)[number], string> = {
+  goal: "Daily goal",
+  reading: "Books you’re reading",
+  soon: "To start soon",
+  onThisDay: "On this day",
+  upNext: "Up next",
+  year: "This year so far",
+  streak: "Reading days",
+  finished: "Lately finished",
+  quote: "A quote for today",
+  friends: "Friends are reading",
+};
+
+/** Cards a reader adds when they want them: hidden until then. */
+export const HOME_CARDS_OFF = ["year", "streak", "finished", "quote", "friends"] as const;
+
+/** How wide a card is on a computer: a third, half, two thirds or all of
+ *  the page. On a tablet the first two share a row, on a phone none do. */
+export const HOME_SIZES = ["small", "medium", "large", "full"] as const;
+
+export const HOME_SIZE_LABELS: Record<(typeof HOME_SIZES)[number], string> = {
+  small: "Small",
+  medium: "Half",
+  large: "Large",
+  full: "Full width",
+};
+
 export const BOOK_PAGE_CARDS = ["shelves", "reading", "history", "lending", "quotes", "similar"] as const;
 
 export const BOOK_PAGE_CARD_LABELS: Record<(typeof BOOK_PAGE_CARDS)[number], string> = {
@@ -623,6 +666,8 @@ export type AudiobookUnit = (typeof AUDIOBOOK_UNITS)[number];
 export type PaceFrom = (typeof PACE_FROM)[number];
 export type DailyGoal = (typeof DAILY_GOALS)[number];
 export type BookPageCard = (typeof BOOK_PAGE_CARDS)[number];
+export type HomeCard = (typeof HOME_CARDS)[number];
+export type HomeSize = (typeof HOME_SIZES)[number];
 export type BookDescriptionMode = (typeof BOOK_DESCRIPTIONS)[number];
 export type ShelvesCardMode = (typeof SHELVES_CARD_MODES)[number];
 export type SearchField = (typeof SEARCH_FIELDS)[number];
@@ -822,6 +867,11 @@ export type Preferences = {
   /** Every card, in the order shown. Always a full list (see parse). */
   bookPageCards: BookPageCard[];
   hiddenBookPageCards: BookPageCard[];
+  /** Now reading's cards in the reader's order, the ones hidden, and how
+   *  wide each is (a card not listed is full width). */
+  homeCards: HomeCard[];
+  hiddenHomeCards: HomeCard[];
+  homeCardSizes: Partial<Record<HomeCard, HomeSize>>;
   bookDescription: BookDescriptionMode;
   shelvesCard: ShelvesCardMode;
   findLinks: FindLink[];
@@ -1028,6 +1078,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   emailSite: "",
   bookPageCards: [...BOOK_PAGE_CARDS],
   hiddenBookPageCards: [],
+  homeCards: [...HOME_CARDS],
+  hiddenHomeCards: [...HOME_CARDS_OFF],
+  homeCardSizes: {},
   bookDescription: "full",
   shelvesCard: "all",
   findLinks: [],
@@ -1272,6 +1325,26 @@ function parseBookPageCards(value: unknown): BookPageCard[] {
   return [...listed, ...BOOK_PAGE_CARDS.filter((c) => !listed.includes(c))];
 }
 
+/** Every Now reading card once: the stored order, then any left out. */
+function parseHomeCards(value: unknown): HomeCard[] {
+  const listed = pickList(HOME_CARDS, value);
+  return [...listed, ...HOME_CARDS.filter((c) => !listed.includes(c))];
+}
+
+/** Known cards at known sizes; full width, the size a card has without
+ *  one, isn't kept. */
+function parseHomeCardSizes(value: unknown): Partial<Record<HomeCard, HomeSize>> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Partial<Record<HomeCard, HomeSize>> = {};
+  for (const card of HOME_CARDS) {
+    const size = (value as Record<string, unknown>)[card];
+    if (typeof size === "string" && size !== "full" && (HOME_SIZES as readonly string[]).includes(size)) {
+      out[card] = size as HomeSize;
+    }
+  }
+  return out;
+}
+
 /** Every Stats card once: the stored order, then any left out. */
 function parseStatsOrder(value: unknown): HideableStat[] {
   const listed = pickList(HIDEABLE_STATS, value);
@@ -1416,6 +1489,13 @@ export function parsePreferences(raw: unknown): Preferences {
     emailSite: parseSiteOrigin(obj.emailSite),
     bookPageCards: parseBookPageCards(obj.bookPageCards),
     hiddenBookPageCards: pickList(BOOK_PAGE_CARDS, obj.hiddenBookPageCards),
+    homeCards: parseHomeCards(obj.homeCards),
+    // Never set means the cards a reader adds when they want them stay
+    // hidden; an empty list is every card shown.
+    hiddenHomeCards: Array.isArray(obj.hiddenHomeCards)
+      ? pickList(HOME_CARDS, obj.hiddenHomeCards)
+      : [...d.hiddenHomeCards],
+    homeCardSizes: parseHomeCardSizes(obj.homeCardSizes),
     bookDescription: pick(BOOK_DESCRIPTIONS, obj.bookDescription, d.bookDescription),
     shelvesCard: pick(SHELVES_CARD_MODES, obj.shelvesCard, d.shelvesCard),
     findLinks: parseFindLinks(obj.findLinks),

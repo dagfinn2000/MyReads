@@ -41,6 +41,7 @@ import {
   DAILY_GOAL_PAGES,
   DATE_FORMATS,
   HIDEABLE_NAV,
+  HOME_CARD_LABELS,
   STATS_CARD_LABELS,
   NAV_ITEM_LABELS,
   NUMBER_FORMATS,
@@ -66,6 +67,8 @@ import { BookPageCardList, FindLinksEditor } from "@/components/book-page-prefer
 import { ShortcutsDialog } from "@/components/keyboard-shortcuts";
 import { OwnCssForm } from "@/components/own-css-form";
 import { OrderList } from "@/components/order-list";
+import { SizeMenu } from "@/components/arrange-cards";
+import { HOME_SIZE_OPTIONS } from "@/lib/home";
 import { PartThemesForm } from "@/components/part-themes-form";
 import { mirrorPreferences } from "@/lib/preferences-html";
 import { PREFS_CHANGED_EVENT } from "@/lib/wear-look";
@@ -1631,6 +1634,40 @@ export function PreferencesForm({
                   />
                 </p>
               </div>
+            </Section>
+
+            <Section title="Now reading page" id="home-page">
+              <OrderList
+                heading="Cards, in order"
+                order={prefs.homeCards}
+                labels={HOME_CARD_LABELS}
+                shown={(card) => !prefs.hiddenHomeCards.includes(card)}
+                onShow={(card, shown) => update({ hiddenHomeCards: toggleIn(prefs.hiddenHomeCards, card, !shown) })}
+                onReorder={(homeCards) => update({ homeCards })}
+                extra={(card) => (
+                  <SizeMenu
+                    label={HOME_CARD_LABELS[card]}
+                    sizes={{
+                      options: HOME_SIZE_OPTIONS,
+                      chosen: prefs.homeCardSizes,
+                      fallback: "full",
+                    }}
+                    value={prefs.homeCardSizes[card] ?? "full"}
+                    onChange={(size) => {
+                      const next = { ...prefs.homeCardSizes };
+                      if (size === "full") delete next[card];
+                      else next[card] = size as (typeof next)[typeof card];
+                      update({ homeCardSizes: next });
+                    }}
+                  />
+                )}
+              >
+                <p className="text-xs text-muted-foreground">
+                  The bar sets how wide a card is on a computer; a phone shows them one under another. Or
+                  arrange them on the Now reading page itself, with its Arrange button. To open MyReads on
+                  it, pick Now reading as the start page above.
+                </p>
+              </OrderList>
             </Section>
 
             <Section title="Book page" id="book-page">
