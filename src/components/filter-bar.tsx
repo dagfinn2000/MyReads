@@ -528,7 +528,7 @@ export function FilterBar({
           className={`${HALF_ROW} sm:w-40`}
         />
 
-        <div className="flex w-full items-center gap-1 sm:ml-auto sm:w-auto">
+        <div className="flex w-full max-w-full items-center gap-1 sm:ml-auto sm:w-auto">
           <BarSelect
             value={current.group || "none"}
             options={groupOptions}

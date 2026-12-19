@@ -153,8 +153,13 @@ describe("what a key may do", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.json()).toEqual({ username, key: { name: "Home Assistant", canWrite: false } });
-    await new Promise((r) => setTimeout(r, 50));
-    const row = await prisma.apiKey.findFirstOrThrow({ where: { userId } });
+    // The note is written after the answer, without holding it up: wait
+    // for it rather than for a set time, which a busy CI runner outlasted.
+    let row = await prisma.apiKey.findFirstOrThrow({ where: { userId } });
+    for (let i = 0; i < 40 && !row.lastUsedAt; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      row = await prisma.apiKey.findFirstOrThrow({ where: { userId } });
+    }
     expect(row.lastUsedAt).not.toBeNull();
   });
 });

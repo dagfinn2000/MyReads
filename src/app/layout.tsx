@@ -36,6 +36,7 @@ import { isDatabaseUnavailable } from "@/lib/save-failure";
 import { serverTimeZone } from "@/lib/preferences";
 import { skyAt, skyStyle } from "@/lib/sky";
 import { daylightAt, daylightStyle, startsOverScene } from "@/lib/daylight";
+import { COMFORT_INIT_SCRIPT } from "@/lib/comfort";
 import { cn } from "@/lib/utils";
 import { ownLookStyle } from "@/lib/own-look-style";
 import { seasonIn } from "@/lib/book-accent";
@@ -334,9 +335,13 @@ export default async function RootLayout({
         )}
         {/* Applies the stored theme before first paint to avoid a flash of
             the default theme, and sets the browser's title bar colour to
-            match. Must stay ahead of {children}. Browsers hide a nonce
+            match; then this device's text size and spacing (lib/comfort.ts). Must stay ahead of {children}. Browsers hide a nonce
             from the page once it's read, so hydration mustn't compare it. */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} suppressHydrationWarning />
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + COMFORT_INIT_SCRIPT }}
+          suppressHydrationWarning
+        />
         {fontFiles?.css && <style data-picked-fonts="" dangerouslySetInnerHTML={{ __html: fontFiles.css }} />}
         <ThemeClock />
         <BackgroundScene
