@@ -41,7 +41,7 @@ import {
   DAILY_GOAL_PAGES,
   DATE_FORMATS,
   HIDEABLE_NAV,
-  HIDEABLE_STATS,
+  STATS_CARD_LABELS,
   NAV_ITEM_LABELS,
   NUMBER_FORMATS,
   OPTIONAL_NAV,
@@ -51,7 +51,6 @@ import {
   type Background,
   type Catalogue,
   type HideableNav,
-  type HideableStat,
   type NavItem,
   type OptionalNav,
   type Preferences,
@@ -297,22 +296,6 @@ function BackgroundPicker({
     </div>
   );
 }
-
-const STATS_LABELS: Record<HideableStat, string> = {
-  goal: "Reading goal",
-  challenges: "Challenges",
-  heatmap: "Reading days calendar",
-  versus: "This year against last",
-  habits: "Reading habits",
-  pile: "Your to-read pile",
-  ratings: "Ratings",
-  perYear: "Books read per year",
-  tags: "Genres & tags",
-  moods: "Moods",
-  formats: "Formats",
-  stopped: "Why you stopped",
-  quote: "From your quotes",
-};
 
 /** A labelled dropdown row. */
 function Choice<T extends string>({
@@ -1647,19 +1630,18 @@ export function PreferencesForm({
             </Section>
 
             <Section title="Stats page" id="stats-page">
-              <div className="grid gap-1.5">
-                <p className="text-sm font-medium">Show these cards</p>
-                {HIDEABLE_STATS.map((card) => (
-                  <Toggle
-                    key={card}
-                    label={STATS_LABELS[card]}
-                    checked={!prefs.hiddenStats.includes(card)}
-                    onChange={(shown) =>
-                      update({ hiddenStats: toggleIn(prefs.hiddenStats, card, !shown) })
-                    }
-                  />
-                ))}
-              </div>
+              <OrderList
+                heading="Cards, in order"
+                order={prefs.statsOrder}
+                labels={STATS_CARD_LABELS}
+                shown={(card) => !prefs.hiddenStats.includes(card)}
+                onShow={(card, shown) => update({ hiddenStats: toggleIn(prefs.hiddenStats, card, !shown) })}
+                onReorder={(statsOrder) => update({ statsOrder })}
+              >
+                <p className="text-xs text-muted-foreground">
+                  Or arrange them on the Stats page itself: its Arrange button lets you drag them about.
+                </p>
+              </OrderList>
               <Choice
                 label="Calendar shading"
                 hint="Pages a day for each shade of the reading calendar. Its Time view goes by minutes instead (15, 30 and 60 on Standard)."

@@ -75,6 +75,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ArrangeButton, ArrangeCards, type ArrangeItem } from "@/components/arrange-cards";
+import { HIDEABLE_STATS, STATS_CARD_LABELS, type HideableStat } from "@/lib/preferences";
+
+/** The Stats cards that take the page's whole width (Ratings too, with
+ *  its breakdown). */
+const WIDE_STATS = new Set<HideableStat>(["goal", "challenges", "heatmap", "versus", "habits", "pile"]);
 import { fineText } from "@/lib/fine-type";
 
 export const dynamic = "force-dynamic";
@@ -438,11 +444,288 @@ export default async function StatsPage({
   // challenges stay: a goal is a good thing to set on day one.
   const noBooks = books.length === 0;
 
+  // Each card, or null where it isn't drawn: hidden, or nothing to show.
+  // They go on the page in the reader's order (ArrangeCards), where Arrange
+  // lets them be dragged about.
+  const statsCards: Record<HideableStat, React.ReactNode> = {
+    goal:
+      !hidden.has("goal") ? (
+        <GoalCard
+          year={shownYear}
+          currentYear={currentYear}
+          goal={shownGoal}
+          done={goalDone}
+          pace={
+            shownGoal
+              ? goalPace(
+                  goalDone,
+                  shownGoal.target,
+                  shownGoal.unit,
+                  clock,
+                  clock.when === "current" && todayRead(shownGoal, todayKey, goalContext),
+                )
+              : null
+          }
+          clock={clock}
+          nextYear={
+            nextGoal && { ...nextGoal, href: statsHref({ period, goalYear: nextGoal.year }) }
+          }
+          monthly={{
+            goal: shownMonthGoal,
+            months: shownMonthGoal ? monthsFor(shownMonthGoal) : [],
+          }}
+          past={pastYears.map((year) => {
+            const yearly = past.find((g) => g.year === year);
+            const monthly = monthGoals.find((g) => g.year === year);
+            const done = yearly ? progressFor(yearly) : 0;
+            return {
+              year,
+              yearly: yearly
+                ? { target: yearly.target, unit: yearly.unit, done, met: done >= yearly.target }
+                : null,
+              monthly: monthly
+                ? { target: monthly.target, unit: monthly.unit, ...monthsMet(monthsFor(monthly)) }
+                : null,
+              editHref: statsHref({ period, goalYear: year, hash: "goal" }),
+            };
+          })}
+          yearOptions={[...new Set([currentYear, currentYear + 1, shownYear])]
+            .sort((a, b) => a - b)
+            .map((y) => ({
+              year: y,
+              href: statsHref({ period, goalYear: y === currentYear ? null : y }),
+            }))}
+          ruleLine={goalRuleLine(prefs)}
+          prefs={prefs}
+        />
+      ) : null,
+    challenges:
+      showChallenges ? (
+        <ChallengesCard
+          challenges={challengeViews}
+          currentYear={currentYear}
+          sources={challengeSources({ tags, shelves, views, moods: offeredMoods(prefs) })}
+          prefs={prefs}
+        />
+      ) : null,
+    heatmap:
+      calendar && !noBooks ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Reading days</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {/* Its own buttons pick the last 12 months or a year; it opens
+                on this year when the page shows this year. */}
+            <ReadingHeatmap
+              key={period}
+              data={calendar}
+              today={todayKey}
+              initialWindow={period === "year" ? currentYear : "recent"}
+              prefs={{
+                weekStart: prefs.weekStart,
+                heatmapScale: prefs.heatmapScale,
+                dateFormat: prefs.dateFormat,
+                numberFormat: prefs.numberFormat,
+              }}
+            />
+          </CardContent>
+        </Card>
+      ) : null,
+    versus:
+      versus ? (
+        <YearVersusCard versus={versus} />
+      ) : null,
+    habits:
+      !hidden.has("habits") && !noBooks ? (
+        <ReadingHabitsCard
+          habits={habits}
+          words={words}
+          fmt={fmt}
+          emptyText={
+            period === "all"
+              ? "Log your reading as you go, and this shows when you read."
+              : "Nothing logged in this period."
+          }
+        />
+      ) : null,
+    pile:
+      pile && !noBooks ? (
+        <ToReadPileCard
+          // Only what the covers show goes to the browser.
+          pile={{
+            ...pile,
+            oldest: pile.oldest.map((b) => ({
+              id: b.id,
+              title: b.title,
+              authors: b.authors,
+              coverUrl: b.coverUrl,
+              status: b.status,
+              createdAt: b.createdAt,
+              dateStarted: b.dateStarted,
+              dateFinished: b.dateFinished,
+            })),
+          }}
+          perYear={pilePace}
+        />
+      ) : null,
+    ratings:
+      !noBooks ? (
+        ratingsCard
+      ) : null,
+    perYear:
+      !hidden.has("perYear") && !noBooks ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Books read per year</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {years.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Finish a book (with a finished date) and it shows up here.
+              </p>
+            ) : (
+              <>
+                {years.map(([year, count]) => (
+                  <Link
+                    key={year}
+                    href={`/stats/year/${year}`}
+                    className="-mx-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-accent/50"
+                    title={`${year} in review`}
+                  >
+                    <Bar label={String(year)} value={count} max={maxYear} />
+                  </Link>
+                ))}
+                <p className="pt-1 text-xs text-muted-foreground">
+                  Click a year for its full wrap-up.
+                </p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      ) : null,
+    tags:
+      !hidden.has("tags") && !noBooks ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Genres &amp; tags
+              {breakdownNote && (
+                <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {topTags.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {byPeriod && breakdownBooks.length === 0
+                  ? nothingRead
+                  : "Tag your books to see the breakdown."}
+              </p>
+            ) : (
+              topTags.map(([tag, count]) => (
+                <Bar key={tag} label={tag} value={count} max={maxTag} />
+              ))
+            )}
+          </CardContent>
+        </Card>
+      ) : null,
+    moods:
+      usesMoods && !hidden.has("moods") && !noBooks ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Moods
+              {breakdownNote && (
+                <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {topMoods.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{nothingRead}</p>
+            ) : (
+              topMoods.map((m) => (
+                <MoodBar key={m.key} mood={m} value={moodCounts.get(m.key)!} max={maxMood} />
+              ))
+            )}
+          </CardContent>
+        </Card>
+      ) : null,
+    formats:
+      !hidden.has("formats") && !noBooks ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Formats
+              {breakdownNote && (
+                <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {[...formatCounts.entries()].map(([label, count]) => (
+              <Bar key={label} label={label} value={count} max={maxFormat} />
+            ))}
+            {formatCounts.size === 0 && (
+              <p className="text-sm text-muted-foreground">
+                {byPeriod ? nothingRead : "No books yet."}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null,
+    stopped:
+      stopped && !noBooks ? (
+        <StoppedCard summary={stopped} fmt={fmt} />
+      ) : null,
+    quote:
+      randomQuote && !hidden.has("quote") && !noBooks ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>From your quotes</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3">
+            <blockquote className="long-text whitespace-pre-line break-words border-l-2 border-primary/50 pl-3 text-sm leading-relaxed">
+              {fineText(randomQuote.text)}
+            </blockquote>
+            <p className="text-sm text-muted-foreground">
+              —{" "}
+              <Link
+                href={`/books/${randomQuote.bookId}`}
+                className="font-medium hover:underline"
+              >
+                {randomQuote.bookTitle}
+              </Link>
+              {randomQuote.page != null && `, p. ${randomQuote.page}`}
+              {" · "}
+              <Link href="/quotes" className="hover:underline">
+                browse all {quoteCount}
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      ) : null,
+  };
+  // Only the cards this reader can have: no Moods card without moods, no
+  // Ratings card with ratings off.
+  const statsItems: ArrangeItem[] = prefs.statsOrder
+    .filter((id) => (id !== "moods" || usesMoods) && (id !== "ratings" || prefs.ratingStyle !== "off"))
+    .map((id) => ({
+      id,
+      label: STATS_CARD_LABELS[id],
+      node: statsCards[id],
+      wide: WIDE_STATS.has(id) || (id === "ratings" && prefs.ratingBreakdown),
+    }));
+
   return (
     <div className="stats-page grid grid-cols-1 gap-6">
       <InkWatcher />
       <div className="grid gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Stats</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">Stats</h1>
+          <ArrangeButton kind="stats">Arrange cards</ArrangeButton>
+        </div>
         <StatsPeriodNav period={period} goalYear={goalYear} />
       </div>
 
@@ -514,265 +797,16 @@ export default async function StatsPage({
           "Fine dividers"). */}
       <hr className="fine-rule fine-rule-alone" />
 
-      {!hidden.has("goal") && (
-        <GoalCard
-          year={shownYear}
-          currentYear={currentYear}
-          goal={shownGoal}
-          done={goalDone}
-          pace={
-            shownGoal
-              ? goalPace(
-                  goalDone,
-                  shownGoal.target,
-                  shownGoal.unit,
-                  clock,
-                  clock.when === "current" && todayRead(shownGoal, todayKey, goalContext),
-                )
-              : null
-          }
-          clock={clock}
-          nextYear={
-            nextGoal && { ...nextGoal, href: statsHref({ period, goalYear: nextGoal.year }) }
-          }
-          monthly={{
-            goal: shownMonthGoal,
-            months: shownMonthGoal ? monthsFor(shownMonthGoal) : [],
-          }}
-          past={pastYears.map((year) => {
-            const yearly = past.find((g) => g.year === year);
-            const monthly = monthGoals.find((g) => g.year === year);
-            const done = yearly ? progressFor(yearly) : 0;
-            return {
-              year,
-              yearly: yearly
-                ? { target: yearly.target, unit: yearly.unit, done, met: done >= yearly.target }
-                : null,
-              monthly: monthly
-                ? { target: monthly.target, unit: monthly.unit, ...monthsMet(monthsFor(monthly)) }
-                : null,
-              editHref: statsHref({ period, goalYear: year, hash: "goal" }),
-            };
-          })}
-          yearOptions={[...new Set([currentYear, currentYear + 1, shownYear])]
-            .sort((a, b) => a - b)
-            .map((y) => ({
-              year: y,
-              href: statsHref({ period, goalYear: y === currentYear ? null : y }),
-            }))}
-          ruleLine={goalRuleLine(prefs)}
-          prefs={prefs}
-        />
-      )}
-
-      {showChallenges && (
-        <ChallengesCard
-          challenges={challengeViews}
-          currentYear={currentYear}
-          sources={challengeSources({ tags, shelves, views, moods: offeredMoods(prefs) })}
-          prefs={prefs}
-        />
-      )}
+      <ArrangeCards
+        kind="stats"
+        items={statsItems}
+        hidden={prefs.hiddenStats}
+        defaults={[...HIDEABLE_STATS]}
+        className="stats-pair grid grid-cols-1 gap-6 lg:grid-cols-2"
+        arrangeClassName="grid grid-cols-1 gap-2 lg:grid-cols-2"
+      />
 
       {noBooks && <StatsStartCard />}
-
-      {calendar && !noBooks && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Reading days</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {/* Its own buttons pick the last 12 months or a year; it opens
-                on this year when the page shows this year. */}
-            <ReadingHeatmap
-              key={period}
-              data={calendar}
-              today={todayKey}
-              initialWindow={period === "year" ? currentYear : "recent"}
-              prefs={{
-                weekStart: prefs.weekStart,
-                heatmapScale: prefs.heatmapScale,
-                dateFormat: prefs.dateFormat,
-                numberFormat: prefs.numberFormat,
-              }}
-            />
-          </CardContent>
-        </Card>
-      )}
-
-      {versus && <YearVersusCard versus={versus} />}
-
-      {!hidden.has("habits") && !noBooks && (
-        <ReadingHabitsCard
-          habits={habits}
-          words={words}
-          fmt={fmt}
-          emptyText={
-            period === "all"
-              ? "Log your reading as you go, and this shows when you read."
-              : "Nothing logged in this period."
-          }
-        />
-      )}
-
-      {pile && !noBooks && (
-        <ToReadPileCard
-          // Only what the covers show goes to the browser.
-          pile={{
-            ...pile,
-            oldest: pile.oldest.map((b) => ({
-              id: b.id,
-              title: b.title,
-              authors: b.authors,
-              coverUrl: b.coverUrl,
-              status: b.status,
-              createdAt: b.createdAt,
-              dateStarted: b.dateStarted,
-              dateFinished: b.dateFinished,
-            })),
-          }}
-          perYear={pilePace}
-        />
-      )}
-
-      {prefs.ratingBreakdown && !noBooks && ratingsCard}
-
-      {!noBooks && (
-        <div className="stats-pair grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Without the breakdown it is only the chart, half the width. */}
-          {!prefs.ratingBreakdown && ratingsCard}
-          {!hidden.has("perYear") && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Books read per year</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-2">
-                {years.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    Finish a book (with a finished date) and it shows up here.
-                  </p>
-                ) : (
-                  <>
-                    {years.map(([year, count]) => (
-                      <Link
-                        key={year}
-                        href={`/stats/year/${year}`}
-                        className="-mx-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-accent/50"
-                        title={`${year} in review`}
-                      >
-                        <Bar label={String(year)} value={count} max={maxYear} />
-                      </Link>
-                    ))}
-                    <p className="pt-1 text-xs text-muted-foreground">
-                      Click a year for its full wrap-up.
-                    </p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {!hidden.has("tags") && (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  Genres &amp; tags
-                  {breakdownNote && (
-                    <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-2">
-                {topTags.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {byPeriod && breakdownBooks.length === 0
-                      ? nothingRead
-                      : "Tag your books to see the breakdown."}
-                  </p>
-                ) : (
-                  topTags.map(([tag, count]) => (
-                    <Bar key={tag} label={tag} value={count} max={maxTag} />
-                  ))
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {usesMoods && !hidden.has("moods") && (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  Moods
-                  {breakdownNote && (
-                    <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-2">
-                {topMoods.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{nothingRead}</p>
-                ) : (
-                  topMoods.map((m) => (
-                    <MoodBar key={m.key} mood={m} value={moodCounts.get(m.key)!} max={maxMood} />
-                  ))
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {!hidden.has("formats") && (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  Formats
-                  {breakdownNote && (
-                    <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-2">
-                {[...formatCounts.entries()].map(([label, count]) => (
-                  <Bar key={label} label={label} value={count} max={maxFormat} />
-                ))}
-                {formatCounts.size === 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    {byPeriod ? nothingRead : "No books yet."}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {stopped && <StoppedCard summary={stopped} fmt={fmt} />}
-
-          {randomQuote && !hidden.has("quote") && (
-            <Card>
-              <CardHeader>
-                <CardTitle>From your quotes</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-1 gap-3">
-                <blockquote className="long-text whitespace-pre-line break-words border-l-2 border-primary/50 pl-3 text-sm leading-relaxed">
-                  {fineText(randomQuote.text)}
-                </blockquote>
-                <p className="text-sm text-muted-foreground">
-                  —{" "}
-                  <Link
-                    href={`/books/${randomQuote.bookId}`}
-                    className="font-medium hover:underline"
-                  >
-                    {randomQuote.bookTitle}
-                  </Link>
-                  {randomQuote.page != null && `, p. ${randomQuote.page}`}
-                  {" · "}
-                  <Link href="/quotes" className="hover:underline">
-                    browse all {quoteCount}
-                  </Link>
-                </p>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      )}
     </div>
   );
 }

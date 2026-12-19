@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookFormat, BookOwnership, ReadingStatus } from "@/lib/enums";
@@ -9,7 +8,8 @@ import { getPreferences, getSession, signedInUser } from "@/lib/current-user";
 import { arrangeBookCards, dropCap, FORCED_CARD_NOTES } from "@/lib/book-page";
 import { similarBooks } from "@/lib/similar-books";
 import { orderByIds } from "@/lib/library-order";
-import type { BookPageCard } from "@/lib/preferences";
+import { BOOK_PAGE_CARDS, BOOK_PAGE_CARD_LABELS, type BookPageCard } from "@/lib/preferences";
+import { ArrangeButton, ArrangeCards } from "@/components/arrange-cards";
 import {
   cleanFieldValues,
   formatFieldValue,
@@ -505,33 +505,50 @@ export default async function BookDetailPage({
           )}
 
           {/* The cards keep a wider space between them than the details above
-              (globals.css, "Calm spacing"). */}
-          {arranged.some(({ key }) => cards[key]) && (
-            <div className="book-cards grid grid-cols-1 gap-4">
-              {/* Between the book and what you keep of it (globals.css,
-                  "Fine dividers"). */}
-              <hr className="fine-rule fine-rule-alone" />
-              {arranged.map(({ key, forced }) =>
-                // A card left out here (null) gets no "shown although hidden" line.
-                forced && cards[key] ? (
-                  <div key={key} className="grid grid-cols-1 gap-1.5">
-                    {cards[key]}
-                    <p className="text-xs text-amber-700 dark:text-amber-400">
-                      {FORCED_CARD_NOTES[key]}{" "}
-                      <Link
-                        href="/account#book-page"
-                        className="font-medium underline underline-offset-4 hover:text-foreground"
-                      >
-                        Book page settings
-                      </Link>
-                    </p>
-                  </div>
-                ) : (
-                  <Fragment key={key}>{cards[key]}</Fragment>
-                ),
-              )}
-            </div>
-          )}
+              (globals.css, "Calm spacing"), in the reader's order, which
+              Arrange lets them drag about here. */}
+          <ArrangeCards
+            kind="book"
+            items={prefs.bookPageCards.map((key) => {
+              const forced = arranged.some((a) => a.key === key && a.forced);
+              return {
+                id: key,
+                label: BOOK_PAGE_CARD_LABELS[key],
+                forced,
+                node:
+                  // A card left out here (null) gets no "shown although hidden" line.
+                  forced && cards[key] ? (
+                    <div className="grid grid-cols-1 gap-1.5">
+                      {cards[key]}
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        {FORCED_CARD_NOTES[key]}{" "}
+                        <Link
+                          href="/account#book-page"
+                          className="font-medium underline underline-offset-4 hover:text-foreground"
+                        >
+                          Book page settings
+                        </Link>
+                      </p>
+                    </div>
+                  ) : (
+                    cards[key]
+                  ),
+              };
+            })}
+            hidden={prefs.hiddenBookPageCards}
+            defaults={[...BOOK_PAGE_CARDS]}
+            className="book-cards grid grid-cols-1 gap-4"
+            wideClassName=""
+            // Between the book and what you keep of it (globals.css, "Fine dividers").
+            before={<hr className="fine-rule fine-rule-alone" />}
+            after={
+              <div className="flex justify-end">
+                <ArrangeButton kind="book" className="text-muted-foreground">
+                  Arrange these cards
+                </ArrangeButton>
+              </div>
+            }
+          />
           {/* On a phone the plate closes the page, as the endpaper would. */}
           {plate && <div className="grid justify-items-center pt-2 md:hidden">{plate}</div>}
         </div>

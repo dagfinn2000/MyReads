@@ -433,7 +433,14 @@ page.
 ### What the Stats page shows
 
 Look at all time, this year, the last 12 months or the last 30 days.
-Pages > Stats page chooses which cards show.
+
+- **Arrange the cards where they are.** **Arrange cards** at the top of
+  Stats folds every card to a labelled tile: drag one into place (by its
+  grip on a phone), or use its arrows or the arrow keys on its grip, and
+  the eye shows or hides it. **Put back how it came** undoes the lot, and
+  **Done** opens them out in their new places. A book's page has the
+  same, with **Arrange these cards** under its cards. Pages > Stats page
+  and Pages > Book page hold the same order and choices.
 
 - **Books and pages** per year, ratings, genres and formats.
 - **Reading days.** A calendar with a square for every day, darker the
@@ -896,7 +903,7 @@ one go:
 | | Lending | How long you usually lend books for, and overdue reminders |
 | Pages | Pages and navigation | Which page opens first, the top bar's links and their order, keyboard shortcuts |
 | | Book page | Which cards a book's page shows and in what order, long descriptions, your own "Find it at" links |
-| | Stats page | Which cards show, what counts in your stats, and whether big numbers write themselves in |
+| | Stats page | Which cards show and in what order, what counts in your stats, and whether big numbers write themselves in |
 | | Reading room | The room, your avatar, and the candle |
 | Dates and sorting | Dates and numbers | Date and number formats, time zone, first day of the week |
 | | Sorting | How titles and authors sort, with Norwegian, Danish, Swedish and German alphabets |

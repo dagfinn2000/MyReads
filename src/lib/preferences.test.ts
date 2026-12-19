@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   BOOK_PAGE_CARDS,
+  HIDEABLE_STATS,
+  STATS_CARD_LABELS,
   DEFAULT_PREFERENCES,
   MAX_FIND_LINKS,
   MAX_TAG_RULES,
@@ -305,6 +307,17 @@ describe("parsePreferences: the newer settings", () => {
       "reading",
       "quotes",
     ]);
+  });
+
+  it("always lists every Stats card once, in the reader's order", () => {
+    expect(parsePreferences({}).statsOrder).toEqual([...HIDEABLE_STATS]);
+    expect(parsePreferences({ statsOrder: ["quote", "bogus", "goal", "quote"] }).statsOrder).toEqual([
+      "quote",
+      "goal",
+      ...HIDEABLE_STATS.filter((c) => c !== "quote" && c !== "goal"),
+    ]);
+    expect(parsePreferences({ statsOrder: "goal" }).statsOrder).toEqual([...HIDEABLE_STATS]);
+    expect(Object.keys(STATS_CARD_LABELS).sort()).toEqual([...HIDEABLE_STATS].sort());
   });
 
   it("always lists every book-page card once", () => {
