@@ -1,5 +1,6 @@
 import { applyFont, type FontSlot } from "@/lib/fonts";
 import type { Preferences } from "@/lib/preferences";
+import { OWN_LOOK_PROPERTIES, ownLookStyle } from "@/lib/own-look-style";
 
 /**
  * Appearance settings that the root layout puts on <html> as data
@@ -62,5 +63,13 @@ export function mirrorPreferences(patch: Partial<Preferences>, prefs: Preference
     if (attribute) root.setAttribute(attribute, String(value));
     const slot = FONT_PREFS[key as keyof Preferences];
     if (slot) applyFont(root, slot, String(value), { ...prefs, ...patch });
+  }
+  // The reader's own accent colour and photo, as custom properties.
+  if ("ownAccent" in patch || "wallpaper" in patch) {
+    const style = ownLookStyle({ ...prefs, ...patch });
+    for (const name of OWN_LOOK_PROPERTIES) {
+      if (style[name]) root.style.setProperty(name, style[name]);
+      else root.style.removeProperty(name);
+    }
   }
 }

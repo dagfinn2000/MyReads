@@ -667,7 +667,11 @@ shared with anyone who isn't your friend.
   summer, russet in autumn, frost blue in winter, by the months where you
   are), or one taken from the cover of the book you're reading, the one
   you logged last. A grey cover, or no book on the go, gives the
-  season's.
+  season's. Or **your own colour**: any colour at all, from a colour
+  picker or a code like `#3b6ea5`. Where white text on it, or the page
+  beside it, needs a darker or lighter shade to stay easy to read, it's
+  worn in that shade, with its hue kept, and the row shows the shades it's
+  worn in for light and dark themes.
 - **Your own CSS.** Look > Your own CSS adds your own styles to
   every page except the Account page. Each page says which part of the
   app it is (`data-section` on the `html` element), so a rule can aim at
@@ -749,7 +753,7 @@ text size. They're in Look > Looks, and in the palette menu.
 
 ### Backgrounds
 
-- **26 background textures** (Look > Colours and page > Background).
+- **26 background textures** (Look > Colours and page > Background), or your own photo.
   Five of them move: rain falls on Rain, snow drifts on Snow, stars
   twinkle on Starry night, the light shifts on Aurora, and drops ripple
   the pond on Ripples. Sky changes colour with the time of day.
@@ -762,6 +766,16 @@ text size. They're in Look > Looks, and in the palette menu.
   browser asks [Open-Meteo](https://open-meteo.com/) for the weather
   every twenty minutes while MyReads is open, for a place rounded to
   about 10 km.
+- **Your photo.** Background > Your photo puts a photo of yours behind
+  every page. Softness blurs it so it sits back, and you choose whether
+  its top, middle or bottom shows. MyReads looks at the photo's darkest
+  and lightest parts when you choose it and lays just enough of the
+  page's colour over it for text to read well in light and dark themes;
+  Veil adds more. Quiet grey text on the page is drawn a little darker
+  (lighter in dark themes) while the photo is behind it. It also suggests accent colours taken from the
+  photo: tap one to wear it. The photo is made no bigger than 2560 pixels
+  and kept on your server like an uploaded cover, shows only while you're
+  signed in, and goes into backups.
 - A theme with a picture of its own shows it instead of your background.
 - **Soft row edges.** Rows that scroll sideways (a series' books, More
   like this, Up next's covers, the reading calendar on a phone) fade out

@@ -4,6 +4,7 @@ import { CoverTilt } from "@/components/cover-tilt";
 import { StickerSprite } from "@/components/cover-stickers";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { LookUndo } from "@/components/look-undo";
+import { Wallpaper } from "@/components/wallpaper";
 import { Nav } from "@/components/nav";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { OfflineProvider } from "@/components/offline-provider";
@@ -41,6 +42,8 @@ export default async function AppLayout({
         swVersion={buildId()}
         startPath={START_PAGE_PATHS[prefs.startPage]}
       >
+        {/* The reader's own photo behind the pages, when chosen. */}
+        <Wallpaper />
         {/* The stickers covers can wear, drawn once (cover-stickers.tsx). */}
         <StickerSprite />
         {/* The first Tab stop: straight past the top bar to the page. */}

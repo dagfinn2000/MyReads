@@ -167,6 +167,7 @@ export const ACCENTS = [
   "theme",
   "season",
   "book",
+  "own",
   "rose",
   "orange",
   "amber",
@@ -221,7 +222,48 @@ export const BACKGROUNDS = [
   "ripples",
   "snow",
   "sky",
+  "photo",
 ] as const;
+
+/** A photo of the reader's own behind the pages (Background "photo"): an
+ *  image uploaded through /api/covers/upload, softened by a blur and a veil
+ *  of the theme's page colour so text on the page stays readable. */
+export interface Wallpaper {
+  /** "/api/covers/upload-<uuid>.<ext>", or "" for none yet. */
+  url: string;
+  /** Blur in px, 0-24. */
+  blur: number;
+  /** How much more of the page colour lies over it, 0-90 %, on top of the
+   *  veil its tones need for text to read well (lib/own-look-style.ts). */
+  dim: number;
+  /** Which part of the photo shows when it's cropped to the window. */
+  position: WallpaperPosition;
+  /** The photo's darkest and lightest tones, 0-255 (measured when it's
+   *  chosen; a photo not measured counts as black and white at once). */
+  low: number;
+  high: number;
+}
+export const WALLPAPER_POSITIONS = ["top", "center", "bottom"] as const;
+export type WallpaperPosition = (typeof WALLPAPER_POSITIONS)[number];
+export const WALLPAPER_URL = /^\/api\/covers\/upload-[0-9a-f-]{36}\.(?:jpg|png|gif|webp)$/;
+export const DEFAULT_WALLPAPER: Wallpaper = { url: "", blur: 6, dim: 20, position: "center", low: 0, high: 255 };
+
+function parseWallpaper(raw: unknown): Wallpaper {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...DEFAULT_WALLPAPER };
+  const o = raw as Record<string, unknown>;
+  const num = (v: unknown, min: number, max: number, d: number) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d;
+  return {
+    url: typeof o.url === "string" && WALLPAPER_URL.test(o.url) ? o.url : "",
+    blur: num(o.blur, 0, 24, DEFAULT_WALLPAPER.blur),
+    dim: num(o.dim, 0, 90, DEFAULT_WALLPAPER.dim),
+    position: WALLPAPER_POSITIONS.includes(o.position as WallpaperPosition)
+      ? (o.position as WallpaperPosition)
+      : DEFAULT_WALLPAPER.position,
+    low: num(o.low, 0, 255, DEFAULT_WALLPAPER.low),
+    high: num(o.high, 0, 255, DEFAULT_WALLPAPER.high),
+  };
+}
 
 /** Whether the moving backgrounds move, or stay still while the rest of
  *  the app's animations play. */
@@ -658,6 +700,11 @@ export type Preferences = {
   celebration: Celebration;
   coverArt: CoverArtStyle;
   accent: Accent;
+  /** The reader's own accent colour ("#rrggbb", or "" for none yet), worn
+   *  with accent "own" in a shade that reads in each mode. */
+  ownAccent: string;
+  /** The photo behind the pages with background "photo". */
+  wallpaper: Wallpaper;
   corners: Corners;
   cardStyle: CardStyle;
   background: Background;
@@ -918,6 +965,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   celebration: "confetti",
   coverArt: "drawn",
   accent: "theme",
+  ownAccent: "",
+  wallpaper: { ...DEFAULT_WALLPAPER },
   corners: "rounded",
   cardStyle: "raised",
   background: "plain",
@@ -1298,6 +1347,8 @@ export function parsePreferences(raw: unknown): Preferences {
     celebration: pick(CELEBRATIONS, obj.celebration, d.celebration),
     coverArt: pick(COVER_ARTS, obj.coverArt, d.coverArt),
     accent: pick(ACCENTS, obj.accent, d.accent),
+    ownAccent: typeof obj.ownAccent === "string" && /^#[0-9a-f]{6}$/i.test(obj.ownAccent) ? obj.ownAccent.toLowerCase() : "",
+    wallpaper: parseWallpaper(obj.wallpaper),
     corners: pick(CORNERS, obj.corners, d.corners),
     cardStyle: pick(CARD_STYLES, obj.cardStyle, d.cardStyle),
     background: pick(BACKGROUNDS, obj.background, d.background),
@@ -1439,16 +1490,24 @@ export function cleanLookPrefs(raw: unknown): Partial<LookPrefs> {
 
 /** Every setting a look sets when worn: its own, and how MyReads comes for
  *  the rest. */
-export function lookPatch(prefs: Partial<LookPrefs>): LookPrefs {
-  const base = Object.fromEntries(LOOK_KEYS.map((k) => [k, DEFAULT_PREFERENCES[k]])) as LookPrefs;
+export function lookPatch(prefs: Partial<LookPrefs>): Omit<LookPrefs, "ownAccent"> & Partial<LookPrefs> {
+  // The reader's own colour stays theirs unless the look brings one.
+  const base = Object.fromEntries(
+    LOOK_KEYS.filter((k) => k !== "ownAccent").map((k) => [k, DEFAULT_PREFERENCES[k]]),
+  ) as Omit<LookPrefs, "ownAccent">;
   return { ...base, ...cleanLookPrefs(prefs) };
 }
 
 /** The look settings set otherwise than MyReads comes: what a saved or
  *  shared look keeps (wearing it puts the rest back with lookPatch). */
-export function lookOf(prefs: LookPrefs): Partial<LookPrefs> {
+export function lookOf(prefs: Omit<LookPrefs, "ownAccent"> & Partial<LookPrefs>): Partial<LookPrefs> {
   return Object.fromEntries(
-    LOOK_KEYS.filter((k) => prefs[k] !== DEFAULT_PREFERENCES[k]).map((k) => [k, prefs[k]]),
+    LOOK_KEYS.filter(
+      (k) =>
+        prefs[k] !== undefined &&
+        prefs[k] !== DEFAULT_PREFERENCES[k] &&
+        (k !== "ownAccent" || prefs.accent === "own"),
+    ).map((k) => [k, prefs[k]]),
   ) as Partial<LookPrefs>;
 }
 
