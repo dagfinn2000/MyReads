@@ -13,7 +13,21 @@ import {
   type ThemeDef,
   type ThemeSetting,
 } from "@/lib/themes";
-import { setDeviceOnly, showPageTheme, storeThemeSetting } from "@/lib/theme-choice";
+import {
+  endThemePreview,
+  keepThemePreview,
+  previewTheme,
+  recentThemes,
+  rememberTheme,
+  setDeviceOnly,
+  setTryOn,
+  showPageTheme,
+  storeThemeSetting,
+  tryOnWanted,
+} from "@/lib/theme-choice";
+import { savePreferences } from "@/lib/actions/preferences";
+import { reportSaveFailure } from "@/lib/save-failure";
+import { MAX_FAVOURITE_THEMES } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -91,6 +105,11 @@ const readOwnTheme = () => {
 // would mismatch hydration.
 const readThemeOnServer = () => null;
 const readFalseOnServer = () => false;
+
+/** One of `list`, at random. */
+function randomOf<T>(list: T[]): T | undefined {
+  return list[Math.floor(Math.random() * list.length)];
+}
 
 /** Which theme of a setting shows right now. */
 function showing(setting: ThemeSetting): string {
@@ -270,7 +289,22 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
   const current: ThemeSetting | null = raw === null ? null : parseThemeSetting(raw, refs);
   const auto = current?.kind === "auto" ? current : null;
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  // Starred here and not yet back from the server.
+  const [starred, setStarred] = useState<string[] | null>(null);
+  const favourites = starred ?? prefs.favouriteThemes;
+  // This browser's, read as the menu opens.
+  const [recent, setRecent] = useState<string[]>([]);
+  const [tryOn, setTryOnState] = useState(true);
+
+  function openChange(next: boolean) {
+    if (next) {
+      setRecent(recentThemes());
+      setTryOnState(tryOnWanted());
+    }
+    setOpen(next);
+  }
 
   // Opened from elsewhere on the page (the welcome on an empty library).
   useEffect(() => {
@@ -295,8 +329,30 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
   }
 
   function pick(theme: ThemeDef) {
+    // A theme tried on and then picked stays as it is, with no reveal.
+    keepThemePreview();
+    rememberTheme(theme.id);
+    setRecent(recentThemes());
     if (auto) apply({ ...auto, [theme.mode]: theme.id });
     else apply({ kind: "fixed", id: theme.id });
+  }
+
+  /** One of `pool` at random: not the one showing, and with Match system
+   *  on, one for the mode showing, so the page changes. */
+  function surprise(pool: ThemeDef[]) {
+    const now = current ? showing(current) : null;
+    const mode = auto && now ? all.find((t) => t.id === now)?.mode : undefined;
+    const choices = pool.filter((t) => t.id !== now && (!mode || t.mode === mode));
+    const choice = randomOf(choices);
+    if (choice) pick(choice);
+  }
+
+  function toggleFavourite(theme: ThemeDef) {
+    const next = favourites.includes(theme.id)
+      ? favourites.filter((id) => id !== theme.id)
+      : [...favourites, theme.id].slice(-MAX_FAVOURITE_THEMES);
+    setStarred(next);
+    savePreferences({ favouriteThemes: next }).catch(reportSaveFailure);
   }
 
   function toggleAuto() {
@@ -333,7 +389,7 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
       : nameOf(current.id);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={openChange}>
       <PopoverTrigger asChild>
         <Button ref={triggerRef} variant="ghost" size="icon" title="Theme">
           <Palette />
@@ -343,6 +399,19 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
       <PopoverContent
         align="end"
         aria-label="Themes"
+        onEscapeKeyDown={(e) => {
+          // Escape in a search with words in it clears them (the search
+          // box does that); the next one closes the menu.
+          if (searchRef.current?.value && document.activeElement === searchRef.current) e.preventDefault();
+        }}
+        onOpenAutoFocus={(e) => {
+          // Straight into the search box with a keyboard to hand; a phone
+          // would bring up its keyboard over the swatches.
+          if (searchRef.current && window.matchMedia("(pointer: fine)").matches) {
+            e.preventDefault();
+            searchRef.current.focus();
+          }
+        }}
         className="max-h-(--radix-popover-content-available-height) overflow-y-auto"
       >
         <div className="-mx-1.5 -mt-1.5 mb-2 grid gap-0.5 border-b pb-2">
@@ -395,6 +464,24 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
           isSelected={isSelected}
           onPick={pick}
           caption={caption}
+          searchRef={searchRef}
+          extras={
+            canMake
+              ? {
+                  favourites,
+                  onFavourite: toggleFavourite,
+                  current: (current && all.find((t) => t.id === showing(current))) ?? null,
+                  recent,
+                  tryOn,
+                  onTryOn: (on) => {
+                    setTryOn(on);
+                    setTryOnState(on);
+                  },
+                  onPreview: (t) => (t ? previewTheme(t.id) : endThemePreview()),
+                  onSurprise: surprise,
+                }
+              : undefined
+          }
           onMake={
             canMake
               ? () => {

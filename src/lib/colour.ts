@@ -127,3 +127,27 @@ export function readableOn(fg: string, backgrounds: string[], ratio: number): st
   }
   return light ? "#000000" : "#ffffff";
 }
+
+/** What a colour would be called, in a word or two, for finding a theme by
+ *  colour ("green", "navy blue", "cream"): its OKLCH hue, and its lightness
+ *  for the shades with names of their own. "" for what isn't "#rrggbb". */
+export function colourWords(hex: string): string {
+  const rgb = parseHex(hex);
+  if (!rgb) return "";
+  const [L, C, h] = oklch(rgb);
+  if (C < 0.035) {
+    if (C >= 0.012 && L >= 0.85 && h >= 50 && h <= 115) return "cream white";
+    if (L >= 0.93) return "white";
+    if (L <= 0.25) return "black";
+    return "grey gray";
+  }
+  if (h >= 30 && h < 75 && C < 0.12 && L < 0.62) return "brown";
+  if (h >= 345 || h < 35) return L >= 0.72 ? "pink" : L < 0.4 ? "red maroon wine" : "red";
+  if (h < 70) return L < 0.55 ? "brown" : L >= 0.85 ? "peach orange" : "orange";
+  if (h < 115) return L < 0.55 ? "olive brown" : "yellow gold";
+  if (h < 165) return "green";
+  if (h < 215) return "teal turquoise";
+  if (h < 270) return L < 0.38 ? "navy blue" : "blue";
+  if (h < 315) return L >= 0.8 ? "lilac lavender purple" : "purple violet";
+  return L >= 0.78 ? "pink" : "magenta pink";
+}

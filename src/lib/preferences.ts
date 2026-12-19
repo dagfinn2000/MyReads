@@ -61,7 +61,7 @@ import { REMINDER_TIMES, parseReminderDays } from "@/lib/reminders";
 import { parseEmailAddress } from "@/lib/email-address";
 import { SOUND_EVENTS, SOUND_SETTINGS, SOUND_VOLUMES, type SoundEvent, type SoundSetting, type SoundVolume } from "@/lib/sounds";
 import { WEATHER_SETTINGS, parseWeatherPlace, type WeatherPlace, type WeatherSetting } from "@/lib/weather";
-import { parsePartThemes, parseThemeSetting, serializeThemeSetting, type PartThemes } from "@/lib/themes";
+import { THEMES, parsePartThemes, parseThemeSetting, serializeThemeSetting, type PartThemes } from "@/lib/themes";
 import { ownThemeRefs, parseOwnThemes, type OwnTheme, type OwnThemeRef } from "@/lib/own-themes";
 import { LOOK_ID, LOOK_KEYS, MAX_LOOKS, cleanLookName, type LookPrefs, type SavedLook } from "@/lib/looks";
 import { parseCustomStatuses, parseStatusNames, type CustomStatus, type StatusNames } from "@/lib/statuses";
@@ -681,6 +681,9 @@ export type Preferences = {
   /** Looks of the reader's own: a theme and Look's settings, kept under a
    *  name to wear again (lib/looks.ts). */
   looks: SavedLook[];
+  /** Themes starred in the palette menu, shown together at its top: ids of
+   *  built-in themes or of the reader's own. */
+  favouriteThemes: string[];
   /** CSS of the reader's own, added after the app's (lib/own-css.ts). */
   ownCss: string;
   /** Soft sounds for what the reader does (lib/sounds.ts). Off unless
@@ -922,6 +925,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   partThemes: {},
   ownThemes: [],
   looks: [],
+  favouriteThemes: [],
   ownCss: "",
   sounds: "off",
   soundVolume: "quiet",
@@ -1294,6 +1298,7 @@ export function parsePreferences(raw: unknown): Preferences {
     partThemes: parsePartThemes(obj.partThemes, ownThemeRefs(parseOwnThemes(obj.ownThemes))),
     ownThemes: parseOwnThemes(obj.ownThemes),
     looks: parseLooks(obj.looks, ownThemeRefs(parseOwnThemes(obj.ownThemes))),
+    favouriteThemes: parseFavouriteThemes(obj.favouriteThemes, parseOwnThemes(obj.ownThemes)),
     ownCss: parseOwnCss(obj.ownCss),
     sounds: pick(SOUND_SETTINGS, obj.sounds, d.sounds),
     soundVolume: pick(SOUND_VOLUMES, obj.soundVolume, d.soundVolume),
@@ -1416,6 +1421,21 @@ export function lookOf(prefs: LookPrefs): Partial<LookPrefs> {
   return Object.fromEntries(
     LOOK_KEYS.filter((k) => prefs[k] !== DEFAULT_PREFERENCES[k]).map((k) => [k, prefs[k]]),
   ) as Partial<LookPrefs>;
+}
+
+export const MAX_FAVOURITE_THEMES = 40;
+
+/** Starred themes, checked: themes that exist (built in, or the reader's
+ *  own), each once, at most MAX_FAVOURITE_THEMES. */
+function parseFavouriteThemes(raw: unknown, own: OwnTheme[]): string[] {
+  if (!Array.isArray(raw)) return [];
+  const known = new Set([...THEMES.map((t) => t.id), ...own.map((t) => t.id)]);
+  const out: string[] = [];
+  for (const id of raw) {
+    if (typeof id === "string" && known.has(id) && !out.includes(id)) out.push(id);
+    if (out.length >= MAX_FAVOURITE_THEMES) break;
+  }
+  return out;
 }
 
 /** The reader's looks, checked: at most MAX_LOOKS, no id twice. A look whose

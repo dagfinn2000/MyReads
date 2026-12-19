@@ -24,7 +24,25 @@ FEATURES.md.
 
 1. Press the palette button in the top bar.
 2. Point at a round swatch to see the theme's name and a word about it.
+   Rest on it for a moment and the whole page tries it on; move away and
+   your theme comes back.
 3. Tap or click it to switch to it. You can try as many as you like.
+
+Finding one among 204:
+
+- **Search.** Type in the box at the top of the menu: a name
+  ("dracula"), a colour ("green", "navy"), a kind ("glass", "paper"),
+  "light" or "dark", or several together ("dark green"). Enter picks
+  the first match.
+- **Favourites.** The star beside the theme you're wearing keeps it
+  under **Favourites** at the top of the menu, on every device. With
+  the keyboard, press **F** on any swatch.
+- **Lately.** The last eight themes you picked on this device.
+- **Surprise me.** The dice button picks one at random, from your
+  search if you typed one (with Match system on, one for the mode
+  showing).
+- Trying themes on can be turned off with the eye button beside the
+  search box, on each device. Phones never try on: a tap picks.
 
 ![The theme picker, sorted by kind, here on Frost](themes.png)
 
