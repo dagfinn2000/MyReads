@@ -57,6 +57,12 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Lending", section: null, aka: ["loans", "lent", "due date"] },
   { label: "Ratings", section: null },
   { label: "Theme", section: null, aka: ["dark mode", "light mode", "colours", "palette"] },
+  {
+    label: "Your own themes",
+    section: "Theme",
+    hint: "Make a theme from four colours, a book’s cover or a photo.",
+    aka: ["theme studio", "make a theme", "custom theme", "create a theme", "own theme", "colour picker", "share a theme"],
+  },
   { label: "Colours and page", section: null, aka: ["appearance", "colors"] },
   { label: "Covers and books", section: null, aka: ["appearance", "touches"] },
   { label: "Motion", section: null },

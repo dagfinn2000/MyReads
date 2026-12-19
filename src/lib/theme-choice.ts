@@ -1,0 +1,85 @@
+import { saveTheme } from "@/lib/actions/theme";
+import { reportSaveFailure } from "@/lib/save-failure";
+import {
+  DEVICE_THEME_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  applyTheme,
+  pageThemeChange,
+  parseThemeSetting,
+  serializeThemeSetting,
+  type ThemeSetting,
+} from "@/lib/themes";
+import type { OwnThemeRef } from "@/lib/own-themes";
+
+/**
+ * Choosing a theme from anywhere in the browser: the palette menu, and the
+ * reader's own themes on the Account page. The choice lives on <html>
+ * (`data-theme-account`, or `data-theme-device` while "Only on this
+ * device" is on), in localStorage, and on the account.
+ */
+
+function store(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // private-mode storage failure just means the choice won't persist
+  }
+}
+
+/** The theme chosen for everywhere: this device's own, or else the
+ *  account's, as stored. */
+export function chosenThemeValue(): string {
+  const root = document.documentElement;
+  return root.getAttribute("data-theme-device") ?? root.getAttribute("data-theme-account") ?? "light";
+}
+
+/** The page's theme worked out again after what it's made from changed;
+ *  `change` does the switch, for the palette menu to reveal it in a
+ *  circle. */
+export function showPageTheme(change: (apply: () => void) => void = (apply) => apply()): void {
+  const next = pageThemeChange(document.documentElement.getAttribute("data-section") ?? "");
+  if (next) change(() => applyTheme(next));
+}
+
+/** Keeps `setting` as the theme for everywhere: on this device alone
+ *  while "Only on this device" is on, otherwise on the account. Doesn't
+ *  show it; showPageTheme does. */
+export function storeThemeSetting(setting: ThemeSetting): void {
+  const value = serializeThemeSetting(setting);
+  const root = document.documentElement;
+  if (root.hasAttribute("data-theme-device")) {
+    root.setAttribute("data-theme-device", value);
+    store(DEVICE_THEME_STORAGE_KEY, value);
+  } else {
+    root.setAttribute("data-theme-account", value);
+    store(THEME_STORAGE_KEY, value);
+    // Fire-and-forget account sync; a no-op when signed out (login page)
+    // and nothing the picker needs to wait for. If it fails, the notice
+    // says so: the theme holds on this page but not the next.
+    saveTheme(value).catch(reportSaveFailure);
+  }
+}
+
+/**
+ * `id` (of kind `mode`) as the theme for everywhere. With Match system on,
+ * it takes its own kind's place in the pair and the other stays.
+ */
+export function chooseTheme(id: string, mode: "light" | "dark", refs: OwnThemeRef[]): void {
+  const current = parseThemeSetting(chosenThemeValue(), refs);
+  storeThemeSetting(current?.kind === "auto" ? { ...current, [mode]: id } : { kind: "fixed", id });
+  showPageTheme();
+}
+
+/** Turns the device's own theme on (from what shows now) or off. */
+export function setDeviceOnly(on: boolean): void {
+  const root = document.documentElement;
+  if (on) {
+    const value = chosenThemeValue();
+    root.setAttribute("data-theme-device", value);
+    store(DEVICE_THEME_STORAGE_KEY, value);
+  } else {
+    root.removeAttribute("data-theme-device");
+    store(DEVICE_THEME_STORAGE_KEY, null);
+  }
+}

@@ -30,6 +30,7 @@ import {
   canonicalViewQueryFromString,
 } from "@/lib/saved-views";
 import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
+import { ownThemeRefs, parseOwnThemes } from "@/lib/own-themes";
 import { MAX_SMART_SHELVES, smartRulesQuery } from "@/lib/smart-shelves";
 import { keepsFinishBy } from "@/lib/finish-by";
 import { parseStopReason } from "@/lib/stop-reasons";
@@ -871,7 +872,11 @@ async function restoreSettings(
 
   const data: Prisma.UserUpdateInput = {};
 
-  const theme = parseThemeSetting(settings.theme);
+  // The theme can be one of the reader's own: the ones the account keeps,
+  // or, if it has none stored yet, the ones the backup brings.
+  const storedOwn = asObject(user.preferences).ownThemes;
+  const ownThemes = parseOwnThemes(storedOwn !== undefined ? storedOwn : asObject(settings.preferences).ownThemes);
+  const theme = parseThemeSetting(settings.theme, ownThemeRefs(ownThemes));
   if (user.theme === null && theme) data.theme = serializeThemeSetting(theme);
 
   const storedView = asObject(user.libraryView);

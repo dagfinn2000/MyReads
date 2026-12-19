@@ -150,7 +150,7 @@ export async function Nav() {
               </Link>
             </Button>
           )}
-          <ThemePicker />
+          <ThemePicker canMake />
           <Button asChild variant="ghost" size="sm" title="Account">
             <Link href="/account">
               <UserRound data-slot="icon" />

@@ -9,6 +9,9 @@
 
 import { seasonOn, type Season } from "@/lib/room-styles";
 import { dayKey } from "@/lib/dates";
+import { contrast, inGamut, oklch, parseHex, toHex } from "@/lib/colour";
+
+export { contrast };
 
 export type BookAccent = { light: string; dark: string };
 
@@ -17,74 +20,6 @@ export type BookAccent = { light: string; dark: string };
 export function seasonIn(date: Date, timeZone: string): Season {
   const [year, month] = dayKey(date, timeZone).split("-").map(Number);
   return seasonOn(new Date(year, month - 1, 15));
-}
-
-type Rgb = [number, number, number];
-
-const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const fromLinear = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
-
-function parseHex(hex: string): Rgb | null {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return null;
-  const n = parseInt(m[1], 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => c / 255) as Rgb;
-}
-
-function toHex(rgb: Rgb): string {
-  return (
-    "#" +
-    rgb
-      .map((c) => Math.round(Math.min(1, Math.max(0, c)) * 255).toString(16).padStart(2, "0"))
-      .join("")
-  );
-}
-
-/** sRGB (0-1) to OKLCH, hue in degrees. */
-function oklch([r, g, b]: Rgb): [number, number, number] {
-  const [lr, lg, lb] = [r, g, b].map(toLinear);
-  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
-  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
-  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
-  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
-  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
-  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  return [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
-}
-
-/** OKLCH to linear sRGB, which may fall outside 0-1 (out of gamut). */
-function linearFromOklch(L: number, C: number, h: number): Rgb {
-  const A = C * Math.cos((h * Math.PI) / 180);
-  const B = C * Math.sin((h * Math.PI) / 180);
-  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
-  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
-  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
-  return [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ];
-}
-
-/** The colour at this lightness and hue, its chroma lowered until it fits
- *  in sRGB. */
-function inGamut(L: number, C: number, h: number): Rgb {
-  for (let c = C; c > 0; c -= 0.005) {
-    const lin = linearFromOklch(L, c, h);
-    if (lin.every((v) => v >= -0.0005 && v <= 1.0005)) return lin.map(fromLinear) as Rgb;
-  }
-  return linearFromOklch(L, 0, h).map(fromLinear) as Rgb;
-}
-
-function luminance(rgb: Rgb): number {
-  const [r, g, b] = rgb.map(toLinear);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-/** WCAG contrast between two "#rrggbb" colours. */
-export function contrast(a: string, b: string): number {
-  const [x, y] = [a, b].map((h) => luminance(parseHex(h) ?? [0, 0, 0])).sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
 }
 
 /** Below this chroma a cover is black, white or grey, with no hue for the

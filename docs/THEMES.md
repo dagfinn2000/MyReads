@@ -51,6 +51,10 @@ Good to know:
   after what the theme is named for. They are marked **Whole app** below.
 - **Every theme is easy to read.** A test checks each one for strong
   contrast between the text and the page, the silly ones too.
+- **Make your own.** The **+** under "Your own" in the palette menu
+  opens the theme studio, where four colours, a book's cover or a photo
+  become a theme of your own. See
+  [Your own themes](FEATURES.md#your-own-themes).
 
 ## The groups at a glance
 
