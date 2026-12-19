@@ -69,6 +69,7 @@ import { ShortcutsDialog } from "@/components/keyboard-shortcuts";
 import { OwnCssForm } from "@/components/own-css-form";
 import { OrderList } from "@/components/order-list";
 import { PartThemesForm } from "@/components/part-themes-form";
+import { OwnThemesForm } from "@/components/own-themes-form";
 import { playSample } from "@/components/sounds";
 import { StatusSettings } from "@/components/status-settings";
 import { FieldSettings } from "@/components/field-settings";
@@ -622,6 +623,11 @@ export function PreferencesForm({
                 “Only on this device” to give this phone or computer a theme of
                 its own.
               </p>
+              <OwnThemesForm
+                themes={prefs.ownThemes}
+                accentWins={prefs.accent === "theme" ? null : ACCENT_LABELS[prefs.accent]}
+                onChange={(t) => update({ ownThemes: t })}
+              />
               <PartThemesForm value={prefs.partThemes} onChange={(p) => update({ partThemes: p })} />
             </Section>
 

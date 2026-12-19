@@ -24,6 +24,14 @@
  * Dark-mode themes additionally get the `dark` class on <html> so Tailwind
  * `dark:` variants (status badges etc.) follow along.
  */
+import {
+  ownThemeMode,
+  ownThemeTokens,
+  parseOwnThemeRefsAttribute,
+  type OwnTheme,
+  type OwnThemeRef,
+} from "@/lib/own-themes";
+
 /** The kinds of theme the palette menu sorts them into, in its order.
  *  Within a kind the light themes come first, then the dark ones. */
 export const THEME_CATEGORIES = [
@@ -45,7 +53,7 @@ export interface ThemeDef {
   mode: "light" | "dark";
   /** Which kind of theme it is, for the palette menu (THEME_CATEGORIES).
    *  The Silly set is "silly", and only it. */
-  category: ThemeCategory;
+  category: ThemeCategory | "own";
   /** A few words on what the theme is for, or which theme it's the light
    *  or dark side of, shown on hover after "Light theme" or "Dark theme". */
   note?: string;
@@ -81,6 +89,22 @@ export function themeLine(t: ThemeDef): string {
   if (t.silly) return t.silly;
   const mode = `${t.mode === "light" ? "Light" : "Dark"} theme`;
   return t.note ? `${mode} · ${t.note}` : mode;
+}
+
+/** The reader's own themes as the palette menu shows themes: under "Your
+ *  own", by their worked-out page and accent colours. */
+export function ownThemeDefs(own: OwnTheme[]): ThemeDef[] {
+  return own.map((t) => {
+    const tokens = ownThemeTokens(t);
+    return {
+      id: t.id,
+      name: t.name,
+      mode: ownThemeMode(t),
+      category: "own",
+      note: "one of your own",
+      swatch: [tokens["--background"], tokens["--primary"]],
+    };
+  });
 }
 
 export const THEME_STORAGE_KEY = "myreads-theme";
@@ -1664,10 +1688,15 @@ export const DEFAULT_AUTO_THEMES = { light: "light", dark: "dark" } as const;
 
 /** Stored string → a setting whose ids all exist, or null. An auto pair
  *  has to be one light and one dark theme, or the switch would do
- *  nothing. */
-export function parseThemeSetting(raw: string | null | undefined): ThemeSetting | null {
+ *  nothing. `own` is the reader's own themes (lib/own-themes.ts), which
+ *  a setting can name as well as the built-in ones. */
+export function parseThemeSetting(
+  raw: string | null | undefined,
+  own: OwnThemeRef[] = [],
+): ThemeSetting | null {
   if (!raw) return null;
-  const mode = (id: string) => THEMES.find((t) => t.id === id)?.mode;
+  const mode = (id: string) =>
+    THEMES.find((t) => t.id === id)?.mode ?? own.find((t) => t.id === id)?.mode;
   if (raw.startsWith("auto:")) {
     const [light, dark] = raw.slice(5).split(":");
     if (mode(light) !== "light" || mode(dark) !== "dark") return null;
@@ -1880,6 +1909,18 @@ function themeInit(
 ): void {
   try {
     const root = document.documentElement;
+    // The reader's own themes (lib/own-themes.ts), as the layout lists
+    // them: "id,l|d,#page" with a space between. They join the tables the
+    // same way built-in themes are in them.
+    const own = (root.getAttribute("data-own-themes") || "").split(" ");
+    darkIds = darkIds.slice();
+    backgrounds = Object.assign({}, backgrounds);
+    for (let i = 0; i < own.length; i++) {
+      const ref = own[i].split(",");
+      if (ref.length !== 3) continue;
+      backgrounds[ref[0]] = ref[2];
+      if (ref[1] === "d") darkIds.push(ref[0]);
+    }
     const auto = root.getAttribute("data-theme-auto");
     let account = auto ? "auto:" + auto : root.getAttribute("data-theme");
     let device: string | null = null;
@@ -1995,17 +2036,45 @@ export function syncPageTheme(
   else root.removeAttribute("data-page");
   if (account && account !== before) root.setAttribute("data-theme-account", account);
   const next = pageThemeChange(section);
-  if (next) applyThemeSetting(next, DARK_THEME_IDS, THEME_BACKGROUNDS, OWN_BACKGROUND_IDS);
+  if (next) applyTheme(next);
+}
+
+/** The reader's own themes as the page lists them (`data-own-themes` on
+ *  <html>, which the root layout writes). In the browser only. */
+export function ownThemesOnPage(): OwnThemeRef[] {
+  return parseOwnThemeRefsAttribute(document.documentElement.getAttribute("data-own-themes"));
+}
+
+/** The dark themes and title bar colours, the reader's own themes among
+ *  them. In the browser only. */
+export function themeTables(): {
+  darkIds: string[];
+  backgrounds: Record<string, string>;
+  ownBackgroundIds: string[];
+} {
+  const own = ownThemesOnPage();
+  return {
+    darkIds: [...DARK_THEME_IDS, ...own.filter((t) => t.mode === "dark").map((t) => t.id)],
+    backgrounds: { ...THEME_BACKGROUNDS, ...Object.fromEntries(own.map((t) => [t.id, t.page])) },
+    ownBackgroundIds: OWN_BACKGROUND_IDS,
+  };
+}
+
+/** applyThemeSetting with the tables above. In the browser only. */
+export function applyTheme(setting: string): void {
+  const { darkIds, backgrounds, ownBackgroundIds } = themeTables();
+  applyThemeSetting(setting, darkIds, backgrounds, ownBackgroundIds);
 }
 
 /** The reader's part themes, checked: a part's setting that doesn't parse
- *  (a theme since removed) is dropped, so the part follows the rest. */
-export function parsePartThemes(raw: unknown): PartThemes {
+ *  (a theme since removed, or an own theme deleted) is dropped, so the
+ *  part follows the rest. */
+export function parsePartThemes(raw: unknown, own: OwnThemeRef[] = []): PartThemes {
   const out: PartThemes = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const part of THEME_PARTS) {
     const value = (raw as Record<string, unknown>)[part];
-    const setting = typeof value === "string" ? parseThemeSetting(value) : null;
+    const setting = typeof value === "string" ? parseThemeSetting(value, own) : null;
     if (setting) out[part] = serializeThemeSetting(setting);
   }
   return out;

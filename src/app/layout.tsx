@@ -49,6 +49,7 @@ import {
   THEMES,
   parseThemeSetting,
 } from "@/lib/themes";
+import { ownThemeRefs, ownThemeRefsAttribute, ownThemesCss } from "@/lib/own-themes";
 
 // The app's own face. Its variable feeds --font-sans (globals.css), which a
 // face picked for everything (Preferences › Text, lib/fonts.ts) replaces.
@@ -176,8 +177,12 @@ export default async function RootLayout({
   // This response's nonce (proxy.ts), which the page's policy lets the
   // pre-paint script below run with.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const setting = parseThemeSetting(user?.theme);
   const prefs = user?.preferences;
+  // The reader's own themes (lib/own-themes.ts): their blocks go in the
+  // page, and what the pre-paint script needs of them on <html>.
+  const ownThemes = prefs?.ownThemes ?? [];
+  const ownRefs = ownThemeRefs(ownThemes);
+  const setting = parseThemeSetting(user?.theme, ownRefs);
 
   const themeAttrs =
     setting?.kind === "fixed"
@@ -185,7 +190,9 @@ export default async function RootLayout({
       : setting?.kind === "auto"
         ? { "data-theme-auto": `${setting.light}:${setting.dark}` }
         : {};
-  const dark = setting?.kind === "fixed" && DARK_THEME_IDS.includes(setting.id);
+  const dark =
+    setting?.kind === "fixed" &&
+    (DARK_THEME_IDS.includes(setting.id) || ownRefs.some((t) => t.id === setting.id && t.mode === "dark"));
   // The Sky background's colours for right now, so the first paint already
   // shows the time of day (components/background-scene.tsx keeps it going).
   const sky =
@@ -294,6 +301,9 @@ export default async function RootLayout({
       data-finish-pages={prefs?.finishPages}
       data-spine-fill={prefs?.spineFill}
       data-ink-stats={prefs?.inkStats}
+      // The reader's own themes, which the pre-paint script adds to its
+      // tables (lib/themes.ts themeInit).
+      data-own-themes={ownThemes.length > 0 ? ownThemeRefsAttribute(ownThemes) : undefined}
       // Themes for parts of the app, which the pre-paint script picks from.
       data-theme-parts={
         prefs && Object.keys(prefs.partThemes).length > 0
@@ -305,6 +315,10 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-background text-foreground antialiased">
+        {/* The reader's own themes' colours, ahead of the first paint. */}
+        {ownThemes.length > 0 && (
+          <style data-own-themes-css="" dangerouslySetInnerHTML={{ __html: ownThemesCss(ownThemes) }} />
+        )}
         {/* Applies the stored theme before first paint to avoid a flash of
             the default theme, and sets the browser's title bar colour to
             match. Must stay ahead of {children}. Browsers hide a nonce

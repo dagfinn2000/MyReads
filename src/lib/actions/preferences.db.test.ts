@@ -20,6 +20,7 @@ const { savePreferences } = await import("@/lib/actions/preferences");
 const { rememberLibraryView, saveLibraryView } = await import("@/lib/actions/library-view");
 const { saveView, deleteView } = await import("@/lib/actions/saved-views");
 const { setReadingGoal } = await import("@/lib/actions/goals");
+const { saveTheme } = await import("@/lib/actions/theme");
 
 let userId: string;
 let otherUserId: string;
@@ -42,6 +43,37 @@ afterEach(async () => {
 async function storedPreferences(id = userId) {
   return (await prisma.user.findUniqueOrThrow({ where: { id } })).preferences;
 }
+
+describe("own themes", () => {
+  const light = { id: "own-light001", name: "Paper", page: "#f6f1e7", card: "#fffdf8", text: "#2a2118", accent: "#9a3b2e" };
+  const dark = { id: "own-dark0001", name: "Ink", page: "#16181d", card: "#1f2229", text: "#ecebe8", accent: "#88b4ff" };
+
+  it("lets the theme and the parts of the app wear one", async () => {
+    await savePreferences({ ownThemes: [light, dark] });
+    await savePreferences({ partThemes: { stats: "own-dark0001", room: "own-nope0000" } });
+    await saveTheme("auto:own-light001:own-dark0001");
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(user.theme).toBe("auto:own-light001:own-dark0001");
+    expect((user.preferences as Record<string, unknown>).partThemes).toEqual({ stats: "own-dark0001" });
+    // One the reader doesn't have isn't taken.
+    await saveTheme("own-nope0000");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).theme).toBe("auto:own-light001:own-dark0001");
+  });
+
+  it("stops wearing one that's deleted, everywhere", async () => {
+    await savePreferences({ ownThemes: [light, dark] });
+    await savePreferences({ partThemes: { stats: "own-dark0001", reading: "own-light001" } });
+    await saveTheme("auto:own-light001:own-dark0001");
+    await savePreferences({ ownThemes: [light] });
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    // The pair keeps its light side; the dark side goes back to the default.
+    expect(user.theme).toBe("auto:own-light001:dark");
+    expect((user.preferences as Record<string, unknown>).partThemes).toEqual({ reading: "own-light001" });
+    await saveTheme("own-light001");
+    await savePreferences({ ownThemes: [] });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).theme).toBeNull();
+  });
+});
 
 describe("savePreferences", () => {
   it("merges each save into what is already stored", async () => {

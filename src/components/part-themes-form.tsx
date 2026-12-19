@@ -3,12 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { Check, ChevronDown, Moon, Sun } from "lucide-react";
 import {
-  DARK_THEME_IDS,
-  OWN_BACKGROUND_IDS,
-  THEME_BACKGROUNDS,
   THEME_PARTS,
-  THEMES,
-  applyThemeSetting,
+  applyTheme,
   pageThemeChange,
   parseThemeSetting,
   serializeThemeSetting,
@@ -18,6 +14,7 @@ import {
 } from "@/lib/themes";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ThemeSwatches } from "@/components/theme-swatches";
+import { useAllThemes } from "@/components/use-all-themes";
 
 const PARTS: Record<ThemePart, { label: string; hint?: string }> = {
   library: { label: "Library", hint: "The book list, book pages, Add book and Series." },
@@ -66,7 +63,7 @@ function ThemeChoice({
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const theme = THEMES.find((t) => t.id === value);
+  const theme = themes.find((t) => t.id === value);
   const name = theme?.name ?? none.label;
 
   function choose(next: string) {
@@ -126,11 +123,12 @@ function PartTheme({
   value: string | undefined;
   onChange: (value: string | null) => void;
 }) {
-  const setting = parseThemeSetting(value);
+  const { all, refs } = useAllThemes();
+  const setting = parseThemeSetting(value, refs);
   // A pair shows as its light theme with the dark one second.
   const first = setting ? (setting.kind === "fixed" ? setting.id : setting.light) : SAME;
   const second = setting?.kind === "auto" ? setting.dark : ONE;
-  const firstMode = THEMES.find((t) => t.id === first)?.mode;
+  const firstMode = all.find((t) => t.id === first)?.mode;
   const otherMode = firstMode === "light" ? "dark" : "light";
   const { label, hint } = PARTS[part];
   const OtherIcon = otherMode === "dark" ? Moon : Sun;
@@ -138,7 +136,7 @@ function PartTheme({
   /** A new first theme of the same kind keeps the second one. */
   function pickFirst(id: string) {
     if (id === SAME) onChange(null);
-    else if (second !== ONE && THEMES.find((t) => t.id === id)?.mode === firstMode) {
+    else if (second !== ONE && all.find((t) => t.id === id)?.mode === firstMode) {
       pair(id, second);
     } else onChange(id);
   }
@@ -162,7 +160,7 @@ function PartTheme({
       <div className="flex flex-wrap gap-2">
         <ThemeChoice
           value={first}
-          themes={THEMES}
+          themes={all}
           none={{ value: SAME, label: "Same as everywhere", caption: "No theme of its own" }}
           label={`Theme for ${label}`}
           onChange={pickFirst}
@@ -170,7 +168,7 @@ function PartTheme({
         {firstMode && (
           <ThemeChoice
             value={second}
-            themes={THEMES.filter((t) => t.mode === otherMode)}
+            themes={all.filter((t) => t.mode === otherMode)}
             none={{
               value: ONE,
               label: `Same in ${otherMode} mode`,
@@ -206,7 +204,7 @@ export function PartThemesForm({
     if (Object.keys(next).length > 0) root.setAttribute("data-theme-parts", JSON.stringify(next));
     else root.removeAttribute("data-theme-parts");
     const change = pageThemeChange(root.getAttribute("data-section") ?? "");
-    if (change) applyThemeSetting(change, DARK_THEME_IDS, THEME_BACKGROUNDS, OWN_BACKGROUND_IDS);
+    if (change) applyTheme(change);
     onChange(next);
   }
 

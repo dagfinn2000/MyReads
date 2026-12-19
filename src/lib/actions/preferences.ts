@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
-import { cleanPreferencesPatch, type Preferences } from "@/lib/preferences";
+import { cleanPreferencesPatch, parsePreferences, type Preferences } from "@/lib/preferences";
+import { ownThemeRefs, type OwnTheme } from "@/lib/own-themes";
+import { DEFAULT_AUTO_THEMES, parsePartThemes, parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
 import { forgetLostStatuses } from "@/lib/status-keys";
 import { forgetLostFieldValues } from "@/lib/field-values";
 import { forgetLostMoods } from "@/lib/mood-keys";
@@ -20,7 +22,14 @@ import { expectedSite } from "@/lib/passkeys";
  */
 export async function savePreferences(patch: Partial<Preferences>): Promise<void> {
   const userId = await requireUserId();
-  const clean = cleanPreferencesPatch(patch);
+  // Part themes can name the reader's own themes, which are checked
+  // against the ones stored when the patch doesn't bring its own.
+  const ownThemesSent = !!patch && typeof patch === "object" && "ownThemes" in patch;
+  const stored =
+    patch && typeof patch === "object" && "partThemes" in patch && !ownThemesSent
+      ? { ownThemes: await storedOwnThemes(userId) }
+      : undefined;
+  const clean = cleanPreferencesPatch(patch, stored);
   // Where the monthly email's links go is the server's to say: where the
   // reader has MyReads open as they set the email up.
   delete clean.emailSite;
@@ -42,8 +51,50 @@ export async function savePreferences(patch: Partial<Preferences>): Promise<void
   if (clean.customFields) await forgetLostFieldValues(prisma, userId, clean.customFields);
   // And a mood of the reader's own removed comes off its books.
   if (clean.customMoods) await forgetLostMoods(prisma, userId, clean.customMoods);
+  // A theme of the reader's own deleted stops being the theme anywhere.
+  if (clean.ownThemes) await forgetLostOwnThemes(userId, clean.ownThemes);
 
   // Preferences show up on every page (dates, ratings, the nav, text size),
   // so the whole app is stale after a change.
   revalidatePath("/", "layout");
+}
+
+async function storedOwnThemes(userId: string): Promise<OwnTheme[]> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { preferences: true } });
+  return parsePreferences(user?.preferences).ownThemes;
+}
+
+/**
+ * After the reader's own themes changed: the account's theme, and any part
+ * of the app's, that named one no longer there goes back to the default
+ * (in an automatic pair, only that side does).
+ */
+async function forgetLostOwnThemes(userId: string, ownThemes: OwnTheme[]): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { theme: true, preferences: true },
+  });
+  if (!user) return;
+  const refs = ownThemeRefs(ownThemes);
+  if (user.theme && !parseThemeSetting(user.theme, refs)) {
+    let theme: string | null = null;
+    if (user.theme.startsWith("auto:")) {
+      const [light, dark] = user.theme.slice(5).split(":");
+      const keep = (id: string, mode: "light" | "dark") =>
+        parseThemeSetting(id, refs) ? id : DEFAULT_AUTO_THEMES[mode];
+      const setting = parseThemeSetting(`auto:${keep(light, "light")}:${keep(dark, "dark")}`, refs);
+      theme = setting ? serializeThemeSetting(setting) : null;
+    }
+    await prisma.user.update({ where: { id: userId }, data: { theme } });
+  }
+  const raw = (user.preferences as Record<string, unknown> | null)?.partThemes;
+  if (raw && typeof raw === "object") {
+    const kept = parsePartThemes(raw, refs);
+    if (Object.keys(kept).length !== Object.keys(raw).length) {
+      await prisma.$executeRaw`
+        UPDATE "User"
+        SET "preferences" = COALESCE("preferences", '{}'::jsonb) || ${JSON.stringify({ partThemes: kept })}::jsonb
+        WHERE "id" = ${userId}`;
+    }
+  }
 }

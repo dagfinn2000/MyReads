@@ -2,31 +2,23 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { MonitorSmartphone, Palette, SunMoon } from "lucide-react";
-import { saveTheme } from "@/lib/actions/theme";
 import { OPEN_THEME_PICKER_EVENT } from "@/lib/theme-picker-event";
 import { motionAllowed } from "@/lib/motion";
 import {
-  DARK_THEME_IDS,
   DEFAULT_AUTO_THEMES,
-  DEVICE_THEME_STORAGE_KEY,
-  OWN_BACKGROUND_IDS,
   PART_OF_SECTION,
-  THEME_BACKGROUNDS,
-  THEME_STORAGE_KEY,
-  THEMES,
-  applyThemeSetting,
-  pageThemeChange,
   parseThemeSetting,
-  serializeThemeSetting,
   type ThemeDef,
   type ThemeSetting,
 } from "@/lib/themes";
+import { setDeviceOnly, showPageTheme, storeThemeSetting } from "@/lib/theme-choice";
 import { cn } from "@/lib/utils";
-import { reportSaveFailure } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ThemeSwatches } from "@/components/theme-swatches";
+import { useAllThemes } from "@/components/use-all-themes";
 
 /**
  * Dashify-style theme picker: a grid of palette swatches in a popover.
@@ -101,15 +93,6 @@ const readFalseOnServer = () => false;
 function showing(setting: ThemeSetting): string {
   if (setting.kind === "fixed") return setting.id;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? setting.dark : setting.light;
-}
-
-function store(key: string, value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-  } catch {
-    // private-mode storage failure just means the choice won't persist
-  }
 }
 
 /**
@@ -198,11 +181,13 @@ function SwitchRow({
   );
 }
 
-export function ThemePicker() {
+export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
   const raw = useSyncExternalStore(subscribeToTheme, readTheme, readThemeOnServer);
   const deviceOnly = useSyncExternalStore(subscribeToTheme, readDeviceOnly, readFalseOnServer);
   const ownTheme = useSyncExternalStore(subscribeToTheme, readOwnTheme, readFalseOnServer);
-  const current: ThemeSetting | null = raw === null ? null : parseThemeSetting(raw);
+  const { all, refs } = useAllThemes();
+  const router = useRouter();
+  const current: ThemeSetting | null = raw === null ? null : parseThemeSetting(raw, refs);
   const auto = current?.kind === "auto" ? current : null;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -219,29 +204,11 @@ export function ThemePicker() {
 
   /** Shows the page's theme again, after what it's made from changed. */
   function show() {
-    const next = pageThemeChange(document.documentElement.getAttribute("data-section") ?? "");
-    if (next) {
-      revealTheme(
-        () => applyThemeSetting(next, DARK_THEME_IDS, THEME_BACKGROUNDS, OWN_BACKGROUND_IDS),
-        triggerRef.current,
-      );
-    }
+    showPageTheme((change) => revealTheme(change, triggerRef.current));
   }
 
   function apply(setting: ThemeSetting) {
-    const value = serializeThemeSetting(setting);
-    const root = document.documentElement;
-    if (deviceOnly) {
-      root.setAttribute("data-theme-device", value);
-      store(DEVICE_THEME_STORAGE_KEY, value);
-    } else {
-      root.setAttribute("data-theme-account", value);
-      store(THEME_STORAGE_KEY, value);
-      // Fire-and-forget account sync; a no-op when signed out (login page)
-      // and nothing the picker needs to wait for. If it fails, the notice
-      // says so: the theme holds on this page but not the next.
-      saveTheme(value).catch(reportSaveFailure);
-    }
+    storeThemeSetting(setting);
     // No setState: the attribute writes are the state change, and the
     // observer re-renders from them.
     show();
@@ -260,7 +227,7 @@ export function ThemePicker() {
       return;
     }
     // The theme in use takes its own slot; the other starts at the default.
-    const mode = THEMES.find((t) => t.id === applied)?.mode;
+    const mode = all.find((t) => t.id === applied)?.mode;
     apply({
       kind: "auto",
       light: mode === "light" ? applied : DEFAULT_AUTO_THEMES.light,
@@ -271,22 +238,14 @@ export function ThemePicker() {
   /** On: this device starts from the theme it shows now, which stays
    *  until something else is picked. Off: back to the account's theme. */
   function toggleDeviceOnly() {
-    const root = document.documentElement;
-    if (deviceOnly) {
-      root.removeAttribute("data-theme-device");
-      store(DEVICE_THEME_STORAGE_KEY, null);
-    } else {
-      const value = raw ?? "light";
-      root.setAttribute("data-theme-device", value);
-      store(DEVICE_THEME_STORAGE_KEY, value);
-    }
+    setDeviceOnly(!deviceOnly);
     show();
   }
 
   const isSelected = (t: ThemeDef) =>
     auto ? auto[t.mode] === t.id : current?.kind === "fixed" && current.id === t.id;
 
-  const nameOf = (id: string) => THEMES.find((t) => t.id === id)?.name ?? id;
+  const nameOf = (id: string) => all.find((t) => t.id === id)?.name ?? id;
   const caption = !current
     ? ""
     : current.kind === "auto"
@@ -335,7 +294,20 @@ export function ThemePicker() {
             </p>
           )}
         </div>
-        <ThemeSwatches isSelected={isSelected} onPick={pick} caption={caption} />
+        <ThemeSwatches
+          themes={all}
+          isSelected={isSelected}
+          onPick={pick}
+          caption={caption}
+          onMake={
+            canMake
+              ? () => {
+                  setOpen(false);
+                  router.push("/account?studio=new#own-themes");
+                }
+              : undefined
+          }
+        />
       </PopoverContent>
     </Popover>
   );

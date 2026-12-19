@@ -121,9 +121,9 @@ title and first author, is skipped when restoring.
 
 | Field | What it holds |
 | --- | --- |
-| `theme` | A theme id such as `"dracula"`, or `"auto:<light id>:<dark id>"` to follow the device |
+| `theme` | A theme id such as `"dracula"`, or `"auto:<light id>:<dark id>"` to follow the device. Themes of the reader's own have ids like `"own-k3v9x2qa"` |
 | `libraryView` | How the library is shown: sort, grouping, layout, card size and what each card shows |
-| `preferences` | The rest of the Account page's settings, as the server stores them |
+| `preferences` | The rest of the Account page's settings, as the server stores them. `ownThemes` lists the reader's own themes: each an `id`, a `name` and four `"#rrggbb"` colours, `page`, `card`, `text` and `accent` |
 | `defaultViewName` | The saved view the library opens on |
 | `shelfOrderNames`, `hiddenShelfNames`, `savedViewOrderNames` | Shelf and saved-view order and hiding, by name |
 

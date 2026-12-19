@@ -3,6 +3,8 @@
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
+import { parsePreferences } from "@/lib/preferences";
+import { ownThemeRefs } from "@/lib/own-themes";
 
 /**
  * Remember the picked theme on the user's account, so any browser they sign
@@ -14,7 +16,11 @@ import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
 export async function saveTheme(value: string): Promise<void> {
   const session = await authOrUnavailable();
   if (!session?.user?.id) return;
-  const setting = parseThemeSetting(value);
+  // The reader's own themes count too.
+  const stored = typeof value === "string" && value.includes("own-")
+    ? await prisma.user.findUnique({ where: { id: session.user.id }, select: { preferences: true } })
+    : null;
+  const setting = parseThemeSetting(value, ownThemeRefs(parsePreferences(stored?.preferences).ownThemes));
   if (!setting) return;
 
   await prisma.user.update({

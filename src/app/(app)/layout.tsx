@@ -17,6 +17,7 @@ import { buildId } from "@/lib/build-id";
 import { getCurrentUser, getPreferences } from "@/lib/current-user";
 import { START_PAGE_PATHS } from "@/lib/preferences";
 import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
+import { ownThemeRefs } from "@/lib/own-themes";
 
 /** Shared shell for all authenticated pages: top nav + centered content,
  *  the keyboard shortcuts, which only show when ? asks for them, and quick
@@ -27,7 +28,7 @@ export default async function AppLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const [user, prefs] = await Promise.all([getCurrentUser(), getPreferences()]);
-  const theme = parseThemeSetting(user?.theme);
+  const theme = parseThemeSetting(user?.theme, ownThemeRefs(prefs.ownThemes));
 
   return (
     <PreferencesProvider

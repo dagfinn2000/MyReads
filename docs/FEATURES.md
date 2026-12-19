@@ -644,6 +644,9 @@ shared with anyone who isn't your friend.
 - Forty of them restyle the whole app: Desktop 95 turns every page into a
   window on a teal desktop, Terminal into a green screen, Newsprint into
   a broadsheet.
+- **Make your own themes** in the theme studio (Look > Theme > Your own
+  themes, or the **+** in the palette menu): see [Your own themes](#your-own-themes)
+  below.
 - Give one device a theme of its own, have the theme follow your device's
   light or dark mode, or give a part of the app (Stats, say) its own
   theme in Look > Theme.
@@ -660,6 +663,41 @@ shared with anyone who isn't your friend.
   one part. Add `?css=off` to any address to see a page without it.
 
 ![Library in a dark theme](library-dark.png)
+
+### Your own themes
+
+Make a theme of your own from four colours: the page, the cards, the text
+and the accent. Open the theme studio with **Make a theme** in Look >
+Theme, or with the **+** under "Your own" in the palette menu.
+
+| To start from | What happens |
+| --- | --- |
+| Four colours | Pick each one, type its hex code, or tap one of the colours suggested beside it, which go with the rest |
+| Surprise me | A theme made at random, in colours that go together |
+| A book's cover | The cover's colours make the theme, named after the book. Its colours show as dots: tap one for the accent |
+| A photo | The same, from a picture on your phone or computer. The picture stays on your device |
+| Another theme | Any of the built-in themes, to change it |
+| A code | A theme someone shared with you |
+
+- **It stays easy to read.** Whatever you pick, the text reaches 7:1
+  against the page and cards, and quieter text, links and buttons 4.5:1,
+  as the accessibility guidelines ask. A colour that falls short moves
+  just enough, keeping its hue, and the studio says so.
+- **See it as you make it.** The whole page wears the theme while the
+  studio is open, and a little of the app beside the colours shows a
+  book being read, its progress, buttons and Stats.
+- **Light or dark.** Switch between them, and the studio makes the
+  other mode's version of your colours. A saved theme can get its
+  **twin** for the other mode in one tap, and the two can follow your
+  device's light and dark mode together.
+- **Use it anywhere a theme goes.** Your themes come first in the
+  palette menu, and work with Match system, Only on this device and the
+  themes for parts of the app.
+- **Share it.** The copy button gives a code (it starts with
+  `MYREADS-THEME`) that anyone can paste into their own theme studio.
+- Up to 24 themes. Deleting one that's in use switches back to Light or
+  Dark. An accent colour set in Look > Colours and page still wins over
+  your theme's accent, as it does over any theme's.
 
 ### Backgrounds
 
@@ -793,7 +831,7 @@ one go:
 | Group | Section | What you set there |
 | --- | --- | --- |
 | Look | Style | The five styles above |
-| | Theme | A theme for each part of the app |
+| | Theme | Your own themes and the theme studio, and a theme for each part of the app |
 | | Colours and page | Accent colour, background, cards, corners, spacing, dividers, rows that scroll sideways, light through the day, weather, and a wash of the cover's colours behind a book's page |
 | | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, bookcases, shelf wear, dog-ears, gilt edges, rating stars, bookplates, wax seals, cover shadows |
 | | Text | Text size, fonts, book typography, your own words in handwriting, ruled writing boxes |

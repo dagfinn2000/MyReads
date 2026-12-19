@@ -62,6 +62,7 @@ import { parseEmailAddress } from "@/lib/email-address";
 import { SOUND_EVENTS, SOUND_SETTINGS, SOUND_VOLUMES, type SoundEvent, type SoundSetting, type SoundVolume } from "@/lib/sounds";
 import { WEATHER_SETTINGS, parseWeatherPlace, type WeatherPlace, type WeatherSetting } from "@/lib/weather";
 import { parsePartThemes, type PartThemes } from "@/lib/themes";
+import { ownThemeRefs, parseOwnThemes, type OwnTheme } from "@/lib/own-themes";
 import { parseCustomStatuses, parseStatusNames, type CustomStatus, type StatusNames } from "@/lib/statuses";
 import { parseBookFields, type BookField } from "@/lib/book-fields";
 import { parseCustomMoods, parseHiddenMoods, type CustomMood } from "@/lib/moods";
@@ -672,6 +673,10 @@ export type Preferences = {
   /** Themes for parts of the app (lib/themes.ts THEME_PARTS), as stored
    *  theme settings. A part left out shows the theme used everywhere. */
   partThemes: PartThemes;
+  /** Themes of the reader's own, made in the theme studio
+   *  (lib/own-themes.ts). The theme picked, the part themes and the
+   *  automatic pair can name them. */
+  ownThemes: OwnTheme[];
   /** CSS of the reader's own, added after the app's (lib/own-css.ts). */
   ownCss: string;
   /** Soft sounds for what the reader does (lib/sounds.ts). Off unless
@@ -911,6 +916,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   upNextLook: "pile",
   bookBackdrop: "cover",
   partThemes: {},
+  ownThemes: [],
   ownCss: "",
   sounds: "off",
   soundVolume: "quiet",
@@ -1280,7 +1286,8 @@ export function parsePreferences(raw: unknown): Preferences {
     spineFill: pick(SPINE_FILLS, obj.spineFill, d.spineFill),
     upNextLook: pick(UP_NEXT_LOOKS, obj.upNextLook, d.upNextLook),
     bookBackdrop: pick(BOOK_BACKDROPS, obj.bookBackdrop, d.bookBackdrop),
-    partThemes: parsePartThemes(obj.partThemes),
+    partThemes: parsePartThemes(obj.partThemes, ownThemeRefs(parseOwnThemes(obj.ownThemes))),
+    ownThemes: parseOwnThemes(obj.ownThemes),
     ownCss: parseOwnCss(obj.ownCss),
     sounds: pick(SOUND_SETTINGS, obj.sounds, d.sounds),
     soundVolume: pick(SOUND_VOLUMES, obj.soundVolume, d.soundVolume),
@@ -1407,10 +1414,15 @@ export function serverTimeZone(): string {
 /** The fields of `patch` that are real preferences, each made valid the same
  *  way parsePreferences would. Unknown keys are dropped, so a save can only
  *  ever write keys this file knows about. */
-export function cleanPreferencesPatch(patch: unknown): Partial<Preferences> {
+export function cleanPreferencesPatch(
+  patch: unknown,
+  /** What the account has stored, for a setting that is checked against
+   *  another: part themes naming one of the reader's own themes. */
+  stored?: Partial<Pick<Preferences, "ownThemes">>,
+): Partial<Preferences> {
   if (!patch || typeof patch !== "object") return {};
   const keys = Object.keys(patch).filter((k) => k in DEFAULT_PREFERENCES) as (keyof Preferences)[];
-  const parsed = parsePreferences({ ...DEFAULT_PREFERENCES, ...patch });
+  const parsed = parsePreferences({ ...DEFAULT_PREFERENCES, ...stored, ...patch });
   const out: Partial<Preferences> = {};
   for (const k of keys) (out as Record<string, unknown>)[k] = parsed[k];
   return out;
