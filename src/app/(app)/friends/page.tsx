@@ -44,7 +44,14 @@ export default async function FriendsPage({
   const token = searchParam((await searchParams).invite);
   const now = new Date();
 
-  const shelfSelect = { id: true, name: true, sharing: true, shares: { select: { friendId: true } } } as const;
+  const shelfSelect = {
+    id: true,
+    name: true,
+    sharing: true,
+    shares: { select: { friendId: true } },
+    emoji: true,
+    colour: true,
+  } as const;
   const [friends, requests, me, invites, offer, prefs, hand, smart, lending] = await Promise.all([
     friendsOf(userId),
     friendRequests(userId),
@@ -80,6 +87,8 @@ export default async function FriendsPage({
       smart: s.smart,
       sharing: s.sharing,
       chosen: s.shares.map((share) => share.friendId),
+      emoji: s.emoji,
+      colour: s.colour,
     }));
 
   // What each friend who shares it is reading, newest start first.

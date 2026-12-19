@@ -393,6 +393,9 @@ model Shelf {
   /// Who sees it besides the reader (lib/shelf-sharing.ts).
   sharing   ShelfSharing @default(PRIVATE)
   shares    ShelfShare[]
+  /// An emoji shown before its name, and a colour key (lib/shelf-look.ts).
+  emoji     String?
+  colour    String?
 
   @@unique([userId, name])
 }
@@ -416,6 +419,9 @@ model SmartShelf {
   /// reader's library as it is when they look.
   sharing   ShelfSharing @default(PRIVATE)
   shares    ShelfShare[]
+  /// As a hand shelf's.
+  emoji     String?
+  colour    String?
 
   @@unique([userId, name])
 }

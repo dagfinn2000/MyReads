@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { idSchema } from "@/lib/reading-log-input";
 import { canonicalViewQueryFromString } from "@/lib/saved-views";
 import { challengesOnShelf, smartShelvesOnShelf } from "@/lib/shelf-references";
+import { cleanShelfLook, type ShelfLook } from "@/lib/shelf-look";
 import { smartRulesQuery } from "@/lib/smart-shelves";
 import { equalsIgnoringCase } from "@/lib/utils";
 import { shelfNameSchema } from "@/lib/validation";
@@ -17,7 +18,9 @@ import type { ActionState } from "@/lib/actions/helpers";
 /**
  * Create a custom shelf. If the form carries a `bookId`, the book is put on
  * the new shelf immediately — that's the "new shelf" input on the book
- * detail page; the library page creates empty shelves.
+ * detail page; the library page creates empty shelves. An `emoji` and a
+ * `colour` give it its look (lib/shelf-look.ts); ones that aren't are left
+ * out.
  */
 export async function createShelf(
   _prev: ActionState,
@@ -45,10 +48,15 @@ export async function createShelf(
   if (smart) return { error: `You already have a smart shelf called "${smart.name}"` };
 
   const bookId = formData.get("bookId");
+  const look = cleanShelfLook({
+    emoji: formData.get("emoji") ?? undefined,
+    colour: formData.get("colour") ?? undefined,
+  });
   await prisma.shelf.create({
     data: {
       userId,
       name,
+      ...look,
       // connect is safe even from a form-supplied id: the book must also
       // belong to this user or the connect simply fails.
       ...(typeof bookId === "string" && bookId
@@ -92,7 +100,7 @@ export async function renameShelf(shelfId: string, name: string): Promise<ShelfR
 
   const source = await prisma.shelf.findFirst({
     where: { id: shelfId, userId },
-    select: { id: true, name: true },
+    select: { id: true, name: true, emoji: true, colour: true },
   });
   if (!source) return { error: "Shelf not found" };
   if (newName === source.name) return { shelfId: source.id, name: source.name };
@@ -100,7 +108,7 @@ export async function renameShelf(shelfId: string, name: string): Promise<ShelfR
   const [target, smart] = await Promise.all([
     prisma.shelf.findFirst({
       where: { userId, id: { not: source.id }, name: equalsIgnoringCase(newName) },
-      select: { id: true, name: true },
+      select: { id: true, name: true, emoji: true, colour: true },
     }),
     prisma.smartShelf.findFirst({
       where: { userId, name: equalsIgnoringCase(newName) },
@@ -145,6 +153,14 @@ export async function renameShelf(shelfId: string, name: string): Promise<ShelfR
       }
 
       await tx.shelf.delete({ where: { id: source.id } });
+      // The shelf kept keeps its own look; one it lacks comes from the
+      // shelf merged into it.
+      if ((!target.emoji && source.emoji) || (!target.colour && source.colour)) {
+        await tx.shelf.update({
+          where: { id: target.id },
+          data: { emoji: target.emoji ?? source.emoji, colour: target.colour ?? source.colour },
+        });
+      }
 
       // Saved views that opened this shelf open the merged one instead.
       const views = await tx.savedView.findMany({
@@ -188,6 +204,31 @@ export async function renameShelf(shelfId: string, name: string): Promise<ShelfR
   revalidatePath("/account");
   revalidatePath("/stats");
   return { merged: true, shelfId: target.id, name: target.name, count };
+}
+
+/**
+ * Give a shelf of either kind its look: an emoji before its name and a
+ * colour (lib/shelf-look.ts). A field left out stays as it is; an emoji
+ * that isn't one, or a colour that isn't known, is taken as none.
+ */
+export async function saveShelfLook(
+  shelfId: string,
+  look: Partial<ShelfLook>,
+): Promise<{ error?: string; look?: ShelfLook }> {
+  const userId = await requireUserId();
+  if (!idSchema.safeParse(shelfId).success) return { error: "Shelf not found" };
+  const data = cleanShelfLook(look);
+  const select = { emoji: true, colour: true } as const;
+  // The two kinds' ids never meet, so whichever holds this one is it.
+  const [hand, smart] = await Promise.all([
+    prisma.shelf.updateManyAndReturn({ where: { id: shelfId, userId }, data, select }),
+    prisma.smartShelf.updateManyAndReturn({ where: { id: shelfId, userId }, data, select }),
+  ]);
+  const saved = hand[0] ?? smart[0];
+  if (!saved) return { error: "That shelf is gone." };
+  revalidatePath("/books", "layout");
+  revalidatePath("/friends", "layout");
+  return { look: saved };
 }
 
 /**

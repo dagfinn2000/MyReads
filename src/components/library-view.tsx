@@ -33,6 +33,8 @@ import { BookSpine, spineColourOf } from "@/components/book-spine";
 import { MoodIcon } from "@/components/mood-icon";
 import { allMoods, offeredMoods, type Mood } from "@/lib/moods";
 import { saved } from "@/lib/save-failure";
+import type { ShelfLook } from "@/lib/shelf-look";
+import { ShelfMark, shelfLookProps } from "@/components/shelf-mark";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -130,6 +132,7 @@ export function LibraryView({
   totalCount,
   searchParams,
   shelves,
+  shelfLooks,
   display,
   empty,
 }: {
@@ -151,6 +154,9 @@ export function LibraryView({
   /** Current URL params, so "Show more" can raise the limit in place. */
   searchParams: Record<string, string>;
   shelves: { id: string; name: string }[];
+  /** Grouped by shelf: the emoji and colour of each shelf that has a look,
+   *  by id, for its section's heading. */
+  shelfLooks?: Record<string, ShelfLook>;
   /** Cover size, grid or list, and which details cards show. */
   display: LibraryDisplay;
   /** What to show when no book matches. */
@@ -485,40 +491,53 @@ export function LibraryView({
         // a bare `grid` let a group's name with a long word in it (a German
         // series, say) push the whole library past the edge.
         <div className="grid grid-cols-1 gap-6">
-          {groups.map((g) => (
-            <section key={g.key} className="grid grid-cols-1 gap-3">
-              <h2 className="flex flex-wrap items-baseline gap-x-2 border-b pb-1 font-heading text-lg font-medium">
-                {g.href ? (
-                  // No prefetching: see BookLink.
-                  <Link
-                    href={g.href}
-                    prefetch={false}
-                    className="min-w-0 wrap-anywhere hover:underline"
-                    title={`${g.title} on the ${g.key.startsWith("author:") ? "Authors" : "Series"} page`}
-                  >
-                    {g.title}
-                  </Link>
-                ) : (
-                  <span className="min-w-0 wrap-anywhere">
-                    {g.mood && <MoodIcon mood={g.mood} className="mr-1.5 inline size-[1em] align-[-0.125em]" />}
-                    {g.title}
+          {groups.map((g) => {
+            // A shelf's section: its emoji before the name, the rule under
+            // it in its colour.
+            const look = g.key.startsWith("shelf:") ? shelfLooks?.[g.key.slice(6)] : undefined;
+            const tinted = shelfLookProps(look?.colour);
+            return (
+              <section key={g.key} className="grid grid-cols-1 gap-3">
+                <h2
+                  className={cn(
+                    "flex flex-wrap items-baseline gap-x-2 border-b pb-1 font-heading text-lg font-medium",
+                    tinted.style && "shelf-look shelf-rule border-b-2",
+                  )}
+                  style={tinted.style}
+                >
+                  {g.href ? (
+                    // No prefetching: see BookLink.
+                    <Link
+                      href={g.href}
+                      prefetch={false}
+                      className="min-w-0 wrap-anywhere hover:underline"
+                      title={`${g.title} on the ${g.key.startsWith("author:") ? "Authors" : "Series"} page`}
+                    >
+                      {g.title}
+                    </Link>
+                  ) : (
+                    <span className="min-w-0 wrap-anywhere">
+                      {g.mood && <MoodIcon mood={g.mood} className="mr-1.5 inline size-[1em] align-[-0.125em]" />}
+                      {look && <ShelfMark look={look} dot={false} className="mr-1.5" />}
+                      {g.title}
+                    </span>
+                  )}
+                  <span className="text-sm font-normal text-muted-foreground tabular-nums">
+                    {/* The group's real size, even when only part of it is
+                        rendered — the heading describes the shelf, not the
+                        slice. */}
+                    {g.detail ?? g.total}
                   </span>
-                )}
-                <span className="text-sm font-normal text-muted-foreground tabular-nums">
-                  {/* The group's real size, even when only part of it is
-                      rendered — the heading describes the shelf, not the
-                      slice. */}
-                  {g.detail ?? g.total}
-                </span>
-                {g.note && (
-                  <span className="text-sm font-normal text-amber-700 dark:text-amber-300">
-                    {g.note}
-                  </span>
-                )}
-              </h2>
-              {renderGrid(g.books, g.key)}
-            </section>
-          ))}
+                  {g.note && (
+                    <span className="text-sm font-normal text-amber-700 dark:text-amber-300">
+                      {g.note}
+                    </span>
+                  )}
+                </h2>
+                {renderGrid(g.books, g.key)}
+              </section>
+            );
+          })}
         </div>
       ) : (
         renderGrid(books)

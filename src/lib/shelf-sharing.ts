@@ -44,15 +44,23 @@ export interface SharedShelf {
   id: string;
   name: string;
   smart: boolean;
+  /** The owner's emoji and colour for it (lib/shelf-look.ts). */
+  emoji: string | null;
+  colour: string | null;
   /** The `where` for its books, in the owner's library. */
   where: Prisma.BookWhereInput;
 }
 
+const LOOK = { emoji: true, colour: true } as const;
+
 /** The friend's shelves this reader may see, both kinds, by name. */
 export async function sharedShelves(viewerId: string, owner: Pick<Friend, "id">): Promise<SharedShelf[]> {
   const [hand, smart] = await Promise.all([
-    prisma.shelf.findMany({ where: visibleTo(owner.id, viewerId), select: { id: true, name: true } }),
-    prisma.smartShelf.findMany({ where: visibleTo(owner.id, viewerId), select: { id: true, name: true, rules: true } }),
+    prisma.shelf.findMany({ where: visibleTo(owner.id, viewerId), select: { id: true, name: true, ...LOOK } }),
+    prisma.smartShelf.findMany({
+      where: visibleTo(owner.id, viewerId),
+      select: { id: true, name: true, rules: true, ...LOOK },
+    }),
   ]);
   const prefs = smart.length ? await ownerPrefs(owner.id) : null;
   const shelves: SharedShelf[] = [
@@ -60,6 +68,8 @@ export async function sharedShelves(viewerId: string, owner: Pick<Friend, "id">)
       id: s.id,
       name: s.name,
       smart: false,
+      emoji: s.emoji,
+      colour: s.colour,
       where: { userId: owner.id, shelves: { some: { id: s.id } } },
     })),
     ...(await Promise.all(
@@ -67,6 +77,8 @@ export async function sharedShelves(viewerId: string, owner: Pick<Friend, "id">)
         id: s.id,
         name: s.name,
         smart: true,
+        emoji: s.emoji,
+        colour: s.colour,
         where: await smartShelfWhere(owner.id, s.rules, prefs!),
       })),
     )),

@@ -123,7 +123,7 @@ function isMac(): boolean {
 type Option =
   | { kind: "book"; key: string; href: string; book: QuickBook }
   | { kind: "author" | "series"; key: string; href: string; name: string; count: number }
-  | { kind: "shelf"; key: string; href: string; name: string; smart: boolean }
+  | { kind: "shelf"; key: string; href: string; name: string; smart: boolean; emoji?: string | null }
   | { kind: "friend"; key: string; href: string; name: string }
   | { kind: "page"; key: string; href: string; page: QuickPage }
   | { kind: "setting"; key: string; href: string; setting: SettingEntry }
@@ -179,6 +179,7 @@ function buildGroups(q: string, result: QuickFindResult, pages: QuickPage[]): Gr
         href: quickHref.shelf(s.id),
         name: s.name,
         smart: s.smart,
+        emoji: s.emoji,
       })),
     },
     {
@@ -545,7 +546,13 @@ function OptionBody({ option }: { option: Option }) {
     case "shelf":
       return (
         <>
-          <OptionIcon icon={option.smart ? Sparkles : Bookmark} />
+          {option.emoji ? (
+            <span className="flex w-7 shrink-0 justify-center text-base" aria-hidden="true">
+              <span className="shelf-emoji">{option.emoji}</span>
+            </span>
+          ) : (
+            <OptionIcon icon={option.smart ? Sparkles : Bookmark} />
+          )}
           <span className="min-w-0 flex-1 truncate">{option.name}</span>
           <span className="shrink-0 text-xs text-muted-foreground">{option.smart ? "Smart shelf" : "Shelf"}</span>
         </>

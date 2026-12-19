@@ -6,8 +6,11 @@ import { Sparkles } from "lucide-react";
 import { createShelf, toggleBookShelf } from "@/lib/actions/shelves";
 import type { ActionState } from "@/lib/actions/helpers";
 import { submitKeepingInput } from "@/lib/submit-form";
+import { cn } from "@/lib/utils";
 import { saved, saving } from "@/lib/save-failure";
 import { usePreferences } from "@/components/preferences-provider";
+import { ShelfMark, shelfLookProps } from "@/components/shelf-mark";
+import type { ShelfLook } from "@/lib/shelf-look";
 import { useSound } from "@/components/sounds";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +40,9 @@ import {
  *
  * The smart shelves the book's details put it on follow, as links: they
  * fill themselves, so there's nothing to tick.
+ *
+ * Each shelf wears its emoji (or a dot of its colour) before its name,
+ * and a shelf with a colour ticks its box in it.
  */
 export function BookShelvesCard({
   bookId,
@@ -45,10 +51,10 @@ export function BookShelvesCard({
   smartShelves = [],
 }: {
   bookId: string;
-  shelves: { id: string; name: string }[];
+  shelves: ({ id: string; name: string } & Partial<ShelfLook>)[];
   memberIds: string[];
   /** The smart shelves holding this book, in the reader's order. */
-  smartShelves?: { id: string; name: string }[];
+  smartShelves?: ({ id: string; name: string } & Partial<ShelfLook>)[];
 }) {
   const { shelvesCard } = usePreferences();
   const sound = useSound();
@@ -120,10 +126,12 @@ export function BookShelvesCard({
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {listed.map((shelf) => {
             const member = pendingIds.includes(shelf.id);
+            const tinted = shelfLookProps(shelf.colour);
             return (
               <label
                 key={shelf.id}
-                className="flex cursor-pointer items-center gap-2 text-sm"
+                className={cn("flex cursor-pointer items-center gap-2 text-sm", tinted.className)}
+                style={tinted.style}
               >
                 <input
                   ref={(el) => {
@@ -133,9 +141,12 @@ export function BookShelvesCard({
                   type="checkbox"
                   checked={member}
                   onChange={(e) => toggle(shelf.id, e.target.checked)}
-                  className="size-4 accent-primary"
+                  className={cn("size-4 accent-primary", tinted.style && "shelf-tick")}
                 />
-                {shelf.name}
+                <span className="inline-flex items-center gap-1.5">
+                  <ShelfMark look={shelf} />
+                  {shelf.name}
+                </span>
               </label>
             );
           })}
@@ -144,17 +155,28 @@ export function BookShelvesCard({
         {smartShelves.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-sm">
             <span className="mr-0.5 text-muted-foreground">On smart shelves:</span>
-            {smartShelves.map((s) => (
-              <Link
-                key={s.id}
-                href={`/books?shelfId=${encodeURIComponent(s.id)}`}
-                prefetch={false}
-                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 transition-colors hover:border-ring/60"
-              >
-                <Sparkles aria-hidden className="size-3 text-primary" />
-                {s.name}
-              </Link>
-            ))}
+            {smartShelves.map((s) => {
+              const tinted = shelfLookProps(s.colour);
+              return (
+                <Link
+                  key={s.id}
+                  href={`/books?shelfId=${encodeURIComponent(s.id)}`}
+                  prefetch={false}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 transition-colors",
+                    tinted.style ? "shelf-look shelf-chip" : "hover:border-ring/60",
+                  )}
+                  style={tinted.style}
+                >
+                  {s.emoji ? (
+                    <ShelfMark look={s} />
+                  ) : (
+                    <Sparkles aria-hidden className="size-3 text-primary" />
+                  )}
+                  {s.name}
+                </Link>
+              );
+            })}
           </div>
         )}
 
@@ -176,7 +198,9 @@ export function BookShelvesCard({
               }}
             >
               {others.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
+                // Typed letters find a shelf by its name, not its emoji.
+                <SelectItem key={s.id} value={s.id} textValue={s.name}>
+                  <ShelfMark look={s} />
                   {s.name}
                 </SelectItem>
               ))}
