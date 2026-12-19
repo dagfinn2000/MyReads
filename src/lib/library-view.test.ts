@@ -5,6 +5,10 @@ import {
   LIBRARY_SORTS,
   NATURAL_DIRS,
   cleanLibraryViewPatch,
+  CARD_SIZES,
+  DENSITIES,
+  MAX_CARD_FIELDS,
+  compactSize,
   naturalDir,
   parseLibraryView,
 } from "@/lib/library-view";
@@ -59,7 +63,7 @@ describe("parseLibraryView", () => {
       showRating: false,
       showSeries: false,
     });
-    expect(parseLibraryView({ cardSize: "huge", layout: 1 })).toEqual(DEFAULT_LIBRARY_VIEW);
+    expect(parseLibraryView({ cardSize: "giant", layout: 1 })).toEqual(DEFAULT_LIBRARY_VIEW);
   });
 
   it("keeps the card style and 3D covers and defaults bad ones", () => {
@@ -77,7 +81,7 @@ describe("parseLibraryView", () => {
 describe("cleanLibraryViewPatch", () => {
   it("keeps only the fields given, made valid", () => {
     expect(cleanLibraryViewPatch({ layout: "list" })).toEqual({ layout: "list" });
-    expect(cleanLibraryViewPatch({ cardSize: "huge", sort: "title" })).toEqual({
+    expect(cleanLibraryViewPatch({ cardSize: "giant", sort: "title" })).toEqual({
       cardSize: "medium",
       sort: "title",
     });
@@ -131,5 +135,59 @@ describe("the newer sorts, groupings and display options", () => {
       showPageCount: false,
     });
     expect(cleanLibraryViewPatch({ rowDate: "added" })).toEqual({ rowDate: "added" });
+  });
+});
+
+describe("what a book card shows", () => {
+  it("starts with the author on and the rest off", () => {
+    expect(parseLibraryView({})).toMatchObject({
+      density: "cosy",
+      showAuthor: true,
+      showPublished: false,
+      showFormat: false,
+      showMoods: false,
+      showTags: false,
+      showFields: [],
+    });
+  });
+
+  it("keeps every size and density and defaults bad ones", () => {
+    for (const cardSize of CARD_SIZES) {
+      expect(parseLibraryView({ cardSize }).cardSize).toBe(cardSize);
+    }
+    for (const density of DENSITIES) {
+      expect(parseLibraryView({ density }).density).toBe(density);
+    }
+    expect(parseLibraryView({ density: "packed" }).density).toBe("cosy");
+    expect(cleanLibraryViewPatch({ density: "roomy" })).toEqual({ density: "roomy" });
+    expect(cleanLibraryViewPatch({ density: 3 })).toEqual({ density: "cosy" });
+  });
+
+  it("keeps the switches only when they are true or false", () => {
+    expect(
+      parseLibraryView({ showAuthor: false, showMoods: true, showTags: "yes" }),
+    ).toMatchObject({ showAuthor: false, showMoods: true, showTags: false });
+    expect(cleanLibraryViewPatch({ showPublished: true, showFormat: 1 })).toEqual({
+      showPublished: true,
+      showFormat: false,
+    });
+  });
+
+  it("keeps up to six real field ids, once each", () => {
+    expect(parseLibraryView({ showFields: ["abc12345", "abc12345", "No-pe", 3] }).showFields)
+      .toEqual(["abc12345"]);
+    const many = Array.from({ length: 9 }, (_, i) => `field00${i}`);
+    expect(parseLibraryView({ showFields: many }).showFields).toHaveLength(MAX_CARD_FIELDS);
+    expect(parseLibraryView({ showFields: "abc12345" }).showFields).toEqual([]);
+    expect(cleanLibraryViewPatch({ showFields: ["abc12345"] })).toEqual({
+      showFields: ["abc12345"],
+    });
+  });
+
+  it("treats the two smallest sizes as compact", () => {
+    expect(compactSize("tiny")).toBe(true);
+    expect(compactSize("small")).toBe(true);
+    expect(compactSize("medium")).toBe(false);
+    expect(compactSize("huge")).toBe(false);
   });
 });
