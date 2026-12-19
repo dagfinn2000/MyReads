@@ -63,8 +63,12 @@ describe("parseThemeSetting", () => {
 
 describe("THEMES", () => {
   const css = readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
+  // Light's colours are the :root block's, which also names
+  // [data-theme="light"] (for a preview in Light inside another theme).
   const blocks = new Map(
-    [...css.matchAll(/\[data-theme="([^"]+)"\]\s*\{([^}]*)\}/g)].map((m) => [m[1], m[2]]),
+    [...css.matchAll(/\[data-theme="([^"]+)"\]\s*\{([^}]*)\}/g)]
+      .filter((m) => m[1] !== "light")
+      .map((m) => [m[1], m[2]]),
   );
   const token = (body: string, name: string) =>
     body.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1].toLowerCase();
@@ -198,8 +202,8 @@ describe("THEMES", () => {
       return l ** 3;
     };
     const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    for (const selector of [":root", ".dark"]) {
-      const body = css.match(new RegExp(`\\n${selector.replace(".", "\\.")} \\{([^}]*)\\}`))![1];
+    for (const selector of [':root,\n[data-theme="light"]', ".dark"]) {
+      const body = css.match(new RegExp(`\\n${selector.replace(/[.[\]]/g, "\\$&")} \\{([^}]*)\\}`))![1];
       for (const surface of ["muted", "background", "card"]) {
         expect(ratio(grey(body, "muted-foreground"), grey(body, surface)), `${selector} on ${surface}`).toBeGreaterThanOrEqual(4.5);
       }

@@ -61,8 +61,9 @@ import { REMINDER_TIMES, parseReminderDays } from "@/lib/reminders";
 import { parseEmailAddress } from "@/lib/email-address";
 import { SOUND_EVENTS, SOUND_SETTINGS, SOUND_VOLUMES, type SoundEvent, type SoundSetting, type SoundVolume } from "@/lib/sounds";
 import { WEATHER_SETTINGS, parseWeatherPlace, type WeatherPlace, type WeatherSetting } from "@/lib/weather";
-import { parsePartThemes, type PartThemes } from "@/lib/themes";
-import { ownThemeRefs, parseOwnThemes, type OwnTheme } from "@/lib/own-themes";
+import { parsePartThemes, parseThemeSetting, serializeThemeSetting, type PartThemes } from "@/lib/themes";
+import { ownThemeRefs, parseOwnThemes, type OwnTheme, type OwnThemeRef } from "@/lib/own-themes";
+import { LOOK_ID, LOOK_KEYS, MAX_LOOKS, cleanLookName, type LookPrefs, type SavedLook } from "@/lib/looks";
 import { parseCustomStatuses, parseStatusNames, type CustomStatus, type StatusNames } from "@/lib/statuses";
 import { parseBookFields, type BookField } from "@/lib/book-fields";
 import { parseCustomMoods, parseHiddenMoods, type CustomMood } from "@/lib/moods";
@@ -677,6 +678,9 @@ export type Preferences = {
    *  (lib/own-themes.ts). The theme picked, the part themes and the
    *  automatic pair can name them. */
   ownThemes: OwnTheme[];
+  /** Looks of the reader's own: a theme and Look's settings, kept under a
+   *  name to wear again (lib/looks.ts). */
+  looks: SavedLook[];
   /** CSS of the reader's own, added after the app's (lib/own-css.ts). */
   ownCss: string;
   /** Soft sounds for what the reader does (lib/sounds.ts). Off unless
@@ -917,6 +921,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   bookBackdrop: "cover",
   partThemes: {},
   ownThemes: [],
+  looks: [],
   ownCss: "",
   sounds: "off",
   soundVolume: "quiet",
@@ -1288,6 +1293,7 @@ export function parsePreferences(raw: unknown): Preferences {
     bookBackdrop: pick(BOOK_BACKDROPS, obj.bookBackdrop, d.bookBackdrop),
     partThemes: parsePartThemes(obj.partThemes, ownThemeRefs(parseOwnThemes(obj.ownThemes))),
     ownThemes: parseOwnThemes(obj.ownThemes),
+    looks: parseLooks(obj.looks, ownThemeRefs(parseOwnThemes(obj.ownThemes))),
     ownCss: parseOwnCss(obj.ownCss),
     sounds: pick(SOUND_SETTINGS, obj.sounds, d.sounds),
     soundVolume: pick(SOUND_VOLUMES, obj.soundVolume, d.soundVolume),
@@ -1384,6 +1390,56 @@ export function parsePreferences(raw: unknown): Preferences {
     avatarLooks: parseSavedLooks(obj.avatarLooks),
     avatarPet: parsePet(obj.avatarPet),
   };
+}
+
+/** A look's settings, each made valid; only the look's own keys, and only
+ *  those it names. */
+export function cleanLookPrefs(raw: unknown): Partial<LookPrefs> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const given = raw as Record<string, unknown>;
+  const keys = LOOK_KEYS.filter((k) => k in given);
+  // Only the look's keys go through, so a look can't carry looks.
+  const parsed = parsePreferences(Object.fromEntries(keys.map((k) => [k, given[k]])));
+  return Object.fromEntries(keys.map((k) => [k, parsed[k]])) as Partial<LookPrefs>;
+}
+
+/** Every setting a look sets when worn: its own, and how MyReads comes for
+ *  the rest. */
+export function lookPatch(prefs: Partial<LookPrefs>): LookPrefs {
+  const base = Object.fromEntries(LOOK_KEYS.map((k) => [k, DEFAULT_PREFERENCES[k]])) as LookPrefs;
+  return { ...base, ...cleanLookPrefs(prefs) };
+}
+
+/** The look settings set otherwise than MyReads comes: what a saved or
+ *  shared look keeps (wearing it puts the rest back with lookPatch). */
+export function lookOf(prefs: LookPrefs): Partial<LookPrefs> {
+  return Object.fromEntries(
+    LOOK_KEYS.filter((k) => prefs[k] !== DEFAULT_PREFERENCES[k]).map((k) => [k, prefs[k]]),
+  ) as Partial<LookPrefs>;
+}
+
+/** The reader's looks, checked: at most MAX_LOOKS, no id twice. A look whose
+ *  theme is gone (an own theme deleted) keeps its settings and loses only
+ *  the theme (""), so wearing it leaves the theme as it is. */
+function parseLooks(raw: unknown, own: OwnThemeRef[]): SavedLook[] {
+  if (!Array.isArray(raw)) return [];
+  const out: SavedLook[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (out.length >= MAX_LOOKS) break;
+    if (!item || typeof item !== "object") continue;
+    const l = item as Record<string, unknown>;
+    if (typeof l.id !== "string" || !LOOK_ID.test(l.id) || seen.has(l.id)) continue;
+    seen.add(l.id);
+    const theme = typeof l.theme === "string" ? parseThemeSetting(l.theme, own) : null;
+    out.push({
+      id: l.id,
+      name: cleanLookName(l.name),
+      theme: theme ? serializeThemeSetting(theme) : "",
+      prefs: cleanLookPrefs(l.prefs),
+    });
+  }
+  return out;
 }
 
 /** An http(s) origin, "https://books.example.com", or "". */

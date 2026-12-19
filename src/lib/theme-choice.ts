@@ -9,7 +9,7 @@ import {
   serializeThemeSetting,
   type ThemeSetting,
 } from "@/lib/themes";
-import type { OwnThemeRef } from "@/lib/own-themes";
+import { ownThemeBlock, ownThemeRefsAttribute, type OwnTheme, type OwnThemeRef } from "@/lib/own-themes";
 
 /**
  * Choosing a theme from anywhere in the browser: the palette menu, and the
@@ -82,4 +82,23 @@ export function setDeviceOnly(on: boolean): void {
     root.removeAttribute("data-theme-device");
     store(DEVICE_THEME_STORAGE_KEY, null);
   }
+}
+
+/**
+ * Themes saved this visit, in the page before the server draws them: their
+ * blocks in a <style> of their own and their refs on <html>, so a theme can
+ * be worn the moment it's saved. The server's own <style> takes over on the
+ * next page (app/layout.tsx); the two say the same.
+ */
+export function showOwnThemesNow(themes: OwnTheme[]) {
+  let style = document.getElementById("own-themes-pending");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "own-themes-pending";
+    document.head.appendChild(style);
+  }
+  style.textContent = themes.map((t) => ownThemeBlock(t.id, t)).join("\n");
+  const root = document.documentElement;
+  if (themes.length > 0) root.setAttribute("data-own-themes", ownThemeRefsAttribute(themes));
+  else root.removeAttribute("data-own-themes");
 }

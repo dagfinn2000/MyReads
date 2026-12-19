@@ -699,6 +699,43 @@ Theme, or with the **+** under "Your own" in the palette menu.
   Dark. An accent colour set in Look > Colours and page still wins over
   your theme's accent, as it does over any theme's.
 
+### Looks
+
+A look is everything about how MyReads looks, worn in one go: the theme,
+accent colour, background, cards, covers and their touches, fonts and
+text size. They're in Look > Looks, and in the palette menu.
+
+| Look | Theme | What it's like |
+| --- | --- | --- |
+| Antiquarian | Chesterfield | Leather, gilt and old type, like a rare-books room |
+| Nordic | Pebble | Pale oak, white walls and one quiet blue |
+| Kyoto | Washi | Rice paper, brush-black ink and a red seal |
+| Midnight study | Lamplight | A lamp-lit desk, gold on dark wood, late into the night |
+| In the margins | Notebook | A school notebook, pencil notes and covers drawn by hand |
+| Swiss | Light | A strict grid, square corners and one red |
+| Seaside | Dunes | Sand, sea glass and a book for the beach |
+| Seventies den | Seventies | Walnut, mustard and soft, round type |
+| Botanist | Herbarium | Pressed flowers, copperplate and green ink |
+| Jazz age | Art Deco | Gold on black, fans and sunbursts |
+| Cabin in the woods | Birchwood by day, Wildwood by night | Birch trees by day, fireflies by night |
+| Green screen | Terminal | A terminal, and nothing else |
+| Easy on the eyes | Sepia Light by day, Night Light by night | Warm paper by day, a soft night without blue, bigger letters |
+
+- **Wear one** and every look setting changes together; the ones the
+  look doesn't name go back to how MyReads comes. Each look shows a
+  small preview of itself in its own theme and fonts, and says what
+  stands out ("marbled covers · illuminated capitals").
+- **Undo.** For a few seconds after, "Now wearing Kyoto · Undo" at the
+  foot of the page puts back everything you wore before.
+- **Save your own.** "Save what I'm wearing" keeps your theme and look
+  settings under a name, up to 20 looks. Your saved looks show as chips
+  in the palette menu, to switch in one tap.
+- **Share one.** The copy button gives a code (it starts with
+  `MYREADS-LOOK`). Paste it with "Paste a look" to save and wear it. If
+  the look wears one of the sharer's own themes, the theme comes along
+  and joins yours.
+- Your reading, library and other settings are never part of a look.
+
 ### Backgrounds
 
 - **26 background textures** (Look > Colours and page > Background).
@@ -820,6 +857,7 @@ one go:
   says how many that was. **Undo** puts them back.
 - Your theme, accent colour, background, fonts and text size stay as they
   are. So do choices that fit any style, such as your ribbon's colour.
+  To change those as well, wear a [look](#looks).
 - Every setting can still be changed on its own afterwards. The card
   marks the style your settings fit, or says which one your own mix is
   nearest.
@@ -831,6 +869,7 @@ one go:
 | Group | Section | What you set there |
 | --- | --- | --- |
 | Look | Style | The five styles above |
+| | Looks | Whole looks in one go: the gallery, your saved looks, and codes to share them |
 | | Theme | Your own themes and the theme studio, and a theme for each part of the app |
 | | Colours and page | Accent colour, background, cards, corners, spacing, dividers, rows that scroll sideways, light through the day, weather, and a wash of the cover's colours behind a book's page |
 | | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, bookcases, shelf wear, dog-ears, gilt edges, rating stars, bookplates, wax seals, cover shadows |

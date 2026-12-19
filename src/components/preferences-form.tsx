@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { BookFormat, BookOwnership, ReadingStatus } from "@/lib/enums";
 import {
@@ -60,7 +60,6 @@ import {
 import { PERIOD_LABELS } from "@/lib/stats-period";
 import { statusName } from "@/lib/statuses";
 import { THEMES } from "@/lib/themes";
-import { applyFont, type FontSlot } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { radioGroupKeyDown, rovingTabIndex } from "@/lib/radio-group";
 import { saveError, saved } from "@/lib/save-failure";
@@ -69,6 +68,8 @@ import { ShortcutsDialog } from "@/components/keyboard-shortcuts";
 import { OwnCssForm } from "@/components/own-css-form";
 import { OrderList } from "@/components/order-list";
 import { PartThemesForm } from "@/components/part-themes-form";
+import { mirrorPreferences } from "@/lib/preferences-html";
+import { PREFS_CHANGED_EVENT } from "@/lib/wear-look";
 import { OwnThemesForm } from "@/components/own-themes-form";
 import { playSample } from "@/components/sounds";
 import { StatusSettings } from "@/components/status-settings";
@@ -86,6 +87,7 @@ import { WeatherSettings } from "@/components/weather-settings";
 import { FontChoice, FontPreview } from "@/components/font-picker";
 import { SettingsShell, type SettingsGroup } from "@/components/settings-shell";
 import { StylePresets } from "@/components/style-presets";
+import { LooksCard } from "@/components/looks-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -140,57 +142,6 @@ const ACCENT_LABELS: Record<Accent, string> = {
   indigo: "Indigo",
   violet: "Violet",
   fuchsia: "Fuchsia",
-};
-
-/**
- * Appearance settings that the root layout puts on <html> as data
- * attributes, keyed by preference. The form sets the attribute straight
- * away as well as saving, so a change shows at once instead of after the
- * server round trip; the refreshed layout then writes the same value.
- */
-const HTML_ATTRIBUTES: Partial<Record<keyof Preferences, string>> = {
-  typography: "data-typography",
-  ownWords: "data-own-words",
-  writingPaper: "data-writing-paper",
-  motion: "data-motion",
-  pageChange: "data-page-change",
-  tabChange: "data-tab-change",
-  celebration: "data-celebration",
-  coverArt: "data-covers",
-  accent: "data-accent",
-  corners: "data-corners",
-  cardStyle: "data-cards",
-  background: "data-background",
-  backgroundMotion: "data-background-motion",
-  coverTilt: "data-cover-tilt",
-  progressRibbon: "data-ribbon",
-  shelfWear: "data-shelf-wear",
-  dogEars: "data-dog-ears",
-  shelfWood: "data-shelf-wood",
-  giltEdges: "data-gilt-edges",
-  starFinish: "data-star-finish",
-  ratingStyle: "data-rating-style",
-  coverTone: "data-cover-tone",
-  dividers: "data-dividers",
-  rowEdges: "data-row-edges",
-  spacing: "data-spacing",
-  coverShadows: "data-cover-shadows",
-  bookBackdrop: "data-book-backdrop",
-  bookOpening: "data-book-opening",
-  cardGlide: "data-card-glide",
-  rollingNumbers: "data-rolling-numbers",
-  timeOfDay: "data-time-light",
-  finishPages: "data-finish-pages",
-  spineFill: "data-spine-fill",
-  inkStats: "data-ink-stats",
-};
-
-/** The face preferences, which go on <html> as an attribute and a custom
- *  property each (lib/fonts.ts applyFont). */
-const FONT_PREFS: Partial<Record<keyof Preferences, FontSlot>> = {
-  bodyFont: "body",
-  headingFont: "heading",
-  longTextFont: "long",
 };
 
 /** The accent colour swatches, one round button each. */
@@ -556,14 +507,20 @@ export function PreferencesForm({
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [, startTransition] = useTransition();
 
+  // A look worn from the palette menu, or undone, changes settings this
+  // form shows.
+  useEffect(() => {
+    function changed(e: Event) {
+      const patch = (e as CustomEvent<Partial<Preferences>>).detail;
+      if (patch) setPrefs((p) => ({ ...p, ...patch }));
+    }
+    window.addEventListener(PREFS_CHANGED_EVENT, changed);
+    return () => window.removeEventListener(PREFS_CHANGED_EVENT, changed);
+  }, []);
+
   function update(patch: Partial<Preferences>) {
     setPrefs((p) => ({ ...p, ...patch }));
-    for (const [key, value] of Object.entries(patch)) {
-      const attribute = HTML_ATTRIBUTES[key as keyof Preferences];
-      if (attribute) document.documentElement.setAttribute(attribute, String(value));
-      const slot = FONT_PREFS[key as keyof Preferences];
-      if (slot) applyFont(document.documentElement, slot, String(value), { ...prefs, ...patch });
-    }
+    mirrorPreferences(patch, prefs);
     setStatus("saving");
     startTransition(async () => {
       try {
@@ -615,6 +572,7 @@ export function PreferencesForm({
       content: (
         <>
           <StylePresets prefs={prefs} update={update} />
+          <LooksCard prefs={prefs} update={update} />
           <GroupCard title="Look" description="Your theme, the page round your books, the covers themselves and the text, one setting at a time.">
             <Section title="Theme" id="themes">
               <p className="text-sm text-muted-foreground">
