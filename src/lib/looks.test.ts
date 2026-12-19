@@ -11,7 +11,7 @@ import {
   readLookShareCode,
 } from "@/lib/looks";
 import { DEFAULT_PREFERENCES, cleanLookPrefs, cleanPreferencesPatch, lookOf, lookPatch, parsePreferences } from "@/lib/preferences";
-import { THEMES, parseThemeSetting } from "@/lib/themes";
+import { THEMES, parseThemeSetting, themeSettingIds } from "@/lib/themes";
 import { isWorn } from "@/lib/wear-look";
 import { ownThemeRefs } from "@/lib/own-themes";
 
@@ -23,7 +23,7 @@ describe("the gallery of looks", () => {
     for (const look of LOOK_GALLERY) {
       const setting = parseThemeSetting(look.theme);
       expect(setting, look.id).not.toBeNull();
-      const named = setting!.kind === "auto" ? [setting!.light, setting!.dark] : [setting!.id];
+      const named = themeSettingIds(setting!);
       for (const id of named) expect(ids.has(id), `${look.id}: ${id}`).toBe(true);
       // Every setting survives cleaning as it is: a font in a slot it
       // can't fill, or a value that's gone, would come back changed.
@@ -165,10 +165,10 @@ describe("sharing a look", () => {
     expect(readLookShareCode("MYREADS-LOOK-1:" + btoa(JSON.stringify({ theme: "light", prefs: [] })))).toBeNull();
   });
 
-  it("carries at most two own themes and a sane name", () => {
-    const many = Array.from({ length: 5 }, (_, i) => ({ ...ownTheme, id: `own-0000000${i}` }));
+  it("carries at most four own themes (one for each time of day) and a sane name", () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({ ...ownTheme, id: `own-0000000${i}` }));
     const read = readLookShareCode(lookShareCode({ name: "   ", theme: "light", prefs: {}, ownThemes: many }))!;
-    expect(read.ownThemes).toHaveLength(2);
+    expect(read.ownThemes).toHaveLength(4);
     expect(read.name).toBe("My look");
   });
 });

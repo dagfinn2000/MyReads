@@ -661,6 +661,11 @@ shared with anyone who isn't your friend.
 - Give one device a theme of its own, have the theme follow your device's
   light or dark mode, or give a part of the app (Stats, say) its own
   theme in Look > Theme.
+- **Themes that change by themselves**, from the top of the palette
+  menu: one for each time of day (morning, day, evening and night, by
+  your device's clock, fading slowly from one to the next), or one of
+  your favourites each day. See
+  [Choosing a theme](THEMES.md#choosing-a-theme).
 - **An accent colour** on top of any theme, for buttons, links, progress
   bars and focus rings (Look > Colours and page > Accent colour): one of
   nine, one that follows the season (leaf green in spring, sea blue in
@@ -706,8 +711,8 @@ Theme, or with the **+** under "Your own" in the palette menu.
   **twin** for the other mode in one tap, and the two can follow your
   device's light and dark mode together.
 - **Use it anywhere a theme goes.** Your themes come first in the
-  palette menu, and work with Match system, Only on this device and the
-  themes for parts of the app.
+  palette menu, and work with Light/dark, Clock, Only on this device and
+  the themes for parts of the app.
 - **Share it.** The copy button gives a code (it starts with
   `MYREADS-THEME`) that anyone can paste into their own theme studio.
 - Up to 24 themes. Deleting one that's in use switches back to Light or

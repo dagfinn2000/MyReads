@@ -1682,9 +1682,74 @@ export const THEME_BACKGROUNDS: Record<string, string> = Object.fromEntries(
  */
 export type ThemeSetting =
   | { kind: "fixed"; id: string }
-  | { kind: "auto"; light: string; dark: string };
+  | { kind: "auto"; light: string; dark: string }
+  | ({ kind: "clock" } & Record<ClockSlot, string>)
+  | { kind: "daily"; ids: string[] };
 
 export const DEFAULT_AUTO_THEMES = { light: "light", dark: "dark" } as const;
+
+/**
+ * Themes that change by themselves. "clock:<morning>:<day>:<evening>:<night>"
+ * wears one theme for each time of day, by the device's clock: morning from
+ * 6, day from 11, evening from 17 and night from 21 (scheduledThemeId).
+ * "daily:<id>,<id>,…" wears one of the list a day, in turn, changing at
+ * midnight; the palette menu makes it from the reader's favourites.
+ */
+export const CLOCK_SLOTS = ["morning", "day", "evening", "night"] as const;
+export type ClockSlot = (typeof CLOCK_SLOTS)[number];
+/** The hour each part of the day starts at. */
+export const CLOCK_HOURS: Record<ClockSlot, number> = { morning: 6, day: 11, evening: 17, night: 21 };
+export const MAX_DAILY_THEMES = 40;
+
+/**
+ * The theme a scheduled setting ("clock:…" or "daily:…") wears at `now`,
+ * or null for any other setting. Self-contained, like applyThemeSetting:
+ * the pre-paint script runs its source, so the hours are written out.
+ */
+export function scheduledThemeId(setting: string, now: Date): string | null {
+  if (setting.indexOf("clock:") === 0) {
+    const slots = setting.slice(6).split(":");
+    const hour = now.getHours();
+    return slots[hour < 6 ? 3 : hour < 11 ? 0 : hour < 17 ? 1 : hour < 21 ? 2 : 3] || null;
+  }
+  if (setting.indexOf("daily:") === 0) {
+    const ids = setting.slice(6).split(",");
+    // Days counted on the device's own calendar, so it changes at its
+    // midnight, and every device in one time zone agrees.
+    const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    return ids[day % ids.length] || null;
+  }
+  return null;
+}
+
+/** The ids a stored setting string names, unchecked. */
+export function rawSettingIds(raw: string): string[] {
+  const kind = /^(auto|clock|daily):/.exec(raw);
+  return kind ? raw.slice(kind[0].length).split(/[:,]/) : [raw];
+}
+
+/** Every theme a setting names. */
+export function themeSettingIds(setting: ThemeSetting): string[] {
+  switch (setting.kind) {
+    case "fixed":
+      return [setting.id];
+    case "auto":
+      return [setting.light, setting.dark];
+    case "clock":
+      return CLOCK_SLOTS.map((slot) => setting[slot]);
+    case "daily":
+      return setting.ids;
+  }
+}
+
+/** The theme a setting wears now, on this device. In the browser only. */
+export function themeShowingNow(setting: ThemeSetting, now = new Date()): string {
+  if (setting.kind === "fixed") return setting.id;
+  if (setting.kind === "auto") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? setting.dark : setting.light;
+  }
+  return scheduledThemeId(serializeThemeSetting(setting), now) ?? themeSettingIds(setting)[0];
+}
 
 /** Stored string → a setting whose ids all exist, or null. An auto pair
  *  has to be one light and one dark theme, or the switch would do
@@ -1702,11 +1767,52 @@ export function parseThemeSetting(
     if (mode(light) !== "light" || mode(dark) !== "dark") return null;
     return { kind: "auto", light, dark };
   }
+  if (raw.startsWith("clock:")) {
+    const ids = raw.slice(6).split(":");
+    if (ids.length !== CLOCK_SLOTS.length || !ids.every((id) => mode(id))) return null;
+    return { kind: "clock", morning: ids[0], day: ids[1], evening: ids[2], night: ids[3] };
+  }
+  if (raw.startsWith("daily:")) {
+    // Themes since gone drop out of the list; one left is just that theme.
+    const ids = [...new Set(raw.slice(6).split(","))].filter((id) => mode(id)).slice(0, MAX_DAILY_THEMES);
+    if (ids.length === 0) return null;
+    return ids.length === 1 ? { kind: "fixed", id: ids[0] } : { kind: "daily", ids };
+  }
   return mode(raw) ? { kind: "fixed", id: raw } : null;
 }
 
+/**
+ * A stored setting with any theme no longer there (an own theme deleted)
+ * put right: in a pair or at a time of day it becomes the default light or
+ * dark theme for its place, from a favourite a day it drops out. Null when
+ * nothing is left to wear (a single theme gone).
+ */
+export function repairThemeSetting(raw: string, own: OwnThemeRef[] = []): ThemeSetting | null {
+  const known = (id: string) => THEMES.some((t) => t.id === id) || own.some((t) => t.id === id);
+  const keep = (id: string, mode: "light" | "dark") => (known(id) ? id : DEFAULT_AUTO_THEMES[mode]);
+  if (raw.startsWith("auto:")) {
+    const [light = "", dark = ""] = raw.slice(5).split(":");
+    return parseThemeSetting(`auto:${keep(light, "light")}:${keep(dark, "dark")}`, own);
+  }
+  if (raw.startsWith("clock:")) {
+    const ids = raw.slice(6).split(":");
+    const modes = ["light", "light", "dark", "dark"] as const;
+    return parseThemeSetting(`clock:${modes.map((m, i) => keep(ids[i] ?? "", m)).join(":")}`, own);
+  }
+  return parseThemeSetting(raw, own);
+}
+
 export function serializeThemeSetting(setting: ThemeSetting): string {
-  return setting.kind === "auto" ? `auto:${setting.light}:${setting.dark}` : setting.id;
+  switch (setting.kind) {
+    case "fixed":
+      return setting.id;
+    case "auto":
+      return `auto:${setting.light}:${setting.dark}`;
+    case "clock":
+      return `clock:${CLOCK_SLOTS.map((slot) => setting[slot]).join(":")}`;
+    case "daily":
+      return `daily:${setting.ids.join(",")}`;
+  }
 }
 
 /** Where a page is in the app, as `data-section` on <html>: for the
@@ -1829,6 +1935,7 @@ export function applyThemeSetting(
   darkIds: string[],
   backgrounds: Record<string, string>,
   ownBackgroundIds: string[],
+  scheduled?: typeof scheduledThemeId,
 ): void {
   const root = document.documentElement;
   let id = setting;
@@ -1838,6 +1945,15 @@ export function applyThemeSetting(
     id = window.matchMedia("(prefers-color-scheme: dark)").matches ? pair[1] : pair[0];
   } else {
     root.removeAttribute("data-theme-auto");
+  }
+  // A theme that changes by itself: the one for now, and the setting kept
+  // on <html> so the clock (themeInit) can move it on.
+  const now = scheduled ? scheduled(setting, new Date()) : null;
+  if (now) {
+    root.setAttribute("data-theme-schedule", setting);
+    id = now;
+  } else {
+    root.removeAttribute("data-theme-schedule");
   }
   // A theme showing already, and this is another: nothing eases from the
   // old colours to the new ones (globals.css, "Theme changes"). Otherwise
@@ -1906,6 +2022,7 @@ function themeInit(
   sectionFor: typeof sectionOf,
   pageFor: typeof pageOf,
   pageTheme: typeof pageThemeSetting,
+  scheduled: typeof scheduledThemeId,
 ): void {
   try {
     const root = document.documentElement;
@@ -1922,7 +2039,7 @@ function themeInit(
       if (ref[1] === "d") darkIds.push(ref[0]);
     }
     const auto = root.getAttribute("data-theme-auto");
-    let account = auto ? "auto:" + auto : root.getAttribute("data-theme");
+    let account = auto ? "auto:" + auto : root.getAttribute("data-theme-schedule") || root.getAttribute("data-theme");
     let device: string | null = null;
     try {
       // localStorage can throw in some privacy modes.
@@ -1933,7 +2050,12 @@ function themeInit(
     // A setting naming a theme that no longer exists is passed over.
     const known = function (setting: string | null) {
       if (!setting) return false;
-      const ids = setting.indexOf("auto:") === 0 ? setting.slice(5).split(":") : [setting];
+      const ids =
+        setting.indexOf("auto:") === 0 || setting.indexOf("clock:") === 0
+          ? setting.slice(setting.indexOf(":") + 1).split(":")
+          : setting.indexOf("daily:") === 0
+            ? setting.slice(6).split(",")
+            : [setting];
       return ids.every(function (id) {
         return Object.prototype.hasOwnProperty.call(backgrounds, id);
       });
@@ -1951,12 +2073,13 @@ function themeInit(
       darkIds,
       backgrounds,
       ownBackgroundIds,
+      scheduled,
     );
     window
       .matchMedia("(prefers-color-scheme: dark)")
       .addEventListener("change", function () {
         const pair = root.getAttribute("data-theme-auto");
-        if (pair) apply("auto:" + pair, darkIds, backgrounds, ownBackgroundIds);
+        if (pair) apply("auto:" + pair, darkIds, backgrounds, ownBackgroundIds, scheduled);
       });
     // The Linux desktops draw their text in faces of their own, which the
     // page doesn't preload (every other theme would pay for them). Asked
@@ -1995,7 +2118,7 @@ export const THEME_INIT_SCRIPT = `(${themeInit.toString()})(${[
   OWN_BACKGROUND_IDS,
 ]
   .map((value) => JSON.stringify(value))
-  .join(",")},${applyThemeSetting.toString()},${sectionOf.toString()},${pageOf.toString()},${pageThemeSetting.toString()});`;
+  .join(",")},${applyThemeSetting.toString()},${sectionOf.toString()},${pageOf.toString()},${pageThemeSetting.toString()},${scheduledThemeId.toString()});`;
 
 /**
  * The theme setting the page in `section` should show now
@@ -2006,7 +2129,20 @@ export function pageThemeChange(section: string): string | null {
   const root = document.documentElement;
   const next = pageThemeSetting(section, root.getAttribute("data-theme-parts"), PART_OF_SECTION);
   const auto = root.getAttribute("data-theme-auto");
-  return next === (auto ? "auto:" + auto : root.getAttribute("data-theme")) ? null : next;
+  const showing = auto ? "auto:" + auto : root.getAttribute("data-theme-schedule") || root.getAttribute("data-theme");
+  return next === showing ? null : next;
+}
+
+/**
+ * Moves a theme that changes by itself on, if its time has come: for a
+ * clock that ticks while the page stays open (components/theme-clock.tsx).
+ */
+export function moveScheduledThemeOn(now = new Date()): void {
+  const root = document.documentElement;
+  const setting = root.getAttribute("data-theme-schedule");
+  if (!setting || root.hasAttribute("data-theme-preview")) return;
+  const id = scheduledThemeId(setting, now);
+  if (id && id !== root.getAttribute("data-theme")) applyTheme(setting);
 }
 
 /**
@@ -2063,7 +2199,7 @@ export function themeTables(): {
 /** applyThemeSetting with the tables above. In the browser only. */
 export function applyTheme(setting: string): void {
   const { darkIds, backgrounds, ownBackgroundIds } = themeTables();
-  applyThemeSetting(setting, darkIds, backgrounds, ownBackgroundIds);
+  applyThemeSetting(setting, darkIds, backgrounds, ownBackgroundIds, scheduledThemeId);
 }
 
 /** The reader's part themes, checked: a part's setting that doesn't parse

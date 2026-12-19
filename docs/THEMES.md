@@ -39,7 +39,7 @@ Finding one among 204:
   the keyboard, press **F** on any swatch.
 - **Lately.** The last eight themes you picked on this device.
 - **Surprise me.** The dice button picks one at random, from your
-  search if you typed one (with Match system on, one for the mode
+  search if you typed one (with Light/dark on, one for the mode
   showing).
 - Trying themes on can be turned off with the eye button beside the
   search box, on each device. Phones never try on: a tap picks.
@@ -52,9 +52,19 @@ Good to know:
   phone and computer you sign in on gets it too. To give one device a
   theme of its own, turn on **Only on this device** at the top of the
   palette menu.
-- **One light and one dark.** Turn on **Match system light/dark** in the
-  palette menu, then pick one light and one dark theme. MyReads switches
-  between them when your device does.
+- **Themes that change by themselves.** The four buttons at the top of
+  the palette menu say how your theme changes:
+  - **One**: the theme you pick, always.
+  - **Light/dark**: pick one light and one dark theme, and MyReads
+    switches between them when your device does.
+  - **Clock**: a theme for each time of day, by your device's clock:
+    morning from 6, day from 11, evening from 17 and night from 21. Tap a
+    part of the day, then a theme for it (after each pick the next part
+    of the day is ready for its own). When the time comes the page fades
+    slowly to the next one, even if you leave it open.
+  - **Daily**: one of your favourites each day, in turn, changing at
+    midnight. Star or unstar a theme to change the list; it needs two or
+    more.
 - **Your own accent colour.** Look > Colours and page > Accent colour
   puts a colour of your choice on top of any theme, or one that follows
   the season or the cover of the book you're reading.

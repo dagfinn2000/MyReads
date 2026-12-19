@@ -371,9 +371,9 @@ export function readLookShareCode(raw: string): SharedLook | null {
     if (typeof o.theme !== "string" || !o.prefs || typeof o.prefs !== "object" || Array.isArray(o.prefs)) return null;
     return {
       name: cleanLookName(o.name),
-      theme: o.theme.slice(0, 100),
+      theme: o.theme.slice(0, 1200),
       prefs: o.prefs as Record<string, unknown>,
-      ownThemes: Array.isArray(o.ownThemes) ? (o.ownThemes as SharedLook["ownThemes"]).slice(0, 2) : [],
+      ownThemes: Array.isArray(o.ownThemes) ? (o.ownThemes as SharedLook["ownThemes"]).slice(0, 4) : [],
     };
   } catch {
     return null;

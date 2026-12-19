@@ -10537,6 +10537,13 @@ html.tab-fade::view-transition-new(root) {
   animation-duration: 0.22s;
   animation-timing-function: ease-out;
 }
+/* A theme that changes by itself (components/theme-clock.tsx) fades
+   slowly from one to the next, like the light going. */
+html.theme-dusk::view-transition-old(root),
+html.theme-dusk::view-transition-new(root) {
+  animation-duration: 1.8s;
+  animation-timing-function: ease-in-out;
+}
 @keyframes tab-in {
   from {
     opacity: 0;

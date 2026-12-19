@@ -24,7 +24,7 @@ import {
 } from "@/lib/own-themes";
 import { cleanLookPrefs, lookOf, type Preferences } from "@/lib/preferences";
 import { ownAccentShades } from "@/lib/own-look-style";
-import { DARK_THEME_IDS, parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
+import { DARK_THEME_IDS, parseThemeSetting, serializeThemeSetting, themeSettingIds } from "@/lib/themes";
 import { chosenThemeValue, showOwnThemesNow } from "@/lib/theme-choice";
 import { isWorn, wearLook, type WornLook } from "@/lib/wear-look";
 import { cn } from "@/lib/utils";
@@ -115,7 +115,8 @@ export function LookPreview({ theme, prefs, own }: { theme: string; prefs: Parti
   const refs = ownThemeRefs(own);
   const setting = parseThemeSetting(theme, refs);
   const isDark = (id: string) => DARK_THEME_IDS.includes(id) || refs.some((r) => r.id === id && r.mode === "dark");
-  const sides = !setting ? [] : setting.kind === "auto" ? [setting.light, setting.dark] : [setting.id];
+  // A theme that changes by itself shows its first two.
+  const sides = !setting ? [] : [...new Set(themeSettingIds(setting))].slice(0, 2);
   return (
     <div
       aria-hidden
@@ -238,7 +239,8 @@ export function LooksCard({
   async function copy(look: SavedLook) {
     // The reader's own themes the look wears go along, so it can be worn
     // elsewhere.
-    const ids = look.theme.startsWith("auto:") ? look.theme.slice(5).split(":") : [look.theme];
+    const setting = parseThemeSetting(look.theme, ownThemeRefs(prefs.ownThemes));
+    const ids = setting ? themeSettingIds(setting) : [];
     const ownThemes = prefs.ownThemes.filter((t) => ids.includes(t.id));
     try {
       await navigator.clipboard.writeText(

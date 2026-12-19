@@ -7,12 +7,17 @@ import { ChevronRight, MonitorSmartphone, Palette, Shirt, SunMoon } from "lucide
 import { OPEN_THEME_PICKER_EVENT } from "@/lib/theme-picker-event";
 import { motionAllowed } from "@/lib/motion";
 import {
+  CLOCK_SLOTS,
   DEFAULT_AUTO_THEMES,
   PART_OF_SECTION,
   parseThemeSetting,
+  rawSettingIds,
+  themeShowingNow,
+  type ClockSlot,
   type ThemeDef,
   type ThemeSetting,
 } from "@/lib/themes";
+import { SLOT_LABELS, ThemeChanges, slotNow, type ThemeChangeMode } from "@/components/theme-changes";
 import {
   endThemePreview,
   keepThemePreview,
@@ -68,6 +73,7 @@ import type { SavedLook } from "@/lib/looks";
 const WATCHED = [
   "data-theme",
   "data-theme-auto",
+  "data-theme-schedule",
   "data-theme-account",
   "data-theme-device",
   "data-theme-parts",
@@ -112,10 +118,7 @@ function randomOf<T>(list: T[]): T | undefined {
 }
 
 /** Which theme of a setting shows right now. */
-function showing(setting: ThemeSetting): string {
-  if (setting.kind === "fixed") return setting.id;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? setting.dark : setting.light;
-}
+const showing = (setting: ThemeSetting): string => themeShowingNow(setting);
 
 /**
  * Runs `change` (the theme switch) inside a view transition that reveals
@@ -222,7 +225,7 @@ function LooksRow({
 }) {
   const prefs = usePreferences();
   const swatchOf = (theme: string) => {
-    const id = theme.startsWith("auto:") ? theme.split(":")[1] : theme;
+    const id = rawSettingIds(theme)[0];
     return themes.find((t) => t.id === id)?.swatch;
   };
   return (
@@ -297,11 +300,15 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
   // This browser's, read as the menu opens.
   const [recent, setRecent] = useState<string[]>([]);
   const [tryOn, setTryOnState] = useState(true);
+  // With a theme for each time of day: the part of the day a pick fills.
+  const [slot, setSlot] = useState<ClockSlot>("morning");
+  const clock = current?.kind === "clock" ? current : null;
 
   function openChange(next: boolean) {
     if (next) {
       setRecent(recentThemes());
       setTryOnState(tryOnWanted());
+      setSlot(slotNow());
     }
     setOpen(next);
   }
@@ -334,7 +341,11 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
     rememberTheme(theme.id);
     setRecent(recentThemes());
     if (auto) apply({ ...auto, [theme.mode]: theme.id });
-    else apply({ kind: "fixed", id: theme.id });
+    else if (clock) {
+      apply({ ...clock, [slot]: theme.id });
+      // On to the next part of the day, for picking all four in a row.
+      setSlot(CLOCK_SLOTS[(CLOCK_SLOTS.indexOf(slot) + 1) % CLOCK_SLOTS.length]);
+    } else apply({ kind: "fixed", id: theme.id });
   }
 
   /** One of `pool` at random: not the one showing, and with Match system
@@ -353,22 +364,32 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
       : [...favourites, theme.id].slice(-MAX_FAVOURITE_THEMES);
     setStarred(next);
     savePreferences({ favouriteThemes: next }).catch(reportSaveFailure);
+    // A favourite a day goes through the favourites as they are now.
+    if (current?.kind === "daily") {
+      const kept = next.filter((id) => all.some((t) => t.id === id));
+      apply(kept.length >= 2 ? { kind: "daily", ids: kept } : { kind: "fixed", id: showing(current) });
+    }
   }
 
-  function toggleAuto() {
+  /** How the theme changes, starting from what shows now. */
+  function changeMode(mode: ThemeChangeMode) {
     const applied = current ? showing(current) : "light";
-    if (auto) {
-      // Back to one fixed theme: keep whichever one is showing right now.
-      apply({ kind: "fixed", id: applied });
-      return;
+    const appliedMode = all.find((t) => t.id === applied)?.mode;
+    // The theme in use, and a partner of the other kind: the other side
+    // of a pair, or the default.
+    const light = auto ? auto.light : appliedMode === "light" ? applied : DEFAULT_AUTO_THEMES.light;
+    const dark = auto ? auto.dark : appliedMode === "dark" ? applied : DEFAULT_AUTO_THEMES.dark;
+    if (mode === "fixed") apply({ kind: "fixed", id: applied });
+    else if (mode === "auto") apply({ kind: "auto", light, dark });
+    else if (mode === "clock") {
+      // Light themes for the morning and day, dark ones for the evening
+      // and night, to start with; then the part of the day it is now.
+      apply({ kind: "clock", morning: light, day: light, evening: dark, night: dark });
+      setSlot(slotNow());
+    } else {
+      const ids = favourites.filter((id) => all.some((t) => t.id === id));
+      if (ids.length >= 2) apply({ kind: "daily", ids });
     }
-    // The theme in use takes its own slot; the other starts at the default.
-    const mode = all.find((t) => t.id === applied)?.mode;
-    apply({
-      kind: "auto",
-      light: mode === "light" ? applied : DEFAULT_AUTO_THEMES.light,
-      dark: mode === "dark" ? applied : DEFAULT_AUTO_THEMES.dark,
-    });
   }
 
   /** On: this device starts from the theme it shows now, which stays
@@ -379,14 +400,24 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
   }
 
   const isSelected = (t: ThemeDef) =>
-    auto ? auto[t.mode] === t.id : current?.kind === "fixed" && current.id === t.id;
+    auto
+      ? auto[t.mode] === t.id
+      : clock
+        ? clock[slot] === t.id
+        : current?.kind === "daily"
+          ? current.ids.includes(t.id)
+          : current?.kind === "fixed" && current.id === t.id;
 
   const nameOf = (id: string) => all.find((t) => t.id === id)?.name ?? id;
   const caption = !current
     ? ""
     : current.kind === "auto"
       ? `${nameOf(current.light)} and ${nameOf(current.dark)}`
-      : nameOf(current.id);
+      : current.kind === "clock"
+        ? `${SLOT_LABELS[slot]}: ${nameOf(current[slot])}`
+        : current.kind === "daily"
+          ? `Today: ${nameOf(showing(current))}`
+          : nameOf(current.id);
 
   return (
     <Popover open={open} onOpenChange={openChange}>
@@ -415,12 +446,14 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
         className="max-h-(--radix-popover-content-available-height) overflow-y-auto"
       >
         <div className="-mx-1.5 -mt-1.5 mb-2 grid gap-0.5 border-b pb-2">
-          <SwitchRow
-            icon={SunMoon}
-            label="Match system light/dark"
-            hint="Pick one light and one dark theme below."
-            checked={!!auto}
-            onClick={toggleAuto}
+          <ThemeChanges
+            current={current}
+            themes={all}
+            favourites={favourites}
+            slot={slot}
+            onSlot={setSlot}
+            onMode={changeMode}
+            today={current?.kind === "daily" ? showing(current) : null}
           />
           <SwitchRow
             icon={MonitorSmartphone}
@@ -470,7 +503,9 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
               ? {
                   favourites,
                   onFavourite: toggleFavourite,
-                  current: (current && all.find((t) => t.id === showing(current))) ?? null,
+                  // The one the caption names: with the time of day, the
+                  // part of the day being picked for.
+                  current: (current && all.find((t) => t.id === (clock ? clock[slot] : showing(current)))) ?? null,
                   recent,
                   tryOn,
                   onTryOn: (on) => {

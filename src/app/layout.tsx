@@ -49,7 +49,9 @@ import {
   THEME_SCENES,
   THEMES,
   parseThemeSetting,
+  serializeThemeSetting,
 } from "@/lib/themes";
+import { ThemeClock } from "@/components/theme-clock";
 import { ownThemeRefs, ownThemeRefsAttribute, ownThemesCss } from "@/lib/own-themes";
 
 // The app's own face. Its variable feeds --font-sans (globals.css), which a
@@ -190,7 +192,11 @@ export default async function RootLayout({
       ? { "data-theme": setting.id }
       : setting?.kind === "auto"
         ? { "data-theme-auto": `${setting.light}:${setting.dark}` }
-        : {};
+        : setting
+          ? // A theme that changes by itself: the pre-paint script picks
+            // the one for now by the device's clock.
+            { "data-theme-schedule": serializeThemeSetting(setting) }
+          : {};
   const dark =
     setting?.kind === "fixed" &&
     (DARK_THEME_IDS.includes(setting.id) || ownRefs.some((t) => t.id === setting.id && t.mode === "dark"));
@@ -328,6 +334,7 @@ export default async function RootLayout({
             from the page once it's read, so hydration mustn't compare it. */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} suppressHydrationWarning />
         {fontFiles?.css && <style data-picked-fonts="" dangerouslySetInnerHTML={{ __html: fontFiles.css }} />}
+        <ThemeClock />
         <BackgroundScene
           background={
             (setting?.kind === "fixed" && THEME_SCENES[setting.id]) || (prefs?.background ?? "plain")

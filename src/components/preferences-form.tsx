@@ -568,9 +568,10 @@ export function PreferencesForm({
           <GroupCard title="Look" description="Your theme, the page round your books, the covers themselves and the text, one setting at a time.">
             <Section title="Theme" id="themes">
               <p className="text-sm text-muted-foreground">
-                Choose a theme from the palette button in the top bar. Turn on
-                “Match system light/dark” there to have it follow your device, or
-                “Only on this device” to give this phone or computer a theme of
+                Choose a theme from the palette button in the top bar. The buttons
+                at its top have it follow your device’s light and dark, change
+                with the time of day, or wear a different favourite each day;
+                “Only on this device” gives this phone or computer a theme of
                 its own.
               </p>
               <OwnThemesForm
