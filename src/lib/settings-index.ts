@@ -136,7 +136,7 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Corners", section: "Colours and page", hint: "Most themes are rounded; a few, like Terminal and Mondrian, are square." },
   { label: "Cards", section: "Colours and page", hint: "Frosted lets the background show through, softly blurred." },
   { label: "Light through the day", section: "Colours and page", hint: "Rain, snow, stars, aurora, ripples, the scene themes and the reading room warm up around sunrise and sunset and dim at night, by the clock where you are. Sky has its own.", aka: ["time of day", "daylight"] },
-  { label: "Behind a book’s page", section: "Colours and page" },
+  { label: "Behind a book’s page", section: "Colours and page", hint: "A soft wash of the cover’s colours behind the top of a book’s page, or the whole page in its cover’s colours.", aka: ["cover colours", "book colours", "book page theme", "backdrop", "wash"] },
   { label: "Animations", section: "Motion", hint: "Always off when your device asks for reduced motion.", aka: ["motion", "reduce motion"] },
   { label: "Moving between pages", section: "Motion", hint: "Going to another page from the top bar.", aka: ["page turn"] },
   { label: "Switching tabs", section: "Motion", hint: "The library’s status tabs, shelves and saved views, the periods on Stats and the two ways to add a book." },

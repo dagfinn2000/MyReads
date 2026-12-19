@@ -777,6 +777,16 @@ text size. They're in Look > Looks, and in the palette menu.
   and kept on your server like an uploaded cover, shows only while you're
   signed in, and goes into backups.
 - A theme with a picture of its own shows it instead of your background.
+- **Book pages in their covers' colours.** Look > Colours and page >
+  Behind a book's page has three choices: a soft wash of the cover's
+  colours across the top of the page (as MyReads comes), **its cover's
+  colours, all through**, or nothing. All through, each book's page takes
+  its page colour, cards, text and accent from its cover, the way the
+  theme studio makes a theme from a cover, in a light and a dark version
+  to match your theme, every colour kept easy to read. A book without a
+  cover image uses the colour its cover is drawn in. The palette menu's
+  try-on still shows on a book's page, and a theme you pick there shows
+  at once; the next book you open is in its cover's colours again.
 - **Soft row edges.** Rows that scroll sideways (a series' books, More
   like this, Up next's covers, the reading calendar on a phone) fade out
   at an end where there's more to scroll to, instead of cutting a cover
@@ -896,7 +906,7 @@ one go:
 | Look | Style | The five styles above |
 | | Looks | Whole looks in one go: the gallery, your saved looks, and codes to share them |
 | | Theme | Your own themes and the theme studio, and a theme for each part of the app |
-| | Colours and page | Accent colour, background, cards, corners, spacing, dividers, rows that scroll sideways, light through the day, weather, and a wash of the cover's colours behind a book's page |
+| | Colours and page | Accent colour, background, cards, corners, spacing, dividers, rows that scroll sideways, light through the day, weather, and a book's page in its cover's colours |
 | | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, bookcases, shelf wear, dog-ears, gilt edges, rating stars, bookplates, wax seals, cover shadows |
 | | Text | Text size, fonts, book typography, your own words in handwriting, ruled writing boxes |
 | | Your own CSS | Styles of your own |

@@ -189,7 +189,7 @@ export const CARD_STYLES = ["flat", "raised", "frosted"] as const;
 
 /** Behind the top of a book's page: a soft wash of its cover's colours, or
  *  nothing. */
-export const BOOK_BACKDROPS = ["cover", "plain"] as const;
+export const BOOK_BACKDROPS = ["cover", "colours", "plain"] as const;
 
 /** A texture behind the pages (globals.css draws each one). Rain, snow,
  *  stars, aurora and ripples move gently (components/background-scene.tsx);
