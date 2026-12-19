@@ -641,6 +641,10 @@ shared with anyone who isn't your friend.
 - 204 themes, as many dark as light, plus a Silly set. Pick one with the
   palette button in the top bar. **[THEMES.md](THEMES.md) describes every
   one of them** and how to choose.
+- **Finding one:** search the palette menu by name, colour or kind ("dark
+  green", "glass"), star favourites to keep them at the top, find the
+  last few you picked under Lately, or let the dice pick. Resting the
+  pointer on a theme tries it on the whole page.
 - Forty of them restyle the whole app: Desktop 95 turns every page into a
   window on a teal desktop, Terminal into a green screen, Newsprint into
   a broadsheet.

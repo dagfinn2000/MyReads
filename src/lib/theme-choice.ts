@@ -2,9 +2,11 @@ import { saveTheme } from "@/lib/actions/theme";
 import { reportSaveFailure } from "@/lib/save-failure";
 import {
   DEVICE_THEME_STORAGE_KEY,
+  PART_OF_SECTION,
   THEME_STORAGE_KEY,
   applyTheme,
   pageThemeChange,
+  pageThemeSetting,
   parseThemeSetting,
   serializeThemeSetting,
   type ThemeSetting,
@@ -101,4 +103,59 @@ export function showOwnThemesNow(themes: OwnTheme[]) {
   const root = document.documentElement;
   if (themes.length > 0) root.setAttribute("data-own-themes", ownThemeRefsAttribute(themes));
   else root.removeAttribute("data-own-themes");
+}
+
+/* ── Trying themes on, and the ones worn lately ─────────────────────────── */
+
+const RECENT_KEY = "myreads-recent-themes";
+const TRY_ON_KEY = "myreads-theme-try-on";
+export const MAX_RECENT_THEMES = 8;
+
+/** The themes picked lately in this browser, newest first. */
+export function recentThemes(): string[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string").slice(0, MAX_RECENT_THEMES) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberTheme(id: string): void {
+  store(RECENT_KEY, JSON.stringify([id, ...recentThemes().filter((x) => x !== id)].slice(0, MAX_RECENT_THEMES)));
+}
+
+/** Whether the palette menu shows a theme on the page while it's pointed
+ *  at. On unless turned off, in this browser. */
+export function tryOnWanted(): boolean {
+  try {
+    return localStorage.getItem(TRY_ON_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function setTryOn(on: boolean): void {
+  store(TRY_ON_KEY, on ? null : "off");
+}
+
+/** Shows theme `id` on the page for now, without choosing it: the whole
+ *  theme, as picking it would. endThemePreview puts back what's chosen. */
+export function previewTheme(id: string): void {
+  document.documentElement.setAttribute("data-theme-preview", id);
+  applyTheme(id);
+}
+
+/** Puts back the page's chosen theme after previewTheme. */
+export function endThemePreview(): void {
+  const root = document.documentElement;
+  if (!root.hasAttribute("data-theme-preview")) return;
+  root.removeAttribute("data-theme-preview");
+  applyTheme(pageThemeSetting(root.getAttribute("data-section") ?? "", root.getAttribute("data-theme-parts"), PART_OF_SECTION));
+}
+
+/** Keeps what a preview shows, as the theme was just picked: the page
+ *  then only changes if the pick shows something else. */
+export function keepThemePreview(): void {
+  document.documentElement.removeAttribute("data-theme-preview");
 }
