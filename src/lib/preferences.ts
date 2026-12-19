@@ -401,6 +401,24 @@ export const HIDEABLE_STATS = [
   "quote",
 ] as const;
 
+/** The Stats page's cards by name, for Account and for arranging them on
+ *  the page. */
+export const STATS_CARD_LABELS: Record<(typeof HIDEABLE_STATS)[number], string> = {
+  goal: "Reading goal",
+  challenges: "Challenges",
+  heatmap: "Reading days calendar",
+  versus: "This year against last",
+  habits: "Reading habits",
+  pile: "Your to-read pile",
+  ratings: "Ratings",
+  perYear: "Books read per year",
+  tags: "Genres & tags",
+  moods: "Moods",
+  formats: "Formats",
+  stopped: "Why you stopped",
+  quote: "From your quotes",
+};
+
 /** What "Copy subjects from the catalogue as tags" does: nothing, only the
  *  subjects that match a tag already in the library, or every subject. */
 export const IMPORT_TAGS_MODES = ["off", "known", "all"] as const;
@@ -707,6 +725,9 @@ export type Preferences = {
    *  screen. */
   keyboardShortcuts: boolean;
   hiddenStats: HideableStat[];
+  /** The Stats page's cards in the reader's order, every one of them
+   *  (hidden ones too, so they come back where they were). */
+  statsOrder: HideableStat[];
   /** SavedView id the library opens on. Empty = the plain library. */
   defaultViewId: string;
 
@@ -938,6 +959,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   shownNav: [],
   keyboardShortcuts: true,
   hiddenStats: [],
+  statsOrder: [...HIDEABLE_STATS],
   defaultViewId: "",
   pickOnlyHave: false,
   pickNextInSeries: false,
@@ -1201,6 +1223,12 @@ function parseBookPageCards(value: unknown): BookPageCard[] {
   return [...listed, ...BOOK_PAGE_CARDS.filter((c) => !listed.includes(c))];
 }
 
+/** Every Stats card once: the stored order, then any left out. */
+function parseStatsOrder(value: unknown): HideableStat[] {
+  const listed = pickList(HIDEABLE_STATS, value);
+  return [...listed, ...HIDEABLE_STATS.filter((c) => !listed.includes(c))];
+}
+
 /** Every top-bar link once, the same way: the stored order first, then any
  *  link it leaves out (one added in a later version, say) in default order. */
 function parseNavOrder(value: unknown): NavItem[] {
@@ -1311,6 +1339,7 @@ export function parsePreferences(raw: unknown): Preferences {
     shownNav: pickList(OPTIONAL_NAV, obj.shownNav),
     keyboardShortcuts: bool(obj.keyboardShortcuts, d.keyboardShortcuts),
     hiddenStats: pickList(HIDEABLE_STATS, obj.hiddenStats),
+    statsOrder: parseStatsOrder(obj.statsOrder),
     defaultViewId:
       typeof obj.defaultViewId === "string" && obj.defaultViewId.length <= 64
         ? obj.defaultViewId
