@@ -8,6 +8,7 @@ import {
   pageThemeChange,
   parseThemeSetting,
   serializeThemeSetting,
+  themeSettingIds,
   type PartThemes,
   type ThemeDef,
   type ThemePart,
@@ -126,7 +127,8 @@ function PartTheme({
   const { all, refs } = useAllThemes();
   const setting = parseThemeSetting(value, refs);
   // A pair shows as its light theme with the dark one second.
-  const first = setting ? (setting.kind === "fixed" ? setting.id : setting.light) : SAME;
+  // (A part's theme is one or a pair; anything else shows its first.)
+  const first = setting ? (setting.kind === "auto" ? setting.light : themeSettingIds(setting)[0]) : SAME;
   const second = setting?.kind === "auto" ? setting.dark : ONE;
   const firstMode = all.find((t) => t.id === first)?.mode;
   const otherMode = firstMode === "light" ? "dark" : "light";

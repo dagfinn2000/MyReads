@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { cleanPreferencesPatch, parsePreferences, type Preferences } from "@/lib/preferences";
 import { ownThemeRefs, type OwnTheme } from "@/lib/own-themes";
-import { DEFAULT_AUTO_THEMES, parsePartThemes, parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
+import { parsePartThemes, parseThemeSetting, repairThemeSetting, serializeThemeSetting } from "@/lib/themes";
 import { forgetLostStatuses } from "@/lib/status-keys";
 import { forgetLostFieldValues } from "@/lib/field-values";
 import { forgetLostMoods } from "@/lib/mood-keys";
@@ -79,16 +79,10 @@ async function forgetLostOwnThemes(userId: string, ownThemes: OwnTheme[]): Promi
   });
   if (!user) return;
   const refs = ownThemeRefs(ownThemes);
-  if (user.theme && !parseThemeSetting(user.theme, refs)) {
-    let theme: string | null = null;
-    if (user.theme.startsWith("auto:")) {
-      const [light, dark] = user.theme.slice(5).split(":");
-      const keep = (id: string, mode: "light" | "dark") =>
-        parseThemeSetting(id, refs) ? id : DEFAULT_AUTO_THEMES[mode];
-      const setting = parseThemeSetting(`auto:${keep(light, "light")}:${keep(dark, "dark")}`, refs);
-      theme = setting ? serializeThemeSetting(setting) : null;
-    }
-    await prisma.user.update({ where: { id: userId }, data: { theme } });
+  const before = user.theme ? parseThemeSetting(user.theme, refs) : null;
+  if (user.theme && (!before || serializeThemeSetting(before) !== user.theme)) {
+    const setting = repairThemeSetting(user.theme, refs);
+    await prisma.user.update({ where: { id: userId }, data: { theme: setting ? serializeThemeSetting(setting) : null } });
   }
   const raw = (user.preferences as Record<string, unknown> | null)?.partThemes;
   if (raw && typeof raw === "object") {

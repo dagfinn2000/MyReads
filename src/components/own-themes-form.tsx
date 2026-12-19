@@ -14,7 +14,7 @@ import {
   twinName,
   type OwnTheme,
 } from "@/lib/own-themes";
-import { DEFAULT_AUTO_THEMES, parseThemeSetting } from "@/lib/themes";
+import { parseThemeSetting, repairThemeSetting, themeSettingIds } from "@/lib/themes";
 import { chooseTheme, chosenThemeValue, showOwnThemesNow, showPageTheme, storeThemeSetting } from "@/lib/theme-choice";
 import { Button } from "@/components/ui/button";
 import { ColourStrip, ThemeStudio } from "@/components/theme-studio";
@@ -86,16 +86,13 @@ export function OwnThemesForm({
     if (editing && editing !== "new" && editing.id === theme.id) setEditing(null);
     // The theme stops being worn here at once; the server does the same for
     // the account and the parts of the app (actions/preferences.ts).
-    if (chosenThemeValue().split(":").includes(theme.id)) {
-      const value = chosenThemeValue();
-      if (value.startsWith("auto:")) {
-        const [light, dark] = value.slice(5).split(":");
-        storeThemeSetting({
-          kind: "auto",
-          light: light === theme.id ? DEFAULT_AUTO_THEMES.light : light,
-          dark: dark === theme.id ? DEFAULT_AUTO_THEMES.dark : dark,
-        });
-      } else storeThemeSetting({ kind: "fixed", id: ownThemeMode(theme) === "dark" ? "dark" : "light" });
+    const value = chosenThemeValue();
+    const worn = parseThemeSetting(value, ownThemeRefs(themes));
+    if (worn && themeSettingIds(worn).includes(theme.id)) {
+      const left = ownThemeRefs(themes.filter((t) => t.id !== theme.id));
+      storeThemeSetting(
+        repairThemeSetting(value, left) ?? { kind: "fixed", id: ownThemeMode(theme) === "dark" ? "dark" : "light" },
+      );
     }
     showPageTheme();
   }
@@ -130,8 +127,7 @@ export function OwnThemesForm({
 
   const refs = ownThemeRefs(themes);
   const setting = parseThemeSetting(chosen, refs);
-  const inUse = (id: string) =>
-    setting?.kind === "fixed" ? setting.id === id : setting?.kind === "auto" ? setting.light === id || setting.dark === id : false;
+  const inUse = (id: string) => (setting ? themeSettingIds(setting).includes(id) : false);
   const savedTheme = saved ? themes.find((t) => t.id === saved.id) : null;
   const twinSource = saved?.twinOf ? themes.find((t) => t.id === saved.twinOf) : null;
 
@@ -141,7 +137,7 @@ export function OwnThemesForm({
         <p className="text-sm font-medium">Your own themes</p>
         <p className="text-xs text-muted-foreground">
           Make a theme from four colours, a book’s cover or a photo. Yours come first in the palette menu and work
-          wherever a theme does: with Match system, on one device, or for one part of the app.
+          wherever a theme does: with your device’s light and dark, by the time of day, on one device, or for one part of the app.
         </p>
       </div>
 

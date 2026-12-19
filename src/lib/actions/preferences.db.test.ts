@@ -73,6 +73,23 @@ describe("own themes", () => {
     await savePreferences({ ownThemes: [] });
     expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).theme).toBeNull();
   });
+
+  it("puts a theme that changes by itself right when one of its themes is deleted", async () => {
+    const theme = async () => (await prisma.user.findUniqueOrThrow({ where: { id: userId } })).theme;
+    await savePreferences({ ownThemes: [light, dark] });
+    await saveTheme("clock:own-light001:pebble:own-dark0001:own-dark0001");
+    expect(await theme()).toBe("clock:own-light001:pebble:own-dark0001:own-dark0001");
+    await savePreferences({ ownThemes: [light] });
+    // Evening and night go back to the default dark theme.
+    expect(await theme()).toBe("clock:own-light001:pebble:dark:dark");
+
+    await savePreferences({ ownThemes: [light, dark] });
+    await saveTheme("daily:own-dark0001,dracula,own-light001");
+    await savePreferences({ ownThemes: [dark] });
+    expect(await theme()).toBe("daily:own-dark0001,dracula");
+    await savePreferences({ ownThemes: [] });
+    expect(await theme()).toBe("dracula");
+  });
 });
 
 describe("looks", () => {
