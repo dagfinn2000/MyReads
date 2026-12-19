@@ -28,7 +28,9 @@ export function AnswerBorrowAsk({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const what = title ? ` ${title}` : "";
+  // The buttons' names start with what they say, so a reader who speaks to
+  // their computer can say "Lend it" (WCAG 2.5.3, label in name).
+  const what = title ? `: ${title}` : "";
   return (
     <span className="grid justify-items-end gap-1">
       <span className="flex gap-2">
@@ -36,7 +38,7 @@ export function AnswerBorrowAsk({
           <Button
             size="sm"
             disabled={pending}
-            aria-label={`Lend${what} to ${username}`}
+            aria-label={`Lend it to ${username}${what}`}
             onClick={() =>
               startTransition(async () => {
                 const result = await saved(lendToAsker(id));

@@ -100,7 +100,7 @@ export function AnswerRequest({ id, username }: { id: string; username: string }
         size="sm"
         variant="ghost"
         disabled={pending}
-        aria-label={`Say no to ${username}`}
+        aria-label={`No thanks, ${username}`}
         onClick={() => startTransition(async () => void (await saving(removeFriendship(id))))}
       >
         No thanks

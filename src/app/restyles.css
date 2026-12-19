@@ -2869,6 +2869,8 @@
 }
 .theme-is-quest [data-slot="tabs-trigger"][data-state="active"] {
   color: var(--q-gold);
+  /* The menu's own navy: gold on the lighter blue was 4.1:1. */
+  background: #0e1670;
 }
 .theme-is-quest kbd {
   border: 2px solid var(--q-white);
