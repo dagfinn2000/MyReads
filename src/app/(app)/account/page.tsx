@@ -37,6 +37,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { mySharedLooks, sharedLooksFor } from "@/lib/shared-looks";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Account · MyReads" };
@@ -55,7 +56,21 @@ export default async function AccountPage({
   const sso = ssoConfig();
   const asked = await searchParams;
 
-  const [user, bookCount, current, prefs, savedViews, copies, pushDevices, passkeys, identity, session, apiKeys] = await Promise.all([
+  const [
+    user,
+    bookCount,
+    current,
+    prefs,
+    savedViews,
+    copies,
+    pushDevices,
+    passkeys,
+    identity,
+    session,
+    apiKeys,
+    myShares,
+    sharedHere,
+  ] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -93,6 +108,8 @@ export default async function AccountPage({
       select: { id: true, name: true, start: true, canWrite: true, createdAt: true, lastUsedAt: true },
       orderBy: { createdAt: "asc" },
     }),
+    mySharedLooks(userId),
+    sharedLooksFor(userId),
   ]);
   if (!user) return null;
   // An account single sign-on made has no password: a sign-in in the last
@@ -144,6 +161,7 @@ export default async function AccountPage({
           latest: lastMonth(now, zone),
         }}
         username={user.username}
+        sharedLooks={{ mine: myShares, others: sharedHere }}
         account={
           <>
             <Card>

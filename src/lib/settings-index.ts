@@ -32,8 +32,8 @@ export const SETTINGS: SettingEntry[] = [
   {
     label: "Looks",
     section: null,
-    hint: "Your whole look in one go: wear one from the gallery, save your own, share it with a code.",
-    aka: ["gallery", "save my look", "share my look", "skins", "outfits", "look code"],
+    hint: "Your whole look in one go: wear one from the gallery or one shared here, save your own, share it.",
+    aka: ["gallery", "save my look", "share my look", "skins", "outfits", "look code", "shared here", "community", "friends' looks"],
   },
   { label: "Motion and sound", section: null },
   { label: "Pages", section: null },

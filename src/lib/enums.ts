@@ -53,3 +53,9 @@ export const ShelfSharing = {
   CHOSEN: "CHOSEN",
 } as const;
 export type ShelfSharing = (typeof ShelfSharing)[keyof typeof ShelfSharing];
+
+export const LookAudience = {
+  FRIENDS: "FRIENDS",
+  EVERYONE: "EVERYONE",
+} as const;
+export type LookAudience = (typeof LookAudience)[keyof typeof LookAudience];

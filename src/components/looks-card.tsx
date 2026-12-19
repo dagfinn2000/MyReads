@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Check, ClipboardPaste, Copy, Shirt, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { Check, ClipboardPaste, Copy, Globe, Shirt, Trash2, Users } from "lucide-react";
+import { countLookWorn, shareLook } from "@/lib/actions/shared-looks";
 import { fontById, fontFamily, loadAllFontRules } from "@/lib/fonts";
 import {
   LOOK_GALLERY,
@@ -14,15 +15,20 @@ import {
   type GalleryLook,
   type LookPrefs,
   type SavedLook,
+  type SharedLook,
 } from "@/lib/looks";
 import {
   MAX_OWN_THEMES,
   newOwnThemeId,
   ownThemeRefs,
+  ownThemesCss,
   parseOwnThemes,
   type OwnTheme,
 } from "@/lib/own-themes";
-import { cleanLookPrefs, lookOf, type Preferences } from "@/lib/preferences";
+import { formatNumber } from "@/lib/display";
+import { saving } from "@/lib/save-failure";
+import type { LookAudience, MyLookShares, SharedHereLook } from "@/lib/shared-looks";
+import { cleanLookPrefs, lookOf, lookPatch, type Preferences } from "@/lib/preferences";
 import { ownAccentShades } from "@/lib/own-look-style";
 import { DARK_THEME_IDS, parseThemeSetting, serializeThemeSetting, themeSettingIds } from "@/lib/themes";
 import { chosenThemeValue, showOwnThemesNow } from "@/lib/theme-choice";
@@ -31,6 +37,14 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -139,6 +153,7 @@ export function LookPreview({ theme, prefs, own }: { theme: string; prefs: Parti
 function LookTile({
   name,
   blurb,
+  byline,
   theme,
   prefs,
   own,
@@ -148,6 +163,8 @@ function LookTile({
 }: {
   name: string;
   blurb?: string;
+  /** Who shared it, for a look from "Shared here". */
+  byline?: React.ReactNode;
   theme: string;
   prefs: Partial<LookPrefs>;
   own: OwnTheme[];
@@ -169,6 +186,7 @@ function LookTile({
           {name}
           {worn && <Check aria-hidden className="size-3.5 text-primary" />}
         </p>
+        {byline && <p className="text-xs leading-snug text-muted-foreground">{byline}</p>}
         {blurb && <p className="text-xs leading-snug text-muted-foreground">{blurb}</p>}
         {highlights.length > 0 && (
           <p className="text-[11px] leading-snug text-muted-foreground first-letter:uppercase">{highlights.join(" · ")}</p>
@@ -180,7 +198,7 @@ function LookTile({
             variant={worn ? "secondary" : "outline"}
             onClick={onWear}
             disabled={worn}
-            aria-label={worn ? `Wearing ${name}` : `Wear ${name}`}
+            aria-label={worn ? `Wearing it: ${name}` : `Wear it: ${name}`}
           >
             {worn ? "Wearing it" : "Wear it"}
           </Button>
@@ -191,17 +209,106 @@ function LookTile({
   );
 }
 
+/** The reader's own theme with the same four colours as `t`, if any. */
+function sameOwnTheme(t: OwnTheme, mine: OwnTheme[]): OwnTheme | undefined {
+  return mine.find((o) => o.page === t.page && o.card === t.card && o.text === t.text && o.accent === t.accent);
+}
+
+/** A shared look's theme as the reader would wear it: its sharer's own
+ *  themes as the reader's identical ones; null while the reader lacks one. */
+function localTheme(look: Pick<SharedHereLook, "theme" | "ownThemes">, mine: OwnTheme[]): string | null {
+  let theme = look.theme;
+  for (const t of look.ownThemes) {
+    const same = sameOwnTheme(t, mine);
+    if (!same) return null;
+    theme = theme.split(t.id).join(same.id);
+  }
+  return theme;
+}
+
+const AUDIENCE_LABELS: Record<LookAudience | "", string> = {
+  "": "Only you",
+  FRIENDS: "Your friends",
+  EVERYONE: "Everyone on this server",
+};
+
+/** Who sees one of the reader's looks in "Shared here": a menu on its
+ *  tile, its button showing whether it's shared. */
+function ShareMenu({
+  name,
+  audience,
+  onChange,
+}: {
+  name: string;
+  audience: LookAudience | "";
+  onChange: (audience: LookAudience | "") => void;
+}) {
+  const Icon = audience === "EVERYONE" ? Globe : Users;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant={audience ? "secondary" : "ghost"}
+          className="ml-auto"
+          title={audience ? `Shared with ${AUDIENCE_LABELS[audience].toLowerCase()}` : "Share it here"}
+          aria-label={`Share ${name}: ${AUDIENCE_LABELS[audience]}`}
+        >
+          <Icon className={audience ? "text-primary" : undefined} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel>Who can wear it</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={audience} onValueChange={(v) => onChange(v as LookAudience | "")}>
+          {(["", "FRIENDS", "EVERYONE"] as const).map((a) => (
+            <DropdownMenuRadioItem key={a} value={a}>
+              {AUDIENCE_LABELS[a]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/**
+ * The looks in "Shared here" with their sharers' own themes renamed for
+ * this page (`own-gl…`), so each can be drawn in its preview whatever the
+ * reader's own themes are called, and a <style> for those themes.
+ */
+function previewable(looks: SharedHereLook[]): { looks: SharedHereLook[]; css: string } {
+  const themes: OwnTheme[] = [];
+  const out = looks.map((look, i) => {
+    let theme = look.theme;
+    const own = look.ownThemes.map((t, j) => {
+      const id = `own-gl${(i * 4 + j).toString(36).padStart(6, "0")}`;
+      theme = theme.split(t.id).join(id);
+      const renamed = { ...t, id };
+      themes.push(renamed);
+      return renamed;
+    });
+    return { ...look, theme, ownThemes: own };
+  });
+  return { looks: out, css: ownThemesCss(themes) };
+}
+
 /**
  * Look > Looks: the whole look in one go. The reader's own looks, saved
- * from what they wear, with a code each to share; the gallery of looks
- * made to go together; and a box for a look someone shared.
+ * from what they wear, with a code each to share and a menu to share it
+ * with friends or everyone on this server; the looks others here shared;
+ * the gallery of looks made to go together; and a box for a look someone
+ * shared by code.
  */
 export function LooksCard({
   prefs,
   update,
+  shared,
 }: {
   prefs: Preferences;
   update: (patch: Partial<Preferences>) => void;
+  /** The reader's shares, and others' looks they can wear (lib/shared-looks.ts). */
+  shared?: { mine: MyLookShares; others: SharedHereLook[] };
 }) {
   const theme = useSyncExternalStore(subscribe, chosenThemeValue, () => "");
   const [naming, setNaming] = useState<string | null>(null);
@@ -211,6 +318,10 @@ export function LooksCard({
   const [copied, setCopied] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const refs = useMemo(() => ownThemeRefs(prefs.ownThemes), [prefs.ownThemes]);
+  const [shares, setShares] = useState<MyLookShares>(shared?.mine ?? {});
+  const [sharedError, setSharedError] = useState<{ id: string; text: string } | null>(null);
+  const [, startTransition] = useTransition();
+  const others = useMemo(() => previewable(shared?.others ?? []), [shared?.others]);
 
   // The faces the looks are set in, for their previews. A face's file
   // only comes once a preview shows it.
@@ -253,20 +364,62 @@ export function LooksCard({
     }
   }
 
-  /** A pasted look: its own themes join the reader's (or an identical one
-   *  they have is used), then the look is saved and worn. */
+  /** A pasted look: saved and worn, or why not. */
   function readCode() {
-    const shared = readLookShareCode(code);
-    if (!shared) {
+    const look = readLookShareCode(code);
+    if (!look) {
       setCodeError("That isn’t a MyReads look code.");
       return;
     }
+    const done = adopt(look);
+    if ("error" in done) {
+      setCodeError(done.error);
+      return;
+    }
+    setPasting(false);
+    setCode("");
+    setCodeError(null);
+  }
+
+  /** A look from "Shared here": worn, and kept with the reader's looks
+   *  (where the same one already is, that one is worn). */
+  function wearShared(look: SharedHereLook) {
+    const done = adopt(look);
+    setSharedError("error" in done ? { id: look.id, text: done.error } : null);
+    // Counted once for each reader who takes it into their looks.
+    if ("added" in done && done.added) {
+      startTransition(async () => {
+        await countLookWorn(look.id).catch(() => {});
+      });
+    }
+  }
+
+  /** Shares one of the reader's looks, or stops: shown at once, then saved. */
+  function share(id: string, audience: LookAudience | "") {
+    setShares((s) => {
+      const next = { ...s };
+      if (audience) next[id] = audience;
+      else delete next[id];
+      return next;
+    });
+    startTransition(async () => {
+      await saving(shareLook(id, audience || null));
+    });
+  }
+
+  /**
+   * Someone else's look, by code or from "Shared here": its own themes join
+   * the reader's (or an identical one they have is used), then the look is
+   * saved and worn. One the reader already has is just worn. Says whether
+   * it was added, or why it couldn't be.
+   */
+  function adopt(
+    shared: Pick<SharedLook, "name" | "theme" | "prefs" | "ownThemes">,
+  ): { error: string } | { added: boolean } {
     let ownThemes = prefs.ownThemes;
     let themeValue = shared.theme;
     for (const t of parseOwnThemes(shared.ownThemes)) {
-      const same = ownThemes.find(
-        (o) => o.page === t.page && o.card === t.card && o.text === t.text && o.accent === t.accent,
-      );
+      const same = sameOwnTheme(t, ownThemes);
       if (same) {
         themeValue = themeValue.split(t.id).join(same.id);
       } else if (ownThemes.length < MAX_OWN_THEMES) {
@@ -278,13 +431,18 @@ export function LooksCard({
     const setting = parseThemeSetting(themeValue, ownThemeRefs(ownThemes));
     const look: SavedLook = {
       id: newLookId(),
-      name: shared.name,
+      name: cleanLookName(shared.name),
       theme: setting ? serializeThemeSetting(setting) : "",
       prefs: cleanLookPrefs(shared.prefs),
     };
+    const settings = JSON.stringify(lookPatch(look.prefs));
+    const same = prefs.looks.find((l) => l.theme === look.theme && JSON.stringify(lookPatch(l.prefs)) === settings);
+    if (same) {
+      wear(same);
+      return { added: false };
+    }
     if (prefs.looks.length >= MAX_LOOKS) {
-      setCodeError(`You have ${MAX_LOOKS} looks, the most there can be. Delete one first.`);
-      return;
+      return { error: `You have ${MAX_LOOKS} looks, the most there can be. Delete one first.` };
     }
     const patch: Partial<Preferences> = { looks: [...prefs.looks, look] };
     if (ownThemes !== prefs.ownThemes) {
@@ -292,10 +450,8 @@ export function LooksCard({
       showOwnThemesNow(ownThemes);
     }
     update(patch);
-    setPasting(false);
-    setCode("");
-    setCodeError(null);
     wearLook(look, { prefs: { ...prefs, ...patch }, refs: ownThemeRefs(ownThemes), save: update });
+    return { added: true };
   }
 
   const wornLook = (look: { theme: string; prefs: Partial<LookPrefs> }) => isWorn(look, prefs, theme);
@@ -383,6 +539,18 @@ export function LooksCard({
                 <LookTile
                   key={look.id}
                   name={look.name}
+                  byline={
+                    shared && shares[look.id] ? (
+                      <span className="inline-flex items-center gap-1">
+                        {shares[look.id] === "EVERYONE" ? (
+                          <Globe aria-hidden className="size-3" />
+                        ) : (
+                          <Users aria-hidden className="size-3" />
+                        )}
+                        Shared with {AUDIENCE_LABELS[shares[look.id]].toLowerCase()}
+                      </span>
+                    ) : undefined
+                  }
                   theme={look.theme}
                   prefs={look.prefs}
                   own={prefs.ownThemes}
@@ -400,11 +568,18 @@ export function LooksCard({
                     </>
                   ) : (
                     <>
+                      {shared && (
+                        <ShareMenu
+                          name={look.name}
+                          audience={shares[look.id] ?? ""}
+                          onChange={(a) => share(look.id, a)}
+                        />
+                      )}
                       <Button
                         type="button"
                         size="icon-xs"
                         variant="ghost"
-                        className="ml-auto"
+                        className={shared ? undefined : "ml-auto"}
                         title={copied === look.id ? "Copied" : "Copy a code to share it"}
                         aria-label={copied === look.id ? `Copied ${look.name}’s code` : `Copy a code to share ${look.name}`}
                         onClick={() => copy(look)}
@@ -432,6 +607,63 @@ export function LooksCard({
             </p>
           )}
         </section>
+
+        {shared && (
+          <section className="grid gap-2" aria-labelledby="shared-looks">
+            <div>
+              <h3 id="shared-looks" className="text-sm font-medium">
+                Shared here
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Looks other readers on this server have shared. Wearing one keeps it with your looks.
+              </p>
+            </div>
+            {others.css && <style dangerouslySetInnerHTML={{ __html: others.css }} />}
+            {others.looks.length > 0 ? (
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {others.looks.map((look, i) => {
+                  // As shared, its own themes under their own ids; `look`
+                  // has them renamed for the preview.
+                  const original = shared.others[i];
+                  const theme = localTheme(original, prefs.ownThemes);
+                  return (
+                    <LookTile
+                      key={look.id}
+                      name={look.name}
+                      byline={
+                        <>
+                          By {look.by}
+                          {look.friend && ", a friend"}
+                          {look.copies > 0 && (
+                            <>
+                              {" "}· worn by {formatNumber(look.copies, prefs)}
+                            </>
+                          )}
+                        </>
+                      }
+                      theme={look.theme}
+                      prefs={look.prefs}
+                      own={[...prefs.ownThemes, ...look.ownThemes]}
+                      worn={theme !== null && wornLook({ theme, prefs: original.prefs })}
+                      onWear={() => wearShared(original)}
+                    >
+                      {sharedError?.id === look.id && (
+                        <p role="alert" className="ml-1 text-xs text-destructive-strong">
+                          {sharedError.text}
+                        </p>
+                      )}
+                    </LookTile>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Nothing shared yet. Share one of your looks with the people button on it, and ask your friends to
+                share theirs.
+              </p>
+            )}
+          </section>
+        )}
 
         <section className="grid gap-2" aria-labelledby="look-gallery">
           <h3 id="look-gallery" className="text-sm font-medium">

@@ -116,6 +116,8 @@ model User {
   loansToMe        Loan[]        @relation("LoanBorrower")
   /// Friends' books this reader asked to borrow.
   borrowRequests   BorrowRequest[]
+  /// This reader's looks shared with friends or the whole server.
+  sharedLooks      SharedLook[]
   /// Sessions this reader signed out of whose cookies haven't expired yet.
   signedOutSessions SignedOutSession[]
   /// The identity provider's account this one signs in with, when single
@@ -738,6 +740,36 @@ model DeletedBook {
 model CoverColour {
   file   String @id
   colour String
+}
+
+/// Who sees a shared look.
+enum LookAudience {
+  /// The sharer's friends.
+  FRIENDS
+  /// Everyone with an account on this server.
+  EVERYONE
+}
+
+/// One of a reader's looks (Preferences.looks), shared in the Looks card's
+/// "Shared here" for others on this server to wear (lib/shared-looks.ts).
+/// A copy, made when shared: theme setting, settings and the colours of
+/// any of the sharer's own themes it wears, as a share code carries them.
+model SharedLook {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The look's id in the sharer's Preferences.looks.
+  lookId    String
+  name      String
+  look      Json
+  audience  LookAudience
+  /// How many other readers have worn it from here.
+  copies    Int          @default(0)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([userId, lookId])
+  @@index([audience, updatedAt])
 }
 
 /// Caches raw Open Library / Google Books responses so repeated lookups of the
