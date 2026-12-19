@@ -4,6 +4,7 @@ import {
   parseLibraryView,
   type LibraryView,
 } from "@/lib/library-view";
+import { ReadingStatus } from "@/lib/enums";
 import type { OwnThemeRef } from "@/lib/own-themes";
 import { parseThemeSetting, serializeThemeSetting, shelfScopeOf } from "@/lib/themes";
 
@@ -33,7 +34,9 @@ export const SHELF_VIEW_KEYS = (Object.keys(DEFAULT_LIBRARY_VIEW) as (keyof Libr
   (k) => k !== "cover3d",
 );
 
-const SCOPE = /^(status:(WANT_TO_READ|CURRENTLY_READING|READ|DID_NOT_FINISH)(:[a-z0-9]{1,16})?|shelf:[A-Za-z0-9_-]{1,64})$/;
+const SCOPE = new RegExp(
+  `^(status:(${Object.values(ReadingStatus).join("|")})(:[a-z0-9]{1,16})?|shelf:[A-Za-z0-9_-]{1,64})$`,
+);
 
 /** True for a key a shelf view can have. */
 export function isShelfScope(value: unknown): value is string {

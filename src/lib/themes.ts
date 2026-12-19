@@ -1871,7 +1871,8 @@ export function shelfScopeOf(search: string): string {
   const id = params.get("shelfId") || "";
   if (/^[A-Za-z0-9_-]{1,64}$/.test(id)) return "shelf:" + id;
   const status = params.get("shelf") || "";
-  if (["WANT_TO_READ", "CURRENTLY_READING", "READ", "DID_NOT_FINISH"].indexOf(status) < 0) return "";
+  // ReadingStatus's values, written out: this runs before any module.
+  if (["WANT_TO_READ", "READING", "READ", "DNF"].indexOf(status) < 0) return "";
   const key = params.get("statusKey") || "";
   return "status:" + status + (/^[a-z0-9]{1,16}$/.test(key) ? ":" + key : "");
 }

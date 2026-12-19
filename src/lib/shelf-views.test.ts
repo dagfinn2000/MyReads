@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ReadingStatus } from "@/lib/enums";
 import { DEFAULT_LIBRARY_VIEW, parseLibraryView } from "@/lib/library-view";
 import {
   isShelfScope,
@@ -26,8 +27,15 @@ describe("shelf keys", () => {
 
   it("makes the same key from the page's parsed filters", () => {
     expect(shelfScope({ shelf: "all", statusKey: "", shelfId: "" })).toBe("");
-    expect(shelfScope({ shelf: "DID_NOT_FINISH", statusKey: "", shelfId: "" })).toBe("status:DID_NOT_FINISH");
+    expect(shelfScope({ shelf: "DNF", statusKey: "", shelfId: "" })).toBe("status:DNF");
     expect(shelfScope({ shelf: "READ", statusKey: "x1", shelfId: "abc" })).toBe("shelf:abc");
+  });
+
+  it("knows every status tab, before the page's code has loaded too", () => {
+    for (const status of Object.values(ReadingStatus)) {
+      expect(shelfScopeOf(`shelf=${status}`)).toBe(`status:${status}`);
+      expect(isShelfScope(`status:${status}`)).toBe(true);
+    }
   });
 
   it("only takes keys a shelf can have", () => {
