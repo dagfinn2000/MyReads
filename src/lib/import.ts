@@ -32,6 +32,7 @@ import {
 import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
 import { ownThemeRefs, parseOwnThemes } from "@/lib/own-themes";
 import { MAX_SMART_SHELVES, smartRulesQuery } from "@/lib/smart-shelves";
+import { cleanEmoji, shelfColour } from "@/lib/shelf-look";
 import { keepsFinishBy } from "@/lib/finish-by";
 import { parseStopReason } from "@/lib/stop-reasons";
 import { BACKUP_FORMAT, BACKUP_VERSION, readBackup } from "@/lib/backup-format";
@@ -266,7 +267,17 @@ const exportPayloadSchema = z.object({
   shelves: z
     .array(z.unknown())
     .catch([])
-    .transform((list) => shelfNames.parse(list.map((s) => (s as { name?: unknown } | null)?.name))),
+    .transform((list) =>
+      list.flatMap((raw) => {
+        const s = raw as { name?: unknown; emoji?: unknown; colour?: unknown } | null;
+        const name = shelfNameSchema.safeParse(s?.name);
+        // Its emoji and colour (lib/shelf-look.ts): ones that won't do are
+        // dropped, never the shelf.
+        return name.success
+          ? [{ name: name.data, emoji: cleanEmoji(s?.emoji), colour: shelfColour(s?.colour as string)?.key ?? null }]
+          : [];
+      }),
+    ),
   goals: eachOf(goalSchema),
   challenges: eachOf(challengeSchema),
   settings: z
@@ -290,6 +301,8 @@ const exportPayloadSchema = z.object({
       rules: z.string().max(4000),
       /** The shelf the rules' `shelfId` named, as for saved views. */
       shelfName: z.string().trim().min(1).max(50).optional().catch(undefined),
+      emoji: z.unknown().optional().transform(cleanEmoji),
+      colour: z.unknown().optional().transform((c) => shelfColour(typeof c === "string" ? c : null)?.key ?? null),
     }),
   ),
   savedViews: z
@@ -456,7 +469,7 @@ export async function importLibrary(
   const want = (name: string) => {
     if (!wantedShelves.has(shelfKey(name))) wantedShelves.set(shelfKey(name), name);
   };
-  data.shelves.forEach(want);
+  data.shelves.forEach((s) => want(s.name));
   for (const raw of data.books) {
     shelfNames.parse((raw as { shelves?: unknown } | null)?.shelves).forEach(want);
   }
@@ -467,8 +480,14 @@ export async function importLibrary(
     .map(([, name]) => name);
   let shelvesCreated = 0;
   if (missingShelves.length > 0) {
+    // A shelf made here takes its emoji and colour from the backup; one
+    // already here keeps its own.
+    const lookByName = new Map(data.shelves.map((s) => [shelfKey(s.name), s]));
     const created = await prisma.shelf.createMany({
-      data: missingShelves.map((name) => ({ userId, name })),
+      data: missingShelves.map((name) => {
+        const look = lookByName.get(shelfKey(name));
+        return { userId, name, emoji: look?.emoji ?? null, colour: look?.colour ?? null };
+      }),
       skipDuplicates: true,
     });
     shelvesCreated = created.count;
@@ -500,7 +519,7 @@ export async function importLibrary(
       const rules = smartRulesQuery(params.toString());
       if (!rules) return [];
       takenNames.add(shelfKey(s.name));
-      return [{ userId, name: s.name, rules }];
+      return [{ userId, name: s.name, rules, emoji: s.emoji, colour: s.colour }];
     })
     .slice(0, Math.max(0, MAX_SMART_SHELVES - existingSmart.length));
   const smartCreated = await prisma.smartShelf.createMany({ data: newSmart, skipDuplicates: true });

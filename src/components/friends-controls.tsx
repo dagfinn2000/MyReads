@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BookmarkPlus, Check, Copy, Link2, Sparkles, UserPlus, X } from "lucide-react";
+import { ShelfMark } from "@/components/shelf-mark";
 import Link from "next/link";
 import {
   acceptFriendRequest,
@@ -357,6 +358,9 @@ export interface ShelfToShare {
   sharing: ShelfSharing;
   /** With CHOSEN: the friends it's shared with. */
   chosen: string[];
+  /** Its emoji and colour (lib/shelf-look.ts). */
+  emoji?: string | null;
+  colour?: string | null;
 }
 
 const SHELF_SHARING_LABELS: Record<ShelfSharing, string> = {
@@ -425,7 +429,11 @@ function ShelfSharingRow({
     <li className="grid gap-2 rounded-lg border p-2 pl-3">
       <div className="flex flex-wrap items-center gap-2">
         <span id={labelId} className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
-          {shelf.smart && <Sparkles aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+          {shelf.emoji || shelf.colour ? (
+            <ShelfMark look={shelf} />
+          ) : (
+            shelf.smart && <Sparkles aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          )}
           {shelf.smart && <span className="sr-only">Smart shelf: </span>}
           <span className="truncate">{shelf.name}</span>
         </span>

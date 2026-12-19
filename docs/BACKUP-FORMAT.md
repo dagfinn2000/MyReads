@@ -53,11 +53,11 @@ Dates and times are strings in ISO 8601, in UTC
 | `exportedAt` | When the backup was made |
 | `username` | The account it was made from. Not restored: a backup goes into whichever account restores it |
 | `counts` | `{ "books": 812, "shelves": 9 }`, for a quick look |
-| `shelves` | Every shelf: `{ "name", "createdAt" }` |
+| `shelves` | Every shelf: `{ "name", "createdAt", "emoji", "colour" }`. `emoji` and `colour` are there only when the shelf has them; `colour` is one of `rose`, `rust`, `ochre`, `olive`, `moss`, `teal`, `cornflower`, `indigo`, `plum`, `berry`, `walnut` or `slate`. A restore gives them to the shelves it makes, and leaves a shelf the account already has as it is |
 | `goals` | Every reading goal: `{ "year", "span", "unit", "target", "countRereads" }`. `span` is `YEAR` or `MONTH` (the same target for each month), `unit` is `BOOKS`, `PAGES` or `DAYS` (days read), and `countRereads` says whether a book read again counts again |
 | `challenges` | `{ "name", "year", "target", "query", "shelfName" }`: `query` is the library filter that picks the books, as in the library's address, and `shelfName` names the shelf its `shelfId` pointed at |
 | `savedViews` | `{ "name", "query", "shelfName" }`, the same way |
-| `smartShelves` | `{ "name", "rules", "shelfName" }`, the same way |
+| `smartShelves` | `{ "name", "rules", "shelfName", "emoji", "colour" }`, the same way, with `emoji` and `colour` as for shelves |
 | `settings` | The account's look and preferences: [Settings](#settings) |
 | `books` | Every book: [Books](#books) |
 

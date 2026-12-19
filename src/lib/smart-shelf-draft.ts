@@ -14,11 +14,16 @@ export interface SmartShelfDraft {
   /** The shelf being changed, or null for a new one. */
   id: string | null;
   name: string;
+  /** A new one's emoji and colour, chosen with its name (lib/shelf-look.ts). */
+  emoji?: string | null;
+  colour?: string | null;
 }
 
 const draftSchema = z.object({
   id: z.string().min(1).max(64).nullable(),
   name: z.string().trim().min(1).max(50),
+  emoji: z.string().max(32).nullable().optional().catch(null),
+  colour: z.string().max(20).nullable().optional().catch(null),
 });
 
 /** The cookie's value as a draft, or null for anything else. */
@@ -33,5 +38,6 @@ export function parseDraft(value: string | undefined): SmartShelfDraft | null {
 }
 
 export function serializeDraft(draft: SmartShelfDraft): string {
-  return JSON.stringify({ id: draft.id, name: draft.name });
+  const { id, name, emoji, colour } = draft;
+  return JSON.stringify({ id, name, ...(emoji && { emoji }), ...(colour && { colour }) });
 }

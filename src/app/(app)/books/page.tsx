@@ -237,7 +237,7 @@ export default async function BooksPage({
     }),
     prisma.smartShelf.findMany({
       where: { userId },
-      select: { id: true, name: true, rules: true, sharing: true },
+      select: { id: true, name: true, rules: true, sharing: true, emoji: true, colour: true },
       orderBy: { name: "asc" },
     }),
     cookies(),
@@ -470,6 +470,8 @@ export default async function BooksPage({
     name: s.name,
     bookCount: s._count.books,
     shared: s.sharing !== ShelfSharing.PRIVATE,
+    emoji: s.emoji,
+    colour: s.colour,
   }));
   const chipShelves =
     smartShelves.length === 0
@@ -482,6 +484,8 @@ export default async function BooksPage({
             bookCount: smartCounts.get(s.id) ?? 0,
             rules: s.rules,
             shared: s.sharing !== ShelfSharing.PRIVATE,
+            emoji: s.emoji,
+            colour: s.colour,
           })),
         ].sort((a, b) => a.name.localeCompare(b.name, prefs.sortAlphabet || undefined));
 
@@ -588,6 +592,16 @@ export default async function BooksPage({
         totalCount={sorted.length}
         searchParams={flatParams}
         shelves={shelves.map((s) => ({ id: s.id, name: s.name }))}
+        // Shelf sections wear their shelf's emoji and colour.
+        shelfLooks={
+          values.group === "shelf"
+            ? Object.fromEntries(
+                [...shelves, ...smartShelves]
+                  .filter((s) => s.emoji || s.colour)
+                  .map((s) => [s.id, { emoji: s.emoji, colour: s.colour }]),
+              )
+            : undefined
+        }
         display={accountView}
         empty={
           counts.all === 0 && !hasFilters ? (

@@ -80,13 +80,13 @@ export default async function BookDetailPage({
   // still sees the original promise and surfaces the error normally.
   const shelvesPromise = prisma.shelf.findMany({
     where: { userId },
-    select: { id: true, name: true },
+    select: { id: true, name: true, emoji: true, colour: true },
     orderBy: { name: "asc" },
   });
   shelvesPromise.catch(() => {});
   const smartPromise = prisma.smartShelf.findMany({
     where: { userId },
-    select: { id: true, name: true, rules: true },
+    select: { id: true, name: true, rules: true, emoji: true, colour: true },
     orderBy: { name: "asc" },
   });
   smartPromise.catch(() => {});
@@ -247,7 +247,12 @@ export default async function BookDetailPage({
         // In the reader's own order, as the library's shelf chips are.
         shelves={orderByIds(allShelves, prefs.shelfOrder)}
         memberIds={book.shelves.map((s) => s.id)}
-        smartShelves={orderByIds(smartShelves, prefs.shelfOrder).map(({ id, name }) => ({ id, name }))}
+        smartShelves={orderByIds(smartShelves, prefs.shelfOrder).map(({ id, name, emoji, colour }) => ({
+          id,
+          name,
+          emoji,
+          colour,
+        }))}
       />
     ),
     reading: <ReadingCard book={book} progress={book.progress} />,

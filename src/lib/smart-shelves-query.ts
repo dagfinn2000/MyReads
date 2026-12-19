@@ -24,12 +24,12 @@ export async function smartShelfCounts(
 }
 
 /** The smart shelves a book is on, in the order given. */
-export async function smartShelvesHolding(
+export async function smartShelvesHolding<T extends SmartShelfRow>(
   userId: string,
   bookId: string,
-  shelves: SmartShelfRow[],
+  shelves: T[],
   prefs: WherePrefs,
-): Promise<SmartShelfRow[]> {
+): Promise<T[]> {
   const held = await Promise.all(
     shelves.map(async (s) => {
       const where = await smartShelfWhere(userId, s.rules, prefs);

@@ -15,7 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { savePreferences } from "@/lib/actions/preferences";
-import { deleteShelf, renameShelf } from "@/lib/actions/shelves";
+import { deleteShelf, renameShelf, saveShelfLook } from "@/lib/actions/shelves";
 import { deleteSmartShelf, renameSmartShelf } from "@/lib/actions/smart-shelves";
 import { formatNumber } from "@/lib/display";
 import { statusName } from "@/lib/statuses";
@@ -24,6 +24,9 @@ import { cn } from "@/lib/utils";
 import { saveError, saved } from "@/lib/save-failure";
 import { usePreferences } from "@/components/preferences-provider";
 import type { ShelfInfo } from "@/components/shelf-chips";
+import { ShelfMark } from "@/components/shelf-mark";
+import { EmojiButton, ShelfColourRow } from "@/components/shelf-look-picker";
+import { shelfColour, type ShelfLook } from "@/lib/shelf-look";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -39,8 +42,9 @@ const STATUSES = Object.values(ReadingStatus);
 
 /**
  * Shelf housekeeping behind the "Manage shelves" chip: rename a shelf
- * (renaming onto another shelf's name merges the two), move it up or down
- * the chip row, hide it from the row, or delete it. Smart shelves are in
+ * (renaming onto another shelf's name merges the two) and give it an emoji
+ * and a colour, move it up or down the chip row, hide it from the row, or
+ * delete it. Smart shelves are in
  * the same list, with a button to change their rules; they never merge.
  * Also which status tabs the library shows, the same setting as in
  * Preferences.
@@ -70,6 +74,9 @@ export function ManageShelvesDialog({
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
+  const [newLook, setNewLook] = useState<ShelfLook>({ emoji: null, colour: null });
+  // Looks just saved, shown until the refresh brings them in the props.
+  const [looks, setLooks] = useState<Record<string, ShelfLook>>({});
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   // What the dialog shows while saves catch up: the order, what's hidden,
@@ -81,7 +88,9 @@ export function ManageShelvesDialog({
   const [gone, setGone] = useState<string[]>([]);
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  const rows = orderByIds(shelves, order).filter((s) => !gone.includes(s.id));
+  const rows = orderByIds(shelves, order)
+    .filter((s) => !gone.includes(s.id))
+    .map((s) => (looks[s.id] ? { ...s, ...looks[s.id] } : s));
   // Counted from the shelves that exist: the list may still name deleted ones.
   const hiddenCount = shelves.filter((s) => prefs.hiddenShelves.includes(s.id)).length;
   const shownTabs = STATUSES.filter((s) => !hiddenTabs.includes(s));
@@ -102,6 +111,7 @@ export function ManageShelvesDialog({
     setHidden(prefs.hiddenShelves.filter((id) => ids.has(id)));
     setHiddenTabs(prefs.hiddenStatusTabs);
     setGone([]);
+    setLooks({});
   }
 
   /** Focus the first of `selectors` that is there and enabled, once React
@@ -192,10 +202,34 @@ export function ManageShelvesDialog({
     focusSoon(selector);
   }
 
-  function submitRename(shelf: ShelfInfo) {
+  /** Saves the look chosen in the editor on `shelfId`, if it changed. An
+   *  error, or null when it saved or there was nothing to save. */
+  async function saveLook(shelf: ShelfInfo, shelfId: string): Promise<string | null> {
+    if ((shelf.emoji ?? null) === newLook.emoji && (shelf.colour ?? null) === newLook.colour) return null;
+    const res = await saved(saveShelfLook(shelfId, newLook));
+    if (res.error || !res.look) return res.error ?? "Couldn’t save that look.";
+    const look = res.look;
+    setLooks((l) => ({ ...l, [shelfId]: look }));
+    return null;
+  }
+
+  function submitEdit(shelf: ShelfInfo) {
     const to = newName.trim();
+    const lookChanged =
+      (shelf.emoji ?? null) !== newLook.emoji || (shelf.colour ?? null) !== newLook.colour;
     if (!to || to === shelf.name) {
-      cancel(`[data-rename="${shelf.id}"]`);
+      if (!lookChanged) {
+        cancel(`[data-rename="${shelf.id}"]`);
+        return;
+      }
+      startTransition(async () => {
+        const failed = await saveLook(shelf, shelf.id);
+        if (failed) return setMessage(failed);
+        reset();
+        setMessage(`Saved “${shelf.name}”.`);
+        focusSoon(`[data-rename="${shelf.id}"]`);
+        router.refresh();
+      });
       return;
     }
     if (shelf.rules !== undefined) {
@@ -205,6 +239,8 @@ export function ManageShelvesDialog({
           setMessage(res.error);
           return;
         }
+        const failed = await saveLook(shelf, shelf.id);
+        if (failed) return setMessage(failed);
         reset();
         setMessage(`Renamed “${shelf.name}” to “${res.name}”.`);
         focusSoon(`[data-rename="${shelf.id}"]`);
@@ -219,6 +255,9 @@ export function ManageShelvesDialog({
         setMessage(res.error ?? "Couldn’t rename that shelf.");
         return;
       }
+      // On the shelf that has the name now, the one merged into included.
+      const failed = await saveLook(shelf, res.shelfId);
+      if (failed) return setMessage(failed);
       reset();
       if (res.merged) {
         const count = res.count ?? 0;
@@ -280,9 +319,10 @@ export function ManageShelvesDialog({
         <DialogHeader>
           <DialogTitle>Manage shelves</DialogTitle>
           <DialogDescription>
-            Rename, reorder or hide shelves. Renaming a shelf to an existing
-            name merges the two. Hidden shelves still show on book pages.
-            Smart shelves (with sparkles) fill themselves from their rules.
+            Rename shelves and give them an emoji and a colour, reorder or
+            hide them. Renaming a shelf to an existing name merges the two.
+            Hidden shelves still show on book pages. Smart shelves (with
+            sparkles) fill themselves from their rules.
           </DialogDescription>
         </DialogHeader>
 
@@ -303,22 +343,33 @@ export function ManageShelvesDialog({
                   >
                     {editing === shelf.id ? (
                       <form
-                        className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                        // Save and Cancel in view, not below the list's fold.
+                        ref={(el) => el?.scrollIntoView({ block: "nearest" })}
+                        className="grid min-w-0 flex-1 gap-2 py-1"
+                        aria-label={`Edit “${shelf.name}”`}
                         onSubmit={(e) => {
                           e.preventDefault();
-                          submitRename(shelf);
+                          submitEdit(shelf);
                         }}
                       >
-                        <Input
-                          value={newName}
-                          onChange={(e) => setNewName(e.target.value)}
-                          onFocus={(e) => e.currentTarget.select()}
-                          maxLength={50}
-                          autoFocus
-                          aria-label={`New name for “${shelf.name}”`}
-                          className="h-8 min-w-0 flex-1 basis-40"
-                        />
-                        <span className="flex gap-1">
+                        <span className="flex gap-2">
+                          <EmojiButton
+                            value={newLook.emoji}
+                            onChange={(emoji) => setNewLook((l) => ({ ...l, emoji }))}
+                            shelfName={newName || shelf.name}
+                          />
+                          <Input
+                            value={newName}
+                            onChange={(e) => setNewName(e.target.value)}
+                            onFocus={(e) => e.currentTarget.select()}
+                            maxLength={50}
+                            autoFocus
+                            aria-label={`Name of “${shelf.name}”`}
+                            className="h-9 min-w-0 flex-1"
+                          />
+                        </span>
+                        <ShelfColourRow name={newName || shelf.name} look={newLook} onChange={setNewLook} />
+                        <span className="flex justify-end gap-1">
                           <Button type="submit" size="sm" disabled={pending}>
                             Save
                           </Button>
@@ -369,8 +420,11 @@ export function ManageShelvesDialog({
                               isHidden && "text-muted-foreground",
                             )}
                           >
-                            {smart && (
-                              <Sparkles aria-hidden className="size-3.5 shrink-0 text-primary" />
+                            {shelfColour(shelf.colour) && <ShelfMark look={{ colour: shelf.colour }} />}
+                            {shelf.emoji ? (
+                              <ShelfMark look={shelf} />
+                            ) : (
+                              smart && <Sparkles aria-hidden className="size-3.5 shrink-0 text-primary" />
                             )}
                             <span className="truncate">{shelf.name}</span>
                           </span>
@@ -385,11 +439,12 @@ export function ManageShelvesDialog({
                             variant="ghost"
                             className="size-8"
                             data-rename={shelf.id}
-                            title="Rename"
-                            aria-label={`Rename “${shelf.name}”`}
+                            title="Rename, emoji and colour"
+                            aria-label={`Edit “${shelf.name}”: name, emoji and colour`}
                             onClick={() => {
                               setEditing(shelf.id);
                               setNewName(shelf.name);
+                              setNewLook({ emoji: shelf.emoji ?? null, colour: shelf.colour ?? null });
                               setConfirmingDelete(null);
                             }}
                           >

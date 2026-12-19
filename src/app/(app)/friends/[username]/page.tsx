@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, ChevronRight, LibraryBig, Search, Sparkles } from "lucide-react";
+import { ShelfMark } from "@/components/shelf-mark";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { formatDate, formatNumber } from "@/lib/display";
@@ -170,7 +171,11 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
                     </span>
                     <span className="grid min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 truncate font-medium">
-                        {shelf.smart && <Sparkles aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+                        {shelf.emoji || shelf.colour ? (
+                          <ShelfMark look={shelf} />
+                        ) : (
+                          shelf.smart && <Sparkles aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                        )}
                         <span className="truncate">{shelf.name}</span>
                       </span>
                       <span className="text-xs text-muted-foreground">

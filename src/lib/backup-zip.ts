@@ -8,6 +8,11 @@ import { coverFilePath } from "@/lib/covers";
 import { parsePreferences } from "@/lib/preferences";
 import { BACKUP_FORMAT, BACKUP_VERSION } from "@/lib/backup-format";
 
+
+/** A shelf's emoji and colour as a backup keeps them: only those it has. */
+function lookOf({ emoji, colour }: { emoji: string | null; colour: string | null }) {
+  return { ...(emoji && { emoji }), ...(colour && { colour }) };
+}
 /**
  * An account's backup zip, made in one place for the Download backup
  * button (/api/export) and the nightly copies on the server, so both are
@@ -79,7 +84,7 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
     prisma.shelf.findMany({
       where: { userId },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, createdAt: true },
+      select: { id: true, name: true, createdAt: true, emoji: true, colour: true },
     }),
     prisma.readingGoal.findMany({
       where: { userId },
@@ -103,7 +108,7 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
     prisma.smartShelf.findMany({
       where: { userId },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, rules: true },
+      select: { id: true, name: true, rules: true, emoji: true, colour: true },
     }),
   ]);
 
@@ -126,7 +131,8 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
     // the server, with no one signed in, says the same.
     username: user?.username ?? null,
     counts: { books: books.length, shelves: shelves.length },
-    shelves: shelves.map(({ id: _id, ...shelf }) => shelf),
+    // Each with its emoji and colour, when it has them.
+    shelves: shelves.map(({ id: _id, emoji, colour, ...shelf }) => ({ ...shelf, ...lookOf({ emoji, colour }) })),
     goals: readingGoals,
     // Challenges, with the shelf (of either kind) named like a saved view's.
     challenges: challenges.map((c) => {
@@ -152,9 +158,9 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
       return shelfName ? { name, query, shelfName } : { name, query };
     }),
     // Smart shelves, by name, with the shelf their rules keep to named too.
-    smartShelves: smartShelves.map(({ name, rules }) => {
+    smartShelves: smartShelves.map(({ name, rules, emoji, colour }) => {
       const shelfName = shelfNames.get(new URLSearchParams(rules).get("shelfId") ?? "");
-      return shelfName ? { name, rules, shelfName } : { name, rules };
+      return { name, rules, ...(shelfName && { shelfName }), ...lookOf({ emoji, colour }) };
     }),
     books: books.map(({
       userId: _userId,

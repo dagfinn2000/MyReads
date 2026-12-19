@@ -10544,6 +10544,72 @@ html.theme-dusk::view-transition-new(root) {
   animation-duration: 1.8s;
   animation-timing-function: ease-in-out;
 }
+
+/* A shelf's colour (lib/shelf-look.ts): a hue and a strength, inked darker
+   on light pages and lighter on dark ones so it shows on every theme. It
+   tints a chip, rules a heading and ticks a box; text is never drawn in it,
+   so nothing written loses contrast. */
+.shelf-look {
+  --shelf: oklch(0.56 var(--shelf-c) var(--shelf-h));
+}
+.dark .shelf-look {
+  --shelf: oklch(0.76 var(--shelf-c) var(--shelf-h));
+}
+/* Themes printed in one ink print shelves in it too: a terminal's
+   phosphor, a blueprint's white lines, Night Light's amber (which must
+   never show blue), an e-reader's grey. Their quiet text is that ink at
+   its calmest. The emoji still tell the shelves apart. */
+.theme-is-terminal .shelf-look,
+.theme-is-terminal-light .shelf-look,
+.theme-is-crt-amber .shelf-look,
+.theme-is-vfd .shelf-look,
+.theme-is-dot-matrix .shelf-look,
+.theme-is-night-light .shelf-look,
+.theme-is-blueprint .shelf-look,
+.theme-is-whiteprint .shelf-look,
+.theme-is-cyanotype .shelf-look,
+.theme-is-e-paper .shelf-look,
+.theme-is-e-paper-dark .shelf-look,
+.theme-is-bitmap .shelf-look,
+.theme-is-newsprint .shelf-look,
+.theme-is-newsprint-dark .shelf-look,
+.theme-is-receipt .shelf-look {
+  --shelf: var(--muted-foreground);
+}
+.shelf-chip {
+  border-color: color-mix(in oklab, var(--shelf) 55%, var(--border));
+  background-color: color-mix(in oklab, var(--shelf) 9%, transparent);
+}
+.shelf-chip:hover,
+.shelf-chip[data-on] {
+  border-color: var(--shelf);
+}
+.shelf-chip[data-on] {
+  background-color: color-mix(in oklab, var(--shelf) 18%, transparent);
+}
+.shelf-dot {
+  display: inline-block;
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  background-color: var(--shelf);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+.shelf-rule {
+  border-color: var(--shelf);
+}
+.shelf-tick {
+  accent-color: var(--shelf);
+}
+/* An emoji drawn as one, in colour, even under a theme's typewriter or
+   pixel font (which might have a plain black glyph of its own). */
+.shelf-emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1;
+}
 @keyframes tab-in {
   from {
     opacity: 0;

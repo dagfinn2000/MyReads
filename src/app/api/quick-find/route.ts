@@ -68,8 +68,8 @@ export async function GET(req: Request) {
       orderBy: { updatedAt: "desc" },
       take: CANDIDATES,
     }),
-    prisma.shelf.findMany({ where: { userId }, select: { id: true, name: true } }),
-    prisma.smartShelf.findMany({ where: { userId }, select: { id: true, name: true } }),
+    prisma.shelf.findMany({ where: { userId }, select: { id: true, name: true, emoji: true } }),
+    prisma.smartShelf.findMany({ where: { userId }, select: { id: true, name: true, emoji: true } }),
     friendsOf(userId),
   ]);
 

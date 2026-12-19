@@ -15,6 +15,9 @@ import { saved, saving } from "@/lib/save-failure";
 import { ManageShelvesDialog } from "@/components/manage-shelves-dialog";
 import { usePreferences } from "@/components/preferences-provider";
 import { RulePills, useDescribeRules } from "@/components/smart-shelf-rules";
+import { ShelfMark, shelfLookProps } from "@/components/shelf-mark";
+import { EmojiButton, ShelfColourRow } from "@/components/shelf-look-picker";
+import type { ShelfLook } from "@/lib/shelf-look";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -37,7 +40,12 @@ export interface ShelfInfo {
   rules?: string;
   /** Shared with friends (Friends › Shelves you share). */
   shared?: boolean;
+  /** Its emoji and colour (lib/shelf-look.ts). */
+  emoji?: string | null;
+  colour?: string | null;
 }
+
+const NO_LOOK: ShelfLook = { emoji: null, colour: null };
 
 /**
  * Custom-shelf row on the library page: one chip per shelf (click to
@@ -47,6 +55,9 @@ export interface ShelfInfo {
  *
  * Smart shelves sit among them, marked with sparkles. The one on screen
  * also has a pencil to change its rules, and its rules show under the row.
+ *
+ * A shelf with an emoji wears it before its name (a smart shelf's takes
+ * the sparkles' place), and one with a colour is tinted with it.
  *
  * Chips follow the reader's own order (shelfOrder; shelves not in it
  * follow by name) and leave out hidden shelves, except the one on screen.
@@ -73,6 +84,8 @@ export function ShelfChips({
   );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [kind, setKind] = useState<"shelf" | "smart">("shelf");
+  const [newName, setNewName] = useState("");
+  const [newLook, setNewLook] = useState<ShelfLook>(NO_LOOK);
   const [smartError, setSmartError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [starting, startTransition] = useTransition();
@@ -127,7 +140,9 @@ export function ShelfChips({
   function startSmart(formData: FormData) {
     setSmartError(null);
     startTransition(async () => {
-      const res = await saved(startSmartShelfDraft({ name: String(formData.get("name") ?? "") }));
+      const res = await saved(
+        startSmartShelfDraft({ name: String(formData.get("name") ?? ""), ...newLook }),
+      );
       if (res.error) {
         setSmartError(res.error);
         return;
@@ -156,22 +171,36 @@ export function ShelfChips({
       {visible.map((shelf) => {
         const smart = shelf.rules !== undefined;
         const on = shelf.id === activeShelfId;
+        const tinted = shelfLookProps(shelf.colour);
+        // A tinted chip draws its edge and fill in the shelf's colour, the
+        // one on screen a little stronger, in place of the accent's.
+        const edge = tinted.style
+          ? "shelf-chip"
+          : on
+            ? "border-primary bg-primary/10"
+            : "hover:border-ring/60";
         return (
-          <span key={shelf.id} className="inline-flex items-center">
+          <span key={shelf.id} className={cn("inline-flex items-center", tinted.className)} style={tinted.style}>
             <CrossfadeLink
               href={shelfHref(shelf.id)}
               title={smart ? `Smart shelf: ${describe(shelf.rules!).join(", ")}` : undefined}
               data-smart-shelf={smart ? "" : undefined}
+              data-on={on && tinted.style ? "" : undefined}
               className={cn(
-                "inline-flex items-center rounded-full border px-3 py-1 text-sm transition-colors hover:border-ring/60",
-                on && "rounded-r-none border-primary bg-primary/10 font-medium",
+                "inline-flex items-center rounded-full border px-3 py-1 text-sm transition-colors",
+                edge,
+                on && "rounded-r-none font-medium",
               )}
             >
-              {smart && (
-                <Sparkles
-                  aria-hidden
-                  className={cn("mr-1.5 size-3.5", on ? "text-primary" : "text-muted-foreground")}
-                />
+              {shelf.emoji ? (
+                <ShelfMark look={shelf} className="mr-1.5" />
+              ) : (
+                smart && (
+                  <Sparkles
+                    aria-hidden
+                    className={cn("mr-1.5 size-3.5", on ? "text-primary" : "text-muted-foreground")}
+                  />
+                )
               )}
               {smart && <span className="sr-only">Smart shelf: </span>}
               {shelf.name}
@@ -184,7 +213,16 @@ export function ShelfChips({
                   <span className="sr-only"> (shared with friends)</span>
                 </>
               )}
-              <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
+              <span
+                className={cn(
+                  "ml-1.5 text-xs tabular-nums",
+                  // On a tint, grey drawn toward the text colour, to stay
+                  // readable (4.5:1) in every theme.
+                  tinted.style
+                    ? "text-[color-mix(in_oklab,var(--muted-foreground)_70%,var(--foreground))]"
+                    : "text-muted-foreground",
+                )}
+              >
                 {shelf.bookCount}
               </span>
             </CrossfadeLink>
@@ -195,7 +233,11 @@ export function ShelfChips({
                 aria-label={`Change the rules of “${shelf.name}”`}
                 disabled={starting}
                 onClick={() => editRules(shelf)}
-                className="border-y border-primary bg-primary/10 py-1 pl-1.5 pr-1 text-sm hover:text-primary"
+                data-on={tinted.style ? "" : undefined}
+                className={cn(
+                  "border-y py-1 pl-1.5 pr-1 text-sm hover:text-primary",
+                  tinted.style ? "shelf-chip" : "border-primary bg-primary/10",
+                )}
               >
                 <Pencil className="size-3.5" />
               </button>
@@ -206,8 +248,10 @@ export function ShelfChips({
                   <button
                     type="button"
                     title={`Delete ${smart ? "smart shelf" : "shelf"} “${shelf.name}”`}
+                    data-on={tinted.style ? "" : undefined}
                     className={cn(
-                      "rounded-r-full border border-l-0 border-primary bg-primary/10 py-1 pr-2.5 text-sm hover:text-destructive",
+                      "rounded-r-full border border-l-0 py-1 pr-2.5 text-sm hover:text-destructive",
+                      tinted.style ? "shelf-chip" : "border-primary bg-primary/10",
                       smart ? "pl-1" : "pl-1.5",
                     )}
                   >
@@ -258,7 +302,11 @@ export function ShelfChips({
         onOpenChange={(open) => {
           setDialogOpen(open);
           setSmartError(null);
-          if (open) setKind("shelf");
+          if (open) {
+            setKind("shelf");
+            setNewName("");
+            setNewLook(NO_LOOK);
+          }
         }}
       >
         <DialogTrigger asChild>
@@ -285,14 +333,26 @@ export function ShelfChips({
             onSubmit={kind === "shelf" ? submitKeepingInput(createAction) : undefined}
             className="grid gap-3"
           >
-            <Input
-              name="name"
-              aria-label="Shelf name"
-              placeholder={kind === "shelf" ? "Shelf name" : "Short sci-fi"}
-              required
-              maxLength={50}
-              autoFocus
-            />
+            <div className="flex gap-2">
+              <EmojiButton
+                value={newLook.emoji}
+                onChange={(emoji) => setNewLook((l) => ({ ...l, emoji }))}
+                shelfName={newName}
+              />
+              <Input
+                name="name"
+                aria-label="Shelf name"
+                placeholder={kind === "shelf" ? "Shelf name" : "Short sci-fi"}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                required
+                maxLength={50}
+                autoFocus
+              />
+            </div>
+            <ShelfColourRow name={newName} look={newLook} onChange={setNewLook} />
+            <input type="hidden" name="emoji" value={newLook.emoji ?? ""} />
+            <input type="hidden" name="colour" value={newLook.colour ?? ""} />
             {kind === "shelf" && createState.error && (
               <p role="alert" className="text-sm text-destructive">{createState.error}</p>
             )}

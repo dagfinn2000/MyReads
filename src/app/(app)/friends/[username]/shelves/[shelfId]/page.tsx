@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Sparkles } from "lucide-react";
+import { ShelfMark } from "@/components/shelf-mark";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { formatNumber } from "@/lib/display";
@@ -43,7 +44,11 @@ export default async function FriendShelfPage({
       <FriendCrumb href={friendHref.page(friend.username)} label={friend.username} />
       <div className="grid gap-1">
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-          {shelf.smart && <Sparkles aria-hidden className="size-5 text-muted-foreground" />}
+          {shelf.emoji || shelf.colour ? (
+            <ShelfMark look={shelf} />
+          ) : (
+            shelf.smart && <Sparkles aria-hidden className="size-5 text-muted-foreground" />
+          )}
           {shelf.name}
         </h1>
         <p className="text-sm text-muted-foreground">

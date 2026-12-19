@@ -7,7 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { idSchema } from "@/lib/reading-log-input";
 import { challengesOnShelf } from "@/lib/shelf-references";
-import { DRAFT_COOKIE, DRAFT_MAX_AGE, serializeDraft } from "@/lib/smart-shelf-draft";
+import { DRAFT_COOKIE, DRAFT_MAX_AGE, parseDraft, serializeDraft } from "@/lib/smart-shelf-draft";
+import { cleanShelfLook } from "@/lib/shelf-look";
 import { MAX_SMART_SHELVES, rulesShelfId, smartRulesQuery } from "@/lib/smart-shelves";
 import { equalsIgnoringCase } from "@/lib/utils";
 import { shelfNameSchema } from "@/lib/validation";
@@ -69,7 +70,8 @@ async function clearDraft() {
   (await cookies()).delete(DRAFT_COOKIE);
 }
 
-/** Makes a smart shelf from the filters in `query` (a library address). */
+/** Makes a smart shelf from the filters in `query` (a library address),
+ *  with the emoji and colour chosen with its name, if any. */
 export async function createSmartShelf(name: string, query: string): Promise<Result> {
   const userId = await requireUserId();
   const parsed = shelfNameSchema.safeParse(name);
@@ -83,9 +85,16 @@ export async function createSmartShelf(name: string, query: string): Promise<Res
     return { error: `You can keep up to ${MAX_SMART_SHELVES} smart shelves.` };
   }
 
+  // The look waits in the draft, which named this shelf.
+  const draft = parseDraft((await cookies()).get(DRAFT_COOKIE)?.value);
+  const look =
+    draft && draft.id === null && draft.name === parsed.data
+      ? cleanShelfLook({ emoji: draft.emoji ?? null, colour: draft.colour ?? null })
+      : {};
+
   try {
     const shelf = await prisma.smartShelf.create({
-      data: { userId, name: parsed.data, rules: checked.rules },
+      data: { userId, name: parsed.data, rules: checked.rules, ...look },
       select: { id: true },
     });
     await clearDraft();
@@ -175,11 +184,14 @@ export async function deleteSmartShelf(id: string): Promise<void> {
 export async function startSmartShelfDraft(input: {
   id?: string;
   name?: string;
+  /** A new shelf's emoji and colour, kept until it's made. */
+  emoji?: string | null;
+  colour?: string | null;
 }): Promise<{ error?: string; rules?: string }> {
   const userId = await requireUserId();
   const jar = await cookies();
-  const set = (id: string | null, name: string) =>
-    jar.set(DRAFT_COOKIE, serializeDraft({ id, name }), {
+  const set = (id: string | null, name: string, look: { emoji?: string | null; colour?: string | null } = {}) =>
+    jar.set(DRAFT_COOKIE, serializeDraft({ id, name, ...look }), {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
@@ -204,7 +216,7 @@ export async function startSmartShelfDraft(input: {
   if ((await prisma.smartShelf.count({ where: { userId } })) >= MAX_SMART_SHELVES) {
     return { error: `You can keep up to ${MAX_SMART_SHELVES} smart shelves.` };
   }
-  set(null, parsed.data);
+  set(null, parsed.data, cleanShelfLook({ emoji: input.emoji ?? null, colour: input.colour ?? null }));
   return {};
 }
 

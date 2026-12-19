@@ -53,6 +53,8 @@ export interface QuickShelf {
   name: string;
   /** A smart shelf, picked by its rules rather than by hand. */
   smart: boolean;
+  /** Its emoji, drawn in place of the shelf icon (lib/shelf-look.ts). */
+  emoji?: string | null;
 }
 
 export interface QuickFindResult {

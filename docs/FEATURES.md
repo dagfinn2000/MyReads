@@ -288,6 +288,17 @@ earlier years, and a quote you saved on it.
   wishlist, borrowed, no longer have it).
 - Rename, merge, reorder and hide shelves, and choose which status tabs
   the library shows.
+- **An emoji and a colour for each shelf**, of either kind. Pick them as
+  you make one, or later with the pencil in **Manage shelves**: 60 emoji
+  to choose from, or type or paste any other, and twelve book-cloth
+  colours. The emoji goes before the shelf's name everywhere it shows
+  (its chip, the book page, quick find, the library grouped by shelf, and
+  a friend's view of a shelf you share). The colour tints its chip, rules
+  its heading when the library is grouped by shelf, and ticks its box on
+  a book's page. It's drawn darker on light themes and lighter on dark
+  ones; themes printed in one ink, such as Terminal, Night Light and
+  E-Paper, print every shelf in it. Merging two shelves keeps the look of
+  the one kept, filling in what it lacks from the other.
 
 ### Smart shelves
 
@@ -298,8 +309,9 @@ and a book joins or leaves by itself when you change it.
   library's tabs, shelves and filters, for example Want to Read, tagged
   sci-fi, up to 300 pages. Or turn the filters you have on into a smart
   shelf from the **Save** button by the search box.
-- It sits with your other shelves, marked with sparkles. The pencil on
-  its chip changes its rules. Deleting one never changes a book.
+- It sits with your other shelves, marked with sparkles (or its own
+  emoji, if you give it one). The pencil on its chip changes its rules.
+  Deleting one never changes a book.
 
 ### Your own fields
 
