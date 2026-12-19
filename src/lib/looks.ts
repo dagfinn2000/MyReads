@@ -17,6 +17,9 @@ import type { Preferences } from "@/lib/preferences";
  *  rather than how things look. */
 export const LOOK_KEYS = [
   "accent",
+  // Kept with a look only while its accent is "own" (lookOf), and left as
+  // it is by a look without one (lookPatch).
+  "ownAccent",
   "background",
   "cardStyle",
   "corners",

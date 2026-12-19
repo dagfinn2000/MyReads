@@ -70,6 +70,7 @@ import { PartThemesForm } from "@/components/part-themes-form";
 import { mirrorPreferences } from "@/lib/preferences-html";
 import { PREFS_CHANGED_EVENT } from "@/lib/wear-look";
 import { OwnThemesForm } from "@/components/own-themes-form";
+import { OwnAccentRow, WallpaperSettings } from "@/components/own-look-settings";
 import { playSample } from "@/components/sounds";
 import { StatusSettings } from "@/components/status-settings";
 import { FieldSettings } from "@/components/field-settings";
@@ -132,6 +133,7 @@ const ACCENT_LABELS: Record<Accent, string> = {
   theme: "Theme default",
   season: "Follow the season",
   book: "Follow the book you're reading",
+  own: "Your own colour",
   rose: "Rose",
   orange: "Orange",
   amber: "Amber",
@@ -151,7 +153,8 @@ function AccentPicker({ value, onChange }: { value: Accent; onChange: (a: Accent
         <p className="text-sm font-medium">Accent colour</p>
         <p className="text-xs text-muted-foreground">
           Buttons, links, progress bars and focus rings. The leaf follows the time of year; the
-          book takes its colour from the cover of the book you&rsquo;re reading.
+          book takes its colour from the cover of the book you&rsquo;re reading; the rainbow is
+          any colour of your own.
         </p>
       </div>
       <div
@@ -174,11 +177,12 @@ function AccentPicker({ value, onChange }: { value: Accent; onChange: (a: Accent
               "h-7 rounded-full border-2 border-background ring-1 ring-border transition-shadow",
               a === "theme" ? "bg-muted px-2.5 text-xs" : "grid w-7 place-items-center",
               a === "book" && "accent-swatch-book",
+              a === "own" && "accent-swatch-own",
               value === a && "ring-2 ring-foreground",
             )}
             // The swatch shows the shade this mode would use (globals.css):
             // this season's, and the book's once it's the accent.
-            style={a === "theme" || a === "book" ? undefined : { background: `var(--accent-${a})` }}
+            style={a === "theme" || a === "book" || a === "own" ? undefined : { background: `var(--accent-${a})` }}
           >
             {a === "theme" ? "Theme" : null}
             {a === "season" ? <Leaf className="size-3.5 text-white dark:text-[#111]" aria-hidden="true" /> : null}
@@ -218,6 +222,7 @@ const BACKGROUND_LABELS: Record<Background, string> = {
   ripples: "Ripples",
   snow: "Snow",
   sky: "Sky",
+  photo: "Your photo",
 };
 
 /** The theme on this page while it brings a picture of its own behind
@@ -248,9 +253,12 @@ function useOwnBackgroundTheme() {
 function BackgroundPicker({
   value,
   onChange,
+  onPhoto,
 }: {
   value: Background;
   onChange: (b: Background) => void;
+  /** "Your photo" picked before there is one: asks for one. */
+  onPhoto?: () => void;
 }) {
   const themed = useOwnBackgroundTheme();
   return (
@@ -276,7 +284,7 @@ function BackgroundPicker({
             role="radio"
             aria-checked={value === b}
             tabIndex={rovingTabIndex(value === b, i === 0, BACKGROUNDS.includes(value))}
-            onClick={() => onChange(b)}
+            onClick={() => (b === "photo" && onPhoto ? onPhoto() : onChange(b))}
             className="group grid w-16 justify-items-center gap-1 text-[11px] text-muted-foreground"
           >
             <span
@@ -487,6 +495,7 @@ export function PreferencesForm({
 }) {
   const router = useRouter();
   const [prefs, setPrefs] = useState(initial);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [, startTransition] = useTransition();
 
@@ -574,7 +583,23 @@ export function PreferencesForm({
 
             <Section title="Colours and page" id="colours">
               <AccentPicker value={prefs.accent} onChange={(a) => update({ accent: a })} />
-              <BackgroundPicker value={prefs.background} onChange={(b) => update({ background: b })} />
+              {prefs.accent === "own" && <OwnAccentRow prefs={prefs} update={update} />}
+              <BackgroundPicker
+                value={prefs.background}
+                onChange={(b) => update({ background: b })}
+                // With no photo yet, "Your photo" asks for one first.
+                onPhoto={
+                  prefs.wallpaper.url
+                    ? undefined
+                    : () => {
+                        update({ background: "photo" });
+                        requestAnimationFrame(() => photoInput.current?.click());
+                      }
+                }
+              />
+              {prefs.background === "photo" && (
+                <WallpaperSettings prefs={prefs} update={update} fileRef={photoInput} />
+              )}
               <Choice
                 label="Cards"
                 hint="Frosted lets the background show through, softly blurred."

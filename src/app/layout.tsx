@@ -37,6 +37,7 @@ import { serverTimeZone } from "@/lib/preferences";
 import { skyAt, skyStyle } from "@/lib/sky";
 import { daylightAt, daylightStyle, startsOverScene } from "@/lib/daylight";
 import { cn } from "@/lib/utils";
+import { ownLookStyle } from "@/lib/own-look-style";
 import { seasonIn } from "@/lib/book-accent";
 import { readingBookAccent } from "@/lib/book-accent-store";
 import { fontStyle, longTextIsSerif } from "@/lib/fonts";
@@ -213,6 +214,8 @@ export default async function RootLayout({
     ...(daylight ? daylightStyle(daylight) : {}),
     ...(prefs ? fontStyle(prefs) : {}),
     ...(bookAccent ? { "--book-accent-light": bookAccent.light, "--book-accent-dark": bookAccent.dark } : {}),
+    // The reader's own accent colour and photo (lib/own-look-style.ts).
+    ...(prefs ? ownLookStyle(prefs) : {}),
   };
   const picked = (id: string | undefined) => (id && id !== "theme" ? id : undefined);
   // The picked faces that come in public/fonts: their rules go in the

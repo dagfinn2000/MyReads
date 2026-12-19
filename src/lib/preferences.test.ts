@@ -320,6 +320,37 @@ describe("parsePreferences: the newer settings", () => {
     expect(Object.keys(STATS_CARD_LABELS).sort()).toEqual([...HIDEABLE_STATS].sort());
   });
 
+  it("keeps the reader's own accent colour only as a colour code", () => {
+    expect(parsePreferences({}).ownAccent).toBe("");
+    expect(parsePreferences({ ownAccent: "#3B6EA5" }).ownAccent).toBe("#3b6ea5");
+    expect(parsePreferences({ ownAccent: "3b6ea5" }).ownAccent).toBe("");
+    expect(parsePreferences({ ownAccent: "red; background: url(x)" }).ownAccent).toBe("");
+    expect(parsePreferences({ accent: "own" }).accent).toBe("own");
+    expect(parsePreferences({ background: "photo" }).background).toBe("photo");
+  });
+
+  it("keeps a photo behind the pages only from this server's uploads", () => {
+    const url = "/api/covers/upload-0b3c4d5e-6f70-4a1b-8c2d-3e4f5a6b7c8d.jpg";
+    expect(parsePreferences({}).wallpaper).toEqual({ url: "", blur: 6, dim: 20, position: "center", low: 0, high: 255 });
+    expect(
+      parsePreferences({ wallpaper: { url, blur: 30, dim: -5, position: "top", low: 40.4, high: 300 } }).wallpaper,
+    ).toEqual({ url, blur: 24, dim: 0, position: "top", low: 40, high: 255 });
+    for (const bad of [
+      "https://example.com/a.jpg",
+      "/api/covers/book1.jpg",
+      `${url}?x=1`,
+      '/api/covers/upload-0b3c4d5e-6f70-4a1b-8c2d-3e4f5a6b7c8d.jpg")',
+      "/api/covers/upload-0b3c4d5e-6f70-4a1b-8c2d-3e4f5a6b7c8d.svg",
+    ]) {
+      expect(parsePreferences({ wallpaper: { url: bad } }).wallpaper.url, bad).toBe("");
+    }
+    expect(parsePreferences({ wallpaper: { url, position: "left", blur: "x" } }).wallpaper).toMatchObject({
+      position: "center",
+      blur: 6,
+    });
+    expect(parsePreferences({ wallpaper: [url] }).wallpaper.url).toBe("");
+  });
+
   it("always lists every book-page card once", () => {
     expect(parsePreferences({ bookPageCards: ["quotes", "bogus", "quotes"] }).bookPageCards).toEqual(
       ["quotes", "shelves", "reading", "history", "lending", "similar"],

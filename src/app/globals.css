@@ -8224,6 +8224,16 @@ html.dark[data-season="winter"] { --accent-season: #939ee7; }
 html[data-accent="season"] { --accent-color: var(--accent-season); }
 html[data-accent="book"] { --accent-color: var(--book-accent-light, var(--accent-season)); }
 html.dark[data-accent="book"] { --accent-color: var(--book-accent-dark, var(--accent-season)); }
+/* The reader's own colour, in the shades lib/own-look-style.ts works out
+   for each mode (written on <html> by the root layout). */
+html[data-accent="own"] { --accent-color: var(--own-accent-light, var(--accent-season)); }
+html.dark[data-accent="own"] { --accent-color: var(--own-accent-dark, var(--accent-season)); }
+.accent-swatch-own {
+  background: var(--own-accent-light, conic-gradient(#e11d48, #f59e0b, #10b981, #0ea5e9, #8b5cf6, #e11d48));
+}
+.dark .accent-swatch-own {
+  background: var(--own-accent-dark, conic-gradient(#fb7185, #fbbf24, #34d399, #38bdf8, #a78bfa, #fb7185));
+}
 html[data-accent]:not([data-accent="theme"]) {
   --primary: var(--accent-color);
   --primary-foreground: #ffffff;
@@ -8286,6 +8296,53 @@ html[data-corners="round"] {
   --glow-ink: 1;
   --aurora-ink: 1;
 }
+/* A photo of the reader's own (Background "photo"): a fixed layer behind
+   the page (components/wallpaper.tsx draws the element in every signed-in
+   page), blurred as they chose, with a veil of the page colour over it so
+   the page's own text stays readable. A theme with a picture of its own
+   still shows that instead, as it does over any background. */
+.wallpaper {
+  display: none;
+}
+html[data-background="photo"]:not([data-own-background]) .wallpaper {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.wallpaper::before,
+.wallpaper::after {
+  content: "";
+  position: absolute;
+}
+.wallpaper::before {
+  /* Past the edges by twice the blur, so no soft rim shows. */
+  inset: calc(var(--wallpaper-blur, 0px) * -2);
+  background: var(--wallpaper, none) var(--wallpaper-position, center) / cover no-repeat;
+  filter: blur(var(--wallpaper-blur, 0px));
+}
+.wallpaper::after {
+  inset: 0;
+  background: color-mix(in oklab, var(--background) var(--wallpaper-veil-light, 80%), transparent);
+}
+html.dark .wallpaper::after {
+  background: color-mix(in oklab, var(--background) var(--wallpaper-veil-dark, 80%), transparent);
+}
+/* Quiet text on the page sits over the photo, not a plain page, so it is
+   drawn halfway to the page's own text colour. (Set on body from html's
+   value: a property can't be worked out from itself.) */
+html[data-background="photo"]:not([data-own-background]) {
+  --page-muted-foreground: var(--muted-foreground);
+}
+html[data-background="photo"]:not([data-own-background]) body {
+  --muted-foreground: color-mix(in oklab, var(--page-muted-foreground) 50%, var(--foreground));
+}
+.texture-swatch[data-texture="photo"] {
+  background: var(--wallpaper, none) center / cover no-repeat, var(--muted);
+}
+
 html[data-background="grain"] body,
 .texture-swatch[data-texture="grain"] {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0.44 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");

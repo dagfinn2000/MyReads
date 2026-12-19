@@ -16,7 +16,7 @@ import { sniffImageKind } from "@/lib/image-type";
 import { buildSearchText, foldForSearch } from "@/lib/utils";
 import { isAllowedCoverUrl, shelfNameSchema } from "@/lib/validation";
 import { cleanLibraryViewPatch } from "@/lib/library-view";
-import { cleanPreferencesPatch, parsePreferences } from "@/lib/preferences";
+import { cleanPreferencesPatch, DEFAULT_PREFERENCES, parsePreferences } from "@/lib/preferences";
 import { customStatusOf } from "@/lib/statuses";
 import { cleanFieldValues } from "@/lib/book-fields";
 import { cleanBookMoods } from "@/lib/moods";
@@ -604,7 +604,7 @@ export async function importLibrary(
     skipDuplicates: true,
   });
 
-  const settingsRestored = data.settings ? await restoreSettings(userId, data.settings) : false;
+  const settingsRestored = data.settings ? await restoreSettings(userId, data.settings, getCoverFile) : false;
   // The account's own statuses, fields and moods as they now stand: a book
   // keeps its status of the reader's own, its fields' values and its moods
   // only where the account has them (the backup's came with its settings unless the
@@ -857,6 +857,7 @@ async function restoreSettings(
     hiddenShelfNames?: string[];
     savedViewOrderNames?: string[];
   },
+  getCoverFile?: CoverFileReader,
 ): Promise<boolean> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -900,6 +901,16 @@ async function restoreSettings(
     ...backupPrefs
   } = cleanPreferencesPatch(settings.preferences);
   const prefAdds: Record<string, unknown> = missing(storedPrefs, backupPrefs);
+  // The photo behind the pages comes back like a cover: kept if this
+  // instance still has the file, written back from the zip if not, and
+  // dropped (with Background back to plain) if neither.
+  if (backupPrefs.wallpaper?.url && "wallpaper" in prefAdds) {
+    const photo = await resolveCoverUrl(backupPrefs.wallpaper.url, getCoverFile);
+    if (!photo.url) {
+      prefAdds.wallpaper = { ...backupPrefs.wallpaper, url: "" };
+      if (prefAdds.background === "photo") prefAdds.background = DEFAULT_PREFERENCES.background;
+    }
+  }
 
   const [shelves, smartShelves, views] = await Promise.all([
     prisma.shelf.findMany({ where: { userId }, select: { id: true, name: true } }),

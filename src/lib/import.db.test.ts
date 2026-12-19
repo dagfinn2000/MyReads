@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { ReadingStatus } from "@/lib/enums";
 import { importLibrary } from "@/lib/import";
+import fs from "node:fs/promises";
+import JSZip from "jszip";
+import { buildBackupZip } from "@/lib/backup-zip";
+import { coverFilePath, coversDir } from "@/lib/covers";
 
 /**
  * Restore is the one path that can quietly mangle a library: it decides which
@@ -645,6 +649,59 @@ describe("book-page settings", () => {
       bookPageCards: ["reading", "shelves", "history", "lending", "quotes", "similar"],
       hiddenBookPageCards: ["lending"],
       findLinks: [{ name: "Library", url: "https://lib.example/?q={isbn}" }],
+    });
+  });
+});
+
+describe("the photo behind the pages", () => {
+  const settings = (url: string) => ({
+    settings: {
+      theme: null,
+      defaultViewName: null,
+      preferences: { background: "photo", wallpaper: { url, blur: 3, dim: 40, position: "top", low: 20, high: 230 } },
+    },
+  });
+  const uuid = () => crypto.randomUUID();
+
+  it("writes the photo back from the backup", async () => {
+    const url = `/api/covers/upload-${uuid()}.png`;
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    await importLibrary(userId, payload([], settings(url)), async (f) => (`/api/covers/${f}` === url ? png : null));
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(user.preferences).toEqual({
+      background: "photo",
+      wallpaper: { url, blur: 3, dim: 40, position: "top", low: 20, high: 230 },
+    });
+  });
+
+  it("goes out in the backup zip", async () => {
+    const name = `upload-${uuid()}.png`;
+    const file = coverFilePath(name);
+    await fs.mkdir(coversDir(), { recursive: true });
+    await fs.writeFile(file, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]));
+    try {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { preferences: { background: "photo", wallpaper: { url: `/api/covers/${name}` } } },
+      });
+      const zip = await buildBackupZip(userId);
+      const chunks: Uint8Array[] = [];
+      await new Promise<void>((resolve, reject) => {
+        zip.stream.on("data", (c) => chunks.push(c)).on("end", () => resolve()).on("error", reject).resume();
+      });
+      const unzipped = await JSZip.loadAsync(Buffer.concat(chunks));
+      expect(unzipped.file(`covers/${name}`)).not.toBeNull();
+    } finally {
+      await fs.rm(file, { force: true });
+    }
+  });
+
+  it("goes back to a plain page when the photo can't come back", async () => {
+    await importLibrary(userId, payload([], settings(`/api/covers/upload-${uuid()}.jpg`)), async () => null);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(user.preferences).toEqual({
+      background: "plain",
+      wallpaper: { url: "", blur: 3, dim: 40, position: "top", low: 20, high: 230 },
     });
   });
 });

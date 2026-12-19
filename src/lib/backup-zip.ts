@@ -178,12 +178,14 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
   // the zip reaches it: reading them all first held every cover in memory
   // at once (some 300 MB for a thousand photographed covers), on every
   // download and for every account each night.
+  // The reader's own photo behind the pages is an uploaded picture too.
   const coverNames = [
-    ...new Set(
-      books
+    ...new Set([
+      ...books
         .filter((b) => b.coverUrl?.startsWith("/api/covers/"))
         .map((book) => path.basename(book.coverUrl!)),
-    ),
+      ...(prefs.wallpaper.url ? [path.basename(prefs.wallpaper.url)] : []),
+    ]),
   ];
   const present = await Promise.all(coverNames.map((filename) => isReadableFile(coverFilePath(filename))));
   coverNames.forEach((filename, i) => {

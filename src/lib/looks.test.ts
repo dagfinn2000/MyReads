@@ -69,9 +69,18 @@ describe("a look's settings", () => {
 
   it("puts every other look setting back to how MyReads comes when worn", () => {
     const patch = lookPatch({ accent: "teal" });
-    expect(Object.keys(patch).sort()).toEqual([...LOOK_KEYS].sort());
+    expect(Object.keys(patch).sort()).toEqual(LOOK_KEYS.filter((k) => k !== "ownAccent").sort());
     expect(patch.accent).toBe("teal");
     expect(patch.background).toBe(DEFAULT_PREFERENCES.background);
+  });
+
+  it("keeps the reader's own colour with a look that wears it, and leaves it alone otherwise", () => {
+    const own = parsePreferences({ accent: "own", ownAccent: "#3b6ea5" });
+    expect(lookOf(own)).toEqual({ accent: "own", ownAccent: "#3b6ea5" });
+    expect(lookPatch(lookOf(own)).ownAccent).toBe("#3b6ea5");
+    expect(lookOf(parsePreferences({ accent: "teal", ownAccent: "#3b6ea5" }))).toEqual({ accent: "teal" });
+    expect(lookPatch({ accent: "teal" })).not.toHaveProperty("ownAccent");
+    expect(cleanLookPrefs({ ownAccent: "nope" })).toEqual({ ownAccent: "" });
   });
 
   it("keeps only the look's settings that differ from how MyReads comes", () => {

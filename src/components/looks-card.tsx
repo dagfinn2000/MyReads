@@ -23,6 +23,7 @@ import {
   type OwnTheme,
 } from "@/lib/own-themes";
 import { cleanLookPrefs, lookOf, type Preferences } from "@/lib/preferences";
+import { ownAccentShades } from "@/lib/own-look-style";
 import { DARK_THEME_IDS, parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
 import { chosenThemeValue, showOwnThemesNow } from "@/lib/theme-choice";
 import { isWorn, wearLook, type WornLook } from "@/lib/wear-look";
@@ -50,7 +51,14 @@ function face(id: string | undefined, fallback: string): string {
 /** One side of a look's preview: the page in the theme, with a shelf of
  *  three covers and a card in the look's faces. */
 function PreviewSide({ theme, prefs, dark }: { theme: string; prefs: Partial<LookPrefs>; dark: boolean }) {
-  const accent = prefs.accent && !["theme", "season", "book"].includes(prefs.accent) ? `var(--accent-${prefs.accent})` : undefined;
+  const accent =
+    prefs.accent === "own"
+      ? prefs.ownAccent
+        ? ownAccentShades(prefs.ownAccent)[dark ? "dark" : "light"]
+        : undefined
+      : prefs.accent && !["theme", "season", "book"].includes(prefs.accent)
+        ? `var(--accent-${prefs.accent})`
+        : undefined;
   return (
     <div
       data-theme={theme}
