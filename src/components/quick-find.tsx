@@ -79,7 +79,7 @@ export function QuickFindButton({ className }: { className?: string }) {
     sizes.observe(bar);
     for (const link of bar.querySelectorAll(":scope > a")) sizes.observe(link);
     const theme = new MutationObserver(fit);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-text-size"] });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-text-size", "data-comfort", "style"] });
     let live = true;
     document.fonts?.ready.then(() => live && fit());
     return () => {

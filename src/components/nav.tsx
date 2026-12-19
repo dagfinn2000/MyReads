@@ -47,6 +47,7 @@ export async function Nav() {
       <div
         role="navigation"
         aria-label="Main"
+        data-links={packed ? "packed" : crowded ? "crowded" : "roomy"}
         className={cn(
           "mx-auto flex h-14 max-w-6xl items-center gap-0.5 px-3 sm:gap-1 sm:px-4",
           packed
@@ -75,13 +76,14 @@ export async function Nav() {
             <NavLink key={item} href={href} title={title}>
               <Icon data-slot="icon" />
               <span
-                className={
+                className={cn(
+                  "nav-label",
                   packed
                     ? "hidden min-[1200px]:inline"
                     : crowded
                       ? "hidden min-[1120px]:inline"
-                      : "hidden lg:inline"
-                }
+                      : "hidden lg:inline",
+                )}
               >
                 {label}
               </span>
@@ -156,7 +158,7 @@ export async function Nav() {
               <UserRound data-slot="icon" />
               {/* With eight links or more the bar has no room for the name
                   at any width: it never grows past max-w-6xl. */}
-              <span className={cn("hidden text-muted-foreground", !crowded && "xl:inline")}>
+              <span className={cn("account-name hidden text-muted-foreground", !crowded && "xl:inline")}>
                 {session?.user?.name}
               </span>
             </Link>

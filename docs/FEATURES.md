@@ -847,6 +847,15 @@ text size. They're in Look > Looks, and in the palette menu.
 
 Look > Text.
 
+- **Reading comfort on this device**: one slider from Snug to Largest that
+  grows the text, the room between lines and, at the larger stops, between
+  letters, together, like a large-print book. It's kept in this browser
+  only, so a phone held at arm's length and a desk screen can each have
+  their own; other devices keep the account's Text size. **Fine-tune**
+  sets text size (88% to 163%), line spacing and letter spacing apart.
+  The palette menu has the slider too, as Text and spacing. The top bar
+  gives up its labels for icons sooner as the text grows, so nothing runs
+  off the edge.
 - **Text size**, and a **font** for everything, for headings and for long
   text (descriptions, reviews, quotes, notes), from about 150: sans
   serifs like Inter, Lexend (for easy reading), Atkinson Hyperlegible

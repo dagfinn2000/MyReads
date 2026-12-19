@@ -92,6 +92,7 @@ import { SettingsShell, type SettingsGroup } from "@/components/settings-shell";
 import { StylePresets } from "@/components/style-presets";
 import { LooksCard } from "@/components/looks-card";
 import { Button } from "@/components/ui/button";
+import { ComfortSettings } from "@/components/comfort-settings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -838,6 +839,7 @@ export function PreferencesForm({
             <Section title="Text" id="text">
               <Choice
                 label="Text size"
+                hint="On every device, unless one has its own reading comfort below."
                 value={prefs.textSize}
                 options={[
                   { value: "normal", label: "Normal" },
@@ -846,6 +848,7 @@ export function PreferencesForm({
                 ]}
                 onChange={(v) => update({ textSize: v })}
               />
+              <ComfortSettings accountTextSize={prefs.textSize} />
               <FontChoice
                 slot="body"
                 label="Font"
