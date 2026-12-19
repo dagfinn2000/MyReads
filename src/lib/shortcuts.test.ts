@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PREFERENCES, NAV_ITEMS, parsePreferences } from "@/lib/preferences";
 import { topBarLinks } from "@/lib/nav";
+import { resolveShortcutKeys } from "@/lib/shortcut-keys";
 import {
   GO_KEYS,
   PREFIX_MS,
@@ -152,6 +153,37 @@ describe("readShortcut", () => {
     for (const key of ["N", "G", "E", "Escape", "Enter", " ", "ArrowDown", "k"]) {
       expect(sequence([key]).action).toBeNull();
     }
+  });
+});
+
+describe("readShortcut with the newer shortcuts and the reader's own keys", () => {
+  it("logs pages, opens the theme menu and sizes text with one key", () => {
+    expect(sequence(["p"]).action).toEqual({ type: "log" });
+    expect(sequence(["t"]).action).toEqual({ type: "theme" });
+    expect(sequence(["+"]).action).toEqual({ type: "comfort", step: 1 });
+    expect(sequence(["-"]).action).toEqual({ type: "comfort", step: -1 });
+  });
+
+  it("follows the reader's keys, and leaves the usual ones they moved", () => {
+    const keys = resolveShortcutKeys({ add: "a", log: "n", "go:stats": "x", theme: "" });
+    const ctx = { ...everyLink, keys };
+    expect(sequence(["a"], ctx).action).toEqual({ type: "go", to: "add" });
+    expect(sequence(["n"], ctx).action).toEqual({ type: "log" });
+    expect(sequence(["g", "x"], ctx).action).toEqual({ type: "go", to: "stats" });
+    expect(sequence(["g", "s"], ctx).action).toBeNull();
+    // Turned off.
+    expect(sequence(["t"], ctx).action).toBeNull();
+    expect(sequence([""], ctx).action).toBeNull();
+  });
+
+  it("shows the reader's keys in the list, and None for one turned off", () => {
+    const keys = resolveShortcutKeys({ add: "a", log: "", "go:library": "b" });
+    const groups = shortcutGroups(topBarLinks(DEFAULT_PREFERENCES), false, keys);
+    const item = (id: string) => groups.flatMap((g) => g.items).find((i) => i.id === id);
+    expect(item("add")?.keys).toEqual(["a"]);
+    expect(item("log")?.keys).toEqual(["None"]);
+    expect(item("go:library")?.keys).toEqual(["g", "b"]);
+    expect(item("edit")?.keys).toEqual(["e"]);
   });
 });
 

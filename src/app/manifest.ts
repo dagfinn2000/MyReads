@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { LOG_PAGES_HREF } from "@/lib/shortcuts";
 
 /**
  * PWA web app manifest — makes the app installable on a phone home screen
@@ -18,9 +19,17 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#1e293b",
     theme_color: "#1e293b",
-    // Long-press the home-screen icon → jump straight into bookstore mode,
-    // or to the books being read.
+    // Long-press the home-screen icon → log pages in the book read last
+    // (Now reading's #log, which works offline too), jump straight into
+    // bookstore mode, or to the books being read.
     shortcuts: [
+      {
+        name: "Log pages",
+        short_name: "Log",
+        description: "Log where you are in the book you’re reading",
+        url: LOG_PAGES_HREF,
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
       {
         name: "Now reading",
         short_name: "Reading",
