@@ -7,38 +7,17 @@ import {
   MAX_OWN_THEMES,
   cleanThemeName,
   newOwnThemeId,
-  ownThemeBlock,
   ownThemeMode,
   ownThemeRefs,
-  ownThemeRefsAttribute,
   themeShareCode,
   twinColours,
   twinName,
   type OwnTheme,
 } from "@/lib/own-themes";
 import { DEFAULT_AUTO_THEMES, parseThemeSetting } from "@/lib/themes";
-import { chooseTheme, chosenThemeValue, showPageTheme, storeThemeSetting } from "@/lib/theme-choice";
+import { chooseTheme, chosenThemeValue, showOwnThemesNow, showPageTheme, storeThemeSetting } from "@/lib/theme-choice";
 import { Button } from "@/components/ui/button";
 import { ColourStrip, ThemeStudio } from "@/components/theme-studio";
-
-/**
- * Themes saved this visit, in the page before the server draws them: their
- * blocks in a <style> of their own and their refs on <html>, so a theme can
- * be worn the moment it's saved. The server's own <style> takes over on the
- * next page (app/layout.tsx); the two say the same.
- */
-function showOwnThemesNow(themes: OwnTheme[]) {
-  let style = document.getElementById("own-themes-pending");
-  if (!style) {
-    style = document.createElement("style");
-    style.id = "own-themes-pending";
-    document.head.appendChild(style);
-  }
-  style.textContent = themes.map((t) => ownThemeBlock(t.id, t)).join("\n");
-  const root = document.documentElement;
-  if (themes.length > 0) root.setAttribute("data-own-themes", ownThemeRefsAttribute(themes));
-  else root.removeAttribute("data-own-themes");
-}
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);

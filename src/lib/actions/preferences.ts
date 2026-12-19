@@ -22,11 +22,11 @@ import { expectedSite } from "@/lib/passkeys";
  */
 export async function savePreferences(patch: Partial<Preferences>): Promise<void> {
   const userId = await requireUserId();
-  // Part themes can name the reader's own themes, which are checked
+  // Part themes and looks can name the reader's own themes, which are checked
   // against the ones stored when the patch doesn't bring its own.
   const ownThemesSent = !!patch && typeof patch === "object" && "ownThemes" in patch;
   const stored =
-    patch && typeof patch === "object" && "partThemes" in patch && !ownThemesSent
+    patch && typeof patch === "object" && ("partThemes" in patch || "looks" in patch) && !ownThemesSent
       ? { ownThemes: await storedOwnThemes(userId) }
       : undefined;
   const clean = cleanPreferencesPatch(patch, stored);

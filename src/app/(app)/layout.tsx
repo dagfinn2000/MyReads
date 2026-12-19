@@ -3,6 +3,7 @@ import { BackupReminder } from "@/components/backup-reminder";
 import { CoverTilt } from "@/components/cover-tilt";
 import { StickerSprite } from "@/components/cover-stickers";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
+import { LookUndo } from "@/components/look-undo";
 import { Nav } from "@/components/nav";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { OfflineProvider } from "@/components/offline-provider";
@@ -58,6 +59,7 @@ export default async function AppLayout({
         <KeyboardShortcuts />
         <QuickFind />
         <SaveFailedNotice />
+        <LookUndo />
         <SoundUnlock />
         <CoverTilt />
         <ScrollRowFocus />

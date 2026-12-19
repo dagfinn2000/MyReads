@@ -71,6 +71,8 @@ function cssColourHex(value: string): string | null {
 function builtInColours(id: string): Colours | null {
   const probe = document.createElement("div");
   probe.setAttribute("data-theme", id);
+  // Dark has no block of its own: it's the .dark class's colours.
+  if (id === "dark") probe.className = "dark";
   probe.hidden = true;
   document.body.appendChild(probe);
   try {

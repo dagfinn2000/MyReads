@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MonitorSmartphone, Palette, SunMoon } from "lucide-react";
+import { ChevronRight, MonitorSmartphone, Palette, Shirt, SunMoon } from "lucide-react";
 import { OPEN_THEME_PICKER_EVENT } from "@/lib/theme-picker-event";
 import { motionAllowed } from "@/lib/motion";
 import {
@@ -19,6 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ThemeSwatches } from "@/components/theme-swatches";
 import { useAllThemes } from "@/components/use-all-themes";
+import { usePreferences } from "@/components/preferences-provider";
+import { isWorn, wearLook } from "@/lib/wear-look";
+import type { SavedLook } from "@/lib/looks";
 
 /**
  * Dashify-style theme picker: a grid of palette swatches in a popover.
@@ -181,11 +184,88 @@ function SwitchRow({
   );
 }
 
+/**
+ * The reader's saved looks (Account › Look › Looks) as chips, each the
+ * whole look in one tap, and the way to the gallery.
+ */
+function LooksRow({
+  looks,
+  themes,
+  chosen,
+  onWear,
+  onLeave,
+}: {
+  looks: SavedLook[];
+  themes: ThemeDef[];
+  chosen: string;
+  onWear: (look: SavedLook) => void;
+  onLeave: () => void;
+}) {
+  const prefs = usePreferences();
+  const swatchOf = (theme: string) => {
+    const id = theme.startsWith("auto:") ? theme.split(":")[1] : theme;
+    return themes.find((t) => t.id === id)?.swatch;
+  };
+  return (
+    <div className="-mx-1.5 mb-2 grid gap-1 border-b px-1.5 pb-2">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Shirt className="size-3.5" aria-hidden />
+        <span id="palette-looks" className="flex-1">
+          Looks
+        </span>
+        <Link
+          href="/account#looks"
+          onClick={onLeave}
+          className="inline-flex items-center rounded-sm underline-offset-2 hover:text-foreground hover:underline"
+        >
+          {looks.length > 0 ? "All looks" : "Browse the gallery"}
+          <ChevronRight className="size-3" aria-hidden />
+        </Link>
+      </div>
+      {looks.length > 0 ? (
+        <ul aria-labelledby="palette-looks" className="flex flex-wrap gap-1">
+          {looks.map((look) => {
+            const swatch = swatchOf(look.theme);
+            const worn = isWorn(look, prefs, chosen);
+            return (
+              <li key={look.id}>
+                <button
+                  type="button"
+                  aria-pressed={worn}
+                  onClick={() => onWear(look)}
+                  className={cn(
+                    "flex max-w-40 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors hover:bg-accent hover:text-accent-foreground",
+                    worn && "border-primary",
+                  )}
+                >
+                  {swatch && (
+                    <span
+                      aria-hidden
+                      className="size-3 shrink-0 rounded-full border border-border"
+                      style={{ background: `linear-gradient(135deg, ${swatch[0]} 50%, ${swatch[1]} 50%)` }}
+                    />
+                  )}
+                  <span className="truncate">{look.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          Theme, fonts, covers and background together, in one tap.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
   const raw = useSyncExternalStore(subscribeToTheme, readTheme, readThemeOnServer);
   const deviceOnly = useSyncExternalStore(subscribeToTheme, readDeviceOnly, readFalseOnServer);
   const ownTheme = useSyncExternalStore(subscribeToTheme, readOwnTheme, readFalseOnServer);
   const { all, refs } = useAllThemes();
+  const prefs = usePreferences();
   const router = useRouter();
   const current: ThemeSetting | null = raw === null ? null : parseThemeSetting(raw, refs);
   const auto = current?.kind === "auto" ? current : null;
@@ -294,6 +374,22 @@ export function ThemePicker({ canMake = false }: { canMake?: boolean }) {
             </p>
           )}
         </div>
+        {canMake && (
+          <LooksRow
+            looks={prefs.looks}
+            themes={all}
+            chosen={raw ?? ""}
+            onLeave={() => setOpen(false)}
+            onWear={(look) =>
+              wearLook(look, {
+                prefs,
+                refs,
+                refresh: () => router.refresh(),
+                reveal: (change) => revealTheme(change, triggerRef.current),
+              })
+            }
+          />
+        )}
         <ThemeSwatches
           themes={all}
           isSelected={isSelected}

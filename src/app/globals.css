@@ -56,7 +56,10 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+/* [data-theme="light"] too, for a part of the page shown in Light inside
+   another theme: a look's preview, the theme studio's colour probe. */
+:root,
+[data-theme="light"] {
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -8170,7 +8173,10 @@ html.theme-is-notebook-dark[data-writing-paper] textarea.writing-paper {
    text. Every pairing passes 4.5:1. The --accent-<name>
    values also colour the swatches in Preferences, so they follow the mode
    too. html[data-accent]:not(…) outranks the [data-theme] blocks above. */
-:root {
+/* [data-theme]:not(.dark): a light part of the page inside a dark theme
+   (a look's preview) gets the light shades. */
+:root,
+[data-theme]:not(.dark) {
   --accent-rose: #be123c;
   --accent-orange: #c2410c;
   --accent-amber: #b45309;

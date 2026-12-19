@@ -75,6 +75,24 @@ describe("own themes", () => {
   });
 });
 
+describe("looks", () => {
+  const own = { id: "own-light001", name: "Paper", page: "#f6f1e7", card: "#fffdf8", text: "#2a2118", accent: "#9a3b2e" };
+
+  it("saves a look wearing one of the reader's own themes, and the settings it sets", async () => {
+    await savePreferences({ ownThemes: [own] });
+    await savePreferences({
+      looks: [
+        { id: "look-aaaa0001", name: " Paper days ", theme: "auto:own-light001:dark", prefs: { accent: "teal", dateFormat: "iso" } },
+        { id: "look-aaaa0002", name: "Gone", theme: "own-nope0000", prefs: { coverArt: "marbled" } },
+      ],
+    } as unknown as Parameters<typeof savePreferences>[0]);
+    expect(((await storedPreferences()) as Record<string, unknown>).looks).toEqual([
+      { id: "look-aaaa0001", name: "Paper days", theme: "auto:own-light001:dark", prefs: { accent: "teal" } },
+      { id: "look-aaaa0002", name: "Gone", theme: "", prefs: { coverArt: "marbled" } },
+    ]);
+  });
+});
+
 describe("savePreferences", () => {
   it("merges each save into what is already stored", async () => {
     await savePreferences({ dateFormat: "iso" });
