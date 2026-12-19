@@ -56,6 +56,12 @@ export async function savePreferences(patch: Partial<Preferences>): Promise<void
   if (clean.customMoods) await forgetLostMoods(prisma, userId, clean.customMoods);
   // A theme of the reader's own deleted stops being the theme anywhere.
   if (clean.ownThemes) await forgetLostOwnThemes(userId, clean.ownThemes);
+  // A look deleted is no longer shared.
+  if (clean.looks) {
+    await prisma.sharedLook.deleteMany({
+      where: { userId, lookId: { notIn: clean.looks.map((l) => l.id) } },
+    });
+  }
 
   // Preferences show up on every page (dates, ratings, the nav, text size),
   // so the whole app is stale after a change.

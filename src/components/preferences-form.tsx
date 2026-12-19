@@ -101,6 +101,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { MyLookShares, SharedHereLook } from "@/lib/shared-looks";
 
 const CATALOGUE_LABELS: Record<Catalogue, string> = {
   openlibrary: "Open Library",
@@ -475,6 +476,7 @@ export function PreferencesForm({
   reminders,
   monthlyEmail,
   username,
+  sharedLooks,
   account,
 }: {
   /** As stored: `timeZone` is "" while the server's zone is in use. */
@@ -493,6 +495,8 @@ export function PreferencesForm({
   monthlyEmail: MonthlyEmailInfo;
   /** What a bookplate says when no name is given for it. */
   username: string;
+  /** The reader's shared looks, and the looks others here shared. */
+  sharedLooks?: { mine: MyLookShares; others: SharedHereLook[] };
   /** The Account group: password, signing in, backups. */
   account: ReactNode;
 }) {
@@ -567,7 +571,7 @@ export function PreferencesForm({
       content: (
         <>
           <StylePresets prefs={prefs} update={update} />
-          <LooksCard prefs={prefs} update={update} />
+          <LooksCard prefs={prefs} update={update} shared={sharedLooks} />
           <GroupCard title="Look" description="Your theme, the page round your books, the covers themselves and the text, one setting at a time.">
             <Section title="Theme" id="themes">
               <p className="text-sm text-muted-foreground">

@@ -793,6 +793,13 @@ text size. They're in Look > Looks, and in the palette menu.
   `MYREADS-LOOK`). Paste it with "Paste a look" to save and wear it. If
   the look wears one of the sharer's own themes, the theme comes along
   and joins yours.
+- **Share it here.** The people button on one of your looks shares it
+  with your friends or with everyone who has an account on this server.
+  Theirs show under **Shared here**, with who made it and how many have
+  worn it: "Wear it" puts it on and keeps it with your looks, its own
+  themes too. Nothing leaves your server. Deleting a look, or a
+  friendship ending, takes it out of Shared here; what's shared is the
+  look as it was when you shared it, so share it again after a change.
 - Your reading, library and other settings are never part of a look.
 
 ### Backgrounds
