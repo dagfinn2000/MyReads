@@ -52,7 +52,9 @@ export type ShortcutAction =
   /** Open the palette menu. */
   | { type: "theme" }
   /** Text and spacing a stop bigger (1) or smaller (-1) on this device. */
-  | { type: "comfort"; step: 1 | -1 };
+  | { type: "comfort"; step: 1 | -1 }
+  /** A step back or forward through the look's history. */
+  | { type: "look"; step: "undo" | "redo" };
 
 /** A key press, as the page saw it. */
 export type KeyPress = {
@@ -178,6 +180,10 @@ export function readShortcut(
       return done({ type: "comfort", step: 1 });
     case "smaller":
       return done({ type: "comfort", step: -1 });
+    case "undoLook":
+      return done({ type: "look", step: "undo" });
+    case "redoLook":
+      return done({ type: "look", step: "redo" });
     case "edit": {
       const id = bookIdFromPath(ctx.pathname);
       return id ? done({ type: "edit", href: `/books/${id}/edit` }) : none;
@@ -203,6 +209,8 @@ export const SHORTCUT_LABELS: Record<ShortcutId, string> = {
   theme: "Choose a theme",
   bigger: "Bigger text, on this device",
   smaller: "Smaller text, on this device",
+  undoLook: "Undo the last change to your look",
+  redoLook: "Redo it",
   edit: "Edit the book",
   "go:library": NAV_ITEM_LABELS.library,
   "go:reading": NAV_ITEM_LABELS.reading,
@@ -234,6 +242,8 @@ export function shortcutGroups(
         one("theme"),
         one("bigger"),
         one("smaller"),
+        one("undoLook"),
+        one("redoLook"),
       ],
     },
     {

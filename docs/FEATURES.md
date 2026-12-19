@@ -758,6 +758,18 @@ Theme, or with the **+** under "Your own" in the palette menu.
   Dark. An accent colour set in Look > Colours and page still wins over
   your theme's accent, as it does over any theme's.
 
+### Look history
+
+Every change to your look on this device goes into its history: a theme
+picked, a setting in Look changed, a look put on. **Undo** in the palette
+menu takes back the last one, **Redo** puts it back, and `u` and `U` do
+the same from the keyboard. Look > History lists them, newest first, with
+**Go back** on each to return to just before it (undoing everything since
+in one go) and **Redo** on the ones gone back over. Each change keeps only
+what it changed, so going back over a theme pick leaves your fonts as they
+are. A slider dragged or a setting changed again within a few seconds
+counts as one change. The last 40 are kept, in this browser.
+
 ### Looks
 
 A look is everything about how MyReads looks, worn in one go: the theme,
@@ -968,7 +980,8 @@ one go:
 | Group | Section | What you set there |
 | --- | --- | --- |
 | Look | Style | The five styles above |
-| | Looks | Whole looks in one go: the gallery, your saved looks, and codes to share them |
+| | Looks | Whole looks in one go: the gallery, your saved looks, looks shared on your server, and codes to share them |
+| | History | Every change to your look on this device, to undo, redo or go back to before |
 | | Theme | Your own themes and the theme studio, and a theme for each part of the app |
 | | Colours and page | Accent colour, background, cards, corners, spacing, dividers, rows that scroll sideways, light through the day, weather, and a book's page in its cover's colours |
 | | Covers and books | Cover colours, books without a cover, ribbons and spines, Up next, bookcases, shelf wear, dog-ears, gilt edges, rating stars, bookplates, wax seals, cover shadows |
@@ -1012,6 +1025,7 @@ any page to see them.
 | `p` | Log pages: the box on this page, or the book you read last on Now reading |
 | `t` | Choose a theme (opens the palette menu) |
 | `+` and `-` | Bigger or smaller text and spacing, on this device ([reading comfort](#text-and-fonts)) |
+| `u` and `U` | Undo the last change to your look, and redo it ([look history](#look-history)) |
 | `e` | Edit the book whose page you're on |
 | `g` then `l` | Library |
 | `g` then `r` | Now reading |

@@ -1,4 +1,5 @@
 import { saveTheme } from "@/lib/actions/theme";
+import { lookChange, recordLookChange } from "@/lib/look-history";
 import { reportSaveFailure } from "@/lib/save-failure";
 import {
   DEVICE_THEME_STORAGE_KEY,
@@ -50,6 +51,8 @@ export function showPageTheme(change: (apply: () => void) => void = (apply) => a
 export function storeThemeSetting(setting: ThemeSetting): void {
   const value = serializeThemeSetting(setting);
   const root = document.documentElement;
+  // A step in the look's history, to undo (lib/look-history.ts).
+  recordLookChange(lookChange({ theme: chosenThemeValue(), prefs: {} }, { theme: value }));
   if (root.hasAttribute("data-theme-device")) {
     root.setAttribute("data-theme-device", value);
     store(DEVICE_THEME_STORAGE_KEY, value);
