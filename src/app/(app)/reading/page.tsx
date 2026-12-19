@@ -1,6 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { BookOwnership, ReadingStatus } from "@/lib/enums";
+import { BookOwnership, GoalSpan, ReadingStatus } from "@/lib/enums";
 import { BookOpenText } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
@@ -19,6 +19,21 @@ import {
   minutesByDayForUser,
 } from "@/lib/stats-query";
 import { upNext, upNextWithPicks } from "@/lib/up-next";
+import { friendsOf } from "@/lib/friends";
+import { goalPace, yearClock } from "@/lib/goals";
+import { goalReadingDays, progressIn, todayRead } from "@/lib/goal-progress";
+import {
+  HOME_ARRANGE_GRID,
+  HOME_GRID,
+  HOME_SIZE_OPTIONS,
+  quoteOfTheDay,
+  shownHomeCards,
+  streakSummary,
+} from "@/lib/home";
+import { HOME_CARDS, HOME_CARDS_OFF, HOME_CARD_LABELS, type HomeCard } from "@/lib/preferences";
+import { buildPasses, countWindow, tally } from "@/lib/stats-count";
+import { yearWindow } from "@/lib/stats-period";
+import { loadStatsInputs } from "@/lib/stats-query";
 import { BookCover } from "@/components/book-card";
 import { BookLink } from "@/components/book-link";
 import { DailyGoalRing } from "@/components/daily-goal-ring";
@@ -29,6 +44,14 @@ import { OverdueNotice } from "@/components/overdue-notice";
 import { UpNextEditor } from "@/components/up-next-editor";
 import { UpNextPile } from "@/components/up-next-pile";
 import { Button } from "@/components/ui/button";
+import { ArrangeButton, ArrangeCards } from "@/components/arrange-cards";
+import {
+  HomeFinishedCard,
+  HomeFriendsCard,
+  HomeQuoteCard,
+  HomeStreakCard,
+  HomeYearCard,
+} from "@/components/home-cards";
 import { fineText } from "@/lib/fine-type";
 
 export const dynamic = "force-dynamic";
@@ -36,12 +59,20 @@ export const metadata = { title: "Now reading · MyReads" };
 
 const UP_NEXT = 10;
 
+/** The friends' books the Friends are reading card shows, at most. */
+const FRIEND_BOOKS = 6;
+
 /**
  * Every book being read on one page, each with the quick-log row, so
- * telling the app where you are doesn't mean opening each book. Under them,
+ * telling the app where you are doesn't mean opening each book. With them,
  * what happened on this day in earlier years, and the Want to Read books
  * that are up next: the reader's own picks, then suggestions
  * (lib/up-next.ts).
+ *
+ * The page is the reader's to arrange (lib/home.ts): each card can be
+ * shown or hidden, moved and made narrower, and more can be added (the
+ * year so far, reading days, books lately finished, a quote for the day,
+ * friends' reading). A hidden card costs no query.
  */
 export default async function NowReadingPage() {
   const { id: userId } = await signedInUser();
@@ -49,8 +80,25 @@ export default async function NowReadingPage() {
   const goal = dailyGoalTarget(prefs);
   const todayKey = dayKey(new Date(), prefs.timeZone);
 
-  const [reading, wantToRead, seriesBooks, goalByDay, memories, overdueNote] = await Promise.all([
-    prisma.book.findMany({
+  const shown = shownHomeCards(prefs);
+  const wantsList = shown.has("soon") || shown.has("upNext");
+  const wantsDays = shown.has("streak") || shown.has("year");
+  const year = Number(todayKey.slice(0, 4));
+
+  const [
+    reading,
+    wantToRead,
+    seriesBooks,
+    goalByDay,
+    memories,
+    overdueNote,
+    days,
+    yearInputs,
+    finished,
+    quote,
+    friends,
+  ] = await Promise.all([
+    !shown.has("reading") ? [] : prisma.book.findMany({
       where: { userId, status: ReadingStatus.READING },
       select: {
         id: true,
@@ -72,7 +120,7 @@ export default async function NowReadingPage() {
         },
       },
     }),
-    prisma.book.findMany({
+    !wantsList ? [] : prisma.book.findMany({
       where: { userId, status: ReadingStatus.WANT_TO_READ },
       select: {
         id: true,
@@ -95,22 +143,75 @@ export default async function NowReadingPage() {
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     }),
     // For "next in the series": every book that has a series.
-    prisma.book.findMany({
+    !shown.has("upNext") ? [] : prisma.book.findMany({
       where: { userId, seriesName: { not: null } },
       select: { seriesName: true, seriesNumber: true, status: true, timesRead: true },
     }),
     // The daily goal's unit by day, across every book (one finished today
     // still counts): pages as the reading calendar counts them, or minutes
     // from the reading timer.
-    goal === null
+    goal === null || !shown.has("goal")
       ? null
       : goal.unit === "pages"
         ? bookDayPageTotalsForUser(userId, prefs.timeZone).then(dayPageTotals)
         : minutesByDayForUser(userId, prefs.timeZone).then((rows) => dayMinuteTotals(rows)),
-    onThisDayCandidates(userId, todayKey),
+    shown.has("onThisDay") ? onThisDayCandidates(userId, todayKey) : null,
     overdueReminder(userId, prefs),
+    // Reading days, for the streak and a days goal: pages and timed
+    // minutes, every book.
+    wantsDays
+      ? Promise.all([bookDayPageTotalsForUser(userId, prefs.timeZone), minutesByDayForUser(userId, prefs.timeZone)])
+      : null,
+    shown.has("year")
+      ? Promise.all([
+          loadStatsInputs(userId, prefs.timeZone),
+          prisma.readingGoal.findFirst({ where: { userId, year, span: GoalSpan.YEAR } }),
+        ])
+      : null,
+    shown.has("finished")
+      ? prisma.book.findMany({
+          where: { userId, status: ReadingStatus.READ, dateFinished: { not: null } },
+          select: { id: true, title: true, authors: true, coverUrl: true, dateFinished: true },
+          orderBy: [{ dateFinished: "desc" }, { id: "asc" }],
+          take: 8,
+        })
+      : [],
+    shown.has("quote") ? quoteForToday(userId, todayKey) : null,
+    shown.has("friends") ? friendsReading(userId) : [],
   ]);
   const goalStatus = goal && goalByDay && dailyGoalStatus(goalByDay, goal, todayKey);
+
+  // Every day with pages or minutes logged, for the streak card.
+  const readingDays = days
+    ? [
+        ...new Set([
+          ...days[0].filter((d) => d.pages > 0).map((d) => d.day),
+          ...days[1].filter((m) => m.minutes > 0).map((m) => m.day),
+        ]),
+      ]
+    : [];
+
+  // The year so far, counted as Stats counts it, and its goal.
+  const yearCard = (() => {
+    if (!yearInputs || !days) return null;
+    const [inputs, yearGoal] = yearInputs;
+    const passes = buildPasses(inputs, prefs, prefs.timeZone);
+    const totals = tally(countWindow(passes, yearWindow(year), prefs));
+    if (!yearGoal) return { ...totals, goal: null };
+    const ctx = {
+      passes,
+      rules: prefs,
+      readingDays: goalReadingDays(
+        inputs.logDays,
+        days[1],
+        new Set(inputs.books.filter((b) => b.format === "AUDIOBOOK").map((b) => b.id)),
+        prefs,
+      ),
+    };
+    const done = progressIn(yearGoal, `${year}-01-01`, `${year}-12-31`, ctx);
+    const pace = goalPace(done, yearGoal.target, yearGoal.unit, yearClock(todayKey, year), todayRead(yearGoal, todayKey, ctx));
+    return { ...totals, goal: { target: yearGoal.target, unit: yearGoal.unit, done, pace } };
+  })();
 
   // The book read most recently first: its newest log entry, or when it
   // was started.
@@ -149,29 +250,18 @@ export default async function NowReadingPage() {
     pageCount,
   });
 
-  return (
-    <div className="grid grid-cols-1 gap-6">
-      {overdueNote && (
-        <OverdueNotice
-          message={overdueNote.message}
-          href={overdueNote.href}
-          several={overdueNote.href.startsWith("/books?")}
-        />
-      )}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Now reading</h1>
-        <span className="text-sm text-muted-foreground">{formatWeekdayDay(new Date(), prefs)}</span>
-      </div>
-
-      {goal && goalStatus && (
+  // Each card, or null where it isn't drawn: hidden, or nothing to show.
+  const cards: Record<HomeCard, ReactNode> = {
+    goal:
+      goal && goalStatus ? (
         <DailyGoalRing
           target={goal}
           today={goalStatus.today}
           met={goalStatus.met}
           {...dailyGoalLines(goalStatus, goal, prefs)}
         />
-      )}
-
+      ) : null,
+    reading: (
       <NowReading
         books={reading}
         empty={
@@ -180,7 +270,7 @@ export default async function NowReadingPage() {
             <p className="text-muted-foreground">You’re not reading anything right now.</p>
             {next.length > 0 ? (
               <p className="text-sm text-muted-foreground">
-                Pick one from Up next below and set it to Currently Reading on its page.
+                Pick one from Up next and set it to Currently Reading on its page.
               </p>
             ) : (
               <Button asChild size="sm">
@@ -190,13 +280,15 @@ export default async function NowReadingPage() {
           </div>
         }
       />
-
-      {dueSoon.length > 0 && (
-        <section className="grid min-w-0 gap-2" aria-labelledby="finish-soon">
+    ),
+    soon:
+      dueSoon.length > 0 ? (
+        // Two across once the card is wide enough, however wide the page.
+        <section className="@container grid min-w-0 gap-2" aria-labelledby="finish-soon">
           <h2 id="finish-soon" className="text-sm font-medium text-muted-foreground">
             To start soon
           </h2>
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 @min-[36rem]:grid-cols-2">
             {dueSoon.map(({ book: b, state }) => (
               <li key={b.id}>
                 <BookLink
@@ -222,11 +314,12 @@ export default async function NowReadingPage() {
             ))}
           </ul>
         </section>
-      )}
-
+      ) : null,
+    onThisDay: memories && (
       <OnThisDayCard {...onThisDay(memories.events, memories.quotes, todayKey, prefs.timeZone)} />
-
-      {next.length > 0 && (
+    ),
+    upNext:
+      next.length > 0 ? (
         <section className="grid min-w-0 gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <h2 className="text-sm font-medium text-muted-foreground">Up next</h2>
@@ -278,7 +371,81 @@ export default async function NowReadingPage() {
           </ul>
           )}
         </section>
+      ) : null,
+    year: yearCard && (
+      <HomeYearCard year={year} books={yearCard.books} pages={yearCard.pages} goal={yearCard.goal} prefs={prefs} />
+    ),
+    streak: days && <HomeStreakCard summary={streakSummary(readingDays, todayKey, prefs.weekStart)} prefs={prefs} />,
+    finished: shown.has("finished") && <HomeFinishedCard books={finished} />,
+    quote: shown.has("quote") && <HomeQuoteCard quote={quote} />,
+    friends: shown.has("friends") && <HomeFriendsCard friends={friends} />,
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-6">
+      {overdueNote && (
+        <OverdueNotice
+          message={overdueNote.message}
+          href={overdueNote.href}
+          several={overdueNote.href.startsWith("/books?")}
+        />
       )}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Now reading</h1>
+        <span className="flex flex-wrap items-center gap-x-2">
+          <span className="text-sm text-muted-foreground">{formatWeekdayDay(new Date(), prefs)}</span>
+          <ArrangeButton kind="home" className="-my-1 -mr-2 text-muted-foreground" />
+        </span>
+      </div>
+
+      <ArrangeCards
+        kind="home"
+        items={prefs.homeCards.map((id) => ({
+          id,
+          label: HOME_CARD_LABELS[id],
+          node: shown.has(id) ? cards[id] || null : null,
+        }))}
+        hidden={prefs.hiddenHomeCards}
+        defaults={[...HOME_CARDS]}
+        defaultHidden={[...HOME_CARDS_OFF]}
+        className={HOME_GRID}
+        arrangeClassName={HOME_ARRANGE_GRID}
+        sizes={{
+          options: HOME_SIZE_OPTIONS,
+          chosen: prefs.homeCardSizes,
+          fallback: "full",
+        }}
+      />
     </div>
   );
+}
+
+/** Today's quote (lib/home.ts quoteOfTheDay), or null without any. */
+async function quoteForToday(userId: string, todayKey: string) {
+  const where = { book: { userId } };
+  const count = await prisma.quote.count({ where });
+  const at = quoteOfTheDay(count, todayKey);
+  if (at < 0) return null;
+  const row = await prisma.quote.findFirst({
+    where,
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    skip: at,
+    select: { text: true, page: true, book: { select: { id: true, title: true } } },
+  });
+  return row ? { text: row.text, page: row.page, bookId: row.book.id, title: row.book.title } : null;
+}
+
+/** Friends who share their reading, each with what they're reading now. */
+async function friendsReading(userId: string) {
+  const sharing = (await friendsOf(userId)).filter((f) => f.sharing.reading);
+  if (sharing.length === 0) return [];
+  const books = await prisma.book.findMany({
+    where: { userId: { in: sharing.map((f) => f.id) }, status: ReadingStatus.READING },
+    select: { id: true, userId: true, title: true, authors: true, coverUrl: true, pageCount: true, currentPage: true },
+    orderBy: [{ dateStarted: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }],
+  });
+  return sharing.map((f) => ({
+    username: f.username,
+    books: books.filter((b) => b.userId === f.id).slice(0, FRIEND_BOOKS),
+  }));
 }

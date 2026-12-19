@@ -77,6 +77,12 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Your own CSS", section: null, aka: ["custom css", "stylesheet"] },
   { label: "Pages and navigation", section: null },
   { label: "Reading room", section: null },
+  {
+    label: "Now reading page",
+    section: null,
+    hint: "Your home page: which cards show, how wide each is and in what order.",
+    aka: ["home", "home page", "dashboard", "widgets", "cards", "arrange", "streak", "quote of the day", "friends reading"],
+  },
   { label: "Book page", section: null },
   { label: "Stats page", section: null },
   { label: "Saved views", section: null },
