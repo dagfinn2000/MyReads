@@ -1858,6 +1858,25 @@ export function pageOf(pathname: string): string {
   return parts[1] === "books" && !parts[3] && (parts[2] === "new" || parts[2] === "check") ? parts[2] : "";
 }
 
+/**
+ * The status tab or shelf the library at `search` shows, as a shelf
+ * view's key (lib/shelf-views.ts): "shelf:<id>" for a shelf of either
+ * kind, "status:<STATUS>" or "status:<STATUS>:<key>" for a status tab and
+ * one of the reader's own statuses under it, "" for All. For `data-shelf`
+ * on <html>, whose theme the library wears; self-contained, for the
+ * pre-paint script.
+ */
+export function shelfScopeOf(search: string): string {
+  const params = new URLSearchParams(search);
+  const id = params.get("shelfId") || "";
+  if (/^[A-Za-z0-9_-]{1,64}$/.test(id)) return "shelf:" + id;
+  const status = params.get("shelf") || "";
+  // ReadingStatus's values, written out: this runs before any module.
+  if (["WANT_TO_READ", "READING", "READ", "DNF"].indexOf(status) < 0) return "";
+  const key = params.get("statusKey") || "";
+  return "status:" + status + (/^[a-z0-9]{1,16}$/.test(key) ? ":" + key : "");
+}
+
 /** The parts of the app that can have a theme of their own (Preferences). */
 export const THEME_PARTS = ["library", "stats", "reading", "quotes", "room", "account"] as const;
 export type ThemePart = (typeof THEME_PARTS)[number];
@@ -1878,12 +1897,14 @@ export const PART_OF_SECTION: Record<(typeof SECTIONS)[number], ThemePart> = {
 };
 
 /**
- * The theme setting a page shows: its part's own theme, or else this
- * device's theme, or else the account's. `parts` is the reader's part
- * themes as JSON (`data-theme-parts` on <html>, from Preferences); the
+ * The theme setting a page shows: in the library, the shelf's own theme;
+ * else its part's own theme, or else this device's theme, or else the
+ * account's. `parts` is the reader's part themes as JSON
+ * (`data-theme-parts` on <html>, from Preferences); the shelf on screen
+ * (`data-shelf`) and the shelves' themes (`data-shelf-themes`), the
  * device's and the account's settings are read from <html>, where the
- * pre-paint script and the picker keep them. Self-contained, for the
- * pre-paint script.
+ * pre-paint script, the library and the picker keep them. Self-contained,
+ * for the pre-paint script.
  */
 export function pageThemeSetting(
   section: string,
@@ -1893,7 +1914,13 @@ export function pageThemeSetting(
   const root = document.documentElement;
   let own = "";
   try {
-    own = (JSON.parse(parts || "{}") as Record<string, string>)[partOf[section]] || "";
+    const shelf = section === "library" ? root.getAttribute("data-shelf") : null;
+    if (shelf) {
+      own = (JSON.parse(root.getAttribute("data-shelf-themes") || "{}") as Record<string, string>)[shelf] || "";
+    }
+  } catch {}
+  try {
+    own = own || (JSON.parse(parts || "{}") as Record<string, string>)[partOf[section]] || "";
   } catch {}
   return (
     own ||
@@ -2023,6 +2050,7 @@ function themeInit(
   pageFor: typeof pageOf,
   pageTheme: typeof pageThemeSetting,
   scheduled: typeof scheduledThemeId,
+  shelfFor: typeof shelfScopeOf,
 ): void {
   try {
     const root = document.documentElement;
@@ -2068,6 +2096,9 @@ function themeInit(
     if (section) root.setAttribute("data-section", section);
     const page = pageFor(location.pathname);
     if (page) root.setAttribute("data-page", page);
+    // The library's status tab or shelf, whose own theme it may wear.
+    const shelf = location.pathname === "/books" ? shelfFor(location.search) : "";
+    if (shelf) root.setAttribute("data-shelf", shelf);
     apply(
       pageTheme(section, root.getAttribute("data-theme-parts"), partOf),
       darkIds,
@@ -2118,7 +2149,7 @@ export const THEME_INIT_SCRIPT = `(${themeInit.toString()})(${[
   OWN_BACKGROUND_IDS,
 ]
   .map((value) => JSON.stringify(value))
-  .join(",")},${applyThemeSetting.toString()},${sectionOf.toString()},${pageOf.toString()},${pageThemeSetting.toString()},${scheduledThemeId.toString()});`;
+  .join(",")},${applyThemeSetting.toString()},${sectionOf.toString()},${pageOf.toString()},${pageThemeSetting.toString()},${scheduledThemeId.toString()},${shelfScopeOf.toString()});`;
 
 /**
  * The theme setting the page in `section` should show now

@@ -14,6 +14,7 @@ import { equalsIgnoringCase } from "@/lib/utils";
 import { shelfNameSchema } from "@/lib/validation";
 import { requireUserId } from "@/lib/actions/helpers";
 import type { ActionState } from "@/lib/actions/helpers";
+import { forgetShelfView } from "@/lib/shelf-views";
 
 /**
  * Create a custom shelf. If the form carries a `bookId`, the book is put on
@@ -153,6 +154,7 @@ export async function renameShelf(shelfId: string, name: string): Promise<ShelfR
       }
 
       await tx.shelf.delete({ where: { id: source.id } });
+      await forgetShelfView(tx, userId, source.id);
       // The shelf kept keeps its own look; one it lacks comes from the
       // shelf merged into it.
       if ((!target.emoji && source.emoji) || (!target.colour && source.colour)) {
@@ -242,6 +244,7 @@ export async function deleteShelf(shelfId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const { count } = await tx.shelf.deleteMany({ where: { id: shelfId, userId } });
     if (count === 0) return;
+    await forgetShelfView(tx, userId, shelfId);
     const gone = await challengesOnShelf(tx, userId, shelfId);
     if (gone.length > 0) {
       await tx.challenge.deleteMany({ where: { id: { in: gone.map((c) => c.id) }, userId } });

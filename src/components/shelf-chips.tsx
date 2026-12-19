@@ -30,6 +30,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { shelfLinkParams, type ShelfLinkViews } from "@/lib/shelf-views";
 
 export interface ShelfInfo {
   id: string;
@@ -69,11 +70,14 @@ export function ShelfChips({
   shelves,
   activeShelfId,
   searchParams,
+  linkViews,
 }: {
   /** Both kinds, by name; the reader's order is applied here. */
   shelves: ShelfInfo[];
   activeShelfId: string;
   searchParams: Record<string, string>;
+  /** Shelves with a view of their own, which their links open in. */
+  linkViews?: ShelfLinkViews;
 }) {
   const prefs = usePreferences();
   const router = useRouter();
@@ -110,6 +114,7 @@ export function ShelfChips({
     const params = new URLSearchParams(searchParams);
     if (shelfId) params.set("shelfId", shelfId);
     else params.delete("shelfId");
+    shelfLinkParams(params, linkViews);
     const qs = params.toString();
     return `/books${qs ? `?${qs}` : ""}`;
   }

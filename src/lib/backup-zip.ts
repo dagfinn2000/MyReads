@@ -6,6 +6,8 @@ import JSZip from "jszip";
 import { prisma } from "@/lib/prisma";
 import { coverFilePath } from "@/lib/covers";
 import { parsePreferences } from "@/lib/preferences";
+import { ownThemeRefs } from "@/lib/own-themes";
+import { parseShelfViews } from "@/lib/shelf-views";
 import { BACKUP_FORMAT, BACKUP_VERSION } from "@/lib/backup-format";
 
 
@@ -93,7 +95,7 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
     }),
     prisma.user.findUnique({
       where: { id: userId },
-      select: { username: true, theme: true, libraryView: true, preferences: true },
+      select: { username: true, theme: true, libraryView: true, shelfViews: true, preferences: true },
     }),
     prisma.savedView.findMany({
       where: { userId },
@@ -150,6 +152,15 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
       shelfOrderNames: namesOf(prefs.shelfOrder, anyShelfNames),
       hiddenShelfNames: namesOf(prefs.hiddenShelves, anyShelfNames),
       savedViewOrderNames: namesOf(prefs.savedViewOrder, viewNames),
+      // Status tabs and shelves with a view or theme of their own; a
+      // shelf by name.
+      shelfViews: Object.entries(parseShelfViews(user?.shelfViews, ownThemeRefs(prefs.ownThemes))).flatMap(
+        ([scope, entry]): ({ scope: string } | { shelfName: string })[] => {
+          if (!scope.startsWith("shelf:")) return [{ scope, ...entry }];
+          const shelfName = anyShelfNames.get(scope.slice("shelf:".length));
+          return shelfName ? [{ shelfName, ...entry }] : [];
+        },
+      ),
     },
     // A view kept to one shelf names it too, so a restore can point it at
     // that shelf's new id.

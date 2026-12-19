@@ -61,6 +61,10 @@ model User {
   /// applied when /books is opened without explicit view params so the
   /// chosen sort survives navigating away and back. Null = defaults.
   libraryView      Json?
+  /// Status tabs and shelves with a view or theme of their own (see
+  /// lib/shelf-views.ts), by "status:READ", "status:READ:<key>" or
+  /// "shelf:<id>". Null = every shelf looks like the library.
+  shelfViews       Json?
   /// Everything set in the Preferences card on the Account page (see
   /// lib/preferences.ts): defaults for new books, date and number formats,
   /// time zone, sorting rules, catalogues, rating style and so on. One JSON

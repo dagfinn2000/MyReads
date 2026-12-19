@@ -425,6 +425,12 @@ library, and an author's card from an author heading.
   wishlist or loan, moods, genres and tags, the date added or finished,
   and up to six of your own fields. Cards and list rows show the same
   things; the library behind changes as you go.
+- **A look per shelf.** On a status tab or a shelf, **View > (shelf)’s
+  own look** gives it a view of its own: its layout, cover size, what
+  cards show, sort and grouping are kept for it alone, so Read can be a
+  list by date finished while Want to Read stays a wall of covers. It can
+  also wear a theme of its own (or a light and dark pair) while it's on
+  screen. Everything else follows the library.
 - **Spines.** Or stand the books spine out in a bookcase, coloured from
   their covers, with the title running down each spine. Thick books are
   wider, and books you no longer have keep their place as an outline.
@@ -692,7 +698,8 @@ shared with anyone who isn't your friend.
   below.
 - Give one device a theme of its own, have the theme follow your device's
   light or dark mode, or give a part of the app (Stats, say) its own
-  theme in Look > Theme.
+  theme in Look > Theme, or a status tab or shelf of the library its own
+  from the library's View menu.
 - **Themes that change by themselves**, from the top of the palette
   menu: one for each time of day (morning, day, evening and night, by
   your device's clock, fading slowly from one to the next), or one of

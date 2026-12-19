@@ -124,6 +124,35 @@ function PartTheme({
   value: string | undefined;
   onChange: (value: string | null) => void;
 }) {
+  const { label, hint } = PARTS[part];
+  return <ThemeSettingField label={label} hint={hint} value={value} onChange={onChange} />;
+}
+
+/**
+ * A theme of a place's own (a part of the app, a shelf): none, one, or a
+ * pair that follows the device's light and dark mode. `value` is a theme
+ * setting, or undefined for none; `onChange` gets the new one, or null.
+ */
+export function ThemeSettingField({
+  label,
+  hint,
+  value,
+  onChange,
+  sameLabel = "Same as everywhere",
+  stacked = false,
+  subject = label,
+}: {
+  label: string;
+  /** What the theme is for, as the fields name it: the label by default. */
+  subject?: string;
+  hint?: string;
+  value: string | undefined;
+  onChange: (value: string | null) => void;
+  /** What "no theme of its own" is called. */
+  sameLabel?: string;
+  /** Label above the fields at every width (in a narrow dialog). */
+  stacked?: boolean;
+}) {
   const { all, refs } = useAllThemes();
   const setting = parseThemeSetting(value, refs);
   // A pair shows as its light theme with the dark one second.
@@ -132,7 +161,6 @@ function PartTheme({
   const second = setting?.kind === "auto" ? setting.dark : ONE;
   const firstMode = all.find((t) => t.id === first)?.mode;
   const otherMode = firstMode === "light" ? "dark" : "light";
-  const { label, hint } = PARTS[part];
   const OtherIcon = otherMode === "dark" ? Moon : Sun;
 
   /** A new first theme of the same kind keeps the second one. */
@@ -154,8 +182,8 @@ function PartTheme({
   }
 
   return (
-    <div className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-start sm:gap-4">
-      <div className="sm:pt-1.5">
+    <div className={stacked ? "grid gap-1.5" : "grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-start sm:gap-4"}>
+      <div className={stacked ? undefined : "sm:pt-1.5"}>
         <p className="text-sm font-medium">{label}</p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
@@ -163,8 +191,8 @@ function PartTheme({
         <ThemeChoice
           value={first}
           themes={all}
-          none={{ value: SAME, label: "Same as everywhere", caption: "No theme of its own" }}
-          label={`Theme for ${label}`}
+          none={{ value: SAME, label: sameLabel, caption: "No theme of its own" }}
+          label={`Theme for ${subject}`}
           onChange={pickFirst}
         />
         {firstMode && (
@@ -176,7 +204,7 @@ function PartTheme({
               label: `Same in ${otherMode} mode`,
               caption: `No second theme for ${otherMode} mode`,
             }}
-            label={`Theme for ${label} when your device is ${otherMode}`}
+            label={`Theme for ${subject} when your device is ${otherMode}`}
             icon={<OtherIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
             onChange={pickSecond}
           />

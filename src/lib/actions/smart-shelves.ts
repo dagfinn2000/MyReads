@@ -12,6 +12,7 @@ import { cleanShelfLook } from "@/lib/shelf-look";
 import { MAX_SMART_SHELVES, rulesShelfId, smartRulesQuery } from "@/lib/smart-shelves";
 import { equalsIgnoringCase } from "@/lib/utils";
 import { shelfNameSchema } from "@/lib/validation";
+import { forgetShelfView } from "@/lib/shelf-views";
 
 /**
  * Smart shelves (lib/smart-shelves.ts): made from the library's filters,
@@ -168,6 +169,7 @@ export async function deleteSmartShelf(id: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const { count } = await tx.smartShelf.deleteMany({ where: { id, userId } });
     if (count === 0) return;
+    await forgetShelfView(tx, userId, id);
     const gone = await challengesOnShelf(tx, userId, id);
     if (gone.length > 0) {
       await tx.challenge.deleteMany({ where: { id: { in: gone.map((c) => c.id) }, userId } });

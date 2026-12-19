@@ -265,8 +265,10 @@ How books, settings and dates are stored.
   the rating style only changes how ratings look and are entered, never the
   stored numbers.
 - **Settings are one JSON value per account.** Preferences live in
-  `User.preferences` and the library's look in `User.libraryView`. Each is
-  read through a parse function (`parsePreferences`, `parseLibraryView`)
+  `User.preferences`, the library's look in `User.libraryView` and the
+  looks of status tabs and shelves that have their own in
+  `User.shelfViews`. Each is read through a parse function
+  (`parsePreferences`, `parseLibraryView`, `parseShelfViews`)
   that fills in a default for anything missing or wrong. Adding a setting
   means adding it there; older rows just get the default. Saves merge the
   changed keys in SQL, so two quick changes can't undo each other.

@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useTransition } from "react";
-import { LayoutGrid, ListChecks } from "lucide-react";
+import { LayoutGrid, ListChecks, SwatchBook } from "lucide-react";
 import { saveLibraryView } from "@/lib/actions/library-view";
 import { CARD_SIZES, DENSITIES, type LibraryDisplay } from "@/lib/library-view";
 import { CARD_DETAILS_EVENT, DENSITY_LABELS, SIZE_LABELS } from "@/components/card-details-dialog";
+import { SHELF_VIEW_EVENT, type ShelfOnScreen } from "@/components/shelf-view-dialog";
 import { saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,14 +26,19 @@ import {
  * the dialog of details (components/card-details-dialog.tsx). Saved on the
  * account like the sort, and applied by the server, whose reply to the
  * save brings the page drawn again — so the menu only saves. 3D covers
- * also show at once, since they live on <html>.
+ * also show at once, since they live on <html>. On a status tab or shelf
+ * with a view of its own, the changes are that shelf's; the last item
+ * gives it one (components/shelf-view-dialog.tsx).
  */
 export function LibraryViewMenu({
   display,
+  shelf,
 }: {
   display: LibraryDisplay;
   /** Left for callers; the dialog knows whether ratings are on. */
   ratings?: boolean;
+  /** The status tab or shelf on screen. */
+  shelf?: ShelfOnScreen;
 }) {
   const [pending, startTransition] = useTransition();
   // The details dialog is opening: the menu leaves the focus to it.
@@ -44,8 +50,14 @@ export function LibraryViewMenu({
     }
     // The action's reply brings the page drawn the new way.
     startTransition(async () => {
-      await saving(saveLibraryView(patch));
+      await saving(saveLibraryView(patch, shelf?.scope || undefined));
     });
+  }
+
+  /** Opens a dialog, which then keeps the focus. */
+  function openDialog(event: string) {
+    opening.current = true;
+    window.dispatchEvent(new Event(event));
   }
 
   return (
@@ -73,6 +85,14 @@ export function LibraryViewMenu({
           }
         }}
       >
+        {shelf?.scope && shelf.own && (
+          <>
+            <p className="px-1.5 py-1 text-xs text-muted-foreground">
+              For {shelf.name} only
+            </p>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuLabel>Layout</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={display.layout}
@@ -134,15 +154,16 @@ export function LibraryViewMenu({
         </DropdownMenuRadioGroup>
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() => {
-            opening.current = true;
-            window.dispatchEvent(new Event(CARD_DETAILS_EVENT));
-          }}
-        >
+        <DropdownMenuItem onSelect={() => openDialog(CARD_DETAILS_EVENT)}>
           <ListChecks />
           Choose what cards show…
         </DropdownMenuItem>
+        {shelf?.scope && (
+          <DropdownMenuItem onSelect={() => openDialog(SHELF_VIEW_EVENT)}>
+            <SwatchBook />
+            <span className="min-w-0 truncate">{shelf.name}’s own look…</span>
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

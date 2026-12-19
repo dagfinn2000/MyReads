@@ -31,6 +31,7 @@ import {
 } from "@/lib/saved-views";
 import { parseThemeSetting, serializeThemeSetting } from "@/lib/themes";
 import { ownThemeRefs, parseOwnThemes } from "@/lib/own-themes";
+import { MAX_SHELF_VIEWS, parseShelfViews } from "@/lib/shelf-views";
 import { MAX_SMART_SHELVES, smartRulesQuery } from "@/lib/smart-shelves";
 import { cleanEmoji, shelfColour } from "@/lib/shelf-look";
 import { keepsFinishBy } from "@/lib/finish-by";
@@ -291,6 +292,8 @@ const exportPayloadSchema = z.object({
       shelfOrderNames: nameList,
       hiddenShelfNames: nameList,
       savedViewOrderNames: nameList,
+      // Shelf views (lib/shelf-views.ts), checked in restoreSettings.
+      shelfViews: z.unknown().optional(),
     })
     .nullable()
     .optional()
@@ -875,12 +878,13 @@ async function restoreSettings(
     shelfOrderNames?: string[];
     hiddenShelfNames?: string[];
     savedViewOrderNames?: string[];
+    shelfViews?: unknown;
   },
   getCoverFile?: CoverFileReader,
 ): Promise<boolean> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { theme: true, libraryView: true, preferences: true },
+    select: { theme: true, libraryView: true, shelfViews: true, preferences: true },
   });
   if (!user) return false;
 
@@ -961,6 +965,24 @@ async function restoreSettings(
   }
   if (Object.keys(prefAdds).length > 0) {
     data.preferences = { ...storedPrefs, ...prefAdds } as Prisma.InputJsonObject;
+  }
+
+  // Shelf views: a status tab's by its key, a shelf's by its name (its id
+  // is new here), each only where the account has none for it yet.
+  if (Array.isArray(settings.shelfViews)) {
+    const byScope: Record<string, unknown> = {};
+    for (const item of settings.shelfViews.slice(0, MAX_SHELF_VIEWS)) {
+      if (!item || typeof item !== "object") continue;
+      const { scope, shelfName, ...entry } = item as Record<string, unknown>;
+      const id = typeof shelfName === "string" ? shelfIds.get(shelfKey(shelfName)) : undefined;
+      const key = id ? `shelf:${id}` : typeof scope === "string" && scope.startsWith("status:") ? scope : null;
+      if (key) byScope[key] = entry;
+    }
+    const storedViews = asObject(user.shelfViews);
+    const viewAdds = missing(storedViews, parseShelfViews(byScope, ownThemeRefs(ownThemes)));
+    if (Object.keys(viewAdds).length > 0) {
+      data.shelfViews = { ...storedViews, ...viewAdds } as Prisma.InputJsonObject;
+    }
   }
 
   if (Object.keys(data).length === 0) return false;

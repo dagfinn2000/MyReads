@@ -447,10 +447,12 @@ function fakePage({
   attrs = {},
   stored = {},
   path = "/books",
+  search = "",
 }: {
   attrs?: Record<string, string>;
   stored?: Record<string, string>;
   path?: string;
+  search?: string;
 }) {
   const html = new Map(Object.entries(attrs));
   const classes = new Set<string>();
@@ -479,7 +481,7 @@ function fakePage({
     setItem: (key: string, value: string) => void storage.set(key, value),
   };
   const window = { matchMedia: () => ({ matches: false, addEventListener: () => {} }) };
-  return { document, localStorage, window, location: { pathname: path }, html, classes, storage };
+  return { document, localStorage, window, location: { pathname: path, search }, html, classes, storage };
 }
 
 function runInitScript(page: ReturnType<typeof fakePage>) {
@@ -563,6 +565,32 @@ describe("THEME_INIT_SCRIPT", () => {
     const quotes = fakePage({ attrs, stored, path: "/quotes" });
     runInitScript(quotes);
     expect(quotes.html.get("data-theme")).toBe("sage");
+  });
+
+  it("shows a shelf's own theme in the library on that shelf, over its part's", () => {
+    const attrs = {
+      "data-theme": "dracula",
+      "data-theme-parts": JSON.stringify({ library: "lacquer" }),
+      "data-shelf-themes": JSON.stringify({ "status:READ": "terminal", "shelf:abc": "sage" }),
+    };
+    const read = fakePage({ attrs, search: "?shelf=READ&sort=title" });
+    runInitScript(read);
+    expect(read.html.get("data-shelf")).toBe("status:READ");
+    expect(read.html.get("data-theme")).toBe("terminal");
+
+    const shelf = fakePage({ attrs, search: "?shelf=READ&shelfId=abc" });
+    runInitScript(shelf);
+    expect(shelf.html.get("data-theme")).toBe("sage");
+
+    const other = fakePage({ attrs, search: "?shelf=WANT_TO_READ" });
+    runInitScript(other);
+    expect(other.html.get("data-theme")).toBe("lacquer");
+
+    // A book's page opened from the shelf is the library's again.
+    const book = fakePage({ attrs, path: "/books/cm123", search: "?shelf=READ" });
+    runInitScript(book);
+    expect(book.html.has("data-shelf")).toBe(false);
+    expect(book.html.get("data-theme")).toBe("lacquer");
   });
 
   it("marks a theme that brings its own background, and only such a theme", () => {

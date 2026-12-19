@@ -74,6 +74,7 @@ export function CardDetailsDialog({
   ratings,
   fields,
   prefs,
+  scope,
 }: {
   display: LibraryDisplay;
   /** A few of the books on screen, for the preview. */
@@ -82,6 +83,8 @@ export function CardDetailsDialog({
   /** The reader's own book fields (Preferences). */
   fields: readonly BookField[];
   prefs: CardPrefs;
+  /** The status tab or shelf on screen, saved to when it keeps its own view. */
+  scope?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(display);
@@ -104,7 +107,7 @@ export function CardDetailsDialog({
   function change(patch: Partial<LibraryDisplay>) {
     setDraft((d) => ({ ...d, ...patch }));
     startTransition(async () => {
-      await saving(saveLibraryView(patch));
+      await saving(saveLibraryView(patch, scope || undefined));
     });
   }
 
