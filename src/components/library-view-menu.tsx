@@ -1,15 +1,17 @@
 "use client";
 
-import { useTransition } from "react";
-import { LayoutGrid } from "lucide-react";
+import { useRef, useTransition } from "react";
+import { LayoutGrid, ListChecks } from "lucide-react";
 import { saveLibraryView } from "@/lib/actions/library-view";
-import type { LibraryDisplay } from "@/lib/library-view";
+import { CARD_SIZES, DENSITIES, type LibraryDisplay } from "@/lib/library-view";
+import { CARD_DETAILS_EVENT, DENSITY_LABELS, SIZE_LABELS } from "@/components/card-details-dialog";
 import { saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -18,24 +20,23 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 /**
- * The library's View menu: grid or list, cover size, card style, 3D covers,
- * and which details the cards show (list rows can add a date and the page
- * count). Saved on the account like the sort, and applied by the server,
- * whose reply to the save brings the page drawn again — so the menu only
- * saves. 3D covers also show at once, since they live on <html>.
+ * The library's View menu: grid or list, cover size, how close the books
+ * sit, card style, 3D covers, and "Choose what cards show", which opens
+ * the dialog of details (components/card-details-dialog.tsx). Saved on the
+ * account like the sort, and applied by the server, whose reply to the
+ * save brings the page drawn again — so the menu only saves. 3D covers
+ * also show at once, since they live on <html>.
  */
 export function LibraryViewMenu({
   display,
-  ratings,
 }: {
   display: LibraryDisplay;
-  /** False when ratings are switched off in Preferences: no rating toggle. */
-  ratings: boolean;
+  /** Left for callers; the dialog knows whether ratings are on. */
+  ratings?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
-  // Covers only, Bookshelf and Spines draw no details, so there is nothing
-  // to show.
-  const showsDetails = display.layout === "list" || display.cardStyle === "cards";
+  // The details dialog is opening: the menu leaves the focus to it.
+  const opening = useRef(false);
 
   function save(patch: Partial<LibraryDisplay>) {
     if (patch.cover3d !== undefined) {
@@ -56,12 +57,22 @@ export function LibraryViewMenu({
           className="shrink-0"
           title="View: layout, cover size, card style, card details"
           disabled={pending}
+          data-view-menu-trigger=""
         >
           <LayoutGrid />
           <span className="sr-only">View options</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent
+        align="end"
+        className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-56 overflow-y-auto"
+        onCloseAutoFocus={(e) => {
+          if (opening.current) {
+            opening.current = false;
+            e.preventDefault();
+          }
+        }}
+      >
         <DropdownMenuLabel>Layout</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={display.layout}
@@ -79,9 +90,11 @@ export function LibraryViewMenu({
               value={display.cardSize}
               onValueChange={(v) => save({ cardSize: v as LibraryDisplay["cardSize"] })}
             >
-              <DropdownMenuRadioItem value="small">Small</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="medium">Medium</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="large">Large</DropdownMenuRadioItem>
+              {CARD_SIZES.map((size) => (
+                <DropdownMenuRadioItem key={size} value={size}>
+                  {SIZE_LABELS[size]}
+                </DropdownMenuRadioItem>
+              ))}
             </DropdownMenuRadioGroup>
 
             <DropdownMenuSeparator />
@@ -107,67 +120,29 @@ export function LibraryViewMenu({
           3D covers
         </DropdownMenuCheckboxItem>
 
-        {showsDetails && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>Show</DropdownMenuLabel>
-            {ratings && (
-              <DropdownMenuCheckboxItem
-                checked={display.showRating}
-                onCheckedChange={(c) => save({ showRating: c === true })}
-                onSelect={(e) => e.preventDefault()}
-              >
-                Rating
-              </DropdownMenuCheckboxItem>
-            )}
-            <DropdownMenuCheckboxItem
-              checked={display.showStatus}
-              onCheckedChange={(c) => save({ showStatus: c === true })}
-              onSelect={(e) => e.preventDefault()}
-            >
-              Reading status
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={display.showSeries}
-              onCheckedChange={(c) => save({ showSeries: c === true })}
-              onSelect={(e) => e.preventDefault()}
-            >
-              Series
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={display.showOwnership}
-              onCheckedChange={(c) => save({ showOwnership: c === true })}
-              onSelect={(e) => e.preventDefault()}
-            >
-              Ownership
-            </DropdownMenuCheckboxItem>
-            {display.layout === "list" && (
-              <DropdownMenuCheckboxItem
-                checked={display.showPageCount}
-                onCheckedChange={(c) => save({ showPageCount: c === true })}
-                onSelect={(e) => e.preventDefault()}
-              >
-                Page count
-              </DropdownMenuCheckboxItem>
-            )}
-          </>
-        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Density</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={display.density}
+          onValueChange={(v) => save({ density: v as LibraryDisplay["density"] })}
+        >
+          {DENSITIES.map((d) => (
+            <DropdownMenuRadioItem key={d} value={d}>
+              {DENSITY_LABELS[d]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
 
-        {/* List rows only: a date under the author. */}
-        {display.layout === "list" && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>Date</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={display.rowDate}
-              onValueChange={(v) => save({ rowDate: v as LibraryDisplay["rowDate"] })}
-            >
-              <DropdownMenuRadioItem value="none">None</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="added">Date added</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="finished">Date finished</DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </>
-        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => {
+            opening.current = true;
+            window.dispatchEvent(new Event(CARD_DETAILS_EVENT));
+          }}
+        >
+          <ListChecks />
+          Choose what cards show…
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

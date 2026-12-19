@@ -416,9 +416,15 @@ library, and an author's card from an author heading.
 ### How the library looks
 
 - **View options** in the library show it as **cards**, **covers
-  only**, a **bookshelf** or a **list**, in three sizes, and choose what
-  each book shows. **3D covers** draws each cover as a little book with a
-  spine and page edges.
+  only**, a **bookshelf** or a **list**, with covers in five sizes from
+  tiny to huge, and the books snug, cosy or roomy. **3D covers** draws
+  each cover as a little book with a spine and page edges.
+- **Choose what cards show** (in the View options) opens a panel with
+  three of your books drawn the new way as you tick: the author, series,
+  year published, page count, ebook or audiobook, your rating and status,
+  wishlist or loan, moods, genres and tags, the date added or finished,
+  and up to six of your own fields. Cards and list rows show the same
+  things; the library behind changes as you go.
 - **Spines.** Or stand the books spine out in a bookcase, coloured from
   their covers, with the title running down each spine. Thick books are
   wider, and books you no longer have keep their place as an outline.

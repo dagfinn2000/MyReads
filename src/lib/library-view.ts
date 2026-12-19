@@ -1,3 +1,5 @@
+import { isFieldId } from "@/lib/book-fields";
+
 /**
  * The library's view preference — which sort/direction/grouping the user
  * last chose, plus how the books are drawn (card size, grid or list, card
@@ -73,7 +75,14 @@ export function naturalDir(sort: string): LibraryDir {
 export const ROW_DATES = ["none", "added", "finished"] as const;
 
 /** How big the covers are, which sets how many fit across. */
-export const CARD_SIZES = ["small", "medium", "large"] as const;
+export const CARD_SIZES = ["tiny", "small", "medium", "large", "huge"] as const;
+
+/** How close together the books sit, and how much room a card leaves
+ *  round its cover and details. */
+export const DENSITIES = ["snug", "cosy", "roomy"] as const;
+
+/** At most this many of the reader's own fields on a card. */
+export const MAX_CARD_FIELDS = 6;
 
 /** Cover grid, or one compact row per book. */
 export const LIBRARY_LAYOUTS = ["grid", "list"] as const;
@@ -100,10 +109,23 @@ export type LibraryView = {
   showSeries: boolean;
   /** A Wishlist, Borrowed or Given away badge (nothing for owned books). */
   showOwnership: boolean;
-  /** List layout only. */
+  /** A date under the book: added or finished. */
   rowDate: (typeof ROW_DATES)[number];
-  /** List layout only. */
   showPageCount: boolean;
+  density: (typeof DENSITIES)[number];
+  /** The author under the title (never on the smallest covers). */
+  showAuthor: boolean;
+  /** The year it came out. */
+  showPublished: boolean;
+  /** Ebook or audiobook (a printed book says nothing). */
+  showFormat: boolean;
+  /** Its moods, as small tinted chips. */
+  showMoods: boolean;
+  /** Its first few genres and tags. */
+  showTags: boolean;
+  /** The reader's own book fields to show, by id (lib/book-fields.ts), in
+   *  the order Preferences lists the fields. */
+  showFields: string[];
 };
 
 /** The drawing half of a view — what the View menu changes. */
@@ -119,6 +141,13 @@ export type LibraryDisplay = Pick<
   | "showOwnership"
   | "rowDate"
   | "showPageCount"
+  | "density"
+  | "showAuthor"
+  | "showPublished"
+  | "showFormat"
+  | "showMoods"
+  | "showTags"
+  | "showFields"
 >;
 
 export const DEFAULT_LIBRARY_VIEW: LibraryView = {
@@ -135,6 +164,13 @@ export const DEFAULT_LIBRARY_VIEW: LibraryView = {
   showOwnership: false,
   rowDate: "none",
   showPageCount: false,
+  density: "cosy",
+  showAuthor: true,
+  showPublished: false,
+  showFormat: false,
+  showMoods: false,
+  showTags: false,
+  showFields: [],
 };
 
 /** Stored JSON (or anything else) → a safe view, unknown fields defaulted. */
@@ -165,7 +201,31 @@ export function parseLibraryView(raw: unknown): LibraryView {
     showOwnership: bool(obj.showOwnership, d.showOwnership),
     rowDate: pick(ROW_DATES, obj.rowDate, d.rowDate),
     showPageCount: bool(obj.showPageCount, d.showPageCount),
+    density: pick(DENSITIES, obj.density, d.density),
+    showAuthor: bool(obj.showAuthor, d.showAuthor),
+    showPublished: bool(obj.showPublished, d.showPublished),
+    showFormat: bool(obj.showFormat, d.showFormat),
+    showMoods: bool(obj.showMoods, d.showMoods),
+    showTags: bool(obj.showTags, d.showTags),
+    showFields: fieldIds(obj.showFields),
   };
+}
+
+/** Field ids as Preferences makes them, each once, at most MAX_CARD_FIELDS.
+ *  A field since removed is kept; the card skips it. */
+function fieldIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const v of value) {
+    if (out.length >= MAX_CARD_FIELDS) break;
+    if (isFieldId(v) && !out.includes(v)) out.push(v);
+  }
+  return out;
+}
+
+/** The covers small enough to leave the author off and pad tighter. */
+export function compactSize(size: LibraryView["cardSize"]): boolean {
+  return size === "tiny" || size === "small";
 }
 
 /** The known fields of `patch`, each made valid — what a save may write. */
