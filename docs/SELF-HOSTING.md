@@ -364,14 +364,14 @@ docker compose up -d --pull always
 `git pull` brings the newest `docker-compose.yml` and docs, and `--pull
 always` downloads the newest MyReads and PostgreSQL 16, then restarts
 whatever changed. Database changes are applied by themselves when the app
-starts. Read the "Before you upgrade" part of the
+starts. Read the "Before you update" part of the
 [release notes](https://github.com/dagfinn2000/MyReads/releases) first.
 
 **Which version.** `MYREADS_VERSION` in `.env` picks the image:
 
 | Value | What you get |
 | --- | --- |
-| `3` (the default) | The newest 3.x release. These never need you to do anything first. |
+| `3` (the default) | The newest 3.x release. Its notes say if there's anything to do first, such as 3.1's check of `AUTH_SECRET`. |
 | `3.1.0` | Exactly that version, until you change it. |
 | `edge` | The newest code, before it's released, to try things early. |
 

@@ -63,7 +63,9 @@ curl -H "Authorization: Bearer mr_…" https://books.example.org/api/v1/stats
 ```
 
 - A key acts for the account that made it, until you delete it on the
-  Account page. Deleting it stops it at once.
+  Account page. Deleting it stops it at once. Signing out, changing the
+  password or signing out everywhere else leaves keys working, so delete
+  any key you think someone else has.
 - `/api/v1` takes keys only, not the session cookie, and a key opens
   nothing outside `/api/v1`.
 - One key can make 120 requests a minute. After 20 wrong keys in 15
