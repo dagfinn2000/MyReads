@@ -27,6 +27,7 @@
 import {
   ownThemeMode,
   ownThemeTokens,
+  ownThemeVars,
   parseOwnThemeRefsAttribute,
   type OwnTheme,
   type OwnThemeRef,
@@ -96,13 +97,19 @@ export function themeLine(t: ThemeDef): string {
 export function ownThemeDefs(own: OwnTheme[]): ThemeDef[] {
   return own.map((t) => {
     const tokens = ownThemeTokens(t);
+    const vars = ownThemeVars(t);
+    // A glow or gradient behind the page shows on the swatch too; a
+    // pattern's dots and lines are too fine for it.
+    const picture = t.background && (t.background.kind === "glow" || t.background.kind === "gradient") ? vars["--page-gradient"] : undefined;
     return {
       id: t.id,
       name: t.name,
       mode: ownThemeMode(t),
       category: "own",
-      note: "one of your own",
+      note: t.glass ? "one of your own, under glass" : "one of your own",
       swatch: [tokens["--background"], tokens["--primary"]],
+      ...(picture ? { pattern: picture } : {}),
+      ...(t.background ? { ownBackground: true as const } : {}),
     };
   });
 }
@@ -2055,16 +2062,20 @@ function themeInit(
   try {
     const root = document.documentElement;
     // The reader's own themes (lib/own-themes.ts), as the layout lists
-    // them: "id,l|d,#page" with a space between. They join the tables the
-    // same way built-in themes are in them.
+    // them: "id,l|d,#page" and ",b" for one with a picture behind the
+    // page, with a space between. They join the tables the same way
+    // built-in themes are in them.
     const own = (root.getAttribute("data-own-themes") || "").split(" ");
     darkIds = darkIds.slice();
     backgrounds = Object.assign({}, backgrounds);
+    ownBackgroundIds = ownBackgroundIds.slice();
     for (let i = 0; i < own.length; i++) {
       const ref = own[i].split(",");
-      if (ref.length !== 3) continue;
+      if (ref.length < 3) continue;
       backgrounds[ref[0]] = ref[2];
       if (ref[1] === "d") darkIds.push(ref[0]);
+      // A picture of its own behind the page.
+      if (ref[3] === "b") ownBackgroundIds.push(ref[0]);
     }
     const auto = root.getAttribute("data-theme-auto");
     let account = auto ? "auto:" + auto : root.getAttribute("data-theme-schedule") || root.getAttribute("data-theme");
@@ -2223,7 +2234,7 @@ export function themeTables(): {
   return {
     darkIds: [...DARK_THEME_IDS, ...own.filter((t) => t.mode === "dark").map((t) => t.id)],
     backgrounds: { ...THEME_BACKGROUNDS, ...Object.fromEntries(own.map((t) => [t.id, t.page])) },
-    ownBackgroundIds: OWN_BACKGROUND_IDS,
+    ownBackgroundIds: [...OWN_BACKGROUND_IDS, ...own.filter((t) => t.background).map((t) => t.id)],
   };
 }
 

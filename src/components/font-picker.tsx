@@ -36,6 +36,7 @@ export function FontChoice({
   themeLabel,
   value,
   onChange,
+  stacked = false,
 }: {
   slot: FontSlot;
   label: string;
@@ -44,13 +45,16 @@ export function FontChoice({
   themeLabel: string;
   value: string;
   onChange: (id: string) => void;
+  /** The label above the button, which takes the whole width: for a
+   *  narrow place, such as the theme studio. */
+  stacked?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const chosen = fontById(value);
   const labelId = useId();
   const valueId = useId();
   return (
-    <div className="grid gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
+    <div className={cn("grid gap-1.5", !stacked && "sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4")}>
       <div>
         <p id={labelId} className="text-sm font-medium">
           {label}
@@ -62,7 +66,10 @@ export function FontChoice({
           data-slot="select-trigger"
           data-size="default"
           aria-labelledby={`${labelId} ${valueId}`}
-          className="flex h-8 w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-72 dark:bg-input/30 dark:hover:bg-input/50"
+          className={cn(
+            "flex h-8 w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50",
+            !stacked && "sm:w-72",
+          )}
         >
           <span id={valueId} data-slot="select-value" className="line-clamp-1">
             {chosen ? <span style={{ fontFamily: fontFamily(chosen) }}>{chosen.name}</span> : themeLabel}

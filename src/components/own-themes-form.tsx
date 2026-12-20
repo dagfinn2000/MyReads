@@ -5,19 +5,21 @@ import { useSearchParams } from "next/navigation";
 import { Check, Copy, Moon, Pencil, Plus, Sun, SunMoon } from "lucide-react";
 import {
   MAX_OWN_THEMES,
+  cleanThemeLook,
   cleanThemeName,
   newOwnThemeId,
   ownThemeMode,
   ownThemeRefs,
   themeShareCode,
-  twinColours,
   twinName,
+  twinTheme,
   type OwnTheme,
+  type OwnThemeLook,
 } from "@/lib/own-themes";
 import { parseThemeSetting, repairThemeSetting, themeSettingIds } from "@/lib/themes";
 import { chooseTheme, chosenThemeValue, showOwnThemesNow, showPageTheme, storeThemeSetting } from "@/lib/theme-choice";
 import { Button } from "@/components/ui/button";
-import { ColourStrip, ThemeStudio } from "@/components/theme-studio";
+import { ColourStrip, ThemeStudio, type ReaderWins } from "@/components/theme-studio";
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -36,13 +38,14 @@ function subscribe(onChange: () => void) {
  */
 export function OwnThemesForm({
   themes,
-  accentWins,
+  readerWins,
   onChange,
 }: {
   themes: OwnTheme[];
-  /** The accent colour set in Look, which wins over a theme's own; null
-   *  while themes show their own. */
-  accentWins: string | null;
+  /** The reader's settings in Look that win over a theme's own (the
+   *  accent colour, corners, faces), by name; null for each that lets the
+   *  theme's show. */
+  readerWins: ReaderWins;
   onChange: (themes: OwnTheme[]) => void;
 }) {
   const chosen = useSyncExternalStore(subscribe, chosenThemeValue, () => "");
@@ -57,9 +60,16 @@ export function OwnThemesForm({
     if (asked !== "new") return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- opened once, from the address
     setEditing("new");
-    const url = new URL(location.href);
-    url.searchParams.delete("studio");
-    history.replaceState(history.state, "", url);
+    // Taken off the address, so a reload doesn't open the studio again. A
+    // moment later: on the first load this runs before Next's router has
+    // taken over history.replaceState, and a change it didn't see would be
+    // put back the next time it drew the page (after a save, say).
+    const timer = setTimeout(() => {
+      const url = new URL(location.href);
+      url.searchParams.delete("studio");
+      history.replaceState(null, "", url);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [asked]);
 
   const full = themes.length >= MAX_OWN_THEMES;
@@ -69,9 +79,11 @@ export function OwnThemesForm({
     onChange(next);
   }
 
-  function save(values: Omit<OwnTheme, "id">, use: boolean) {
+  function save(values: OwnThemeLook & { name: string }, use: boolean) {
     const current = editing && editing !== "new" ? editing : null;
-    const theme: OwnTheme = { ...values, id: current?.id ?? newOwnThemeId(), name: cleanThemeName(values.name) };
+    const look = cleanThemeLook(values);
+    if (!look) return;
+    const theme: OwnTheme = { ...look, id: current?.id ?? newOwnThemeId(), name: cleanThemeName(values.name) };
     const next = current ? themes.map((t) => (t.id === theme.id ? theme : t)) : [...themes, theme].slice(0, MAX_OWN_THEMES);
     store(next);
     if (use) chooseTheme(theme.id, ownThemeMode(theme), ownThemeRefs(next));
@@ -100,7 +112,7 @@ export function OwnThemesForm({
   function makeTwin(theme: OwnTheme) {
     if (full) return;
     const mode = ownThemeMode(theme);
-    const twin: OwnTheme = { ...twinColours(theme), id: newOwnThemeId(), name: twinName(theme.name, mode) };
+    const twin: OwnTheme = { ...cleanThemeLook(twinTheme(theme))!, id: newOwnThemeId(), name: twinName(theme.name, mode) };
     const at = themes.findIndex((t) => t.id === theme.id);
     const next = [...themes.slice(0, at + 1), twin, ...themes.slice(at + 1)];
     store(next);
@@ -136,8 +148,9 @@ export function OwnThemesForm({
       <div>
         <p className="text-sm font-medium">Your own themes</p>
         <p className="text-xs text-muted-foreground">
-          Make a theme from four colours, a book’s cover or a photo. Yours come first in the palette menu and work
-          wherever a theme does: with your device’s light and dark, by the time of day, on one device, or for one part of the app.
+          Make a theme from any colours, a book’s cover or a photo, with glass, a background, corners and faces if you
+          like. Yours come first in the palette menu and work wherever a theme does: with your device’s light and
+          dark, by the time of day, on one device, or for one part of the app.
         </p>
       </div>
 
@@ -245,7 +258,7 @@ export function OwnThemesForm({
         <ThemeStudio
           key={editing === "new" ? "new" : editing.id}
           initial={editing === "new" ? null : editing}
-          accentWins={accentWins}
+          readerWins={readerWins}
           onSave={save}
           onClose={() => setEditing(null)}
           onDelete={editing === "new" ? undefined : () => remove(editing)}

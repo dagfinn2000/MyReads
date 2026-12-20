@@ -603,6 +603,20 @@ describe("THEME_INIT_SCRIPT", () => {
     expect(plain.html.has("data-own-background")).toBe(false);
   });
 
+  it("marks an own theme with a picture behind the page, and one without none", () => {
+    const own = "own-glow0001,d,#101624,b own-flat0001,l,#f6f1e7";
+    const glow = fakePage({ attrs: { "data-theme": "own-glow0001", "data-own-themes": own } });
+    runInitScript(glow);
+    expect(glow.html.get("data-theme")).toBe("own-glow0001");
+    expect(glow.html.has("data-own-background")).toBe(true);
+    expect(glow.classes.has("dark")).toBe(true);
+
+    const flat = fakePage({ attrs: { "data-theme": "own-flat0001", "data-own-themes": own } });
+    runInitScript(flat);
+    expect(flat.html.get("data-theme")).toBe("own-flat0001");
+    expect(flat.html.has("data-own-background")).toBe(false);
+  });
+
   it("uses the remembered theme when signed out", () => {
     const page = fakePage({ stored: { [THEME_STORAGE_KEY]: "ember" }, path: "/login" });
     runInitScript(page);

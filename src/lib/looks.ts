@@ -1,3 +1,4 @@
+import type { OwnTheme } from "@/lib/own-themes";
 import type { Preferences } from "@/lib/preferences";
 
 /**
@@ -333,13 +334,13 @@ export function lookHighlights(prefs: Partial<LookPrefs>, max = 4): string[] {
 export const LOOK_SHARE_PREFIX = "MYREADS-LOOK-1:";
 
 /** What a shared look carries: its name, theme setting and settings, and
- *  the colours of any of the sharer's own themes it wears, so the
- *  reader who pastes it gets those themes too. */
+ *  any of the sharer's own themes it wears (colours, glass, background and
+ *  all), so the reader who pastes it gets those themes too. */
 export type SharedLook = {
   name: string;
   theme: string;
   prefs: Record<string, unknown>;
-  ownThemes: { id: string; name: string; page: string; card: string; text: string; accent: string }[];
+  ownThemes: OwnTheme[];
 };
 
 function toBase64Url(text: string): string {

@@ -151,3 +151,43 @@ export function colourWords(hex: string): string {
   if (h < 315) return L >= 0.8 ? "lilac lavender purple" : "purple violet";
   return L >= 0.78 ? "pink" : "magenta pink";
 }
+
+/** `top` laid over `base` at `alpha` (0-1), as the browser paints a
+ *  see-through colour: each sRGB channel `alpha` of the way across. */
+export function over(base: string, top: string, alpha: number): string {
+  const a = parseHex(base) ?? [0, 0, 0];
+  const b = parseHex(top) ?? [0, 0, 0];
+  const t = Math.min(1, Math.max(0, alpha));
+  return toHex(a.map((c, i) => c + (b[i] - c) * t) as Rgb);
+}
+
+/** A "#rrggbb" colour at an opacity (0-1), as CSS: "rgb(r g b / a)". */
+export function withAlpha(hex: string, alpha: number): string {
+  const [r, g, b] = (parseHex(hex) ?? [0, 0, 0]).map((c) => Math.round(c * 255));
+  const a = Math.round(Math.min(1, Math.max(0, alpha)) * 1000) / 1000;
+  return `rgb(${r} ${g} ${b} / ${a})`;
+}
+
+/** A "#rrggbb" colour as hue (0-360), saturation and value (0-1), the
+ *  way a colour picker's square and hue strip lay colours out. */
+export function hexHsv(hex: string): [number, number, number] {
+  const [r, g, b] = parseHex(hex) ?? [0, 0, 0];
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+  }
+  return [((h * 60) + 360) % 360, max === 0 ? 0 : d / max, max];
+}
+
+/** Hue (0-360), saturation and value (0-1) to "#rrggbb". */
+export function hsvHex(h: number, s: number, v: number): string {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+  };
+  return toHex([f(5), f(3), f(1)]);
+}

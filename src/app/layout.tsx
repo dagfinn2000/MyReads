@@ -53,7 +53,7 @@ import {
   serializeThemeSetting,
 } from "@/lib/themes";
 import { ThemeClock } from "@/components/theme-clock";
-import { ownThemeRefs, ownThemeRefsAttribute, ownThemesCss } from "@/lib/own-themes";
+import { ownThemeFonts, ownThemeRefs, ownThemeRefsAttribute, ownThemesCss } from "@/lib/own-themes";
 import { shelfThemesAttribute } from "@/lib/shelf-views";
 
 // The app's own face. Its variable feeds --font-sans (globals.css), which a
@@ -229,7 +229,7 @@ export default async function RootLayout({
   // The picked faces that come in public/fonts: their rules go in the
   // page, and their first files are asked for at once, ahead of the CSS
   // that would find them.
-  const fontFiles = prefs ? pickedFontFiles(prefs) : null;
+  const fontFiles = prefs ? pickedFontFiles(prefs, ownThemeFonts(ownThemes)) : null;
   for (const href of fontFiles?.preloads ?? []) {
     preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   }

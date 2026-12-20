@@ -21,6 +21,7 @@ import {
   MAX_OWN_THEMES,
   newOwnThemeId,
   ownThemeRefs,
+  lookKey,
   ownThemesCss,
   parseOwnThemes,
   type OwnTheme,
@@ -209,9 +210,11 @@ function LookTile({
   );
 }
 
-/** The reader's own theme with the same four colours as `t`, if any. */
+/** The reader's own theme that looks the same as `t` (its colours and
+ *  everything else it brings), if any. */
 function sameOwnTheme(t: OwnTheme, mine: OwnTheme[]): OwnTheme | undefined {
-  return mine.find((o) => o.page === t.page && o.card === t.card && o.text === t.text && o.accent === t.accent);
+  const key = lookKey(t);
+  return mine.find((o) => lookKey(o) === key);
 }
 
 /** A shared look's theme as the reader would wear it: its sharer's own

@@ -23,11 +23,16 @@ export function hasFontFiles(id: string): boolean {
 }
 
 /** The picked faces that come in public/fonts: their rules, one face once,
- *  and the files to preload. */
-export function pickedFontFiles(picks: FontPicks): { css: string; preloads: string[] } {
-  const ids = new Set(
-    [picks.bodyFont, picks.headingFont, picks.longTextFont].filter((id) => fontById(id)?.google && BY_ID[id]),
-  );
+ *  and the files to preload. `more` are faces the reader's own themes use
+ *  (lib/own-themes.ts): their rules come too, but nothing is preloaded for
+ *  them, as the theme showing may not use them. */
+export function pickedFontFiles(picks: FontPicks, more: string[] = []): { css: string; preloads: string[] } {
+  const shipped = (id: string) => !!fontById(id)?.google && !!BY_ID[id];
+  const ids = new Set([picks.bodyFont, picks.headingFont, picks.longTextFont].filter(shipped));
+  const extra = new Set(more.filter((id) => shipped(id) && !ids.has(id)));
   const faces = [...ids].map((id) => BY_ID[id]!);
-  return { css: faces.map((f) => f.css).join("\n"), preloads: faces.map((f) => f.preload) };
+  return {
+    css: [...faces, ...[...extra].map((id) => BY_ID[id]!)].map((f) => f.css).join("\n"),
+    preloads: faces.map((f) => f.preload),
+  };
 }

@@ -12,7 +12,8 @@ import {
   serializeThemeSetting,
   type ThemeSetting,
 } from "@/lib/themes";
-import { ownThemeBlock, ownThemeRefsAttribute, type OwnTheme, type OwnThemeRef } from "@/lib/own-themes";
+import { fontById, loadAllFontRules } from "@/lib/fonts";
+import { ownThemeFonts, ownThemeRefsAttribute, ownThemesCss, type OwnTheme, type OwnThemeRef } from "@/lib/own-themes";
 
 /**
  * Choosing a theme from anywhere in the browser: the palette menu, and the
@@ -100,9 +101,13 @@ export function showOwnThemesNow(themes: OwnTheme[]) {
   if (!style) {
     style = document.createElement("style");
     style.id = "own-themes-pending";
-    document.head.appendChild(style);
   }
-  style.textContent = themes.map((t) => ownThemeBlock(t.id, t)).join("\n");
+  // Last in the page, after the server's, so a theme changed this visit
+  // shows as it is now, not as the page was drawn.
+  document.body.appendChild(style);
+  style.textContent = ownThemesCss(themes);
+  // The faces they use, whose @font-face rules the page may not have yet.
+  if (ownThemeFonts(themes).some((id) => fontById(id)?.google)) loadAllFontRules();
   const root = document.documentElement;
   if (themes.length > 0) root.setAttribute("data-own-themes", ownThemeRefsAttribute(themes));
   else root.removeAttribute("data-own-themes");
