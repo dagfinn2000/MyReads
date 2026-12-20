@@ -725,9 +725,10 @@ shared with anyone who isn't your friend.
 
 ### Your own themes
 
-Make a theme of your own from four colours: the page, the cards, the text
-and the accent. Open the theme studio with **Make a theme** in Look >
-Theme, or with the **+** under "Your own" in the palette menu.
+Make a theme of your own: start from four colours (the page, the cards,
+the text and the accent) and go as far as you like from there. Open the
+theme studio with **Make a theme** in Look > Theme, or with the **+**
+under "Your own" in the palette menu.
 
 | To start from | What happens |
 | --- | --- |
@@ -735,28 +736,46 @@ Theme, or with the **+** under "Your own" in the palette menu.
 | Surprise me | A theme made at random, in colours that go together |
 | A book's cover | The cover's colours make the theme, named after the book. Its colours show as dots: tap one for the accent |
 | A photo | The same, from a picture on your phone or computer. The picture stays on your device |
-| Another theme | Any of the built-in themes, to change it |
+| Another theme | Any of the built-in themes, to change it, glass and corners included |
 | A code | A theme someone shared with you |
 
-- **It stays easy to read.** Whatever you pick, the text reaches 7:1
-  against the page and cards, and quieter text, links and buttons 4.5:1,
-  as the accessibility guidelines ask. A colour that falls short moves
-  just enough, keeping its hue, and the studio says so.
+The studio has three tabs:
+
+| Tab | What you can change |
+| --- | --- |
+| Colours | The four colours, how strictly the theme keeps text readable, and **More colours**: quiet text, headings, lines, soft fills, hover, menus and dialogs, a top bar in a colour of its own, text on buttons, warnings, the focus ring and the five chart colours |
+| Glass and background | A picture behind the page (a glow, a gradient in any of four directions, dots, a grid or lines, in any colour and strength), and glass: cards you can see it through, how see-through, frosted or clear, an edge of light, and menus, dialogs and the top bar under glass too |
+| Shape and text | Corners from square to very round, cards with a soft shadow, flat, floating or outlined in ink, and a face for headings and one for everything else |
+
+- **Any colour.** Each colour opens a picker with a colour square, a hue
+  strip, a box that takes any colour you can type (`#663399`,
+  `rebeccapurple`, `rgb(…)`, `oklch(…)`), an eyedropper for anything on
+  screen where the browser has one, and your recent colours.
+- **It stays as readable as you choose.** *Easiest to read* keeps the
+  text at 7:1 against the page and cards and the rest at 4.5:1 (WCAG
+  AAA), *Easy to read* keeps everything at 4.5:1 (WCAG AA) on any page
+  colour, and *Exactly my colours* moves nothing. A colour that has to
+  move keeps its hue, and the studio says which ones moved and which
+  kinds of text fall short. Glass and backgrounds are held back just
+  enough for the text over them to stay readable, and the studio says so.
 - **See it as you make it.** The whole page wears the theme while the
-  studio is open, and a little of the app beside the colours shows a
-  book being read, its progress, buttons and Stats.
+  studio is open, and a little of the app beside the controls shows a
+  book being read, its progress, a menu, buttons and Stats.
 - **Light or dark.** Switch between them, and the studio makes the
   other mode's version of your colours. A saved theme can get its
-  **twin** for the other mode in one tap, and the two can follow your
-  device's light and dark mode together.
+  **twin** for the other mode in one tap (glass, background, shape and
+  faces come along), and the two can follow your device's light and dark
+  mode together.
 - **Use it anywhere a theme goes.** Your themes come first in the
-  palette menu, and work with Light/dark, Clock, Only on this device and
-  the themes for parts of the app.
+  palette menu, and work with Light/dark, Clock, Only on this device,
+  the themes for parts of the app and Looks.
 - **Share it.** The copy button gives a code (it starts with
   `MYREADS-THEME`) that anyone can paste into their own theme studio.
+  A theme of only four colours keeps the short code older versions read.
 - Up to 24 themes. Deleting one that's in use switches back to Light or
-  Dark. An accent colour set in Look > Colours and page still wins over
-  your theme's accent, as it does over any theme's.
+  Dark. Your own picks in Look win over the theme's, as they do over any
+  theme's: an accent colour, Corners other than "As the theme has them",
+  and fonts. The studio says when one of them is showing instead.
 
 ### Look history
 

@@ -59,8 +59,9 @@ import {
 } from "@/lib/preferences";
 import { PERIOD_LABELS } from "@/lib/stats-period";
 import { statusName } from "@/lib/statuses";
-import { THEMES } from "@/lib/themes";
+import { useAllThemes } from "@/components/use-all-themes";
 import { cn } from "@/lib/utils";
+import { fontById } from "@/lib/fonts";
 import { radioGroupKeyDown, rovingTabIndex } from "@/lib/radio-group";
 import { saveError, saved } from "@/lib/save-failure";
 import { BookPageCardList, FindLinksEditor } from "@/components/book-page-preferences";
@@ -250,7 +251,9 @@ function useOwnBackgroundTheme() {
     },
     () => undefined,
   );
-  return THEMES.find((t) => t.id === id) ?? null;
+  // One of the reader's own themes can bring a picture too.
+  const { all } = useAllThemes();
+  return all.find((t) => t.id === id) ?? null;
 }
 
 /** The background textures as small previews of the page, one button
@@ -590,7 +593,12 @@ export function PreferencesForm({
               </p>
               <OwnThemesForm
                 themes={prefs.ownThemes}
-                accentWins={prefs.accent === "theme" ? null : ACCENT_LABELS[prefs.accent]}
+                readerWins={{
+                  accent: prefs.accent === "theme" ? null : ACCENT_LABELS[prefs.accent],
+                  corners: prefs.corners === "rounded" ? null : prefs.corners === "square" ? "Square" : "Round",
+                  headingFont: prefs.headingFont === "theme" ? null : (fontById(prefs.headingFont)?.name ?? null),
+                  bodyFont: prefs.bodyFont === "theme" ? null : (fontById(prefs.bodyFont)?.name ?? null),
+                }}
                 onChange={(t) => update({ ownThemes: t })}
               />
               <PartThemesForm value={prefs.partThemes} onChange={(p) => update({ partThemes: p })} />
