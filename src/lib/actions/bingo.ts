@@ -23,8 +23,14 @@ async function storedCards(userId: string): Promise<Record<string, string[]>> {
   return parsePreferences(user?.preferences).bingoCards;
 }
 
-async function saveCards(cards: Record<string, string[]>): Promise<void> {
-  await savePreferences({ bingoCards: cards });
+/** The saved cards with one year's card put in (or taken out, with
+ *  null). Through a Map, so the year never becomes a property name
+ *  written on an object of ours. */
+async function saveCard(cards: Record<string, string[]>, year: number, card: string[] | null): Promise<void> {
+  const next = new Map(Object.entries(cards));
+  if (card) next.set(String(year), card);
+  else next.delete(String(year));
+  await savePreferences({ bingoCards: Object.fromEntries(next) });
   revalidatePath("/stats");
   revalidatePath("/stats/bingo");
 }
@@ -35,7 +41,7 @@ export async function dealBingoCard(year: unknown): Promise<void> {
   const y = yearSchema.safeParse(year);
   if (!y.success) return;
   const cards = await storedCards(userId);
-  await saveCards({ ...cards, [String(y.data)]: dealCard(randomInt(2 ** 31)) });
+  await saveCard(cards, y.data, dealCard(randomInt(2 ** 31)));
 }
 
 /** One square of the year's card swapped for another from the pool. */
@@ -47,7 +53,7 @@ export async function swapBingoSquare(year: unknown, from: unknown, to: unknown)
   if (!y.success || !a.success || !b.success) return;
   const cards = await storedCards(userId);
   const next = swapSquare(cardFor(y.data, cards), a.data, b.data);
-  if (next) await saveCards({ ...cards, [String(y.data)]: next });
+  if (next) await saveCard(cards, y.data, next);
 }
 
 /** Back to the card everyone has for the year. */
@@ -56,8 +62,6 @@ export async function resetBingoCard(year: unknown): Promise<void> {
   const y = yearSchema.safeParse(year);
   if (!y.success) return;
   const cards = await storedCards(userId);
-  if (!(String(y.data) in cards)) return;
-  const rest = { ...cards };
-  delete rest[String(y.data)];
-  await saveCards(rest);
+  if (!Object.hasOwn(cards, String(y.data))) return;
+  await saveCard(cards, y.data, null);
 }
