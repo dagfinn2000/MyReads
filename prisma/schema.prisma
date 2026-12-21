@@ -511,6 +511,11 @@ model Book {
   /// shown while `ownership` is BORROWED; kept if it changes, so a copy
   /// borrowed again remembers. Null = not said.
   borrowedFrom String?
+  /// Who pointed the reader to this book ("Anna", "a podcast", "book
+  /// club"), spelt the way the reader spelt them before (lib/recommended.ts)
+  /// so one person is one recommender in filters and Stats. A friend's book
+  /// added from their shelf names that friend. Null = found on their own.
+  recommendedBy String?
   /// Place on the reader's own Up next list on Now reading, lowest first;
   /// null when it isn't on it. Only Want to Read books show there, and
   /// starting a book takes it off.

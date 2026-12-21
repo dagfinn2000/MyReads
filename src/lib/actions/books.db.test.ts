@@ -413,6 +413,28 @@ describe("languages on the book form", () => {
   });
 });
 
+describe("recommended by on the book form", () => {
+  it("saves who recommended it, spelt as the reader spells them", async () => {
+    await makeBook({ recommendedBy: "Anna" });
+    await redirectOf(createBook({}, form({ ...bookFields, recommendedBy: "  anna " })));
+    const book = await prisma.book.findFirstOrThrow({ where: { userId, title: bookFields.title } });
+    expect(book.recommendedBy).toBe("Anna");
+  });
+
+  it("keeps it when the form doesn't send it, and clears it when blank", async () => {
+    const bk = await makeBook({ recommendedBy: "Backlisted" });
+    await redirectOf(updateBook(bk.id, {}, form({ ...bookFields })));
+    expect((await prisma.book.findUniqueOrThrow({ where: { id: bk.id } })).recommendedBy).toBe("Backlisted");
+    await redirectOf(updateBook(bk.id, {}, form({ ...bookFields, recommendedBy: "" })));
+    expect((await prisma.book.findUniqueOrThrow({ where: { id: bk.id } })).recommendedBy).toBeNull();
+  });
+
+  it("refuses a name past the limit", async () => {
+    const result = await createBook({}, form({ ...bookFields, recommendedBy: "x".repeat(101) }));
+    expect(result.error).toMatch(/recommended it to 100 characters/);
+  });
+});
+
 describe("updateBook", () => {
   it("updates the fields and the search text", async () => {
     const bk = await makeBook();

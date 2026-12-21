@@ -12,6 +12,7 @@ import type { RatingStyle } from "@/lib/preferences";
 import { nextInSeries, seriesKey, type SeriesMember } from "@/lib/series";
 import { statusName, type StatusNames } from "@/lib/statuses";
 import type { Mood } from "@/lib/moods";
+import { FOUND_ON_YOUR_OWN } from "@/lib/recommended";
 
 /** The fields the sorts read; the page's Prisma select satisfies this
  *  structurally. */
@@ -46,6 +47,9 @@ export interface GroupableBook extends SortableBook {
   /** The language it's read in (lib/languages.ts). Only needed to group by
    *  language. */
   language?: string | null;
+  /** Who recommended it (lib/recommended.ts). Only needed to group by who
+   *  recommended it. */
+  recommendedBy?: string | null;
 }
 
 export interface BookGroup<T> {
@@ -415,6 +419,22 @@ export function groupBooks<T extends GroupableBook>(
       .sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b, "en"))
       .map(([language, groupBooks]) => ({ key: `language:${language}`, title: language, books: groupBooks }));
     if (none.length > 0) sections.push({ key: "language:none", title: "No language given", books: none });
+    return sections;
+  }
+
+  if (group === "recommended") {
+    // Whoever recommended the most books first, then A to Z; books nobody
+    // recommended last.
+    const byRecommender = new Map<string, T[]>();
+    const none: T[] = [];
+    for (const b of books) {
+      if (!b.recommendedBy) none.push(b);
+      else byRecommender.set(b.recommendedBy, [...(byRecommender.get(b.recommendedBy) ?? []), b]);
+    }
+    const sections: BookGroup<T>[] = [...byRecommender]
+      .sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b, "en"))
+      .map(([name, groupBooks]) => ({ key: `recommended:${name}`, title: name, books: groupBooks }));
+    if (none.length > 0) sections.push({ key: "recommended:none", title: FOUND_ON_YOUR_OWN, books: none });
     return sections;
   }
 

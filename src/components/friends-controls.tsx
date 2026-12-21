@@ -488,14 +488,17 @@ function ShelfSharingRow({
 }
 
 /** "Add to my Want to read" on a friend's book: a copy of its details in
- *  the reader's own library, then a way to it. */
+ *  the reader's own library, recommended by that friend, then a way to
+ *  it. */
 export function AddFriendBook({ friend, bookId }: { friend: string; bookId: string }) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ id?: string; existing?: boolean; error?: string } | null>(null);
   if (result?.id) {
     return (
       <span className="flex flex-wrap items-center gap-2 text-sm" role="status">
-        {result.existing ? "It’s in your library already." : "Added to your Want to read."}
+        {result.existing
+          ? "It’s in your library already."
+          : `Added to your Want to read, recommended by ${friend}.`}
         <Button asChild variant="outline" size="sm">
           <Link href={`/books/${result.id}`}>Open it</Link>
         </Button>

@@ -18,6 +18,7 @@ import { binBooks } from "@/lib/recently-deleted";
 import { tagImportFor } from "@/lib/user-tags";
 import { isAllowedCoverUrl } from "@/lib/validation";
 import { CSV_LIMITS, csvBookToBackup, reviewKeys, sameWork, type CsvBook } from "@/lib/csv-import";
+import { RECOMMENDER_MAX } from "@/lib/recommended";
 
 /**
  * The server side of Import from Goodreads and StoryGraph (/books/import,
@@ -59,6 +60,7 @@ const csvBookSchema: z.ZodType<CsvBook> = z.object({
   added: day,
   shelves: z.array(text(CSV_LIMITS.shelf)).max(CSV_LIMITS.shelves),
   moods: z.array(text(CSV_LIMITS.shelf)).max(CSV_LIMITS.moods),
+  recommendedBy: text(RECOMMENDER_MAX).nullable().catch(null),
   seriesName: text(CSV_LIMITS.series).nullable(),
   seriesNumber: z.number().min(0).max(10_000).nullable(),
 });

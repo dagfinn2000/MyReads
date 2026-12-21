@@ -87,6 +87,7 @@ Each book in `books` is an object with these fields.
 | `format` | `PHYSICAL`, `EBOOK` or `AUDIOBOOK` |
 | `ownership` | `OWNED`, `WISHLIST`, `BORROWED` or `GIVEN_AWAY` |
 | `borrowedFrom` | Who a borrowed copy is from |
+| `recommendedBy` | Who recommended it, as the reader wrote it, or `null` |
 | `seriesName`, `seriesNumber` | The series, and its place in it (`1.5` for a novella between 1 and 2) |
 | `openLibraryId` | Its Open Library work id, such as `"OL45883W"` |
 | `tags` | A list of tags |

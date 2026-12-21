@@ -10,6 +10,7 @@ import { FORMAT_LABELS, OWNERSHIP_LABELS, toDateInputValue } from "@/lib/display
 import type { FieldValues } from "@/lib/book-fields";
 import { keepsFinishBy } from "@/lib/finish-by";
 import { COMMON_LANGUAGES } from "@/lib/languages";
+import { RECOMMENDER_MAX } from "@/lib/recommended";
 import type { AfterAdd } from "@/lib/preferences";
 import type { SoundEvent } from "@/lib/sounds";
 import type { TagImportSettings } from "@/lib/tag-rules";
@@ -62,6 +63,8 @@ export interface BookFormValues {
   borrowedFrom?: string;
   /** "YYYY-MM-DD": the day to finish it by (lib/finish-by.ts). */
   finishBy?: string;
+  /** Who recommended it (lib/recommended.ts). */
+  recommendedBy?: string;
   status?: ReadingStatus;
   openLibraryId?: string;
   /** Values of the reader's own fields (lib/book-fields.ts). */
@@ -91,6 +94,7 @@ export function BookForm({
   showStatus = false,
   seriesNames = [],
   languages = [],
+  recommenders = [],
   onAdded,
   autoFocusTitle = false,
   lookup,
@@ -106,6 +110,9 @@ export function BookForm({
   /** The languages the reader's books name already, offered with the
    *  usual ones. */
   languages?: string[];
+  /** Who the reader's books name as recommending them, and their friends,
+   *  offered as suggestions. */
+  recommenders?: string[];
   /** Called with the new book after "Add and add another". */
   onAdded?: (book: { id: string; title: string }) => void;
   /** The sound for a save that worked (the add form's "added"), with
@@ -450,6 +457,26 @@ export function BookForm({
             )}
           </div>
         )}
+
+        <div className="grid gap-2 sm:max-w-xs">
+          <Label htmlFor="recommendedBy">Recommended by</Label>
+          <Input
+            id="recommendedBy"
+            name="recommendedBy"
+            list={recommenders.length > 0 ? "recommender-suggestions" : undefined}
+            autoComplete="off"
+            maxLength={RECOMMENDER_MAX}
+            placeholder="A friend, a podcast, a review"
+            defaultValue={initial.recommendedBy ?? ""}
+          />
+          {recommenders.length > 0 && (
+            <datalist id="recommender-suggestions">
+              {recommenders.map((r) => (
+                <option key={r} value={r} />
+              ))}
+            </datalist>
+          )}
+        </div>
 
         {/* Keyed on the shelf, so switching shelves starts its fields
             afresh. */}

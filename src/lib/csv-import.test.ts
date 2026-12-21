@@ -187,6 +187,7 @@ describe("readExport", () => {
       added: "2021-01-02",
       shelves: ["favorites", "epic-fantasy"],
       moods: [],
+      recommendedBy: null,
       seriesName: "The Stormlight Archive",
       seriesNumber: 1,
     } satisfies CsvBook);
@@ -194,6 +195,24 @@ describe("readExport", () => {
     expect(books[2]).toMatchObject({ shelf: "dnf", shelves: [], rating: null, passes: [] });
     expect(books[3]).toMatchObject({ shelf: "to-read", shelves: ["book-club"], format: BookFormat.AUDIOBOOK });
     expect(books[4]).toMatchObject({ authors: ["Terry Pratchett", "Neil Gaiman"], readCount: 3 });
+  });
+
+  it("reads who recommended a book from an older Goodreads export", () => {
+    // Before 2020 the export had Recommended For and Recommended By columns
+    // (and a few more) after Read Count.
+    const header = GR_HEADER.replace(
+      "Read Count,Owned Copies",
+      "Read Count,Recommended For,Recommended By,Owned Copies,Original Purchase Date",
+    );
+    const { books } = readExport(
+      [
+        header,
+        `1,Piranesi,Susanna Clarke,"Clarke, Susanna",,"=""""","=""""",5,4.3,,Hardcover,272,2020,2020,,2021/01/02,,,read,,,,1,, Anna  Berg ,1,`,
+        `2,Circe,Madeline Miller,"Miller, Madeline",,"=""""","=""""",4,4.3,,Hardcover,393,2018,2018,,2021/01/02,,,read,,,,1,,,1,`,
+      ].join("\n"),
+    );
+    expect(books.map((b) => b.recommendedBy)).toEqual(["Anna Berg", null]);
+    expect(books[0].owned).toBe(true);
   });
 
   it("reads a StoryGraph export", () => {

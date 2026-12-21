@@ -28,6 +28,7 @@ import { parseStatusChoice } from "@/lib/statuses";
 import { cleanFieldValues, fieldValuesFromForm } from "@/lib/book-fields";
 import { fieldColumns } from "@/lib/field-values";
 import { languageColumns } from "@/lib/languages-query";
+import { recommenderColumn } from "@/lib/recommended-query";
 
 /** Create a book from the add form (manual or import-prefilled). */
 export async function createBook(
@@ -90,6 +91,7 @@ export async function createBook(
 
   const startKey = reading.dateStarted ? calendarDay(reading.dateStarted, prefs.timeZone) : null;
   const languages = await languageColumns(userId, data);
+  const recommender = await recommenderColumn(userId, data.recommendedBy);
   const book = await prisma.book.create({
     data: {
       userId,
@@ -104,6 +106,7 @@ export async function createBook(
       publishedDate: data.publishedDate ?? null,
       tags: data.tags,
       ...languages,
+      ...recommender,
       seriesName: data.seriesName ?? null,
       seriesNumber: data.seriesNumber ?? null,
       format: data.format,
@@ -187,6 +190,7 @@ export async function updateBook(
   if (fieldValues.error) return { error: fieldValues.error };
   const newCover = data.coverUrl ?? null;
   const languages = await languageColumns(userId, data);
+  const recommender = await recommenderColumn(userId, data.recommendedBy);
 
   await prisma.book.update({
     where: { id: bookId },
@@ -201,6 +205,7 @@ export async function updateBook(
       publishedDate: data.publishedDate ?? null,
       tags: data.tags,
       ...languages,
+      ...recommender,
       seriesName: data.seriesName ?? null,
       seriesNumber: data.seriesNumber ?? null,
       format: data.format,

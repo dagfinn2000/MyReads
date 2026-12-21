@@ -3,6 +3,7 @@ import { isbnVariants, looksLikeIsbn, normalizeIsbn } from "@/lib/isbn";
 import { allMoods, type MoodPrefs } from "@/lib/moods";
 import { parseStatusChoice, statusChoice, type StatusPrefs } from "@/lib/statuses";
 import { foldForSearch } from "@/lib/utils";
+import { tidyRecommender } from "@/lib/recommended";
 
 /**
  * Import from Goodreads and StoryGraph (/books/import). Both let a reader
@@ -67,6 +68,8 @@ export interface CsvBook {
   shelves: string[];
   /** StoryGraph's moods, by name. */
   moods: string[];
+  /** Who recommended it: older Goodreads exports have the column. */
+  recommendedBy: string | null;
   seriesName: string | null;
   seriesNumber: number | null;
 }
@@ -382,6 +385,7 @@ function goodreadsBook(get: Row): CsvBook | null {
       .filter((s) => !STATUS_SHELVES.has(s.toLowerCase()))
       .slice(0, CSV_LIMITS.shelves),
     moods: [],
+    recommendedBy: tidyRecommender(clean(get("Recommended By"))),
     seriesName,
     seriesNumber,
   };
@@ -412,6 +416,7 @@ function storygraphBook(get: Row): CsvBook | null {
     added: readDay(get("Date Added")),
     shelves: list(get("Tags"), CSV_LIMITS.shelves),
     moods: list(get("Moods"), CSV_LIMITS.moods).map((m) => m.toLowerCase()),
+    recommendedBy: null,
     seriesName,
     seriesNumber,
   };
@@ -684,6 +689,7 @@ export function csvBookToBackup(
     shelves: options.shelvesAs === "shelves" ? book.shelves.map(shelfAsName) : [],
     tags: options.shelvesAs === "tags" ? book.shelves.map(shelfAsTag) : [],
     moods,
+    recommendedBy: book.recommendedBy,
     createdAt: atMidnight(book.added),
   };
 }

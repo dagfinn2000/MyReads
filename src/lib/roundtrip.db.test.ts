@@ -282,6 +282,29 @@ describe("export -> import round trip", () => {
     ]);
   });
 
+  it("keeps who recommended a book", async () => {
+    await prisma.book.createMany({
+      data: [
+        { userId: sourceUserId, title: "Anna's pick", recommendedBy: "Anna" },
+        { userId: sourceUserId, title: "Found it myself" },
+      ],
+    });
+    const backup = await exportLibrary();
+    // A hand-edited backup's spacing is tidied as the form tidies it.
+    backup.books.push({ ...backup.books[0], title: "Podcast pick", recommendedBy: "  Backlisted   podcast " });
+    await importLibrary(targetUserId, backup);
+    const restored = await prisma.book.findMany({
+      where: { userId: targetUserId },
+      select: { title: true, recommendedBy: true },
+      orderBy: { title: "asc" },
+    });
+    expect(restored).toEqual([
+      { title: "Anna's pick", recommendedBy: "Anna" },
+      { title: "Found it myself", recommendedBy: null },
+      { title: "Podcast pick", recommendedBy: "Backlisted podcast" },
+    ]);
+  });
+
   it("writes backup format 2: ownership alone, no `owned`", async () => {
     await prisma.book.create({
       data: {
