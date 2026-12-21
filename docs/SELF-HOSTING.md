@@ -372,7 +372,7 @@ starts. Read the "Before you update" part of the
 | Value | What you get |
 | --- | --- |
 | `3` (the default) | The newest 3.x release. Its notes say if there's anything to do first, such as 3.1's check of `AUTH_SECRET`. |
-| `3.2.0` | Exactly that version, until you change it. |
+| `3.2.1` | Exactly that version, until you change it. |
 | `edge` | The newest code, before it's released, to try things early. |
 
 A new major version (4) is never downloaded by itself, since it may ask
