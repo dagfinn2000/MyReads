@@ -88,11 +88,11 @@ export function OrderList<T extends string>({
   }
 
   return (
-    <div className="grid gap-1.5">
+    <div className="grid grid-cols-1 gap-1.5">
       <p id={headingId} className="text-sm font-medium">
         {heading}
       </p>
-      <ul aria-labelledby={headingId} className="grid gap-1">
+      <ul aria-labelledby={headingId} className="grid grid-cols-1 gap-1">
         {order.map((item, i) => {
           const label = labels[item];
           const on = shown(item);

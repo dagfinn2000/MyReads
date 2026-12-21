@@ -186,7 +186,7 @@ function StarInput({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <input type="hidden" name={name} value={value} />
       {/* One control, a slider from no rating to five stars: Tab stops on
           it once, and the arrows move it. A click or a touch lands where

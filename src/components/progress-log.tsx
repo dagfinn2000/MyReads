@@ -271,7 +271,7 @@ function EntryRow({
           }}
         />
       ) : (
-        <div className="flex min-h-7 items-center gap-2 sm:gap-3">
+        <div className="flex min-h-7 flex-wrap items-center gap-2 sm:gap-3">
           {layout === "log" ? (
             <>
               {position}
