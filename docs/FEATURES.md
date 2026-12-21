@@ -17,10 +17,14 @@ Motion and sound > Motion. That's the group first, then the section in it.
 - [Stats](#stats)
 - [The reading room](#the-reading-room)
 - [Friends](#friends)
-- [Look and feel](#look-and-feel)
+- [Look and feel](#look-and-feel): [themes](#themes),
+  [your own themes](#your-own-themes), [looks](#looks),
+  [backgrounds](#backgrounds), [text and fonts](#text-and-fonts),
+  [motion](#motion), [sounds](#sounds)
 - [Settings](#settings)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Signing in](#signing-in)
+- [API keys](#api-keys)
 - [Backups](#backups)
 
 ## The pages at a glance
@@ -31,7 +35,7 @@ changes which links it shows and in what order.
 | Page | What it's for |
 | --- | --- |
 | **Library** | Every book you have, with shelves, filters and search |
-| **Now reading** | The books you're reading: log your page, time your reading, see your daily goal and what's up next |
+| **Now reading** | The books you're reading: log your page, time your reading, see your daily goal and what's up next, on cards you arrange |
 | **Add book** | Search the catalogues, scan a barcode, type a book in, or import from Goodreads or StoryGraph |
 | **Check** | "Do I own this?": scan a barcode in a shop to see if the book is already yours |
 | **Quotes** | Every quote you've saved, and Kindle import |
@@ -204,8 +208,9 @@ is already in your library.
   reading days (your streak and the last five weeks), the books you
   finished lately, a quote for today (a different one of yours each
   day) and what friends are reading.
-- Pages > Now reading page holds the same choices. Pick Now reading as
-  the start page there to open MyReads on it.
+- Pages > Now reading page holds the same choices. To open MyReads on
+  Now reading, pick it as the Start page in Pages > Pages and
+  navigation.
 
 ### Reading timer
 
@@ -302,17 +307,13 @@ earlier years, and a quote you saved on it.
   wishlist, borrowed, no longer have it).
 - Rename, merge, reorder and hide shelves, and choose which status tabs
   the library shows.
-- **An emoji and a colour for each shelf**, of either kind. Pick them as
-  you make one, or later with the pencil in **Manage shelves**: 60 emoji
-  to choose from, or type or paste any other, and twelve book-cloth
-  colours. The emoji goes before the shelf's name everywhere it shows
-  (its chip, the book page, quick find, the library grouped by shelf, and
-  a friend's view of a shelf you share). The colour tints its chip, rules
-  its heading when the library is grouped by shelf, and ticks its box on
-  a book's page. It's drawn darker on light themes and lighter on dark
-  ones; themes printed in one ink, such as Terminal, Night Light and
-  E-Paper, print every shelf in it. Merging two shelves keeps the look of
-  the one kept, filling in what it lacks from the other.
+- **An emoji and a colour for each shelf**, smart ones too. Pick them
+  as you make one, or later with the pencil in **Manage shelves**: one of
+  60 emoji or any other you type, and one of twelve book-cloth colours.
+  The emoji goes before the shelf's name wherever it shows. The colour
+  tints its chip, rules its heading when the library is grouped by
+  shelf, and ticks its box on a book's page. Themes printed in one ink,
+  such as Terminal and E-Paper, print every shelf in it.
 
 ### Smart shelves
 
@@ -473,12 +474,10 @@ page.
 Look at all time, this year, the last 12 months or the last 30 days.
 
 - **Arrange the cards where they are.** **Arrange cards** at the top of
-  Stats folds every card to a labelled tile: drag one into place (by its
-  grip on a phone), or use its arrows or the arrow keys on its grip, and
-  the eye shows or hides it. **Put back how it came** undoes the lot, and
-  **Done** opens them out in their new places. A book's page has the
-  same, with **Arrange these cards** under its cards. Pages > Stats page
-  and Pages > Book page hold the same order and choices.
+  Stats folds every card to a tile: drag one into place (by its grip on a
+  phone, or with the arrow keys), and the eye shows or hides it. **Put
+  back how it came** undoes the lot, and **Done** opens them out. A
+  book's page has the same, with **Arrange these cards** under its cards.
 
 - **Books and pages** per year, ratings, genres and formats.
 - **Reading days.** A calendar with a square for every day, darker the
@@ -683,43 +682,36 @@ shared with anyone who isn't your friend.
 
 ### Themes
 
-- 204 themes, as many dark as light, plus a Silly set. Pick one with the
-  palette button in the top bar. **[THEMES.md](THEMES.md) describes every
-  one of them** and how to choose.
-- **Finding one:** search the palette menu by name, colour or kind ("dark
-  green", "glass"), star favourites to keep them at the top, find the
-  last few you picked under Lately, or let the dice pick. Resting the
-  pointer on a theme tries it on the whole page.
-- Forty of them restyle the whole app: Desktop 95 turns every page into a
-  window on a teal desktop, Terminal into a green screen, Newsprint into
-  a broadsheet.
-- **Make your own themes** in the theme studio (Look > Theme > Your own
-  themes, or the **+** in the palette menu): see [Your own themes](#your-own-themes)
-  below.
-- Give one device a theme of its own, have the theme follow your device's
-  light or dark mode, or give a part of the app (Stats, say) its own
-  theme in Look > Theme, or a status tab or shelf of the library its own
-  from the library's View menu.
-- **Themes that change by themselves**, from the top of the palette
-  menu: one for each time of day (morning, day, evening and night, by
-  your device's clock, fading slowly from one to the next), or one of
-  your favourites each day. See
+- **204 themes**, as many dark as light, plus a Silly set. Pick one with
+  the palette button in the top bar. Forty of them restyle the whole app:
+  Desktop 95 turns every page into a window on a teal desktop, Terminal
+  into a green screen, Newsprint into a broadsheet.
+  **[THEMES.md](THEMES.md) describes every one** and how to choose.
+- **Finding one.** Search the palette menu by name, colour or kind
+  ("dark green", "glass"), star favourites to keep them at the top, find
+  the last few under Lately, or let the dice pick. Resting the pointer on
+  a theme tries it on the whole page.
+- **Make your own** in the theme studio: see
+  [Your own themes](#your-own-themes) below.
+- **Themes that change by themselves**, from the buttons at the top of
+  the palette menu: follow your device's light and dark mode, wear one
+  theme for each time of day (fading slowly from one to the next), or
+  one of your favourites each day.
+- **A theme for one place.** Give one device a theme of its own (Only on
+  this device, in the palette menu), a part of the app such as Stats its
+  own (Look > Theme), or a status tab or shelf of the library its own
+  (the library's View menu). See
   [Choosing a theme](THEMES.md#choosing-a-theme).
 - **An accent colour** on top of any theme, for buttons, links, progress
   bars and focus rings (Look > Colours and page > Accent colour): one of
-  nine, one that follows the season (leaf green in spring, sea blue in
-  summer, russet in autumn, frost blue in winter, by the months where you
-  are), or one taken from the cover of the book you're reading, the one
-  you logged last. A grey cover, or no book on the go, gives the
-  season's. Or **your own colour**: any colour at all, from a colour
-  picker or a code like `#3b6ea5`. Where white text on it, or the page
-  beside it, needs a darker or lighter shade to stay easy to read, it's
-  worn in that shade, with its hue kept, and the row shows the shades it's
-  worn in for light and dark themes.
-- **Your own CSS.** Look > Your own CSS adds your own styles to
-  every page except the Account page. Each page says which part of the
-  app it is (`data-section` on the `html` element), so a rule can aim at
-  one part. Add `?css=off` to any address to see a page without it.
+  nine, one that follows the season, one taken from the cover of the
+  book you're reading, or **your own colour**, any colour at all. Where
+  text on it would be hard to read, it's worn a shade darker or lighter,
+  with its hue kept.
+- **Your own CSS.** Look > Your own CSS adds your own styles to every
+  page except the Account page. Each page says which part of the app it
+  is (`data-section` on the `html` element), so a rule can aim at one
+  part. Add `?css=off` to any address to see a page without it.
 
 ![Library in a dark theme](library-dark.png)
 
@@ -747,20 +739,21 @@ The studio has three tabs:
 | Glass and background | A picture behind the page (a glow, a gradient in any of four directions, dots, a grid or lines, in any colour and strength), and glass: cards you can see it through, how see-through, frosted or clear, an edge of light, and menus, dialogs and the top bar under glass too |
 | Shape and text | Corners from square to very round, cards with a soft shadow, flat, floating or outlined in ink, and a face for headings and one for everything else |
 
-- **Any colour.** Each colour opens a picker with a colour square, a hue
-  strip, a box that takes any colour you can type (`#663399`,
-  `rebeccapurple`, `rgb(…)`, `oklch(…)`), an eyedropper for anything on
-  screen where the browser has one, and your recent colours.
-- **It stays as readable as you choose.** *Easiest to read* keeps the
-  text at 7:1 against the page and cards and the rest at 4.5:1 (WCAG
-  AAA), *Easy to read* keeps everything at 4.5:1 (WCAG AA) on any page
-  colour, and *Exactly my colours* moves nothing. A colour that has to
-  move keeps its hue, and the studio says which ones moved and which
-  kinds of text fall short. Glass and backgrounds are held back just
-  enough for the text over them to stay readable, and the studio says so.
+![The theme studio changing a theme of your own: a pink gradient behind glass cards, a preview, and how well it reads](theme-studio.png)
+
+- **Any colour.** Each colour opens a picker: a colour square and hue
+  strip, a box for any colour you can type (`#663399`, `rebeccapurple`,
+  `oklch(…)`), an eyedropper where the browser has one, and your recent
+  colours.
+- **As readable as you choose.** *Easiest to read* keeps text at 7:1
+  against the page and cards and the rest at 4.5:1 (WCAG AAA), *Easy to
+  read* keeps everything at 4.5:1 (WCAG AA) on any page colour, and
+  *Exactly my colours* moves nothing. A colour that has to move keeps its
+  hue, and the studio says which moved. Glass and backgrounds are held
+  back just enough for the text over them to stay readable.
 - **See it as you make it.** The whole page wears the theme while the
-  studio is open, and a little of the app beside the controls shows a
-  book being read, its progress, a menu, buttons and Stats.
+  studio is open, beside a little of the app: a book being read, a menu,
+  buttons and Stats.
 - **Light or dark.** Switch between them, and the studio makes the
   other mode's version of your colours. A saved theme can get its
   **twin** for the other mode in one tap (glass, background, shape and
@@ -773,21 +766,9 @@ The studio has three tabs:
   `MYREADS-THEME`) that anyone can paste into their own theme studio.
   A theme of only four colours keeps the short code older versions read.
 - Up to 24 themes. Deleting one that's in use switches back to Light or
-  Dark. Your own picks in Look win over the theme's, as they do over any
-  theme's: an accent colour, Corners other than "As the theme has them",
-  and fonts. The studio says when one of them is showing instead.
-
-### Look history
-
-Every change to your look on this device goes into its history: a theme
-picked, a setting in Look changed, a look put on. **Undo** in the palette
-menu takes back the last one, **Redo** puts it back, and `u` and `U` do
-the same from the keyboard. Look > History lists them, newest first, with
-**Go back** on each to return to just before it (undoing everything since
-in one go) and **Redo** on the ones gone back over. Each change keeps only
-what it changed, so going back over a theme pick leaves your fonts as they
-are. A slider dragged or a setting changed again within a few seconds
-counts as one change. The last 40 are kept, in this browser.
+  Dark. Your own picks in Look (an accent colour, Corners other than "As
+  the theme has them", and fonts) win over any theme's, yours too; the
+  studio says when one of them is showing instead.
 
 ### Looks
 
@@ -825,81 +806,81 @@ text size. They're in Look > Looks, and in the palette menu.
   the look wears one of the sharer's own themes, the theme comes along
   and joins yours.
 - **Share it here.** The people button on one of your looks shares it
-  with your friends or with everyone who has an account on this server.
-  Theirs show under **Shared here**, with who made it and how many have
-  worn it: "Wear it" puts it on and keeps it with your looks, its own
-  themes too. Nothing leaves your server. Deleting a look, or a
-  friendship ending, takes it out of Shared here; what's shared is the
-  look as it was when you shared it, so share it again after a change.
+  with your friends, or with everyone on this server; nothing leaves it.
+  Looks others share show under **Shared here**, with who made them and
+  how many have worn them. What's shared is the look as it was then, so
+  share it again after a change.
 - Your reading, library and other settings are never part of a look.
+
+### Look history
+
+Every change to your look on this device is kept: a theme picked, a
+setting in Look changed, a look put on.
+
+- **Undo** and **Redo** in the palette menu, or `u` and `U` on the
+  keyboard, take back the last change and put it back.
+- **Look > History** lists the last 40, newest first. **Go back** on one
+  returns to just before it, undoing everything since in one go.
+- Each change keeps only what it changed, so going back over a theme
+  pick leaves your fonts as they are. A slider dragged for a few seconds
+  counts as one change.
 
 ### Backgrounds
 
-- **26 background textures** (Look > Colours and page > Background), or your own photo.
-  Five of them move: rain falls on Rain, snow drifts on Snow, stars
-  twinkle on Starry night, the light shifts on Aurora, and drops ripple
-  the pond on Ripples. Sky changes colour with the time of day.
+Look > Colours and page.
+
+- **26 background textures**, or your own photo. Five of them move: rain
+  falls on Rain, snow drifts on Snow, stars twinkle on Starry night, the
+  light shifts on Aurora, and drops ripple the pond on Ripples. Sky
+  changes colour with the time of day. A theme with a picture of its own
+  shows it instead.
+- **Your photo** behind every page. Soften it, choose whether its top,
+  middle or bottom shows, and add a veil if you like. MyReads lays just
+  enough of the page's colour over it for text to stay easy to read, in
+  light and dark themes, and suggests accent colours from it. The photo
+  is kept on your server like a cover, shows only while you're signed
+  in, and goes into backups.
 - **Light through the day.** Over the moving backgrounds and the scene
   themes, a rosy glow rises at sunrise and an amber one at sunset, and at
-  night the dark draws in from the edges. Look > Colours and page can
-  keep it daylight all day.
-- **Weather outside.** If you turn it on (Look > Colours and page), it
-  rains or snows on your background while it does where you are. Your
-  browser asks [Open-Meteo](https://open-meteo.com/) for the weather
-  every twenty minutes while MyReads is open, for a place rounded to
-  about 10 km.
-- **Your photo.** Background > Your photo puts a photo of yours behind
-  every page. Softness blurs it so it sits back, and you choose whether
-  its top, middle or bottom shows. MyReads looks at the photo's darkest
-  and lightest parts when you choose it and lays just enough of the
-  page's colour over it for text to read well in light and dark themes;
-  Veil adds more. Quiet grey text on the page is drawn a little darker
-  (lighter in dark themes) while the photo is behind it. It also suggests accent colours taken from the
-  photo: tap one to wear it. The photo is made no bigger than 2560 pixels
-  and kept on your server like an uploaded cover, shows only while you're
-  signed in, and goes into backups.
-- A theme with a picture of its own shows it instead of your background.
-- **Book pages in their covers' colours.** Look > Colours and page >
-  Behind a book's page has three choices: a soft wash of the cover's
-  colours across the top of the page (as MyReads comes), **its cover's
-  colours, all through**, or nothing. All through, each book's page takes
-  its page colour, cards, text and accent from its cover, the way the
-  theme studio makes a theme from a cover, in a light and a dark version
-  to match your theme, every colour kept easy to read. A book without a
-  cover image uses the colour its cover is drawn in. The palette menu's
-  try-on still shows on a book's page, and a theme you pick there shows
-  at once; the next book you open is in its cover's colours again.
+  night the dark draws in from the edges. It can stay daylight all day.
+- **Weather outside.** If you turn it on, it rains or snows on your
+  background while it does where you are. Your browser asks
+  [Open-Meteo](https://open-meteo.com/) for the weather every twenty
+  minutes while MyReads is open, for a place rounded to about 10 km.
+- **A book's page in its cover's colours.** Behind a book's page can be
+  a soft wash of the cover's colours across the top (as MyReads comes),
+  the whole page in its cover's colours, or nothing. The whole page takes
+  its colours from the cover the way the theme studio does, in a light or
+  dark version to match your theme, kept easy to read. A theme you pick
+  on that page shows at once; the next book is in its cover's colours
+  again.
 - **Soft row edges.** Rows that scroll sideways (a series' books, More
   like this, Up next's covers, the reading calendar on a phone) fade out
-  at an end where there's more to scroll to, instead of cutting a cover
-  in two. Look > Colours and page can give them a hard edge.
+  where there's more to scroll to, instead of cutting a cover in two.
+  They can have a hard edge instead.
 
 ### Text and fonts
 
 Look > Text.
 
-- **Reading comfort on this device**: one slider from Snug to Largest that
-  grows the text, the room between lines and, at the larger stops, between
-  letters, together, like a large-print book. It's kept in this browser
-  only, so a phone held at arm's length and a desk screen can each have
-  their own; other devices keep the account's Text size. **Fine-tune**
-  sets text size (88% to 163%), line spacing and letter spacing apart.
-  The palette menu has the slider too, as Text and spacing. The top bar
-  gives up its labels for icons sooner as the text grows, so nothing runs
-  off the edge.
-- **Text size**, and a **font** for everything, for headings and for long
-  text (descriptions, reviews, quotes, notes), from about 150: sans
-  serifs like Inter, Lexend (for easy reading), Atkinson Hyperlegible
-  (for low vision) and Andika (for those learning to read), book serifs
-  like Literata, EB Garamond and Ibarra Real Nova (from a 1780 Don
-  Quixote), slab serifs, typewriters and code faces, handwriting, and,
-  for headings only, script and calligraphy, display faces and some just
-  for fun (pirates, horror films, an 8-bit arcade). Each name in the list
-  is set in its own font. Type in the box at its top to find one by
-  name, kind or what it's like ("typewriter", "like Times", "Norwegian"),
-  or narrow the list to one kind with the buttons under it. A font is
-  only downloaded once you pick it, or scroll past it in the list, and
-  every font comes with MyReads: nothing is fetched from Google or
+- **Reading comfort on this device.** One slider, from Snug to Largest,
+  grows the text, the room between lines and, at the larger stops,
+  between letters, like a large-print book. It's kept in this browser
+  only, so a phone and a desk screen can each have their own; other
+  devices keep the account's Text size. **Fine-tune** sets size (88% to
+  163%), line spacing and letter spacing apart. The palette menu has the
+  slider too, as Text and spacing, and `+` and `-` work from the
+  keyboard.
+- **Fonts**: one for everything, one for headings and one for long text
+  (descriptions, reviews, quotes, notes), from about 150. Sans serifs
+  like Inter, Lexend (for easy reading) and Atkinson Hyperlegible (for
+  low vision), book serifs like Literata and EB Garamond, slab serifs,
+  typewriters, code faces, handwriting, and, for headings only,
+  calligraphy, display faces and a few just for fun (pirates, an 8-bit
+  arcade). Each name is set in its own font; type in the box at the top
+  to find one by name, kind or what it's like ("typewriter", "like
+  Times"). Every font comes with MyReads, downloaded only once you pick
+  it or scroll past it in the list: nothing is fetched from Google or
   anyone else.
 - **Book typography.** Pick "Like a printed book" and long text gets a
   drop cap, hanging quote marks and old-style numbers, and lines that
@@ -1022,6 +1003,7 @@ one go:
 | | Pick for me | What Pick for me leaves out |
 | | Lending | How long you usually lend books for, and overdue reminders |
 | Pages | Pages and navigation | Which page opens first, the top bar's links and their order, keyboard shortcuts |
+| | Now reading page | Which cards Now reading shows, how wide each is, and in what order |
 | | Book page | Which cards a book's page shows and in what order, long descriptions, your own "Find it at" links |
 | | Stats page | Which cards show and in what order, what counts in your stats, and whether big numbers write themselves in |
 | | Reading room | The room, your avatar, and the candle |

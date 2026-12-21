@@ -1,10 +1,12 @@
 # Themes
 
 MyReads comes with 204 themes: 92 light, 92 dark and 20 silly ones. This
-page lists every one of them, in the same groups as the theme menu.
+page lists every one of them, in the same groups as the theme menu. You
+can also make your own in the theme studio: see
+[Your own themes](FEATURES.md#your-own-themes).
 
-For everything else about how the app looks (backgrounds, fonts, motion
-and sounds), see [Look and feel](FEATURES.md#look-and-feel) in
+For everything else about how the app looks (looks, backgrounds, fonts,
+motion and sounds), see [Look and feel](FEATURES.md#look-and-feel) in
 FEATURES.md.
 
 - [Choosing a theme](#choosing-a-theme)
@@ -44,7 +46,7 @@ Finding one among 204:
 - Trying themes on can be turned off with the eye button beside the
   search box, on each device. Phones never try on: a tap picks.
 
-![The theme picker, sorted by kind, here on Frost](themes.png)
+![The palette menu on Frost: how your theme changes, your looks, search, your own themes, favourites, then every theme by kind](themes.png)
 
 Good to know:
 
