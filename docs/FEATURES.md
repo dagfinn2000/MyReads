@@ -766,14 +766,13 @@ The studio has three tabs:
   with `MYREADS-THEME`), copies a link to it, or saves it as a file. On
   a phone it can also send the link to another app. **Save all to a
   file** puts every theme of yours in one file.
-- **Add themes someone shared.** **Add from a code or file** takes
-  codes, links and theme files: paste them, choose them, or drop the
-  files on Your own themes. A link to your own server opens there by
-  itself. You see each theme before anything is added, and can try it
-  on the whole page, change it in the studio first, or tick it and add
-  it. MyReads says when you have the theme already, when its name is
-  taken (it gets a number), what couldn't come along (a font this
-  server doesn't have, say), and when it's hard to read.
+- **Add themes someone shared.** A link made on your own server opens
+  straight in MyReads. For anything else, **Add from a code or file**
+  takes codes and links you paste, and theme files you choose or drop on
+  Your own themes. You see each theme before it's added, and can try it
+  on, change it in the studio first, or tick it and add it. MyReads says
+  when you have it already, what couldn't come along (a font this server
+  doesn't have, say), and when it's hard to read.
 - **Theme files** are plain JSON, so you can write one by hand:
   `{"kind": "myreads-themes", "version": 1, "themes": [...]}`, each
   theme a `name` and its colours as in
