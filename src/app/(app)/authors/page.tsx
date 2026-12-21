@@ -170,7 +170,11 @@ export default async function AuthorsPage({
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {shown.map((a) => (
-                <AuthorCard key={a.name} author={a} prefs={prefs} />
+                // A grid itself, so the two cards of a row stay as tall as
+                // each other.
+                <div key={a.name} className="card-skip card-skip-author grid grid-cols-1">
+                  <AuthorCard author={a} prefs={prefs} />
+                </div>
               ))}
               <SeriesArrival />
             </div>

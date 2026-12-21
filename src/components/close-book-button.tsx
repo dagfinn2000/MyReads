@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { restoreCardHeights } from "@/lib/card-heights";
 import { flyCoverHome } from "@/lib/cover-flight";
 import {
   parseLibraryReturn,
@@ -48,7 +49,11 @@ export function CloseBookButton({ bookId }: { bookId: string }) {
     const historyBack = previousEntryIs(back.href);
     flyCoverHome(
       back,
-      () => (historyBack ? router.back() : router.push(back.href, { scroll: false })),
+      () => {
+        if (historyBack) return router.back();
+        restoreCardHeights(back.href);
+        router.push(back.href, { scroll: false });
+      },
       // Back on its shelf with a soft thud.
       () => sound("shelved"),
     );
