@@ -188,6 +188,10 @@ export async function restoreBooks(userId: string, ids: readonly string[]): Prom
         if (taken.has(entry.id)) continue;
         const copy = entry.data as unknown as BookCopy;
         if (!copy || copy.v !== 1 || !copy.book) continue;
+        // The entry goes first: of two restores at the same moment, the one
+        // that waited for this finds it gone, and leaves the book alone.
+        const claimed = await tx.deletedBook.deleteMany({ where: { id: entry.id, userId } });
+        if (claimed.count === 0) continue;
         const book = columns(copy.book, Prisma.BookScalarFieldEnum, ["userId"]);
         if (book.fields === null) delete book.fields;
         const rows = (list: Record<string, unknown>[] | undefined, known: Record<string, string>) =>
@@ -216,7 +220,6 @@ export async function restoreBooks(userId: string, ids: readonly string[]): Prom
           },
         });
         if (copy.lentToMe) await relinkFriendsLoan(tx, userId, entry.id, copy.lentToMe);
-        await tx.deletedBook.delete({ where: { id: entry.id } });
         restored++;
       }
     },

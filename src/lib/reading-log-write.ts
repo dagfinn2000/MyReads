@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { ReadingStatus } from "@/lib/enums";
+import { lockBook } from "@/lib/book-lock";
 import { prisma } from "@/lib/prisma";
 import { calendarDay, dayKey, shiftDayKey } from "@/lib/dates";
 import { formatDate } from "@/lib/display";
@@ -150,6 +151,9 @@ export async function logPageAs(
   let result: LogPageResult;
   try {
     result = await prisma.$transaction(async (tx): Promise<LogPageResult> => {
+      // Held from here, so two logs at once go in one after the other and
+      // the second is placed after the first, not beside it.
+      if ((await lockBook(tx, userId, id.data))?.status !== ReadingStatus.READING) return { error: NOT_READING };
       const all = await tx.progressEntry.findMany({
         where: { bookId: id.data },
         orderBy: LOG_ORDER,
@@ -265,16 +269,16 @@ export async function moveFromReadingAs(
   });
   if (!book) return { error: "Book not found" };
   const finishing = target.data === "READ";
-  if (sentAt && book.status === ReadingStatus[target.data]) {
-    return {
-      ok: true,
-      already: true,
-      message: `${book.title} is already in ${finishing ? "Read" : "Did Not Finish"}.`,
-    };
-  }
-  if (book.status !== ReadingStatus.READING) {
-    return { error: "This book isn’t in Currently Reading any more." };
-  }
+  // Why there's nothing to move, for a book that isn't being read (now).
+  const notReading = (status: ReadingStatus) =>
+    sentAt && status === ReadingStatus[target.data]
+      ? {
+          ok: true as const,
+          already: true as const,
+          message: `${book.title} is already in ${finishing ? "Read" : "Did Not Finish"}.`,
+        }
+      : { error: "This book isn’t in Currently Reading any more." };
+  if (book.status !== ReadingStatus.READING) return notReading(book.status);
   const now = madeAt(sentAt, new Date());
   if (sentAt && book.dateStarted && book.dateStarted.getTime() > now.getTime()) return { error: CHANGED };
 
@@ -291,7 +295,12 @@ export async function moveFromReadingAs(
   );
   const prefs = await readerPrefs(userId);
 
-  await prisma.$transaction(async (tx) => {
+  const movedMeanwhile = await prisma.$transaction(async (tx) => {
+    // The same press in two tabs, or sent twice: the second finds the book
+    // moved, and closes no read of its own.
+    const held = await lockBook(tx, userId, id.data);
+    if (!held) return { error: "Book not found" };
+    if (held.status !== ReadingStatus.READING) return notReading(held.status);
     await tx.book.update({
       where: { id: id.data },
       data: {
@@ -333,7 +342,9 @@ export async function moveFromReadingAs(
         });
       }
     }
+    return null;
   });
+  if (movedMeanwhile) return movedMeanwhile;
 
   const info = unitFor(book, prefs);
   const today = dayKey(new Date(), prefs.timeZone);

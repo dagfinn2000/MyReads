@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { ReadingStatus } from "@/lib/enums";
+import { lockBook } from "@/lib/book-lock";
 import { prisma } from "@/lib/prisma";
 import { idSchema } from "@/lib/reading-log-input";
 import { pastReadSchema } from "@/lib/validation";
@@ -46,29 +47,29 @@ export async function readAgain(bookId: string): Promise<void> {
   const userId = await requireUserId();
   if (!idSchema.safeParse(bookId).success) return;
 
-  const book = await prisma.book.findFirst({
-    where: { id: bookId, userId },
-    select: { status: true, dateStarted: true, dateFinished: true, rating: true },
-  });
-  if (!book || book.status !== ReadingStatus.READ) return;
-
   const now = new Date();
   // One atomic unit — failing between these writes would strand the book
   // half-archived. The progress entry is the new pass's page-0 anchor at the
   // exact re-read moment: the date form field only keeps day precision, so
   // without it a re-read started on a day with already-logged entries would
   // blend into the previous pass. timesRead is unchanged throughout: the
-  // pass moved from "current" to "archived".
-  await prisma.$transaction([
-    prisma.read.create({
+  // pass moved from "current" to "archived". The book is held while it's
+  // read and written, so pressing it in two tabs archives one read, not two.
+  const again = await prisma.$transaction(async (tx) => {
+    if ((await lockBook(tx, userId, bookId))?.status !== ReadingStatus.READ) return false;
+    const book = await tx.book.findUniqueOrThrow({
+      where: { id: bookId },
+      select: { dateStarted: true, dateFinished: true, rating: true },
+    });
+    await tx.read.create({
       data: {
         bookId,
         dateStarted: book.dateStarted,
         dateFinished: book.dateFinished,
         rating: book.rating,
       },
-    }),
-    prisma.book.update({
+    });
+    await tx.book.update({
       where: { id: bookId },
       data: {
         status: ReadingStatus.READING,
@@ -81,11 +82,13 @@ export async function readAgain(bookId: string): Promise<void> {
         finishBy: null,
         stopReason: null,
       },
-    }),
-    prisma.progressEntry.create({
+    });
+    await tx.progressEntry.create({
       data: { bookId, page: 0, date: now },
-    }),
-  ]);
+    });
+    return true;
+  });
+  if (!again) return;
 
   revalidateBook(bookId);
 }
