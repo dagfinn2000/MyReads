@@ -111,4 +111,10 @@ describe("proxy", () => {
     expect(runs("/api/v10/stats")).toBe(true);
     expect(runs("/api/export")).toBe(true);
   });
+
+  it("leaves the reading calendar to check the key in its address", () => {
+    const runs = (path: string) => config.matcher.some((m) => new RegExp(`^${m}$`).test(path));
+    expect(runs("/api/calendar/cal_abc.ics")).toBe(false);
+    expect(runs("/api/calendars")).toBe(true);
+  });
 });

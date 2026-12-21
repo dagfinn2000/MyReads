@@ -126,6 +126,7 @@ model User {
   /// Keys scripts and other apps (Homepage, Home Assistant) call /api/v1
   /// with for this account (lib/api-keys.ts).
   apiKeys          ApiKey[]
+  calendarFeed     CalendarFeed?
 }
 
 /// An account at the server's identity provider (OIDC_ISSUER: Authentik,
@@ -173,6 +174,25 @@ model ApiKey {
   lastUsedAt DateTime?
 
   @@index([userId])
+}
+
+/// The reading calendar's private link (lib/calendar-feed.ts): one per
+/// account at most. Only a hash of its key is kept, as for API keys: the
+/// link is shown once, when it's made, and making a new one replaces it.
+model CalendarFeed {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The key's first characters ("cal_Xy4q").
+  start      String
+  /// The whole key's scrypt hash, as hex.
+  hash       String    @unique
+  /// Whether the plan (lib/plan-ahead.ts) is in it, as well as the
+  /// Finish by and due back days.
+  plan       Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  /// When a calendar app last read it, kept to within a few minutes.
+  lastUsedAt DateTime?
 }
 
 /// A session its reader signed out of (lib/session-ids.ts). Sessions are

@@ -248,6 +248,21 @@ is already in your library.
 - Up next shows as books piled on a table, spines out. Look >
   Covers and books > Up next on Now reading can show a row of covers instead.
 
+### Plan ahead
+
+- **Plan ahead**, from the Up next card, works out when you'll start and
+  finish each book: what you're reading first, then your Up next list in
+  its order, then the suggestions.
+- It plans at your pace over the last 90 days, or at a pace you set.
+- A strip shows the whole plan at a glance, each book in its cover's colour,
+  with a flag on each Finish by day.
+- A book the plan gets to after its Finish by day (or the day it's due back)
+  says how many days late, and **Read it next** moves it to the top of Up next.
+- **In your calendar** makes a private link for Apple Calendar, Google
+  Calendar, Outlook or any calendar app. It holds your Finish by days, the
+  days borrowed books go back, the days books you lent are due back, and,
+  if you like, the plan. It's shown once; make a new one if it gets out.
+
 ### On this day
 
 Now reading remembers what you finished or started on today's date in

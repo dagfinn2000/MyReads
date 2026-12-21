@@ -18,7 +18,7 @@ import {
   dayPageTotals,
   minutesByDayForUser,
 } from "@/lib/stats-query";
-import { upNext, upNextWithPicks } from "@/lib/up-next";
+import { UP_NEXT_SHOWN, upNext, upNextWithPicks } from "@/lib/up-next";
 import { friendsOf } from "@/lib/friends";
 import { goalPace, yearClock } from "@/lib/goals";
 import { goalReadingDays, progressIn, todayRead } from "@/lib/goal-progress";
@@ -56,8 +56,6 @@ import { fineText } from "@/lib/fine-type";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Now reading · MyReads" };
-
-const UP_NEXT = 10;
 
 /** The friends' books the Friends are reading card shows, at most. */
 const FRIEND_BOOKS = 6;
@@ -229,7 +227,7 @@ export default async function NowReadingPage() {
     })
     .sort((a, b) => a.state.due.localeCompare(b.state.due) || a.book.title.localeCompare(b.book.title));
 
-  const { picks, suggested } = upNextWithPicks(wantToRead, seriesBooks, UP_NEXT);
+  const { picks, suggested } = upNextWithPicks(wantToRead, seriesBooks, UP_NEXT_SHOWN);
   const next = [...picks, ...suggested];
   // What the list editor offers to add: the suggestions first, then the
   // rest of Want to Read, newest first.
@@ -325,6 +323,12 @@ export default async function NowReadingPage() {
             <h2 className="text-sm font-medium text-muted-foreground">Up next</h2>
             <span className="flex flex-wrap items-baseline gap-x-4">
               <UpNextEditor picks={picks.map(editorItem)} others={others.map(editorItem)} />
+              <Link
+                href="/reading/plan"
+                className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              >
+                Plan ahead
+              </Link>
               <Link
                 href="/books?shelf=WANT_TO_READ"
                 className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"

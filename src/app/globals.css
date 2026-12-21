@@ -12178,6 +12178,78 @@ html[data-spine-fill="off"] .spine-unread {
   }
 }
 
+/* ── Plan ahead ─────────────────────────────────────────────────────────────
+   The strip (components/plan-strip.tsx): the books end to end in their
+   covers' colours, lit from above like spines lying on a shelf, a bookmark
+   in the ones being read, a pennant over each Finish by day. They wipe in
+   from the left one after another as the page opens. */
+.plan-book {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.24), transparent 45%, rgb(0 0 0 / 0.16)),
+    var(--book);
+  box-shadow:
+    inset 1px 0 0 rgb(255 255 255 / 0.2),
+    inset -1px 0 0 rgb(0 0 0 / 0.2);
+}
+.plan-book-reading::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0.45rem;
+  width: 0.4rem;
+  height: 0.95rem;
+  background: var(--primary);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
+}
+.plan-flag {
+  width: 1px;
+  height: 0.95rem;
+  background: currentColor;
+}
+.plan-flag::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 1px;
+  border-left: 0.5rem solid currentColor;
+  border-top: 0.24rem solid transparent;
+  border-bottom: 0.24rem solid transparent;
+}
+.plan-tick::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -0.4rem;
+  width: 1px;
+  height: 0.65rem;
+  background: var(--border);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .plan-book {
+    animation: plan-book-in 0.55s cubic-bezier(0.25, 0.7, 0.2, 1) both;
+    animation-delay: calc(min(var(--i), 14) * 70ms);
+  }
+  html:not([data-motion="off"]) .plan-flag {
+    animation: plan-flag-in 0.4s ease-out both;
+    animation-delay: 0.45s;
+  }
+}
+@keyframes plan-book-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes plan-flag-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.3rem);
+  }
+}
+
 /* The year's shelf (components/year-shelf.tsx): a little room between
    months, and a brass plate on the board under each month's first book. */
 .year-shelf {
