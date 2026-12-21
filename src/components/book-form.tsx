@@ -9,6 +9,7 @@ import type { CatalogueDiffRow, CatalogueValues } from "@/lib/catalogue-values";
 import { FORMAT_LABELS, OWNERSHIP_LABELS, toDateInputValue } from "@/lib/display";
 import type { FieldValues } from "@/lib/book-fields";
 import { keepsFinishBy } from "@/lib/finish-by";
+import { COMMON_LANGUAGES } from "@/lib/languages";
 import type { AfterAdd } from "@/lib/preferences";
 import type { SoundEvent } from "@/lib/sounds";
 import type { TagImportSettings } from "@/lib/tag-rules";
@@ -46,6 +47,13 @@ export interface BookFormValues {
   lengthMinutes?: string; // audiobooks only
   publishedDate?: string;
   tags?: string; // comma-separated
+  /** The language it's read in, and for a translation the original's and
+   *  who translated it (comma-separated), by name (lib/languages.ts). */
+  language?: string;
+  translatedFrom?: string;
+  translators?: string;
+  /** Who reads an audiobook, comma-separated. */
+  narrators?: string;
   seriesName?: string;
   seriesNumber?: string;
   format?: BookFormat;
@@ -82,6 +90,7 @@ export function BookForm({
   submitLabel = "Save changes",
   showStatus = false,
   seriesNames = [],
+  languages = [],
   onAdded,
   autoFocusTitle = false,
   lookup,
@@ -94,6 +103,9 @@ export function BookForm({
   showStatus?: boolean;
   /** Existing series names, offered as autocomplete suggestions. */
   seriesNames?: string[];
+  /** The languages the reader's books name already, offered with the
+   *  usual ones. */
+  languages?: string[];
   /** Called with the new book after "Add and add another". */
   onAdded?: (book: { id: string; title: string }) => void;
   /** The sound for a save that worked (the add form's "added"), with
@@ -163,6 +175,9 @@ export function BookForm({
       publishedDate: value("publishedDate"),
       tags: value("tags"),
       openLibraryId,
+      language: value("language"),
+      translatedFrom: value("translatedFrom"),
+      translators: value("translators"),
     };
   }
 
@@ -324,6 +339,7 @@ export function BookForm({
             />
           </div>
         </div>
+        <LanguageFields initial={initial} languages={languages} />
         <div className="grid gap-2">
           <Label htmlFor="description">Description</Label>
           <Textarea
@@ -355,6 +371,19 @@ export function BookForm({
             initialMinutes={initial.lengthMinutes}
             hidden={format !== BookFormat.AUDIOBOOK}
           />
+          {/* Sent only for an audiobook: changing the format away and back
+              leaves who reads it as it was. */}
+          {format === BookFormat.AUDIOBOOK && (
+            <div className="grid min-w-0 flex-1 basis-56 gap-2">
+              <Label htmlFor="narrators">Narrated by</Label>
+              <Input
+                id="narrators"
+                name="narrators"
+                placeholder="Comma-separated"
+                defaultValue={initial.narrators ?? ""}
+              />
+            </div>
+          )}
           {showStatus && (
             <div className="grid gap-2">
               <Label htmlFor="status">Shelf</Label>
@@ -444,6 +473,58 @@ export function BookForm({
         )}
       </div>
     </form>
+  );
+}
+
+/**
+ * The language it's read in, and for a translation the language it was
+ * written in and who translated it. Each box suggests the usual languages
+ * and the reader's own; what's typed is tidied on save (lib/languages.ts),
+ * so "norwegian" saves as the "Norwegian" already used.
+ */
+function LanguageFields({ initial, languages }: { initial: BookFormValues; languages: string[] }) {
+  const suggestions = [...new Set([...languages, ...COMMON_LANGUAGES])].sort((a, b) => a.localeCompare(b, "en"));
+  return (
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid gap-2">
+        <Label htmlFor="language">Language</Label>
+        <Input
+          id="language"
+          name="language"
+          list="language-suggestions"
+          autoComplete="off"
+          maxLength={60}
+          placeholder="The one you read it in"
+          defaultValue={initial.language ?? ""}
+        />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="translatedFrom">Translated from</Label>
+        <Input
+          id="translatedFrom"
+          name="translatedFrom"
+          list="language-suggestions"
+          autoComplete="off"
+          maxLength={60}
+          placeholder="If it’s a translation"
+          defaultValue={initial.translatedFrom ?? ""}
+        />
+      </div>
+      <div className="col-span-2 grid gap-2 sm:col-span-1">
+        <Label htmlFor="translators">Translated by</Label>
+        <Input
+          id="translators"
+          name="translators"
+          placeholder="Comma-separated"
+          defaultValue={initial.translators ?? ""}
+        />
+      </div>
+      <datalist id="language-suggestions">
+        {suggestions.map((l) => (
+          <option key={l} value={l} />
+        ))}
+      </datalist>
+    </div>
   );
 }
 

@@ -25,6 +25,7 @@ import { moveId, orderByIds } from "@/lib/library-order";
 import { topBarLinks } from "@/lib/nav";
 import { SAVED_VIEW_NAME_MAX } from "@/lib/saved-views";
 import { BOOKPLATE_NAME_MAX, parseBookplateName } from "@/lib/bookplate";
+import { COMMON_LANGUAGES, tidyLanguage } from "@/lib/languages";
 import { REMINDER_TIMES, WEEKDAY_SHORT, formatClock, weekdaysInOrder } from "@/lib/reminders";
 import { SOUND_EVENTS, type SoundEvent, type SoundVolume } from "@/lib/sounds";
 import {
@@ -349,6 +350,51 @@ function Choice<T extends string>({
           ))}
         </SelectContent>
       </Select>
+    </div>
+  );
+}
+
+/** The language a new book starts with (lib/languages.ts), saved tidied
+ *  when the box is left or Enter pressed. Empty for none. */
+function NewBookLanguageField({ value, onSave }: { value: string; onSave: (language: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  function save() {
+    const language = tidyLanguage(draft) ?? "";
+    setDraft(language);
+    if (language !== value) onSave(language);
+  }
+  return (
+    <div data-setting="Language" className="grid grid-cols-1 gap-1.5 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
+      <div>
+        <label htmlFor="new-book-language" className="text-sm font-medium">
+          Language
+        </label>
+        <p className="text-xs text-muted-foreground">
+          What a new book is read in, unless the catalogue knows its edition’s.
+        </p>
+      </div>
+      <Input
+        id="new-book-language"
+        className="w-full sm:w-72"
+        value={draft}
+        list="new-book-languages"
+        autoComplete="off"
+        placeholder="None"
+        maxLength={60}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            save();
+          }
+        }}
+      />
+      <datalist id="new-book-languages">
+        {COMMON_LANGUAGES.map((l) => (
+          <option key={l} value={l} />
+        ))}
+      </datalist>
     </div>
   );
 }
@@ -1376,6 +1422,10 @@ export function PreferencesForm({
                   label: OWNERSHIP_LABELS[o],
                 }))}
                 onChange={(v) => update({ newBookOwnership: v })}
+              />
+              <NewBookLanguageField
+                value={prefs.newBookLanguage}
+                onSave={(language) => update({ newBookLanguage: language })}
               />
               <Choice
                 label="Books I add as Read were finished"

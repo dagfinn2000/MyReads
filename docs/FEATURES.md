@@ -347,6 +347,22 @@ search and **More filters** can find them. Library > Book fields.
 - Library > Moods hides moods you never use, or adds up to 16 of your
   own.
 
+### Languages and translations
+
+- A book's Edit page says the language you read it in. For a
+  translation, it also says the language it was written in and who
+  translated it. An audiobook can say who reads it.
+- The book's page then shows "Translated from Japanese by Jay Rubin"
+  under the author, and "Read by" for an audiobook.
+- Looking a book up fills these in when the catalogue knows them.
+- Library > New books > Language gives every new book a language to
+  start with, such as English.
+- **More filters** finds books read in a language, all translations, or
+  the ones translated from one language. You can group the library by
+  language too.
+- **Edit many books at once** can set the language of every book you
+  pick.
+
 ### Lending and borrowing
 
 - **Lent out.** Each book's **Lending** card keeps track of who has it
@@ -367,7 +383,8 @@ search and **More filters** can find them. Library > Book fields.
 - **Search, filter, sort and group** the library. Authors sort by
   surname, the way a bookshelf is filed.
 - **More filters** finds books by page count ("up to 300 pages"), the
-  year they came out, when you added them, and your own fields.
+  year they came out, when you added them, their language, and your own
+  fields.
 - **Saved views.** Save the searches and filters you use often, with
   their sort and grouping, and open the library on one if you like.
 - **Quick find.** Press Ctrl+K (⌘K on a Mac), or the magnifier in the top
@@ -493,8 +510,10 @@ Look at all time, this year, the last 12 months or the last 30 days.
 - **Numbers written in ink.** As Stats opens, its big numbers write
   themselves in like ink from a pen (Pages > Stats page > Big
   numbers).
-- **Moods**, **Ratings** (including plot, characters and writing) and
-  **Why you stopped**, once you have the data for them.
+- **Moods**, **Languages**, **Ratings** (including plot, characters and
+  writing) and **Why you stopped**, once you have the data for them.
+  Languages counts the books in each language, how many are
+  translations and from what, and the translators you read most.
 - **What counts.** Pages > Stats page decides whether pages read
   means whole books or the pages you log, whether books you stop count,
   and how audiobooks count.
@@ -1007,7 +1026,7 @@ one go:
 | | Ratings | The rating style, and whether to rate plot, characters and writing too |
 | | Reading reminders | When reminders come, and the browsers they come to |
 | | Monthly email | Whether you get it, the address, and months with no reading |
-| Library | New books | What a new book starts as, which tags come in from the catalogues, what happens after adding |
+| Library | New books | What a new book starts as (its language too), which tags come in from the catalogues, what happens after adding |
 | | Book search | Which catalogues to search, and in what order |
 | | Tabs and search | Which status tabs show, what the search looks in (tags, ISBN, your review) |
 | | Reading statuses | Names for the statuses, and statuses of your own |

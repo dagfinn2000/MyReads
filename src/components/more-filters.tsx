@@ -14,6 +14,7 @@ import {
   type LibraryFilters,
 } from "@/lib/library-filters";
 import type { RatingStyle } from "@/lib/preferences";
+import { TRANSLATED_ANY } from "@/lib/languages";
 import {
   parseFieldFilter,
   serializeFieldFilter,
@@ -70,6 +71,16 @@ export function minRatingLabel(value: string, style: RatingStyle): string {
   return option?.label ?? `≥ ${value}/10`;
 }
 
+/** The languages a library's books are read in and translated from, A to
+ *  Z, for the Language and Translation menus. */
+export interface LibraryLanguages {
+  read: string[];
+  from: string[];
+  /** Whether any book names a translator, so "Translated" means something
+   *  without a language it's from. */
+  translations: boolean;
+}
+
 /**
  * The filters most people reach for less often, behind one button: the
  * year a book was finished, rating (including unrated), page count, year
@@ -80,6 +91,7 @@ export function minRatingLabel(value: string, style: RatingStyle): string {
 export function MoreFilters({
   values,
   finishedYears,
+  languages = { read: [], from: [], translations: false },
   ratingStyle,
   fields = [],
   onChange,
@@ -88,10 +100,19 @@ export function MoreFilters({
 }: {
   values: Pick<
     LibraryFilters,
-    "finished" | "minRating" | "missing" | "field" | "pages" | "published" | "added"
+    | "finished"
+    | "minRating"
+    | "missing"
+    | "field"
+    | "pages"
+    | "published"
+    | "added"
+    | "language"
+    | "translated"
   >;
   /** Newest first. */
   finishedYears: number[];
+  languages?: LibraryLanguages;
   ratingStyle: RatingStyle;
   /** The reader's own fields (lib/book-fields.ts). */
   fields?: BookField[];
@@ -109,7 +130,18 @@ export function MoreFilters({
     values.pages,
     values.published,
     values.added,
+    values.language,
+    values.translated,
   ].filter(Boolean).length;
+  // A language no book has now (from an old link, say) still shows.
+  const readIn = values.language && !languages.read.includes(values.language)
+    ? [...languages.read, values.language]
+    : languages.read;
+  const translatedFrom =
+    values.translated && values.translated !== TRANSLATED_ANY && !languages.from.includes(values.translated)
+      ? [...languages.from, values.translated]
+      : languages.from;
+  const showTranslated = translatedFrom.length > 0 || languages.translations || !!values.translated;
   const added = values.added || "any";
   // A span no menu offers (from an old link, say) still shows.
   const addedOptions = [
@@ -231,6 +263,51 @@ export function MoreFilters({
             </SelectContent>
           </Select>
         </div>
+
+        {readIn.length > 0 && (
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${id}-language`}>Language</Label>
+            <Select
+              value={values.language || "\n"}
+              onValueChange={(v) => onChange({ language: v === "\n" ? "" : v })}
+            >
+              <SelectTrigger id={`${id}-language`} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={"\n"}>Any language</SelectItem>
+                {readIn.map((l) => (
+                  <SelectItem key={l} value={l}>
+                    {l}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {showTranslated && (
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${id}-translated`}>Translation</Label>
+            <Select
+              value={values.translated || "\n"}
+              onValueChange={(v) => onChange({ translated: v === "\n" ? "" : v })}
+            >
+              <SelectTrigger id={`${id}-translated`} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={"\n"}>Any book</SelectItem>
+                <SelectItem value={TRANSLATED_ANY}>Translations</SelectItem>
+                {translatedFrom.map((l) => (
+                  <SelectItem key={l} value={l}>
+                    Translated from {l}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-missing`}>Missing</Label>

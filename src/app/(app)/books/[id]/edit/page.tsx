@@ -6,6 +6,7 @@ import { tagImportFor } from "@/lib/user-tags";
 import { cleanFieldValues } from "@/lib/book-fields";
 import { toDateInputValue } from "@/lib/display";
 import { BookForm } from "@/components/book-form";
+import { knownLanguages } from "@/lib/languages-query";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit book · MyReads" };
@@ -18,7 +19,7 @@ export default async function EditBookPage({
   const { id: userId } = await signedInUser();
   const { id } = await params;
 
-  const [book, seriesRows] = await Promise.all([
+  const [book, seriesRows, languages] = await Promise.all([
     prisma.book.findFirst({
       where: { id, userId },
     }),
@@ -29,6 +30,7 @@ export default async function EditBookPage({
       distinct: ["seriesName"],
       orderBy: { seriesName: "asc" },
     }),
+    knownLanguages(userId),
   ]);
   if (!book) notFound();
   const seriesNames = seriesRows
@@ -50,6 +52,7 @@ export default async function EditBookPage({
         action={action}
         submitLabel="Save changes"
         seriesNames={seriesNames}
+        languages={languages}
         lookup={lookup}
         initial={{
           title: book.title,
@@ -61,6 +64,10 @@ export default async function EditBookPage({
           lengthMinutes: book.lengthMinutes?.toString() ?? "",
           publishedDate: book.publishedDate ?? "",
           tags: book.tags.join(", "),
+          language: book.language ?? "",
+          translatedFrom: book.translatedFrom ?? "",
+          translators: book.translators.join(", "),
+          narrators: book.narrators.join(", "),
           seriesName: book.seriesName ?? "",
           seriesNumber: book.seriesNumber?.toString() ?? "",
           format: book.format,

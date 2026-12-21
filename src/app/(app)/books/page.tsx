@@ -92,6 +92,7 @@ const librarySelect = {
   ownership: true,
   tags: true,
   moods: true,
+  language: true,
   // Turned into the card's finish-by badge here (finishSoon).
   finishBy: true,
   // With the rating, the dates and createdAt: its shelf wear
@@ -120,6 +121,7 @@ function toCardBook<B extends LibraryBook & { shelves?: unknown }>({
   format: _format,
   tags: _tags,
   moods: _moods,
+  language: _language,
   shelves: _shelves,
   fields: _fields,
   finishBy: _finishBy,
@@ -194,6 +196,7 @@ export default async function BooksPage({
     pastFinishes,
     smartShelves,
     jar,
+    languageRows,
   ] = await Promise.all([
     prisma.book.findMany({ where, select: librarySelect }),
     // Which copies are out: the library's open loans, fetched alongside the
@@ -247,7 +250,21 @@ export default async function BooksPage({
       orderBy: { name: "asc" },
     }),
     cookies(),
+    // The languages books are read in and translated from, for More filters.
+    prisma.$queryRaw<{ read: string[] | null; from: string[] | null; translations: boolean | null }[]>`
+      SELECT
+        array_agg(DISTINCT "language") FILTER (WHERE "language" IS NOT NULL) AS read,
+        array_agg(DISTINCT "translatedFrom") FILTER (WHERE "translatedFrom" IS NOT NULL) AS "from",
+        bool_or(cardinality("translators") > 0) AS translations
+      FROM "Book"
+      WHERE "userId" = ${userId}`,
   ]);
+  const byName = (a: string, b: string) => a.localeCompare(b, "en");
+  const languages = {
+    read: [...(languageRows[0]?.read ?? [])].sort(byName),
+    from: [...(languageRows[0]?.from ?? [])].sort(byName),
+    translations: !!languageRows[0]?.translations,
+  };
   // A smart shelf whose rules are being chosen, if any.
   const draft = parseDraft(jar.get(DRAFT_COOKIE)?.value);
 
@@ -476,7 +493,9 @@ export default async function BooksPage({
     !!values.field ||
     !!values.pages ||
     !!values.published ||
-    !!values.added;
+    !!values.added ||
+    !!values.language ||
+    !!values.translated;
 
   // Shelves of both kinds, by name, for the chip row (which applies the
   // reader's order). Without smart shelves, exactly the database's order.
@@ -626,6 +645,7 @@ export default async function BooksPage({
             shelf={shelfOnScreen}
             ratingStyle={prefs.ratingStyle}
             finishedYears={finishedYears}
+            languages={languages}
           />
         </>
       )}

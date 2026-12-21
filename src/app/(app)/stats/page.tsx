@@ -66,6 +66,7 @@ import { StoppedCard } from "@/components/stopped-card";
 import { Bar, Duration, MoodBar, StatCard } from "@/components/stat-blocks";
 import { InkWatcher } from "@/components/ink-stats";
 import { allMoods, bookMoods, offeredMoods } from "@/lib/moods";
+import { joinNames, languageSummary, usesLanguages } from "@/lib/languages";
 import { StatsPeriodNav } from "@/components/stats-period-nav";
 import { Stars } from "@/components/stars";
 import {
@@ -425,6 +426,12 @@ export default async function StatsPage({
     .slice(0, 10);
   const maxMood = topMoods.length > 0 ? moodCounts.get(topMoods[0].key)! : 0;
 
+  // Languages, over the same books: what they're read in and how many are
+  // translations. Like Moods, only once some book says.
+  const usesLanguage = usesLanguages(books);
+  const languageStats = usesLanguage ? languageSummary(breakdownBooks) : null;
+  const maxLanguage = languageStats?.languages[0]?.count ?? 0;
+
   // Why books were put down: every book on Did Not Finish now, once there
   // is one.
   const stoppedBooks = books.filter((b) => b.status === ReadingStatus.DNF);
@@ -652,6 +659,61 @@ export default async function StatsPage({
           </CardContent>
         </Card>
       ) : null,
+    languages:
+      languageStats && !hidden.has("languages") && !noBooks ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Languages
+              {breakdownNote && (
+                <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {languageStats.total === 0 ? (
+              <p className="text-sm text-muted-foreground">{nothingRead}</p>
+            ) : (
+              <>
+                {languageStats.languages.slice(0, 8).map(({ language, count }) => (
+                  <Bar key={language} label={language} value={count} max={maxLanguage} />
+                ))}
+                {languageStats.languages.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    None of these books says what it’s read in yet.
+                  </p>
+                )}
+                <p className="pt-1 text-sm text-muted-foreground">
+                  {languageStats.translated === 0 ? (
+                    "No translations."
+                  ) : (
+                    <>
+                      <Link href="/books?translated=yes" className="font-medium text-foreground hover:underline">
+                        {fmt(languageStats.translated)} in translation
+                      </Link>
+                      {` of ${fmt(languageStats.total)} (${Math.round((languageStats.translated / languageStats.total) * 100)}%)`}
+                      {languageStats.from.length > 0 &&
+                        `, from ${
+                          languageStats.from.length > 4
+                            ? `${languageStats.from
+                                .slice(0, 4)
+                                .map((f) => f.language)
+                                .join(", ")} and more`
+                            : joinNames(languageStats.from.map((f) => f.language))
+                        }`}
+                      .
+                    </>
+                  )}
+                  {languageStats.translators.length > 0 &&
+                    ` ${languageStats.translators.length === 1 ? "The translator" : "Translators"} you read most: ${joinNames(
+                      languageStats.translators.map((t) => `${t.name} (${fmt(t.count)})`),
+                    )}.`}
+                </p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      ) : null,
     formats:
       !hidden.has("formats") && !noBooks ? (
         <Card>
@@ -710,7 +772,12 @@ export default async function StatsPage({
   // Only the cards this reader can have: no Moods card without moods, no
   // Ratings card with ratings off.
   const statsItems: ArrangeItem[] = prefs.statsOrder
-    .filter((id) => (id !== "moods" || usesMoods) && (id !== "ratings" || prefs.ratingStyle !== "off"))
+    .filter(
+      (id) =>
+        (id !== "moods" || usesMoods) &&
+        (id !== "languages" || usesLanguage) &&
+        (id !== "ratings" || prefs.ratingStyle !== "off"),
+    )
     .map((id) => ({
       id,
       label: STATS_CARD_LABELS[id],

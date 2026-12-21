@@ -51,6 +51,7 @@ import { SimilarBooksCard } from "@/components/similar-books-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { equalsIgnoringCase } from "@/lib/utils";
+import { isTranslated, joinNames } from "@/lib/languages";
 import { fineText } from "@/lib/fine-type";
 
 export const dynamic = "force-dynamic";
@@ -348,6 +349,26 @@ export default async function BookDetailPage({
                 <AuthorLinks authors={book.authors} />
               </p>
             )}
+            {isTranslated(book) && (
+              <p className="book-translation mt-1 text-sm text-muted-foreground">
+                Translated
+                {book.translatedFrom && (
+                  <>
+                    {" from "}
+                    <Link
+                      href={`/books?translated=${encodeURIComponent(book.translatedFrom)}`}
+                      className="underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      {book.translatedFrom}
+                    </Link>
+                  </>
+                )}
+                {book.translators.length > 0 && ` by ${joinNames(book.translators)}`}
+              </p>
+            )}
+            {book.format === BookFormat.AUDIOBOOK && book.narrators.length > 0 && (
+              <p className="mt-1 text-sm text-muted-foreground">Read by {joinNames(book.narrators)}</p>
+            )}
             {book.seriesName && seriesHref && (
               <Link
                 href={seriesHref}
@@ -423,6 +444,19 @@ export default async function BookDetailPage({
               <div>
                 <dt className="text-muted-foreground">Published</dt>
                 <dd>{book.publishedDate}</dd>
+              </div>
+            )}
+            {book.language && (
+              <div>
+                <dt className="text-muted-foreground">Language</dt>
+                <dd className="break-words">
+                  <Link
+                    href={`/books?language=${encodeURIComponent(book.language)}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {book.language}
+                  </Link>
+                </dd>
               </div>
             )}
             {book.isbn && (

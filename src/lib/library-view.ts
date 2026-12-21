@@ -37,6 +37,7 @@ export const LIBRARY_GROUPS = [
   "ownership",
   "tag",
   "mood",
+  "language",
   "shelf",
   "rating",
 ] as const;

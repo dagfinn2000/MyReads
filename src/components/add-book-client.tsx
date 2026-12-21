@@ -43,14 +43,18 @@ interface Prefill {
  */
 export function AddBookClient({
   seriesNames = [],
+  languages = [],
   initialIsbn,
   defaults = {},
   tagImport,
 }: {
   seriesNames?: string[];
+  /** The languages the reader's books name, for the form's suggestions. */
+  languages?: string[];
   initialIsbn?: string;
-  /** Format, status and ownership a new book starts with (Preferences). */
-  defaults?: Pick<BookFormValues, "format" | "status" | "ownership">;
+  /** Format, status, ownership and language a new book starts with
+   *  (Preferences). */
+  defaults?: Pick<BookFormValues, "format" | "status" | "ownership" | "language">;
   /** How a catalogue's subjects become tags (Preferences, New books). */
   tagImport?: TagImportSettings;
 }) {
@@ -171,9 +175,12 @@ export function AddBookClient({
           <BookForm
             key={round}
             action={createBook}
-            initial={{ ...defaults, ...prefill.values }}
+            // A catalogue that doesn't know the edition's language leaves
+            // the usual one.
+            initial={{ ...defaults, ...prefill.values, language: prefill.values.language || defaults.language }}
             showStatus
             seriesNames={seriesNames}
+            languages={languages}
             onAdded={handleAdded}
             soundOnSave="added"
             autoFocusTitle={prefill.byHand}
@@ -213,6 +220,7 @@ export function AddBookClient({
               // from the catalogues.
               lookup={tagImport}
               seriesNames={seriesNames}
+              languages={languages}
               onAdded={handleAdded}
               soundOnSave="added"
               autoFocusTitle={round > 0}

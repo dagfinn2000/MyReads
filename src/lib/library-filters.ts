@@ -8,6 +8,7 @@ import { parseFieldFilter } from "@/lib/book-fields";
 import { equalsIgnoringCase, searchParam, searchTerms } from "@/lib/utils";
 import { moodList } from "@/lib/moods";
 import { DAY_MS } from "@/lib/dates";
+import { LANGUAGE_MAX, TRANSLATED_ANY } from "@/lib/languages";
 
 /**
  * The library view's filter state, as it appears in the URL. Every value is
@@ -56,6 +57,11 @@ export interface LibraryFilters {
   published: string;
   /** Added in the last so many days ("30"). */
   added: string;
+  /** The language books are read in, by name (lib/languages.ts). */
+  language: string;
+  /** "yes" for every translation, or a language's name for the books
+   *  translated from it. */
+  translated: string;
 }
 
 /** The `owned` param's values. "lent" is not an ownership state at all (a
@@ -175,6 +181,7 @@ export function parseFilters(
   const finished = searchParam(sp.finished);
   const missing = searchParam(sp.missing);
   const added = searchParam(sp.added);
+  const translated = searchParam(sp.translated).trim().slice(0, LANGUAGE_MAX);
   return {
     shelf: searchParam(sp.shelf) || "all",
     statusKey: isStatusKey(searchParam(sp.statusKey)) ? searchParam(sp.statusKey) : "",
@@ -201,6 +208,8 @@ export function parseFilters(
       /^\d{1,4}$/.test(added) && Number(added) >= 1 && Number(added) <= MAX_ADDED_DAYS
         ? String(Number(added))
         : "",
+    language: searchParam(sp.language).trim().slice(0, LANGUAGE_MAX),
+    translated: translated.toLowerCase() === TRANSLATED_ANY ? TRANSLATED_ANY : translated,
   };
 }
 
@@ -356,6 +365,11 @@ export function buildBookWhere(
   if (publishedRange(filters.published)) {
     and.push({ id: { in: ctx.publishedIds ?? [] } });
   }
+  if (filters.translated === TRANSLATED_ANY) {
+    and.push({ OR: [{ translatedFrom: { not: null } }, { translators: { isEmpty: false } }] });
+  } else if (filters.translated) {
+    and.push({ translatedFrom: equalsIgnoringCase(filters.translated) });
+  }
   if (filters.added) {
     const since = (ctx.now ?? new Date()).getTime() - Number(filters.added) * DAY_MS;
     and.push({ createdAt: { gte: new Date(since) } });
@@ -408,6 +422,7 @@ export function buildBookWhere(
     ...(filters.author && { authors: { has: filters.author } }),
     ...(filters.shelfId && { shelves: { some: { id: filters.shelfId } } }),
     ...(filters.series && { seriesName: equalsIgnoringCase(filters.series) }),
+    ...(filters.language && { language: equalsIgnoringCase(filters.language) }),
     ...(and.length > 0 && { AND: and }),
   };
 }
@@ -513,6 +528,16 @@ export function activeFilterChips(
   }
   if (filters.added) {
     chips.push({ id: "added", label: addedLabel(Number(filters.added)), clear: { added: "" } });
+  }
+  if (filters.language) {
+    chips.push({ id: "language", label: `Read in ${filters.language}`, clear: { language: "" } });
+  }
+  if (filters.translated) {
+    chips.push({
+      id: "translated",
+      label: filters.translated === TRANSLATED_ANY ? "Translated" : `Translated from ${filters.translated}`,
+      clear: { translated: "" },
+    });
   }
   return chips;
 }

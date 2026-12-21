@@ -43,6 +43,9 @@ export interface GroupableBook extends SortableBook {
   moods?: string[];
   /** The shelves the book is on. Only needed to group by shelf. */
   shelves?: { id: string; name: string }[];
+  /** The language it's read in (lib/languages.ts). Only needed to group by
+   *  language. */
+  language?: string | null;
 }
 
 export interface BookGroup<T> {
@@ -396,6 +399,22 @@ export function groupBooks<T extends GroupableBook>(
     const knownKeys = new Set(known.map((m) => m.key));
     const none = books.filter((b) => !b.moods?.some((k) => knownKeys.has(k)));
     if (none.length > 0) sections.push({ key: "mood:none", title: "No mood", books: none });
+    return sections;
+  }
+
+  if (group === "language") {
+    // The language most books are in first, then A to Z; books with none
+    // last.
+    const byLanguage = new Map<string, T[]>();
+    const none: T[] = [];
+    for (const b of books) {
+      if (!b.language) none.push(b);
+      else byLanguage.set(b.language, [...(byLanguage.get(b.language) ?? []), b]);
+    }
+    const sections: BookGroup<T>[] = [...byLanguage]
+      .sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b, "en"))
+      .map(([language, groupBooks]) => ({ key: `language:${language}`, title: language, books: groupBooks }));
+    if (none.length > 0) sections.push({ key: "language:none", title: "No language given", books: none });
     return sections;
   }
 

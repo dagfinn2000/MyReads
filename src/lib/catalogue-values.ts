@@ -21,6 +21,11 @@ export interface CatalogueValues {
   publishedDate: string;
   tags: string; // comma-separated
   openLibraryId: string;
+  /** The edition's language and, for a translation, the original's and
+   *  who translated it (comma-separated). */
+  language: string;
+  translatedFrom: string;
+  translators: string;
 }
 
 export type CatalogueField = keyof CatalogueValues;
@@ -64,6 +69,9 @@ export function catalogueBookValues(
     publishedDate: row?.publishedDate ?? "",
     tags: catalogueTags([...(row?.tags ?? []), ...(details?.tags ?? [])], tagImport).join(", "),
     openLibraryId: row?.openLibraryId ?? details?.openLibraryId ?? "",
+    language: details?.language ?? row?.language ?? "",
+    translatedFrom: details?.translatedFrom ?? "",
+    translators: details?.translators?.join(", ") ?? "",
   };
 }
 
@@ -77,6 +85,9 @@ export const CATALOGUE_FIELD_LABELS: Record<CatalogueField, string> = {
   publishedDate: "Published",
   tags: "Tags",
   openLibraryId: "Open Library id",
+  language: "Language",
+  translatedFrom: "Translated from",
+  translators: "Translated by",
 };
 
 /** One field the catalogue could fill in. */
@@ -109,6 +120,11 @@ function comparable(field: CatalogueField, value: string): string {
       return splitList(v.toLowerCase()).join(",");
     case "isbn":
       return normalizeIsbn(v);
+    case "language":
+    case "translatedFrom":
+      return v.toLowerCase();
+    case "translators":
+      return splitList(v.toLowerCase()).join(",");
     case "pageCount": {
       const n = Number(v);
       return v && Number.isFinite(n) ? String(n) : v;
@@ -146,6 +162,9 @@ export function diffAgainstForm(
     "publishedDate",
     "tags",
     "description",
+    "language",
+    "translatedFrom",
+    "translators",
     "coverUrl",
     "openLibraryId",
   ];

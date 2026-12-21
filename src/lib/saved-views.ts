@@ -51,6 +51,8 @@ export function canonicalViewQuery(sp: Params): string {
   if (f.pages) params.set("pages", f.pages);
   if (f.published) params.set("published", f.published);
   if (f.added) params.set("added", f.added);
+  if (f.language) params.set("language", f.language);
+  if (f.translated) params.set("translated", f.translated);
   params.set("group", view.group);
   params.set("sort", view.sort);
   params.set("dir", dir);

@@ -81,6 +81,9 @@ Each book in `books` is an object with these fields.
 | `pageCount` | Pages |
 | `lengthMinutes` | An audiobook's running time |
 | `publishedDate` | As the catalogue gave it: `"1999"`, `"2003-07"` or a full date |
+| `language` | The language it's read in, by its English name, such as `"Norwegian"`, or `null` |
+| `translatedFrom` | For a translation, the language it was written in, or `null` |
+| `translators`, `narrators` | Who translated it, and who reads an audiobook: lists of names |
 | `format` | `PHYSICAL`, `EBOOK` or `AUDIOBOOK` |
 | `ownership` | `OWNED`, `WISHLIST`, `BORROWED` or `GIVEN_AWAY` |
 | `borrowedFrom` | Who a borrowed copy is from |

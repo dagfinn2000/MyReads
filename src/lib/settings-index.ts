@@ -107,6 +107,12 @@ export const SETTINGS: SettingEntry[] = [
   { label: "Format", section: "New books" },
   { label: "Status", section: "New books" },
   { label: "Ownership", section: "New books" },
+  {
+    label: "Language",
+    section: "New books",
+    hint: "What a new book is read in, unless the catalogue knows its edition’s.",
+    aka: ["languages", "english", "norwegian", "read in", "translation"],
+  },
   { label: "Books I add as Read were finished", section: "New books", hint: "Bulk edit’s Set status: Read follows this too." },
   { label: "After adding a book", section: "New books" },
   { label: "Copy subjects from the catalogue as tags", section: "New books" },

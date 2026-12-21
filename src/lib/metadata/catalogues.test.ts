@@ -57,9 +57,10 @@ describe("Open Library", () => {
             cover_i: 12345,
             first_publish_year: 1965,
             number_of_pages_median: 604,
+            language: ["eng"],
           },
           { key: "/works/OL1W", author_name: ["No Title"] },
-          { title: "Bare" },
+          { title: "Bare", language: ["eng", "fre"] },
         ],
       },
     });
@@ -75,9 +76,11 @@ describe("Open Library", () => {
         publishedDate: "1965",
         tags: [],
         openLibraryId: "OL45883W",
+        language: "English",
         source: "openlibrary",
       },
-      expect.objectContaining({ title: "Bare", authors: [], isbn: null, coverUrl: null, openLibraryId: null }),
+      // A work in several languages says nothing about this edition's.
+      expect.objectContaining({ title: "Bare", authors: [], isbn: null, coverUrl: null, openLibraryId: null, language: null }),
     ]);
     const { url, init } = asked[0];
     expect(url.origin + url.pathname).toBe("https://openlibrary.org/search.json");
@@ -137,15 +140,33 @@ describe("Open Library", () => {
 
   it("reads one edition's own page count and its work, by ISBN", async () => {
     routes = (url) => (url.pathname === "/isbn/9780441013593.json" ? { json: { number_of_pages: 896, works: [{ key: "/works/OL45883W" }] } } : { status: 404 });
-    expect(await getOpenLibraryEdition("978-0-441-01359-3")).toEqual({ pageCount: 896, workId: "OL45883W", coverUrl: null });
+    const none = { language: null, translatedFrom: null, translators: [] };
+    expect(await getOpenLibraryEdition("978-0-441-01359-3")).toEqual({ pageCount: 896, workId: "OL45883W", coverUrl: null, ...none });
 
     routes = () => ({ json: { number_of_pages: -3, works: [], covers: ["x", 0] } });
-    expect(await getOpenLibraryEdition("9780441013593")).toEqual({ pageCount: null, workId: null, coverUrl: null });
+    expect(await getOpenLibraryEdition("9780441013593")).toEqual({ pageCount: null, workId: null, coverUrl: null, ...none });
     routes = () => ({ json: { number_of_pages: "lots", covers: [12] } });
     expect(await getOpenLibraryEdition("9780441013593")).toEqual({
       pageCount: null,
       workId: null,
       coverUrl: "https://covers.openlibrary.org/b/id/12-L.jpg",
+      ...none,
+    });
+    // A translation: its language, the original's and who translated it.
+    routes = () => ({
+      json: {
+        languages: [{ key: "/languages/eng" }],
+        translated_from: [{ key: "/languages/jpn" }],
+        contributors: [
+          { role: "Translator", name: "Jay Rubin" },
+          { role: "Cover art", name: "Someone Else" },
+        ],
+      },
+    });
+    expect(await getOpenLibraryEdition("9780441013593")).toMatchObject({
+      language: "English",
+      translatedFrom: "Japanese",
+      translators: ["Jay Rubin"],
     });
     routes = () => ({ status: 404 });
     expect(await getOpenLibraryEdition("9780441013593")).toBeNull();
@@ -165,6 +186,7 @@ describe("Google Books", () => {
       pageCount: 617,
       publishedDate: "2005-08-02",
       categories: ["Fiction", "Science Fiction", "Classics", "Space Opera", "Adventure", "Extra"],
+      language: "en",
       industryIdentifiers: [
         { type: "ISBN_10", identifier: "0441013597" },
         { type: "ISBN_13", identifier: "9780441013593" },
@@ -193,6 +215,7 @@ describe("Google Books", () => {
         publishedDate: "2005-08-02",
         tags: ["fiction", "science fiction", "classics", "space opera", "adventure"],
         openLibraryId: null,
+        language: "English",
         source: "googlebooks",
       },
     ]);

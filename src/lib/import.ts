@@ -20,6 +20,8 @@ import { cleanPreferencesPatch, DEFAULT_PREFERENCES, parsePreferences } from "@/
 import { customStatusOf } from "@/lib/statuses";
 import { cleanFieldValues } from "@/lib/book-fields";
 import { cleanBookMoods } from "@/lib/moods";
+import { peopleList, tidyLanguage } from "@/lib/languages";
+
 import { cleanStickers } from "@/lib/stickers";
 import { fieldColumns } from "@/lib/field-values";
 import { MAX_ENTRY_MINUTES } from "@/lib/reading-time";
@@ -145,6 +147,12 @@ const importedProgressSchema = z.object({
   minutes: z.number().int().min(1).max(MAX_ENTRY_MINUTES).nullable().optional().catch(null),
 });
 
+/** Translators or narrators from a backup: names only, tidied as the form
+ *  tidies them. */
+function importedPeople(list: unknown[]): string[] {
+  return peopleList(list.filter((n): n is string => typeof n === "string"));
+}
+
 const importedBookSchema = z.object({
   title: z.string().trim().min(1).max(500),
   authors: z.array(z.string().trim().max(200)).catch([]),
@@ -171,6 +179,13 @@ const importedBookSchema = z.object({
   /** Additive: how the book feels, by mood key (lib/moods.ts), kept where
    *  the account has those moods once its settings are restored. */
   moods: z.array(z.unknown()).max(200).catch([]),
+  /** Additive: the language it's read in and, for a translation, the one
+   *  it was written in, tidied like the form's (lib/languages.ts). */
+  language: z.string().max(200).nullable().optional().catch(null).transform((s) => tidyLanguage(s)),
+  translatedFrom: z.string().max(200).nullable().optional().catch(null).transform((s) => tidyLanguage(s)),
+  /** Additive: who translated it, and who reads an audiobook. */
+  translators: z.array(z.unknown()).max(200).catch([]).transform(importedPeople),
+  narrators: z.array(z.unknown()).max(200).catch([]).transform(importedPeople),
   /** Additive: stickers pinned on the cover (lib/stickers.ts); unknown
    *  ones are dropped. */
   stickers: z.array(z.unknown()).max(200).catch([]),
@@ -730,6 +745,10 @@ export async function importLibrary(
         tags: [...new Set(b.tags)],
         moods: cleanBookMoods(b.moods, account),
         stickers: cleanStickers(b.stickers),
+        language: b.language,
+        translatedFrom: b.translatedFrom === b.language ? null : b.translatedFrom,
+        translators: b.translators,
+        narrators: b.narrators,
         format: b.format,
         ownership: b.ownership,
         seriesName: b.seriesName ?? null,

@@ -146,6 +146,7 @@ export const apiBookSelect = {
   seriesName: true,
   seriesNumber: true,
   tags: true,
+  language: true,
   createdAt: true,
 } as const satisfies Prisma.BookSelect;
 
@@ -184,6 +185,7 @@ export function apiBook(b: ApiBookRow, prefs: Pick<Preferences, "timeZone" | "eb
     series: b.seriesName,
     seriesNumber: b.seriesNumber,
     tags: b.tags,
+    language: b.language,
     coverUrl: b.coverUrl,
     added: b.createdAt.toISOString(),
   };

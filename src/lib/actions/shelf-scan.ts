@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { metadataBudgetUsed, takeMetadataBudget } from "@/lib/api-guard";
 import { catalogueBookValues } from "@/lib/catalogue-values";
+import { languageColumns } from "@/lib/languages-query";
 import { localizeCoverAfterResponse } from "@/lib/cover-localize";
 import { deleteCachedCover } from "@/lib/covers";
 import { getPreferences } from "@/lib/current-user";
@@ -126,6 +127,9 @@ export async function scanAddBook(
       values.coverUrl.length <= 2000 && isAllowedCoverUrl(values.coverUrl) ? values.coverUrl : "",
     format: prefs.newBookFormat,
     ownership: prefs.newBookOwnership,
+    language: values.language || prefs.newBookLanguage,
+    translatedFrom: values.translatedFrom,
+    translators: values.translators,
   });
   if (!book.success) return answer({ kind: "error", message: "Couldn’t add this book" });
   const data = book.data;
@@ -138,9 +142,11 @@ export async function scanAddBook(
     { undatedFinish: prefs.addedAsReadFinished === "undated" },
   );
 
+  const languages = await languageColumns(userId, data);
   const created = await prisma.book.create({
     data: {
       userId,
+      ...languages,
       title: data.title,
       authors: data.authors,
       isbn: data.isbn ?? null,
