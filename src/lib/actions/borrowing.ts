@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getPreferences } from "@/lib/current-user";
 import { dayKey, keyToUtcDate } from "@/lib/dates";
 import { friendByName, friendsOf } from "@/lib/friends";
-import { BORROW_ASKS_MAX, LENT_BOOK_SELECT, lendToFriend } from "@/lib/friend-loans";
+import { BORROW_ASKS_MAX, LENT_BOOK_SELECT, lendToFriend, whoHasIt } from "@/lib/friend-loans";
 import { defaultDueKey } from "@/lib/loans";
 import { idSchema } from "@/lib/reading-log-input";
 import { canSeeFriendBook } from "@/lib/shelf-sharing";
@@ -74,7 +74,6 @@ export async function lendToAsker(requestId: string): Promise<{ error?: string }
         select: {
           ...LENT_BOOK_SELECT,
           user: { select: { username: true } },
-          loans: { where: { returnedAt: null }, select: { borrower: true } },
         },
       },
     },
@@ -85,23 +84,26 @@ export async function lendToAsker(requestId: string): Promise<{ error?: string }
     await prisma.borrowRequest.delete({ where: { id: id.data } });
     return { error: "You aren’t friends with them any more." };
   }
-  const { loans, user, ...book } = ask.book;
+  const { user, ...book } = ask.book;
   if (book.ownership !== BookOwnership.OWNED) return { error: "Only a copy you own can be lent out." };
-  if (loans.length > 0) return { error: `It’s lent to ${loans[0].borrower} right now. Mark it returned first.` };
 
   const prefs = await getPreferences();
   const now = new Date();
   const due = defaultDueKey(dayKey(now, prefs.timeZone || undefined), prefs.loanPeriod);
-  await prisma.$transaction((tx) =>
-    lendToFriend(tx, {
+  const has = await prisma.$transaction(async (tx) => {
+    const borrower = await whoHasIt(tx, userId, book.id);
+    if (borrower !== null) return borrower;
+    await lendToFriend(tx, {
       lender: user.username,
       book,
       friend,
       lentAt: now,
       dueAt: due ? keyToUtcDate(due) : null,
       note: null,
-    }),
-  );
+    });
+    return null;
+  });
+  if (has !== null) return { error: `It’s lent to ${has} right now. Mark it returned first.` };
   revalidatePath("/", "layout");
   return {};
 }

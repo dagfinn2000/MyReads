@@ -13,7 +13,7 @@ import { loanDueSchema, loanSchema } from "@/lib/validation";
 import { requireUserId } from "@/lib/actions/helpers";
 import type { ActionState } from "@/lib/actions/helpers";
 import { friendsOf } from "@/lib/friends";
-import { LENT_BOOK_SELECT, friendCopyDueMoved, friendCopyReturned, lendToFriend } from "@/lib/friend-loans";
+import { LENT_BOOK_SELECT, friendCopyDueMoved, friendCopyReturned, lendToFriend, whoHasIt } from "@/lib/friend-loans";
 
 /**
  * Lending: where your copy went.
@@ -69,37 +69,29 @@ export async function lendBook(
     }
   }
 
-  const alreadyOut = await prisma.loan.findFirst({
-    where: { bookId: book.id, returnedAt: null },
-    select: { borrower: true },
-  });
-  if (alreadyOut) {
-    return { error: `Already lent to ${alreadyOut.borrower} — mark it returned first.` };
-  }
-
   const lentAt = data.lentAt ?? new Date();
+  const dueAt = data.dueAt ?? null;
+  const note = data.note ?? null;
+  const has = await prisma.$transaction(async (tx) => {
+    const borrower = await whoHasIt(tx, userId, book.id);
+    if (borrower !== null) return borrower;
+    if (friend) {
+      const { username: lender } = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { username: true },
+      });
+      await lendToFriend(tx, { lender, book, friend, lentAt, dueAt, note });
+    } else {
+      await tx.loan.create({ data: { bookId: book.id, borrower: data.borrower, lentAt, dueAt, note } });
+    }
+    return null;
+  });
+  if (has !== null) return { error: `Already lent to ${has} — mark it returned first.` };
+
   if (friend) {
-    const { username: lender } = await prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { username: true },
-    });
-    await prisma.$transaction((tx) =>
-      lendToFriend(tx, { lender, book, friend, lentAt, dueAt: data.dueAt ?? null, note: data.note ?? null }),
-    );
     revalidatePath("/", "layout");
     return { success: true };
   }
-
-  await prisma.loan.create({
-    data: {
-      bookId: book.id,
-      borrower: data.borrower,
-      lentAt,
-      dueAt: data.dueAt ?? null,
-      note: data.note ?? null,
-    },
-  });
-
   revalidatePath("/books");
   revalidatePath(`/books/${book.id}`);
   return { success: true };

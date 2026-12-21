@@ -72,6 +72,10 @@ export async function createShelf(
   } catch (err) {
     // The book was deleted (in another tab, say) since its page opened.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") return { error: BOOK_GONE };
+    // The same form sent twice at once: the other one made the shelf.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return { error: `You already have a shelf called "${name}"` };
+    }
     throw err;
   }
 

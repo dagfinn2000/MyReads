@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { BookOwnership, ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import { CATALOGUE_SELECT, type CatalogueBook } from "@/lib/book-copy";
+import { lockBook } from "@/lib/book-lock";
 import { isbnWhere } from "@/lib/isbn";
 import { sameTitleWhere } from "@/lib/library-match";
 import { buildSearchText, foldForSearch } from "@/lib/utils";
@@ -111,6 +112,17 @@ async function borrowedCopy(
     select: { id: true },
   });
   return created.id;
+}
+
+/**
+ * Who has the reader's book now, or null when it's on the shelf. Held to
+ * the end of the transaction, so of two loans made at the same moment the
+ * second finds the first: one book can't be out twice.
+ */
+export async function whoHasIt(tx: Tx, userId: string, bookId: string): Promise<string | null> {
+  await lockBook(tx, userId, bookId);
+  const open = await tx.loan.findFirst({ where: { bookId, returnedAt: null }, select: { borrower: true } });
+  return open?.borrower ?? null;
 }
 
 /**

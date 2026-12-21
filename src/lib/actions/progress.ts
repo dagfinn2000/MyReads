@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ReadingStatus } from "@/lib/enums";
+import { lockBook } from "@/lib/book-lock";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { calendarDay, dayKey } from "@/lib/dates";
@@ -126,6 +127,7 @@ export async function updateProgressEntry(
   }
 
   const result = await prisma.$transaction(async (tx): Promise<EntryEditResult> => {
+    await lockBook(tx, userId, entry.bookId);
     const all = await tx.progressEntry.findMany({
       where: { bookId: entry.bookId },
       orderBy: LOG_ORDER,
@@ -228,11 +230,14 @@ export async function deleteProgressEntry(entryId: string): Promise<{ error?: st
   const tz = (await readerPrefs(userId)).timeZone;
 
   await prisma.$transaction(async (tx) => {
+    await lockBook(tx, userId, existing.bookId);
     const all = await tx.progressEntry.findMany({
       where: { bookId: existing.bookId },
       orderBy: LOG_ORDER,
       select: LOG_FIELDS,
     });
+    // Deleted meanwhile, by the same press in another tab: it's gone.
+    if (!all.some((e) => e.id === existing.id)) return;
     const pass = currentPassEntries(all, existing.book.dateStarted, tz);
     await tx.progressEntry.delete({ where: { id: existing.id } });
     const { status } = existing.book;
