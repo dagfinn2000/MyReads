@@ -13211,6 +13211,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   background: transparent;
   box-shadow: none;
 }
+/* On a card (the theme studio's tabs) the pivot's grey would read at
+   only 4.1:1: a step lighter there. */
+.theme-is-metro .bg-card [data-slot="tabs-trigger"]:not([data-state="active"], :hover) {
+  color: #999999;
+}
 .theme-is-metro .shelf-tabs > a > span {
   align-self: flex-start;
   margin-top: 0.25rem;

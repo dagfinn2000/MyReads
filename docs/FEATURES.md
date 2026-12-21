@@ -866,7 +866,8 @@ Look > Colours and page.
   its colours from the cover the way the theme studio does, in a light or
   dark version to match your theme, kept easy to read. A theme you pick
   on that page shows at once; the next book is in its cover's colours
-  again.
+  again. Desktop 95, Card Catalogue, Terminal and CRT Amber keep their
+  own colours.
 - **Soft row edges.** Rows that scroll sideways (a series' books, More
   like this, Up next's covers, the reading calendar on a phone) fade out
   where there's more to scroll to, instead of cutting a cover in two.
