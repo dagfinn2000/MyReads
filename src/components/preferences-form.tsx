@@ -23,6 +23,7 @@ import { previewCelebration, previewLoosePages } from "@/lib/celebrate";
 import { deleteView, renameView } from "@/lib/actions/saved-views";
 import { moveId, orderByIds } from "@/lib/library-order";
 import { topBarLinks } from "@/lib/nav";
+import { knownItems } from "@/lib/own-lists";
 import { SAVED_VIEW_NAME_MAX } from "@/lib/saved-views";
 import { BOOKPLATE_NAME_MAX, parseBookplateName } from "@/lib/bookplate";
 import { COMMON_LANGUAGES, tidyLanguage } from "@/lib/languages";
@@ -578,7 +579,7 @@ export function PreferencesForm({
     setStatus("saving");
     startTransition(async () => {
       try {
-        await savePreferences(patch);
+        await savePreferences(patch, knownItems(patch, prefs));
         setStatus("saved");
         router.refresh();
       } catch {

@@ -170,6 +170,42 @@ describe("changing the fields", () => {
   });
 });
 
+describe("a page left open while the fields changed elsewhere", () => {
+  // The page only knew these; Signed and an edition were added since, on
+  // another device, and books have them.
+  const old = [where, price, { ...edition, options: ["First"] }];
+  const known = { customFields: ["loc", "pr", "ed", "ed=First"] };
+
+  it("changes what it means to, and keeps the rest with the books' values", async () => {
+    const a = await makeBook("A", { loc: "Hall", si: true, ed: "Book club" }, "hall book club");
+    await savePreferences({ customFields: [{ ...where, name: "Room" }, ...old.slice(1)] }, known);
+    const { preferences } = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const names = (preferences as { customFields: { name: string }[] }).customFields.map((f) => f.name);
+    expect(names).toEqual(expect.arrayContaining(["Room", signed.name]));
+    expect((await prisma.book.findUniqueOrThrow({ where: { id: a.id } })).fields).toEqual({
+      loc: "Hall",
+      si: true,
+      ed: "Book club",
+    });
+
+    // A field it knew and takes away still goes.
+    await savePreferences({ customFields: old.slice(1) }, known);
+    expect((await prisma.book.findUniqueOrThrow({ where: { id: a.id } })).fields).toEqual({ si: true, ed: "Book club" });
+  });
+
+  it("two fields added on two devices at the same moment both stay", async () => {
+    const all = [where, price, bought, signed, edition];
+    const ids = { customFields: all.flatMap((f) => [f.id, ...f.options.map((o) => `${f.id}=${o}`)]) };
+    const add = (id: string) =>
+      savePreferences({ customFields: [...all, { id, name: `New ${id}`, type: "text", options: [] }] }, ids);
+    await Promise.all([add("n1"), add("n2"), add("n3")]);
+    const { preferences } = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const stored = (preferences as { customFields: { id: string }[] }).customFields.map((f) => f.id);
+    expect(stored).toHaveLength(all.length + 3);
+    expect(stored).toEqual(expect.arrayContaining(["n1", "n2", "n3"]));
+  });
+});
+
 describe("the library's filters", () => {
   beforeEach(async () => {
     await makeBook("Cheap", { pr: 4.5, bo: "2023-06-01", si: false, ed: "Book club" }, "book club");
