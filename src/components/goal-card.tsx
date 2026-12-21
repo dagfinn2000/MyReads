@@ -99,7 +99,7 @@ export function GoalCard({
               ) : (
                 <GoldMedal className="h-20 w-[60px] shrink-0" />
               ))}
-            <div className="min-w-56 flex-1">
+            <div className="min-w-[min(14rem,100%)] flex-1">
               <p className="text-2xl font-semibold tabular-nums">
                 <Ink chars={fmt(done).length + 6}>
                   {fmt(done)}{" "}

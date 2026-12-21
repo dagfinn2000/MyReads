@@ -348,6 +348,19 @@ export function LooksCard({
   function remove(id: string) {
     update({ looks: prefs.looks.filter((l) => l.id !== id) });
     setConfirming(null);
+    // Its tile is gone: keep the keyboard in this card.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-save-look]")?.focus());
+  }
+
+  /** Delete asks first: the keyboard moves to "Keep", and "Keep" brings it
+   *  back to the look's own Delete button. */
+  function askToDelete(id: string) {
+    setConfirming(id);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-keep-look="${id}"]`)?.focus());
+  }
+  function keep(id: string) {
+    setConfirming(null);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-delete-look="${id}"]`)?.focus());
   }
 
   async function copy(look: SavedLook) {
@@ -480,7 +493,7 @@ export function LooksCard({
             </h3>
             <div className="ml-auto flex flex-wrap gap-1.5">
               {naming === null && (
-                <Button type="button" size="sm" variant="outline" disabled={full} onClick={() => setNaming("")}>
+                <Button type="button" size="sm" variant="outline" disabled={full} data-save-look onClick={() => setNaming("")}>
                   Save what I’m wearing
                 </Button>
               )}
@@ -565,7 +578,7 @@ export function LooksCard({
                       <Button type="button" size="xs" variant="destructive" className="ml-auto" onClick={() => remove(look.id)}>
                         Delete
                       </Button>
-                      <Button type="button" size="xs" variant="ghost" onClick={() => setConfirming(null)}>
+                      <Button type="button" size="xs" variant="ghost" data-keep-look={look.id} onClick={() => keep(look.id)}>
                         Keep
                       </Button>
                     </>
@@ -595,7 +608,8 @@ export function LooksCard({
                         variant="ghost"
                         title="Delete"
                         aria-label={`Delete ${look.name}`}
-                        onClick={() => setConfirming(look.id)}
+                        data-delete-look={look.id}
+                        onClick={() => askToDelete(look.id)}
                       >
                         <Trash2 />
                       </Button>

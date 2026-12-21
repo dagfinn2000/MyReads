@@ -121,7 +121,7 @@ export function ToReadPileCard({
                       See the whole pile
                     </Link>
                   </h3>
-                  <ul className="flex gap-3">
+                  <ul className="flex flex-wrap gap-3">
                     {pile.oldest.map((b) => (
                       <li key={b.id} className="w-20 shrink-0">
                         <BookLink bookId={b.id} className="group grid gap-1" title={b.title}>

@@ -457,6 +457,7 @@ function MoreColours({
       <ul className="grid gap-2.5">
         {EXTRAS.map(({ slot, label, hint }) => row(slot, label, hint))}
         <li className="flex items-center gap-2.5" data-studio-slot="charts">
+          {/* Overlapping a little, each keeps a 26 px target (WCAG 2.5.8). */}
           <div className="flex shrink-0 -space-x-1.5">
             {CHARTS.map((slot, i) => (
               <ColourPicker
@@ -465,7 +466,7 @@ function MoreColours({
                 onChange={(hex) => onChange(slot, hex)}
                 label={`Chart colour ${i + 1}`}
                 swatches={swatches}
-                className={cn("size-6 ring-2 ring-card", !more[slot] && "border-dashed")}
+                className={cn("size-8 ring-2 ring-card", !more[slot] && "border-dashed")}
               />
             ))}
           </div>

@@ -365,7 +365,7 @@ export function QuickLog({
             {pending ? "Logging…" : "Log"}
           </Button>
           {showMoveButtons && (
-            <span className="ml-auto flex gap-1">
+            <span className="ml-auto flex flex-wrap gap-1">
               <Button
                 type="button"
                 variant="ghost"
