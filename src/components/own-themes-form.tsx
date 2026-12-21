@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { Download, FileUp, Moon, Pencil, Plus, Sun, SunMoon } from "lucide-react";
 import {
@@ -61,6 +61,7 @@ export function OwnThemesForm({
   const [importing, setImporting] = useState<{ start: string; dropped: File[] | null; key: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const makeRef = useRef<HTMLButtonElement>(null);
   const [saved, setSaved] = useState<{ id: string; twinOf?: string } | { added: string[] } | null>(null);
   const params = useSearchParams();
   const asked = params.get("studio");
@@ -125,6 +126,19 @@ export function OwnThemesForm({
       );
     }
     showPageTheme();
+    // Its row is gone: keep the keyboard in this card, not back at the top.
+    requestAnimationFrame(() => makeRef.current?.focus());
+  }
+
+  /** Delete asks first: the keyboard moves to "Keep", and "Keep" brings it
+   *  back to the theme's own Delete button. */
+  function askToDelete(id: string) {
+    setConfirming(id);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-keep-theme="${id}"]`)?.focus());
+  }
+  function keep(id: string) {
+    setConfirming(null);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-delete-theme="${id}"]`)?.focus());
   }
 
   function makeTwin(theme: OwnTheme) {
@@ -212,7 +226,7 @@ export function OwnThemesForm({
                     <Button type="button" variant="destructive" size="xs" onClick={() => remove(t)}>
                       Delete
                     </Button>
-                    <Button type="button" variant="ghost" size="xs" onClick={() => setConfirming(null)}>
+                    <Button type="button" variant="ghost" size="xs" data-keep-theme={t.id} onClick={() => keep(t.id)}>
                       Keep
                     </Button>
                   </div>
@@ -244,8 +258,9 @@ export function OwnThemesForm({
                       size="icon-xs"
                       title="Delete"
                       aria-label={`Delete ${t.name}`}
+                      data-delete-theme={t.id}
                       className="text-muted-foreground"
-                      onClick={() => setConfirming(t.id)}
+                      onClick={() => askToDelete(t.id)}
                     >
                       <span aria-hidden className="text-base leading-none">×</span>
                     </Button>
@@ -337,6 +352,7 @@ export function OwnThemesForm({
       {!editing && !importing && (
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            ref={makeRef}
             type="button"
             variant="outline"
             size="sm"

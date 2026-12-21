@@ -462,7 +462,7 @@ export function LibraryView({
     // library itself is back, not its loading skeleton (lib/cover-flight.ts).
     <div ref={glideRef} className={cn("grid gap-4", selectMode && "pb-80 sm:pb-48")} data-library-view="">
       {detailsDialog}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground tabular-nums">
           {totalCount} book{totalCount === 1 ? "" : "s"}
           {hiddenCount > 0 ? ` · showing ${books.length}` : ""}

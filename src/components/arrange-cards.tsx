@@ -315,11 +315,14 @@ export function ArrangeCards({
       <div className={className}>
         {live}
         {before}
+        {/* grid-cols-1: one column no wider than its cell. An auto column
+            grew to a card's widest row (More like this's covers in Terminal,
+            890 px on a phone). */}
         {shown.map((i) => (
           <div
             key={i.id}
             data-card={i.id}
-            className={cn("grid min-w-0", i.wide && wideClassName, sizeClass(sizes, sizeFor(i.id)))}
+            className={cn("grid min-w-0 grid-cols-1", i.wide && wideClassName, sizeClass(sizes, sizeFor(i.id)))}
           >
             {i.node}
           </div>
