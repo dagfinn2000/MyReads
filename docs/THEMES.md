@@ -87,7 +87,8 @@ Good to know:
 - **Make your own.** The **+** under "Your own" in the palette menu
   opens the theme studio, where four colours, a book's cover or a photo
   become a theme of your own, with any colours, glass, a background,
-  corners and fonts you like. See
+  corners and fonts you like. Share yours as a code, a link or a file,
+  and add themes others share with you. See
   [Your own themes](FEATURES.md#your-own-themes).
 
 ## The groups at a glance

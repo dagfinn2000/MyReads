@@ -25,10 +25,10 @@ the books you own, what you're reading and what you thought of them.
   decorate, with a little you reading in the armchair.
 - **Make it yours** with 204 themes, forty of which restyle the whole
   app, or make your own in the theme studio from any colours, a book's
-  cover or a photo, with glass and a background if you like. Wear a
-  whole look (theme, fonts, covers and all) in one go, and save or share
-  your own. Put a photo behind the pages, choose from about 150 fonts,
-  and switch any animation off.
+  cover or a photo, and share it as a link or a file. Wear a whole look
+  (theme, fonts, covers and all) in one go, and save or share your own.
+  Put a photo behind the pages, choose from about 150 fonts, and switch
+  any animation off.
 - **Share with friends** on the same server, if you like: what you're
   reading, a shelf or two, and books to lend each other.
 - **Keep it safe:** download everything as one zip and restore it on any
