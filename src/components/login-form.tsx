@@ -53,6 +53,10 @@ async function trySignIn(
   }
   if (!res?.error) return null;
   if (res.error === "CredentialsSignin") {
+    if (res.code === "busy") {
+      // Not a wrong password: the server had too many to check at once.
+      return { error: "MyReads is busy checking other sign-ins. Try again in a moment.", wrong: false };
+    }
     return res.code === "rate-limited"
       ? { error: "Too many failed attempts — wait a few minutes and try again.", wrong: true }
       : {

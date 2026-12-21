@@ -1,12 +1,12 @@
 "use server";
 
-import bcrypt from "bcryptjs";
 import { signOut } from "@/auth";
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { deleteCachedCovers } from "@/lib/covers";
 import { actionIp } from "@/lib/action-ip";
-import { checkPassword, confirmOwner } from "@/lib/password-check";
+import { BUSY, checkPassword, confirmOwner } from "@/lib/password-check";
+import { hashPassword, PasswordWorkBusy } from "@/lib/password-work";
 import { passwordProblem } from "@/lib/password-rules";
 import { hasPassword } from "@/lib/sso-rules";
 import { securityLog } from "@/lib/security-log";
@@ -68,7 +68,13 @@ export async function changePassword(
       : await checkPassword(user, parsed.data.currentPassword);
   if ("error" in verified) return verified;
 
-  const passwordHash = await bcrypt.hash(newPassword, 12);
+  let passwordHash: string;
+  try {
+    passwordHash = await hashPassword(newPassword);
+  } catch (err) {
+    if (err instanceof PasswordWorkBusy) return { error: BUSY };
+    throw err;
+  }
   await prisma.user.update({
     where: { id: user.id },
     data: { passwordHash, tokenVersion: { increment: 1 } },

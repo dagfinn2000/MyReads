@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { readBodyCapped } from "@/lib/capped-read";
 import { usableInvite } from "@/lib/friends";
 import { friendPair } from "@/lib/friends-rules";
+import { hashPassword, PasswordWorkBusy } from "@/lib/password-work";
 import { clientIp, registerLimiter } from "@/lib/rate-limit";
 import { FIRST_ACCOUNT_LOCK, registrationMode, registrationOpen } from "@/lib/registration";
 import { securityLog } from "@/lib/security-log";
@@ -22,7 +23,14 @@ import { registerSchema } from "@/lib/validation";
  * DISABLE_INVITES=true, and starts out as the inviter's friend. The link
  * works once: making the account deletes it, in the same transaction, so two
  * sign-ups racing on one link make one account.
+ *
+ * Anyone can reach this address, signed in or not, so it reads no more than
+ * a sign-up could need (BODY_MAX) and only JSON, which a form on another
+ * site can't send: it read whatever it was sent before, and 300 MB sent to
+ * it held 840 MB of the server's memory (measured 2026-12-21).
  */
+const BODY_MAX = 16 * 1024;
+
 export async function POST(req: Request) {
   const ip = clientIp(req.headers);
   const ipKey = `register:${ip}`;
@@ -34,7 +42,17 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = await req.json().catch(() => null);
+  if (!/^application\/json\b/i.test(req.headers.get("content-type") ?? "")) {
+    return NextResponse.json({ error: "Expected JSON" }, { status: 415 });
+  }
+  const bytes = await readBodyCapped(req, BODY_MAX);
+  if (!bytes) return NextResponse.json({ error: "Too large" }, { status: 413 });
+  let body: unknown = null;
+  try {
+    body = JSON.parse(bytes.toString("utf8"));
+  } catch {
+    // Read as nothing: the checks below say what's missing.
+  }
   const inviteToken = body && typeof body === "object" ? (body as { invite?: unknown }).invite : undefined;
   const invite = inviteToken === undefined || inviteToken === "" ? null : await usableInvite(inviteToken);
   if (inviteToken !== undefined && inviteToken !== "" && !invite) {
@@ -69,7 +87,16 @@ export async function POST(req: Request) {
     );
   }
 
-  const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+  let passwordHash: string;
+  try {
+    passwordHash = await hashPassword(parsed.data.password);
+  } catch (err) {
+    if (!(err instanceof PasswordWorkBusy)) throw err;
+    return NextResponse.json(
+      { error: "MyReads is busy right now. Try again in a moment." },
+      { status: 503, headers: { "Retry-After": "5" } },
+    );
+  }
   let userId = "";
   try {
     await prisma.$transaction(async (tx) => {

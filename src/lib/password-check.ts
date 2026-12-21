@@ -1,11 +1,15 @@
 import bcrypt from "bcryptjs";
 import { authOrUnavailable } from "@/lib/database-health";
+import { passwordWork, PasswordWorkBusy } from "@/lib/password-work";
 import { loginLimiter } from "@/lib/rate-limit";
 import { securityLog } from "@/lib/security-log";
 import { hasPassword, signedInRecently } from "@/lib/sso-rules";
 
 /** What an account with no password is told when its sign-in is too old
  *  for a change only its owner may make. */
+/** When too many passwords are being checked at once (lib/password-work.ts). */
+export const BUSY = "MyReads is busy checking other passwords. Try again in a moment.";
+
 export const SIGN_IN_AGAIN =
   "For your safety, sign in again first: this needs a sign-in in the last ten minutes.";
 
@@ -47,7 +51,14 @@ export async function checkPassword(
     securityLog("password-check-failed", { userId: user.id, username: user.username, reason: "locked" });
     return { error: "Too many failed attempts — wait a few minutes and try again." };
   }
-  if (!(await bcrypt.compare(password, user.passwordHash))) {
+  let right: boolean;
+  try {
+    right = await passwordWork(() => bcrypt.compare(password, user.passwordHash));
+  } catch (err) {
+    if (err instanceof PasswordWorkBusy) return { error: BUSY };
+    throw err;
+  }
+  if (!right) {
     loginLimiter.hit(key);
     securityLog("password-check-failed", { userId: user.id, username: user.username, reason: "wrong password" });
     return { error: "Current password is incorrect" };

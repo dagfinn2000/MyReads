@@ -101,6 +101,36 @@ describe("POST /api/register", () => {
     expect(await prisma.user.count({ where: { username: { in: made } } })).toBe(0);
   });
 
+  it("reads only a small JSON body, so nobody can fill the server's memory with one", async () => {
+    const huge = await POST(
+      new Request("http://localhost/api/register", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": ip },
+        body: JSON.stringify({ username: name("big"), password: "a long enough password", pad: "x".repeat(20_000) }),
+      }),
+    );
+    expect(huge.status).toBe(413);
+    // A form on another site can post text/plain that reads as JSON.
+    const form = await POST(
+      new Request("http://localhost/api/register", {
+        method: "POST",
+        headers: { "content-type": "text/plain", "x-forwarded-for": ip },
+        body: JSON.stringify({ username: name("form"), password: "a long enough password" }),
+      }),
+    );
+    expect(form.status).toBe(415);
+    expect(await prisma.user.count({ where: { username: { in: made } } })).toBe(0);
+  });
+
+  it("says it's busy, and makes nothing, when too many passwords are being hashed at once", async () => {
+    const work = await import("@/lib/password-work");
+    vi.spyOn(work, "hashPassword").mockRejectedValue(new work.PasswordWorkBusy());
+    const res = await register({ username: name("busy"), password: "a long enough password" });
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("5");
+    expect(await prisma.user.count({ where: { username: { in: made } } })).toBe(0);
+  });
+
   it("is closed with DISABLE_REGISTRATION=true, whatever REGISTRATION says", async () => {
     process.env.DISABLE_REGISTRATION = "true";
     const n = name();
