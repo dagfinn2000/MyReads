@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   RESET_LINK_MINUTES,
@@ -22,7 +23,7 @@ afterEach(() => {
   process.env = { ...env };
 });
 
-const user = { id: "cmabc123", passwordHash: "$2b$12$somethinghashed", tokenVersion: 3 };
+const user = { id: "cmabc123", passwordHash: "$2b$12$somethinghashed", tokenVersion: 3, recoveryChangedAt: null };
 const now = Date.UTC(2026, 11, 18, 20, 0);
 
 describe("reset links", () => {
@@ -38,6 +39,11 @@ describe("reset links", () => {
     const token = resetToken(user, now);
     expect(resetTokenOk({ ...user, passwordHash: "$2b$12$another" }, token, now)).toBe(false);
     expect(resetTokenOk({ ...user, tokenVersion: 4 }, token, now)).toBe(false);
+  });
+
+  it("stop working once the address they went to is changed or removed", () => {
+    const token = resetToken(user, now);
+    expect(resetTokenOk({ ...user, recoveryChangedAt: new Date(now + 60_000) }, token, now + 120_000)).toBe(false);
   });
 
   it("can't be moved to another account or forged", () => {
@@ -58,12 +64,31 @@ describe("reset links", () => {
 
 describe("confirm links", () => {
   const claim = { userId: user.id, address: "dagny@example.org", site: "https://books.example.org" };
+  const account = { tokenVersion: 3, recoveryChangedAt: null };
 
   it("carry the address and site, signed over the session version", () => {
     const token = confirmToken(claim, 3, now);
     expect(readConfirmToken(token, now)).toEqual(claim);
-    expect(confirmTokenOk(token, 3)).toBe(true);
-    expect(confirmTokenOk(token, 4)).toBe(false);
+    expect(confirmTokenOk(token, account)).toBe(true);
+    expect(confirmTokenOk(token, { ...account, tokenVersion: 4 })).toBe(false);
+  });
+
+  it("work only until the address changes: once, and never after it's removed", () => {
+    const token = confirmToken(claim, 3, now);
+    expect(confirmTokenOk(token, { ...account, recoveryChangedAt: new Date(now - 1) })).toBe(true);
+    expect(confirmTokenOk(token, { ...account, recoveryChangedAt: new Date(now + 1) })).toBe(false);
+  });
+
+  it("from before links said when they were asked for count from their end", () => {
+    const e = Math.floor(now / 1000) + 24 * 3600;
+    const body = Buffer.from(JSON.stringify({ u: user.id, a: claim.address, s: claim.site, e })).toString("base64url");
+    const sig = crypto
+      .createHmac("sha256", process.env.AUTH_SECRET!)
+      .update(`recovery-email:${body}:3`)
+      .digest("base64url");
+    const old = `${body}.${sig}`;
+    expect(confirmTokenOk(old, { ...account, recoveryChangedAt: new Date(now - 1) })).toBe(true);
+    expect(confirmTokenOk(old, { ...account, recoveryChangedAt: new Date(now + 1) })).toBe(false);
   });
 
   it("run out after a day", () => {
@@ -80,7 +105,7 @@ describe("confirm links", () => {
     ).toString("base64url");
     const forged = `${body}.${sig}`;
     expect(readConfirmToken(forged, now)).not.toBeNull();
-    expect(confirmTokenOk(forged, 3)).toBe(false);
+    expect(confirmTokenOk(forged, account)).toBe(false);
   });
 
   it("refuse a claim that isn't an address or a site", () => {

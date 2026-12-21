@@ -13,7 +13,7 @@ export async function resetLinkAccount(token: unknown): Promise<{ username: stri
   if (!id) return null;
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, username: true, passwordHash: true, tokenVersion: true },
+    select: { id: true, username: true, passwordHash: true, tokenVersion: true, recoveryChangedAt: true },
   });
   return user && resetTokenOk(user, token) ? { username: user.username } : null;
 }
@@ -24,8 +24,8 @@ export async function confirmLinkClaim(token: unknown): Promise<{ username: stri
   if (!claim) return null;
   const user = await prisma.user.findUnique({
     where: { id: claim.userId },
-    select: { username: true, tokenVersion: true },
+    select: { username: true, tokenVersion: true, recoveryChangedAt: true },
   });
-  if (!user || !confirmTokenOk(token as string, user.tokenVersion)) return null;
+  if (!user || !confirmTokenOk(token as string, user)) return null;
   return { username: user.username, address: claim.address };
 }

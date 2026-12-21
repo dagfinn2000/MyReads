@@ -176,7 +176,10 @@ export function ConfirmEmailCard({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  // What was confirmed, kept: the link works once, so the page's own claim
+  // is gone when the page refreshes after the save.
+  const [done, setDone] = useState<typeof claim>(null);
+  const shown = done ?? claim;
 
   async function confirm() {
     setBusy(true);
@@ -184,17 +187,17 @@ export function ConfirmEmailCard({
     const res = await saved(confirmRecoveryEmail(token));
     setBusy(false);
     if (res.error) setError(res.error);
-    else setDone(true);
+    else setDone(claim);
   }
 
   return (
     <Card className="auth-card w-full max-w-sm">
       <CardHeader className="auth-row">
         <CardTitle aria-level={1}>Email for password resets</CardTitle>
-        {claim && <CardDescription>For {claim.username}</CardDescription>}
+        {shown && <CardDescription>For {shown.username}</CardDescription>}
       </CardHeader>
       <CardContent className="grid gap-4">
-        {!claim ? (
+        {!shown ? (
           <p className="auth-row text-sm text-muted-foreground" style={row(1)}>
             This link has run out or was already used. Give the address again on the Account page, under Signing in.
           </p>
@@ -203,14 +206,14 @@ export function ConfirmEmailCard({
             <MailCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
             <span>
               Done. If you forget your password, “Forgot your password?” on the sign-in page sends a link to{" "}
-              <strong className="font-medium break-words">{claim.address}</strong>.
+              <strong className="font-medium break-words">{shown.address}</strong>.
             </span>
           </p>
         ) : (
           <>
             <p className="auth-row text-sm" style={row(1)}>
-              Send password reset links for {claim.username} to{" "}
-              <strong className="font-medium break-words">{claim.address}</strong>?
+              Send password reset links for {shown.username} to{" "}
+              <strong className="font-medium break-words">{shown.address}</strong>?
             </p>
             {error && <p role="alert" className="auth-error text-sm text-destructive">{error}</p>}
             <Button type="button" disabled={busy} onClick={confirm} className="auth-row" style={row(2)}>

@@ -63,6 +63,7 @@ export async function askPasswordReset(identifier: unknown): Promise<{ error?: s
       tokenVersion: true,
       recoveryEmail: true,
       recoverySite: true,
+      recoveryChangedAt: true,
     },
     take: 10,
   });
@@ -103,7 +104,7 @@ export async function resetPasswordWithLink(token: unknown, password: unknown): 
   const user = id
     ? await prisma.user.findUnique({
         where: { id },
-        select: { id: true, username: true, passwordHash: true, tokenVersion: true },
+        select: { id: true, username: true, passwordHash: true, tokenVersion: true, recoveryChangedAt: true },
       })
     : null;
   if (!user || !resetTokenOk(user, token)) return { error: LINK_GONE };
@@ -168,13 +169,19 @@ export async function startRecoveryEmail(address: unknown, password: unknown): P
 export async function confirmRecoveryEmail(token: unknown): Promise<{ error?: string }> {
   const claim = readConfirmToken(token);
   const user = claim
-    ? await prisma.user.findUnique({ where: { id: claim.userId }, select: { id: true, username: true, tokenVersion: true } })
+    ? await prisma.user.findUnique({
+        where: { id: claim.userId },
+        select: { id: true, username: true, tokenVersion: true, recoveryChangedAt: true },
+      })
     : null;
-  if (!claim || !user || !confirmTokenOk(token as string, user.tokenVersion)) return { error: LINK_GONE };
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { recoveryEmail: claim.address, recoverySite: claim.site },
+  if (!claim || !user || !confirmTokenOk(token as string, user)) return { error: LINK_GONE };
+  // Only if the address didn't change since the check, so two taps on one
+  // link confirm it once. From now on, links sent before this are dead.
+  const { count: confirmed } = await prisma.user.updateMany({
+    where: { id: user.id, recoveryChangedAt: user.recoveryChangedAt },
+    data: { recoveryEmail: claim.address, recoverySite: claim.site, recoveryChangedAt: new Date() },
   });
+  if (confirmed === 0) return { error: LINK_GONE };
   securityLog("recovery-email-set", { userId: user.id, username: user.username, ip: await actionIp() });
   revalidatePath("/account");
   return {};
@@ -185,7 +192,9 @@ export async function removeRecoveryEmail(): Promise<void> {
   const userId = await requireUserId();
   const { count } = await prisma.user.updateMany({
     where: { id: userId, recoveryEmail: { not: null } },
-    data: { recoveryEmail: null, recoverySite: null },
+    // Links sent to it, to confirm it again or to reset the password, stop
+    // working (lib/password-reset.ts).
+    data: { recoveryEmail: null, recoverySite: null, recoveryChangedAt: new Date() },
   });
   if (count) securityLog("recovery-email-removed", { userId, ip: await actionIp() });
   revalidatePath("/account");

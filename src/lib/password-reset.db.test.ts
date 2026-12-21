@@ -133,6 +133,30 @@ describe("giving an address for resets", () => {
     await ask(username);
     expect(sent).toHaveLength(0);
   });
+
+  it("confirms from a link once: neither again, nor after the address is removed", async () => {
+    await actions.startRecoveryEmail("dagny@example.org", PASSWORD);
+    const token = lastLink().searchParams.get("token")!;
+    expect(await actions.confirmRecoveryEmail(token)).toEqual({});
+    expect((await actions.confirmRecoveryEmail(token)).error).toMatch(/already used/);
+
+    // Someone reading an inbox the reader gave up on finds the old email.
+    await actions.removeRecoveryEmail();
+    expect(await confirmLinkClaim(token)).toBeNull();
+    expect((await actions.confirmRecoveryEmail(token)).error).toMatch(/already used/);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).recoveryEmail).toBeNull();
+
+    // Asking again gives a link that works.
+    await actions.startRecoveryEmail("dagny@example.org", PASSWORD);
+    expect(await actions.confirmRecoveryEmail(lastLink().searchParams.get("token")!)).toEqual({});
+  });
+
+  it("confirms once when the link is used twice at the same moment", async () => {
+    await actions.startRecoveryEmail("dagny@example.org", PASSWORD);
+    const token = lastLink().searchParams.get("token")!;
+    const answers = await Promise.all([actions.confirmRecoveryEmail(token), actions.confirmRecoveryEmail(token)]);
+    expect(answers.filter((a) => !a.error)).toHaveLength(1);
+  });
 });
 
 describe("Forgot your password?", () => {
@@ -195,6 +219,17 @@ describe("choosing the new password from the link", () => {
     await ask(username);
     return lastLink().searchParams.get("token")!;
   }
+
+  it("no longer works from an inbox the reader has removed", async () => {
+    const token = await linkToken();
+    session = { user: { id: userId } };
+    await actions.removeRecoveryEmail();
+    session = null;
+    expect(await resetLinkAccount(token)).toBeNull();
+    expect((await actions.resetPasswordWithLink(token, NEW_PASSWORD)).error).toMatch(/run out/);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(await bcrypt.compare(PASSWORD, user.passwordHash)).toBe(true);
+  });
 
   it("sets it, ends every session, and the link works once", async () => {
     const token = await linkToken();
