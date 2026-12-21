@@ -7,6 +7,7 @@ import { DAY_MS } from "@/lib/dates";
 import { passwordProblem } from "@/lib/password-rules";
 import { LANGUAGE_MAX, peopleList } from "@/lib/languages";
 import { RECOMMENDER_MAX } from "@/lib/recommended";
+import { CHARACTER_NAME_MAX, CHARACTER_NOTE_MAX } from "@/lib/whos-who";
 
 /**
  * What a stored cover URL may be: a cover kept on this server
@@ -424,6 +425,23 @@ export const noteSchema = z.object({
     .max(5000, "Keep the note to 5000 characters or fewer."),
   page: entryPage,
   chapter: entryChapter,
+});
+
+/** Someone on a book's Who's who card (lib/whos-who.ts). */
+export const characterSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Give them a name first.")
+    .max(CHARACTER_NAME_MAX, `Keep the name to ${CHARACTER_NAME_MAX} characters or fewer.`),
+  note: z
+    .string()
+    .trim()
+    .max(CHARACTER_NOTE_MAX, `Keep who they are to ${CHARACTER_NOTE_MAX} characters or fewer.`)
+    .transform((s) => s || null)
+    .nullable()
+    .optional(),
+  page: entryPage,
 });
 
 /** Highlights from a Kindle's My Clippings.txt, one book's worth (or part

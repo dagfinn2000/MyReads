@@ -544,7 +544,7 @@ export const HOME_SIZE_LABELS: Record<(typeof HOME_SIZES)[number], string> = {
   full: "Full width",
 };
 
-export const BOOK_PAGE_CARDS = ["shelves", "reading", "history", "lending", "quotes", "similar"] as const;
+export const BOOK_PAGE_CARDS = ["shelves", "reading", "history", "lending", "quotes", "characters", "similar"] as const;
 
 export const BOOK_PAGE_CARD_LABELS: Record<(typeof BOOK_PAGE_CARDS)[number], string> = {
   shelves: "Shelves",
@@ -552,6 +552,7 @@ export const BOOK_PAGE_CARD_LABELS: Record<(typeof BOOK_PAGE_CARDS)[number], str
   history: "Read history",
   lending: "Lending",
   quotes: "Notes & quotes",
+  characters: "Who’s who",
   similar: "More like this",
 };
 

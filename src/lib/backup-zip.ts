@@ -56,6 +56,10 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
           select: { text: true, page: true, chapter: true, createdAt: true, updatedAt: true },
           orderBy: { createdAt: "asc" },
         },
+        characters: {
+          select: { name: true, note: true, page: true, createdAt: true },
+          orderBy: { createdAt: "asc" },
+        },
         reads: {
           select: {
             dateStarted: true,

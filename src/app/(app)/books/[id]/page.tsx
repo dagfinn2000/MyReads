@@ -39,6 +39,8 @@ import { CloseBookButton } from "@/components/close-book-button";
 import { DeleteBookButton } from "@/components/delete-book-button";
 import { FindItAt } from "@/components/find-it-at";
 import { BookNotesCard } from "@/components/book-notes-card";
+import { WhosWhoCard } from "@/components/whos-who-card";
+import { carriedOver } from "@/lib/whos-who";
 import { BookMoods } from "@/components/book-moods";
 import { LendingCard } from "@/components/lending-card";
 import { showsLendingCard } from "@/lib/loans";
@@ -105,6 +107,7 @@ export default async function BookDetailPage({
       // Both laid out in book order by the Notes & quotes card.
       quotes: true,
       notes: true,
+      characters: { select: { id: true, name: true, note: true, page: true } },
       // Oldest pass first; undated reads are presumed oldest.
       reads: {
         orderBy: [
@@ -174,7 +177,7 @@ export default async function BookDetailPage({
     : Promise.resolve([]);
 
   const showPlate = prefs.bookplate === "on" && takesBookplate(book);
-  const [allShelves, seriesBooks, upNextPlace, smartShelves, similar, plateNumber, friends] = await Promise.all([
+  const [allShelves, seriesBooks, upNextPlace, smartShelves, similar, plateNumber, friends, earlierInSeries] = await Promise.all([
     shelvesPromise,
     book.seriesName
       ? prisma.book.findMany({
@@ -202,6 +205,26 @@ export default async function BookDetailPage({
     // Its number among the printed books you own, in the order added.
     showPlate ? prisma.book.count({ where: bookplateCountWhere(userId, book) }) : null,
     friendsPromise,
+    // Who's who from the books before this one in its series.
+    book.seriesName && book.seriesNumber !== null
+      ? prisma.book.findMany({
+          where: {
+            userId,
+            seriesName: equalsIgnoringCase(book.seriesName),
+            seriesNumber: { lt: book.seriesNumber },
+            characters: { some: {} },
+          },
+          select: {
+            id: true,
+            title: true,
+            seriesNumber: true,
+            status: true,
+            currentPage: true,
+            timesRead: true,
+            characters: { select: { id: true, name: true, note: true, page: true } },
+          },
+        })
+      : Promise.resolve([]),
   ]);
   const plate =
     plateNumber !== null ? (
@@ -286,6 +309,19 @@ export default async function BookDetailPage({
         notes={book.notes}
       />
     ),
+    characters: (
+      <WhosWhoCard
+        book={{
+          id: book.id,
+          pageCount: book.pageCount,
+          currentPage: book.currentPage,
+          status: book.status,
+          timesRead: book.timesRead,
+        }}
+        characters={book.characters}
+        earlier={carriedOver(earlierInSeries, book.characters)}
+      />
+    ),
     // Left out when nothing is alike enough.
     similar: similar.length > 0 ? <SimilarBooksCard similar={similar} prefs={prefs} /> : null,
   };
@@ -294,6 +330,7 @@ export default async function BookDetailPage({
     history: book.reads.length > 0,
     lending: book.loans.some((l) => l.returnedAt === null) || book.borrowRequests.length > 0,
     quotes: book.quotes.length > 0 || book.notes.length > 0,
+    characters: book.characters.length > 0,
   });
 
   // The page in its cover's colours: a cached cover's own, or the colour a
