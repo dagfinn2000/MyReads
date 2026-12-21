@@ -37,6 +37,8 @@ describe("calendar keys", () => {
 describe("calendarText", () => {
   it("escapes text as iCalendar wants it", () => {
     expect(escapeText("Guns, Germs; and\\Steel\nNew line")).toBe("Guns\\, Germs\\; and\\\\Steel\\nNew line");
+    // A lone carriage return can't start a line of its own.
+    expect(escapeText("Title\rATTACH:https://example.com\r\nNext")).toBe("Title\\nATTACH:https://example.com\\nNext");
   });
 
   it("folds long lines at 75 bytes, never inside a character", () => {

@@ -10,6 +10,7 @@ import {
   normalizeRuleTag,
   parsePreferences,
 } from "@/lib/preferences";
+import { storable } from "@/lib/storable-text";
 import {
   withRenameRule,
   withSkipRule,
@@ -26,8 +27,9 @@ export interface TagActionResult {
   ruleSaved?: boolean;
 }
 
-function normalizeTag(s: string): string {
-  return s.trim().toLowerCase();
+/** "" for anything that isn't text, which every caller refuses. */
+function normalizeTag(s: unknown): string {
+  return typeof s === "string" ? s.trim().toLowerCase() : "";
 }
 
 // Anything unexpected reads as "no options", so the rename still happens.
@@ -51,7 +53,7 @@ async function editTagRules(userId: string, change: (rules: TagRules) => TagRule
     const clean = cleanPreferencesPatch({ tagRenames: next.renames, tagSkips: next.skips });
     await tx.$executeRaw`
       UPDATE "User"
-      SET "preferences" = COALESCE("preferences", '{}'::jsonb) || ${JSON.stringify(clean)}::jsonb
+      SET "preferences" = COALESCE("preferences", '{}'::jsonb) || ${JSON.stringify(storable(clean))}::jsonb
       WHERE "id" = ${userId}`;
   });
 }

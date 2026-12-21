@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { ReadingStatus } from "@/lib/enums";
-import { importLibrary } from "@/lib/import";
+import { importLibrary, STOPPED_REASON } from "@/lib/import";
 import fs from "node:fs/promises";
 import JSZip from "jszip";
 import { buildBackupZip } from "@/lib/backup-zip";
@@ -211,6 +211,20 @@ describe("importLibrary", () => {
       payload([book(), { title: "" }, book({ title: "Elantris", isbn: "9780765350374" })]),
     );
     expect(res).toMatchObject({ booksCreated: 2, booksInvalid: 1 });
+  });
+
+  it("leaves out a date the database can't hold, and keeps the book and the rest", async () => {
+    const res = await importLibrary(
+      userId,
+      payload([
+        book({ title: "Year nought", isbn: null, dateStarted: "0000-01-01", createdAt: "-271821-04-20T00:00:00Z" }),
+        book({ title: "After it", isbn: null }),
+      ]),
+    );
+    expect(res).toMatchObject({ booksCreated: 2 });
+    expect(res).not.toHaveProperty("incomplete");
+    const saved = await prisma.book.findFirstOrThrow({ where: { userId, title: "Year nought" } });
+    expect(saved.dateStarted).toBeNull();
   });
 
   it("creates shelves referenced only by books, and links them", async () => {
@@ -441,6 +455,7 @@ describe("importLibrary", () => {
 
     it("reports the restore as incomplete instead of claiming success", async () => {
       await failOnNthCreate(3);
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
       const res = await importLibrary(
         userId,
@@ -459,7 +474,9 @@ describe("importLibrary", () => {
       // clean run, rather than seeing a smaller number and assuming that was
       // simply all there was.
       expect(summary.incomplete).toBeDefined();
-      expect(summary.incomplete?.reason).toContain("connection lost");
+      // The database's own words go to the server's log, not the screen.
+      expect(summary.incomplete?.reason).toBe(STOPPED_REASON);
+      expect(logged.mock.calls.flat().join(" ")).toContain("connection lost");
       expect(summary.booksCreated).toBeLessThan(4);
     });
 

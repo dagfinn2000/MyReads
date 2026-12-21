@@ -5,11 +5,11 @@ import { loginLimiter } from "@/lib/rate-limit";
 import { securityLog } from "@/lib/security-log";
 import { hasPassword, signedInRecently } from "@/lib/sso-rules";
 
-/** What an account with no password is told when its sign-in is too old
- *  for a change only its owner may make. */
 /** When too many passwords are being checked at once (lib/password-work.ts). */
 export const BUSY = "MyReads is busy checking other passwords. Try again in a moment.";
 
+/** What an account with no password is told when its sign-in is too old
+ *  for a change only its owner may make. */
 export const SIGN_IN_AGAIN =
   "For your safety, sign in again first: this needs a sign-in in the last ten minutes.";
 

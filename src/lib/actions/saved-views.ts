@@ -94,6 +94,8 @@ export async function renameView(id: string, name: string): Promise<{ error?: st
  *  library again. */
 export async function deleteView(id: string): Promise<void> {
   const userId = await requireUserId();
+  // An object here would reach the delete as a filter, and take every view.
+  if (!z.string().min(1).max(64).safeParse(id).success) return;
   await prisma.savedView.deleteMany({ where: { id, userId } });
   await prisma.$executeRaw`
     UPDATE "User"

@@ -162,6 +162,9 @@ export async function updateBook(
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
+  // Bound on the client, so not runtime-typed: an object here would reach
+  // the lookup as a filter.
+  if (!idSchema.safeParse(bookId).success) return { error: "Book not found" };
 
   const existing = await prisma.book.findFirst({
     where: { id: bookId, userId },
@@ -244,6 +247,9 @@ export async function updateReading(
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
+  // Bound on the client, so not runtime-typed: an object here would reach
+  // the lookup as a filter.
+  if (!idSchema.safeParse(bookId).success) return { error: "Book not found" };
 
   const existing = await prisma.book.findFirst({
     where: { id: bookId, userId },

@@ -81,6 +81,8 @@ const shelfNames = z
  *  a backup's "favourites" is the "Favourites" shelf already here. */
 const shelfKey = (name: string) => name.toLowerCase();
 
+/** A date, or none for one that can't be read or isn't in years 1 to 9999:
+ *  the database refuses a year 0, which stopped the restore at that book. */
 const dateField = z
   .string()
   .nullable()
@@ -88,7 +90,8 @@ const dateField = z
   .transform((s) => {
     if (!s) return null;
     const d = new Date(s);
-    return Number.isNaN(d.getTime()) ? null : d;
+    const year = d.getUTCFullYear();
+    return year >= 1 && year <= 9999 ? d : null;
   });
 
 /** A quote's or a note's chapter: additive, and one too long to be a
@@ -400,6 +403,10 @@ export interface ImportSummary {
    *  skipped — but the caller must not present the run as complete. */
   incomplete?: { after: number; reason: string };
 }
+
+/** Why a restore stopped, as the reader is told: the error itself is in
+ *  the server's log. */
+export const STOPPED_REASON = "a book couldn’t be saved; the server’s log says why";
 
 /** How many book creates are in flight at once. Each book is a single nested
  *  write (book + its quotes, reads and progress), so per-book atomicity is
@@ -908,10 +915,19 @@ export async function importLibrary(
     // worse one. Instead the books written so far stay written, and the run
     // says so. Re-running the same backup finishes the job: everything
     // already restored is detected as a duplicate and skipped.
-    incomplete = {
-      after: booksCreated,
-      reason: err instanceof Error ? err.message : "unknown error",
-    };
+    // The database's own words (a Prisma error names tables and columns)
+    // go to the server's log, not to the reader's screen.
+    console.error(
+      JSON.stringify({
+        time: new Date().toISOString(),
+        level: "error",
+        kind: "import",
+        userId,
+        after: booksCreated,
+        error: (err instanceof Error ? `${err.name}: ${err.message}` : String(err)).slice(0, 1000),
+      }),
+    );
+    incomplete = { after: booksCreated, reason: STOPPED_REASON };
   }
 
   return {

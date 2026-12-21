@@ -67,7 +67,10 @@ export interface CalendarEvent {
 
 /** A TEXT value as RFC 5545 §3.3.11 wants it. */
 export function escapeText(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  // A carriage return alone ends a line too, for some calendar apps: a
+  // title holding one (a friend's book lent to you, say) mustn't start a
+  // property of its own.
+  return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
 }
 
 /**
