@@ -81,9 +81,10 @@ written reason.
 | Scripts run only with the page's nonce (`'strict-dynamic'`), no `eval`, no plugins, no frames of MyReads elsewhere. | `src/lib/csp.ts`, `next.config.ts` |
 | Text is never put into HTML as HTML; the few `dangerouslySetInnerHTML` sites carry only markup the code itself wrote. | `src/app/layout.tsx`, `src/components/stars.tsx` |
 | Outgoing requests go through the address check that pins the connection, except single sign-on's, which go only to the provider the server's owner set in `OIDC_ISSUER`, often on the same network. | `src/lib/net-guard.ts`, `src/lib/covers.ts` |
-| Request bodies and zip entries are read with a ceiling. | `src/lib/capped-read.ts` |
+| Request bodies and zip entries are read with a ceiling, also on the addresses anyone can reach, such as sign-up. | `src/lib/capped-read.ts`, `src/app/api/register/route.ts` |
 | Routes that change data or build downloads refuse requests from other sites' pages. | `src/lib/request-site.ts` |
 | Passwords are stored only as bcrypt hashes (cost 12); new ones need 15 characters and aren't common. | `src/app/api/register/route.ts`, `src/lib/password-rules.ts` |
+| Passwords are checked and hashed one at a time, with a short line waiting; more than that are told the server is busy, so a flood of sign-ins can't hold up the rest of MyReads. | `src/lib/password-work.ts` |
 | Passkeys need the device to check it's you (user verification). | `src/lib/webauthn.ts` |
 | Single sign-on finds an account only by the provider's own id for the person, never by a name or email address; linking one to an existing account takes its password. Auth.js checks state, PKCE, nonce and the ID token. | `src/lib/sso.ts`, `src/auth.ts` |
 | An account without a password (made by single sign-on) proves it's its owner by a sign-in in the last ten minutes. | `src/lib/password-check.ts` |

@@ -187,6 +187,26 @@ describe("signing in with a password", () => {
     expect(await signInWith(username, PASSWORD)).toMatchObject({ id: userId });
   });
 
+  it("turns sign-ins away as busy, without checking them, while too many passwords wait their turn", async () => {
+    const work = await import("@/lib/password-work");
+    // Hold the turns the server has with checks that won't finish yet.
+    let release!: () => void;
+    const held = new Promise<boolean>((resolve) => (release = () => resolve(false)));
+    const waiting = Array.from({ length: work.RUNNING_MAX + work.WAITING_MAX }, () => work.passwordWork(() => held));
+    await expect(signInWith(username, PASSWORD)).rejects.toMatchObject({ code: "busy" });
+    // Not a wrong password: nothing counted against the name or address.
+    expect(loginLimiter.usage(`login:u:${username}`).count).toBe(0);
+    release();
+    await Promise.all(waiting);
+    expect(await signInWith(username, PASSWORD)).toMatchObject({ id: userId });
+  });
+
+  it("turns away a name or password longer than any account's without checking it", async () => {
+    expect(await signInWith("x".repeat(65), PASSWORD)).toBeNull();
+    expect(await signInWith(username, "x".repeat(1001))).toBeNull();
+    expect(loginLimiter.usage(`login:u:${"x".repeat(65)}`).count).toBe(0);
+  });
+
   it("counts a failed passkey against the address", async () => {
     const passkey = (response: unknown) =>
       provider("passkey").authorize({ response }, new Request("http://localhost", { headers: { "x-forwarded-for": ip } }));

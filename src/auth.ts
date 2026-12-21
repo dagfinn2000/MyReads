@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { authConfig } from "@/auth.config";
 import { clientIp, loginLimiter } from "@/lib/rate-limit";
 import { passkeySignIn } from "@/lib/passkey-sign-in";
+import { passwordWork, PasswordWorkBusy } from "@/lib/password-work";
 import { keptVersion } from "@/lib/session-keep";
 import { isSignedOut, recordSignOut } from "@/lib/session-ids";
 import { newSessionClaims, sessionId, sessionOutlived } from "@/lib/session-limit";
@@ -16,8 +17,11 @@ import { resolveSsoSignIn } from "@/lib/sso";
 import { LINK_COOKIE, linkProofUser, type SsoConfig, ssoConfig } from "@/lib/sso-rules";
 
 const credentialsSchema = z.object({
-  username: z.string().min(1),
-  password: z.string().min(1),
+  // Longer than any account's name or password could be (usernames are at
+  // most 32 characters, lib/validation.ts): turned away before bcrypt, and
+  // before a made-up name of any length becomes a rate-limit key.
+  username: z.string().min(1).max(64),
+  password: z.string().min(1).max(1000),
 });
 
 /** Thrown when a username or IP has burned through its failed-attempt
@@ -25,6 +29,12 @@ const credentialsSchema = z.object({
  *  page can say "slow down" instead of "wrong password". */
 class RateLimited extends CredentialsSignin {
   code = "rate-limited";
+}
+
+/** Thrown when too many passwords are being checked at once
+ *  (lib/password-work.ts): the login page says to try again in a moment. */
+class Busy extends CredentialsSignin {
+  code = "busy";
 }
 
 /**
@@ -94,12 +104,21 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         // timing doesn't reveal whether the username exists.
         // An account single sign-on made has no password (an empty hash,
         // lib/sso-rules.ts), and is timed like the others too.
-        const valid = await bcrypt.compare(
-          parsed.data.password,
-          user?.passwordHash ||
-            // cost-12 hash of a random throwaway string
-            "$2b$12$ZIgPF.pZ5kI2j99acoA77etRoBI8rt0AYAxOK8wKk52ZBwSHqA2Ky",
-        );
+        let valid: boolean;
+        try {
+          valid = await passwordWork(() =>
+            bcrypt.compare(
+              parsed.data.password,
+              user?.passwordHash ||
+                // cost-12 hash of a random throwaway string
+                "$2b$12$ZIgPF.pZ5kI2j99acoA77etRoBI8rt0AYAxOK8wKk52ZBwSHqA2Ky",
+            ),
+          );
+        } catch (err) {
+          if (!(err instanceof PasswordWorkBusy)) throw err;
+          securityLog("sign-in-locked", { username, ip, method: "password", reason: "too many at once" });
+          throw new Busy();
+        }
 
         if (!user || !valid) {
           loginLimiter.hit(userKey);

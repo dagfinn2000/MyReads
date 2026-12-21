@@ -1,6 +1,5 @@
 "use server";
 
-import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +8,8 @@ import { actionIp } from "@/lib/action-ip";
 import { isEmailAddress } from "@/lib/email-address";
 import { MailError, mailConfig, mailErrorText, sendMail } from "@/lib/mail";
 import { expectedSite } from "@/lib/passkeys";
-import { confirmOwner } from "@/lib/password-check";
+import { BUSY, confirmOwner } from "@/lib/password-check";
+import { hashPassword, PasswordWorkBusy } from "@/lib/password-work";
 import { passwordProblem } from "@/lib/password-rules";
 import {
   confirmEmail,
@@ -112,7 +112,13 @@ export async function resetPasswordWithLink(token: unknown, password: unknown): 
   const problem = passwordProblem(parsed.data, user.username);
   if (problem) return { error: problem };
 
-  const passwordHash = await bcrypt.hash(parsed.data, 12);
+  let passwordHash: string;
+  try {
+    passwordHash = await hashPassword(parsed.data);
+  } catch (err) {
+    if (err instanceof PasswordWorkBusy) return { error: BUSY };
+    throw err;
+  }
   // Only if nothing changed since the check: two tabs with the same link
   // can't both set one.
   const { count } = await prisma.user.updateMany({

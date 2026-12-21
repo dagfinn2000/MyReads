@@ -17,7 +17,9 @@ export type SecurityEvent =
   | "sign-in"
   /** A wrong password, an unknown name or a passkey that didn't check out. */
   | "sign-in-failed"
-  /** Refused without a check: the name or address had too many failures. */
+  /** Refused without a check: the name or address had too many failures,
+   *  or too many passwords were being checked at once (reason "too many at
+   *  once", lib/password-work.ts). */
   | "sign-in-locked"
   | "sign-out"
   | "sign-up"
