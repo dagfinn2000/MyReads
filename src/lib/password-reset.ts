@@ -16,9 +16,15 @@ import { isEmailAddress } from "@/lib/email-address";
  *    over the account's password hash and session version too. Setting a
  *    new password changes the hash, so a link works once; signing out
  *    everywhere, or another reset, ends it as well.
- *  - A confirm link carries the address and the site it was asked from,
- *    and is signed over the account's session version, so a password
- *    change in between ends it.
+ *  - A confirm link carries the address, the site it was asked from and
+ *    when, and is signed over the account's session version, so a password
+ *    change in between ends it. It works once: confirming an address, or
+ *    removing the one there is, is the account's User.recoveryChangedAt,
+ *    and a link sent before then does nothing.
+ *
+ * Changing or removing the address ends reset links already sent too
+ * (they are signed over recoveryChangedAt): whoever reads an inbox the
+ * reader has given up on can't use a link that's waiting there.
  *
  * Links always point at AUTH_URL, or at the site the reader confirmed
  * their address from: never at whatever address a request for a reset
@@ -46,10 +52,13 @@ export interface ResetUser {
   id: string;
   passwordHash: string;
   tokenVersion: number;
+  /** When the address for resets last changed, or null for never. */
+  recoveryChangedAt: Date | null;
 }
 
 function resetPayload(user: ResetUser, expires: number): string {
-  return `password-reset:${user.id}:${expires}:${user.passwordHash}:${user.tokenVersion}`;
+  const changed = user.recoveryChangedAt?.getTime() ?? "";
+  return `password-reset:${user.id}:${expires}:${user.passwordHash}:${user.tokenVersion}:${changed}`;
 }
 
 /** A reset link's token for the account as it is now. */
@@ -88,9 +97,9 @@ export interface ConfirmClaim {
  *  over both and the account's session version. */
 export function confirmToken(claim: ConfirmClaim, tokenVersion: number, now = Date.now()): string {
   const expires = Math.floor(now / 1000) + CONFIRM_LINK_HOURS * 3600;
-  const body = Buffer.from(JSON.stringify({ u: claim.userId, a: claim.address, s: claim.site, e: expires })).toString(
-    "base64url",
-  );
+  const body = Buffer.from(
+    JSON.stringify({ u: claim.userId, a: claim.address, s: claim.site, e: expires, i: now }),
+  ).toString("base64url");
   return `${body}.${sign(`recovery-email:${body}:${tokenVersion}`)}`;
 }
 
@@ -113,10 +122,24 @@ export function readConfirmToken(token: unknown, now = Date.now()): ConfirmClaim
   }
 }
 
-/** Whether a confirm token was made here, for this account as it is now. */
-export function confirmTokenOk(token: string, tokenVersion: number): boolean {
+/** Whether a confirm token was made here, for this account as it is now,
+ *  and after its address last changed (confirmed or removed): a link works
+ *  once, and one from before the reader removed an address, never. */
+export function confirmTokenOk(
+  token: string,
+  user: { tokenVersion: number; recoveryChangedAt: Date | null },
+): boolean {
   const [body, sig] = token.split(".");
-  return same(sig ?? "", sign(`recovery-email:${body}:${tokenVersion}`));
+  if (!same(sig ?? "", sign(`recovery-email:${body}:${user.tokenVersion}`))) return false;
+  return !user.recoveryChangedAt || issuedAt(body) > user.recoveryChangedAt.getTime();
+}
+
+/** When a confirm token's link was asked for. One from before links said so
+ *  counts from its end. Read only after the signature checks out. */
+function issuedAt(body: string): number {
+  const { i, e } = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as { i?: unknown; e?: unknown };
+  if (typeof i === "number") return i;
+  return typeof e === "number" ? (e - CONFIRM_LINK_HOURS * 3600) * 1000 : 0;
 }
 
 /** Where links point: AUTH_URL when it's set, else the site the reader

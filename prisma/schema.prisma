@@ -86,6 +86,10 @@ model User {
   /// The site the reader confirmed it from ("https://books.example.org"),
   /// for the link when AUTH_URL isn't set.
   recoverySite     String?
+  /// When the address last changed: confirmed, or removed. Links emailed
+  /// before then, to confirm an address or to reset the password, no
+  /// longer work (lib/password-reset.ts). Null = never changed.
+  recoveryChangedAt DateTime?
   /// The month (YYYY-MM) the last monthly email was about, or let go
   /// because nothing was read in it: what keeps it to one a month
   /// (lib/monthly-email.ts). Null = never.

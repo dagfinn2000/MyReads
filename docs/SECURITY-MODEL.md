@@ -89,7 +89,7 @@ written reason.
 | Single sign-on finds an account only by the provider's own id for the person, never by a name or email address; linking one to an existing account takes its password. Auth.js checks state, PKCE, nonce and the ID token. | `src/lib/sso.ts`, `src/auth.ts` |
 | An account without a password (made by single sign-on) proves it's its owner by a sign-in in the last ten minutes. | `src/lib/password-check.ts` |
 | API keys are kept only as scrypt hashes, shown once, made only after the password, and work only under `/api/v1`, which takes no session cookie. | `src/lib/api-keys.ts`, `src/lib/api-v1.ts` |
-| A password reset by email goes only to an address its reader confirmed from its inbox after typing their password. Its link is signed, works once and for an hour, points at `AUTH_URL` or the site the address was confirmed from (never a requested Host), and asking for one says nothing about which accounts exist. | `src/lib/password-reset.ts`, `src/lib/actions/password-reset.ts` |
+| A password reset by email goes only to an address its reader confirmed from its inbox after typing their password. Its link is signed, works once and for an hour, points at `AUTH_URL` or the site the address was confirmed from (never a requested Host), and asking for one says nothing about which accounts exist. Changing or removing the address ends every link already sent. | `src/lib/password-reset.ts`, `src/lib/actions/password-reset.ts` |
 | The server won't start with a missing, example or short `AUTH_SECRET`. | `src/lib/auth-secret.ts` |
 | Sign-ins, failures and account changes go to the security log; passwords, tokens and email addresses never do. | `src/lib/security-log.ts` |
 | Each security fix comes with a test that fails without it. | `*.test.ts` |
