@@ -459,6 +459,7 @@ export default async function BookDetailPage({
                 <Link
                   key={tag}
                   href={`/books?tag=${encodeURIComponent(tag)}`}
+                  prefetch={false}
                   className="max-w-full"
                   title={tag}
                 >
@@ -551,6 +552,7 @@ export default async function BookDetailPage({
                             value: field.type === "yesno" ? (value ? "yes" : "no") : String(value),
                           }),
                         )}`}
+                        prefetch={false}
                         className="underline-offset-4 hover:underline"
                       >
                         {shown}

@@ -9,6 +9,7 @@ export function AuthorLinks({ authors }: { authors: string[] }) {
       {i > 0 && ", "}
       <Link
         href={`/books?author=${encodeURIComponent(a)}`}
+        prefetch={false}
         className="hover:text-foreground hover:underline"
       >
         {fineText(a)}

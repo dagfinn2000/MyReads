@@ -297,7 +297,7 @@ export async function YearReview({
           <ul className="grid gap-1 text-sm">
             {challengeLines.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-x-2">
-                <Link href={c.href} className="font-medium hover:underline">
+                <Link href={c.href} prefetch={false} className="font-medium hover:underline">
                   {c.name}
                 </Link>
                 <span className="tabular-nums text-muted-foreground">
@@ -328,14 +328,14 @@ export async function YearReview({
         {story && <span className="mr-2">{story}</span>}
         {year > FIRST_YEAR && (
           <Button asChild variant="ghost" size="icon-sm" title={`${year - 1} in books`}>
-            <Link href={yearHref(year - 1)}>
+            <Link href={yearHref(year - 1)} prefetch={false}>
               <ChevronLeft className="size-4" />
             </Link>
           </Button>
         )}
         {year < LAST_YEAR && (
           <Button asChild variant="ghost" size="icon-sm" title={`${year + 1} in books`}>
-            <Link href={yearHref(year + 1)}>
+            <Link href={yearHref(year + 1)} prefetch={false}>
               <ChevronRight className="size-4" />
             </Link>
           </Button>
@@ -626,6 +626,7 @@ export async function YearReview({
                 <Link
                   key={f.book.id}
                   href={bookHref(f.book.id)}
+                  prefetch={false}
                   className="group w-24"
                   title={f.book.title}
                 >
@@ -903,6 +904,7 @@ function TitleLink({ book, href }: { book: Pick<StatsBook, "title">; href: strin
   return (
     <Link
       href={href}
+      prefetch={false}
       className="font-medium hover:underline"
     >
       {fineText(book.title)}

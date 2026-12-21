@@ -63,7 +63,7 @@ export function FriendBookTile({
     </>
   );
   return href ? (
-    <Link href={href} className="lift-cover group flex flex-col gap-1.5">
+    <Link href={href} prefetch={false} className="lift-cover group flex flex-col gap-1.5">
       {body}
     </Link>
   ) : (

@@ -52,7 +52,7 @@ export function MoodBar({
     </>
   );
   return link ? (
-    <Link href={moodHref(mood.key)} className={cn(row, "hover:bg-muted/60")}>
+    <Link href={moodHref(mood.key)} prefetch={false} className={cn(row, "hover:bg-muted/60")}>
       {inside}
     </Link>
   ) : (

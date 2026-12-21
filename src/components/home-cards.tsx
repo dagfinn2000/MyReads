@@ -269,6 +269,7 @@ export function HomeFriendsCard({ friends }: { friends: { username: string; book
               <li key={f.username} className="grid gap-2">
                 <Link
                   href={friendHref.page(f.username)}
+                  prefetch={false}
                   className="flex items-center gap-2 justify-self-start text-sm font-medium underline-offset-2 hover:underline"
                 >
                   <FriendAvatar username={f.username} className="size-6 text-[11px]" />
