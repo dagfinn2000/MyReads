@@ -59,6 +59,9 @@
     "@prisma/config": {
       "effect": "~3.22.5"
     },
-    "nodemailer": "$nodemailer"
+    "nodemailer": "$nodemailer",
+    "prisma": {
+      "mysql2": "~3.26.7"
+    }
   }
 }
