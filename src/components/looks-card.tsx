@@ -102,7 +102,10 @@ function PreviewSide({ theme, prefs, dark }: { theme: string; prefs: Partial<Loo
             />
           ))}
         </div>
-        <div className="min-w-0 flex-1 rounded-md border border-border bg-card px-2 py-1.5 text-card-foreground shadow-sm">
+        {/* bg-(--card), not bg-card: the page's restyle (KDE Plasma, Ventura…)
+            paints every bordered bg-card its own colour, and this card is
+            the look's. */}
+        <div className="min-w-0 flex-1 rounded-md border border-border bg-(--card) px-2 py-1.5 text-card-foreground shadow-sm">
           <p
             className="truncate text-[13px] leading-tight font-semibold"
             style={{ fontFamily: face(prefs.headingFont, "var(--heading-font, var(--font-geist))") }}

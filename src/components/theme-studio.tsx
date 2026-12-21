@@ -233,9 +233,6 @@ function Switch({ checked, onChange, children, hint }: { checked: boolean; onCha
       onClick={() => onChange(!checked)}
       className="flex items-start gap-2.5 rounded-md py-1 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className={cn("relative mt-0.5 h-4 w-7 shrink-0 rounded-full bg-muted ring-1 ring-foreground/15 transition-colors", checked && "bg-primary ring-primary")}>
-        <span className={cn("absolute top-0.5 left-0.5 size-3 rounded-full bg-background shadow transition-transform", checked && "translate-x-3")} />
-      </span>
       <span className="grid">
         <span>{children}</span>
         {hint && (
@@ -243,6 +240,16 @@ function Switch({ checked, onChange, children, hint }: { checked: boolean; onCha
             {hint}
           </span>
         )}
+      </span>
+      {/* The track last, drawn first: the whole-app restyles draw a
+          switch's last span as their own box or toggle (restyles.css). */}
+      <span
+        className={cn(
+          "relative order-first mt-0.5 h-4 w-7 shrink-0 rounded-full bg-muted ring-1 ring-foreground/15 transition-colors",
+          checked && "bg-primary ring-primary",
+        )}
+      >
+        <span className={cn("absolute top-0.5 left-0.5 size-3 rounded-full bg-background shadow transition-transform", checked && "translate-x-3")} />
       </span>
     </button>
   );
@@ -533,6 +540,10 @@ function CardTile({ look, kind }: { look: OwnThemeLook; kind: "soft" | CardLook 
  * the page gets (lib/own-themes.ts ownThemeRules), on class names of its
  * own so the page's theme can't reach in, so it is what the theme will be:
  * glass, picture, corners, shadows, faces and all.
+ *
+ * Its cards are bg-(--card), not bg-card: whole-app restyles (KDE Plasma,
+ * Ventura, Big Sur, Material You…) paint every bordered bg-card their own
+ * colour, which would reach in here.
  */
 export function ThemePreview({ look, className }: { look: OwnThemeLook; className?: string }) {
   const scope = "own-preview-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -580,7 +591,7 @@ export function ThemePreview({ look, className }: { look: OwnThemeLook; classNam
       </div>
       <div className="grid gap-2.5 p-3">
         <p className="op-heading font-heading text-base leading-tight font-semibold">Now reading</p>
-        <div className="op-card flex gap-3 rounded-lg border border-border bg-card p-2.5 shadow-(--surface-shadow)">
+        <div className="op-card flex gap-3 rounded-lg border border-border bg-(--card) p-2.5 shadow-(--surface-shadow)">
           <div
             className="flex h-[4.5rem] w-12 shrink-0 items-end rounded-sm p-1 text-[7px] leading-tight font-semibold text-primary-foreground shadow"
             style={{ background: "linear-gradient(160deg, var(--primary), color-mix(in oklab, var(--primary) 55%, var(--foreground)))" }}
@@ -601,11 +612,11 @@ export function ThemePreview({ look, className }: { look: OwnThemeLook; classNam
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="op-card rounded-lg border border-border bg-card p-2.5 shadow-(--surface-shadow)">
+          <div className="op-card rounded-lg border border-border bg-(--card) p-2.5 shadow-(--surface-shadow)">
             <p className="text-lg leading-tight font-semibold">42</p>
             <p className="text-[11px] text-muted-foreground">books this year</p>
           </div>
-          <div className="op-card flex items-end gap-1 rounded-lg border border-border bg-card p-2.5 shadow-(--surface-shadow)">
+          <div className="op-card flex items-end gap-1 rounded-lg border border-border bg-(--card) p-2.5 shadow-(--surface-shadow)">
             {[1, 2, 3, 4, 5].map((n, i) => (
               <span
                 key={n}
@@ -622,7 +633,7 @@ export function ThemePreview({ look, className }: { look: OwnThemeLook; classNam
           <span className="text-muted-foreground"> · </span>
           <span className="text-destructive">Overdue</span>
         </p>
-        <div className="op-card grid rounded-lg border border-border bg-card px-2.5 py-1 text-xs shadow-(--surface-shadow)">
+        <div className="op-card grid rounded-lg border border-border bg-(--card) px-2.5 py-1 text-xs shadow-(--surface-shadow)">
           {[
             ["Piranesi", "Susanna Clarke"],
             ["Circe", "Madeline Miller"],

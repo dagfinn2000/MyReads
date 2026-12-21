@@ -1,4 +1,4 @@
-import { isHex } from "@/lib/colour";
+import { isHex, over, readableOn } from "@/lib/colour";
 import { coloursFromPalette, ownThemeTokens } from "@/lib/own-themes";
 
 /**
@@ -13,8 +13,22 @@ import { coloursFromPalette, ownThemeTokens } from "@/lib/own-themes";
  * down while the palette menu tries a theme on (data-theme-preview) and
  * once a theme is picked on the page (components/cover-colours.tsx sets
  * data-cover-colours="off").
+ *
+ * They also stand down under the whole-app restyles that paint their own
+ * surfaces in their own inks: Desktop 95's grey windows, Card Catalogue's
+ * oak and index cards, the Terminal and CRT Amber screens. The cover's
+ * text was held readable on the cover's page and cards, not on those
+ * (2.95:1 on Desktop 95's grey), and those looks are all about their own
+ * colours.
  */
-const ON = ':root:not([data-theme-preview]):not([data-cover-colours="off"])';
+const OWN_COLOURS = ["desktop-95", "card-catalogue", "terminal", "terminal-light", "crt-amber"];
+const ON =
+  ':root:not([data-theme-preview]):not([data-cover-colours="off"])' +
+  OWN_COLOURS.map((id) => `:not(.theme-is-${id})`).join("");
+
+/** Gnome's red buttons sit on a solid tint of the page, 14% of its own red
+ *  (restyles.css): deeper than the page the cover's red was held on. */
+const GNOME_DANGER_TINT = 0.14;
 
 export function coverColoursCss(palette: string[]): string {
   const colours = palette.filter((c) => isHex(c));
@@ -25,5 +39,11 @@ export function coverColoursCss(palette: string[]): string {
     `${selector}{${Object.entries(ownThemeTokens(c))
       .map(([k, v]) => `${k}:${v}`)
       .join(";")}}`;
-  return [block(`html${ON}:not(.dark)`, light), block(`html${ON}.dark`, dark)].join("\n");
+  const page = ownThemeTokens(light);
+  const danger = readableOn(page["--destructive"], [over(page["--background"], "#c30000", GNOME_DANGER_TINT)], 4.5);
+  return [
+    block(`html${ON}:not(.dark)`, light),
+    block(`html${ON}.dark`, dark),
+    ...(danger === page["--destructive"] ? [] : [`html${ON}.theme-is-gnome:not(.dark){--destructive:${danger}}`]),
+  ].join("\n");
 }
