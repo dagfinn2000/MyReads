@@ -59,8 +59,9 @@ engines not to list the server or its sign-in page (`robots.txt` and a
   good.
 - **Nightly backups** keep the newest 7 copies of each library by default
   (`BACKUP_KEEP`).
-- **Book search answers** are kept for a week, so a search works when a
-  catalogue is down.
+- **Book search answers** are used again for a week, and kept for a month
+  so a search still works when a catalogue is down. They're kept by what
+  was searched for, not by who searched.
 - **The security log** keeps the newest 100 MB, which is months on a
   household's server.
 - **A session you sign out of** is remembered for up to 30 days, so a

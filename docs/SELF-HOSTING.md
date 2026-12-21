@@ -417,7 +417,7 @@ docker compose exec app node scripts/prune-covers.mjs --yes  # delete
 ```
 
 Files less than a day old are always kept. Old book-search results are
-cleaned up by themselves every time the app starts.
+cleaned up by themselves, once a day and when the app starts.
 
 ## Forgotten passwords
 

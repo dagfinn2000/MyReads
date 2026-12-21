@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * Which of the server's own jobs start with it (instrumentation.ts), by
  * its settings: Recently deleted's sweep always (books in the bin must go
  * after 30 days whatever else is set), forgetting ended signed-out
- * sessions always (or the table only grows), nightly backups only with
+ * sessions and old catalogue answers always (or the tables only grow), nightly backups only with
  * BACKUP_DIR, reading reminders unless READING_REMINDERS is off, and the
  * monthly email only once SMTP is set up. A job that doesn't start is a
  * feature silently missing; one that starts without its settings fails
@@ -41,18 +41,29 @@ afterEach(() => {
 });
 
 describe("startServerJobsFromEnv", () => {
-  it("always sweeps Recently deleted and signed-out sessions, and sends reminders unless they're off", async () => {
-    expect(await startWith({})).toEqual(["reading reminders", "recently deleted", "signed-out sessions"]);
-    expect(await startWith({ READING_REMINDERS: " OFF " })).toEqual(["recently deleted", "signed-out sessions"]);
+  it("always sweeps Recently deleted, signed-out sessions and old catalogue answers, and sends reminders unless they're off", async () => {
+    expect(await startWith({})).toEqual([
+      "old catalogue answers",
+      "reading reminders",
+      "recently deleted",
+      "signed-out sessions",
+    ]);
+    expect(await startWith({ READING_REMINDERS: " OFF " })).toEqual([
+      "old catalogue answers",
+      "recently deleted",
+      "signed-out sessions",
+    ]);
   });
 
   it("backs up each night once BACKUP_DIR is set", async () => {
     expect(await startWith({ BACKUP_DIR: "/backups", READING_REMINDERS: "off" })).toEqual([
       "nightly backup",
+      "old catalogue answers",
       "recently deleted",
       "signed-out sessions",
     ]);
     expect(await startWith({ BACKUP_DIR: "  ", READING_REMINDERS: "off" })).toEqual([
+      "old catalogue answers",
       "recently deleted",
       "signed-out sessions",
     ]);
