@@ -104,7 +104,7 @@ export default async function FriendsPage({
   for (const book of reading) readingBy.set(book.userId, [...(readingBy.get(book.userId) ?? []), book.title]);
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid max-w-3xl grid-cols-1 gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">Friends</h1>
 
       {token && (

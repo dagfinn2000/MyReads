@@ -47,8 +47,12 @@ export function YearVersusCard({ versus: v }: { versus: YearVersus }) {
           <span className="font-normal text-muted-foreground">· by {byDay}</span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:gap-10">
-        <div className="grid content-start gap-3">
+      {/* grid-cols-1: one column no wider than the card, not as wide as the
+          table. Where the card is narrow for its text (the largest Reading
+          comfort stops on a phone) the table steps down to small text and
+          the change column to its own width. */}
+      <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:gap-10">
+        <div className="@container grid content-start gap-3">
           <p className="text-sm text-muted-foreground">
             {headline(v.now, v.then, fmt)}
             {course !== null && (
@@ -60,7 +64,7 @@ export function YearVersusCard({ versus: v }: { versus: YearVersus }) {
               </>
             )}
           </p>
-          <table className="w-full text-sm tabular-nums">
+          <table className="w-full text-sm tabular-nums @max-[15rem]:text-xs">
             <thead>
               <tr className="text-xs text-muted-foreground">
                 <th scope="col" className="pb-1 text-left font-normal">
@@ -85,7 +89,7 @@ export function YearVersusCard({ versus: v }: { versus: YearVersus }) {
                   </th>
                   <td className="py-1.5 text-right font-medium">{r.now === null ? "–" : r.show(r.now)}</td>
                   <td className="py-1.5 text-right text-muted-foreground">{r.then === null ? "–" : r.show(r.then)}</td>
-                  <td className="w-16 py-1.5 text-right text-xs">
+                  <td className="w-16 py-1.5 text-right text-xs @max-[15rem]:w-auto">
                     {r.now !== null && r.then !== null && <Change now={r.now} then={r.then} show={r.show} />}
                   </td>
                 </tr>
@@ -118,7 +122,13 @@ function Change({ now, then, show }: { now: number; then: number; show: (n: numb
   const text = changeText(Math.round(now * 100), Math.round(then * 100), (n) => show(n / 100));
   const up = now > then;
   return (
-    <span className={cn("whitespace-nowrap", now === then ? "text-muted-foreground" : "text-foreground")}>
+    <span
+      className={cn(
+        // In a narrow card the arrow may go above the figure.
+        "whitespace-nowrap @max-[15rem]:whitespace-normal",
+        now === then ? "text-muted-foreground" : "text-foreground",
+      )}
+    >
       {now !== then && <span aria-hidden="true">{up ? "▲ " : "▼ "}</span>}
       {text}
     </span>

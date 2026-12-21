@@ -180,7 +180,7 @@ export function OwnThemesForm({
   return (
     <div
       id="own-themes"
-      className={cn("grid scroll-mt-20 gap-3 rounded-xl transition-shadow", dragging && "ring-2 ring-primary ring-offset-4 ring-offset-background")}
+      className={cn("grid scroll-mt-20 grid-cols-1 gap-3 rounded-xl transition-shadow", dragging && "ring-2 ring-primary ring-offset-4 ring-offset-background")}
       // Theme files dropped anywhere here open Add from a code or file.
       onDragOver={(e) => {
         if (editing || importing || ![...e.dataTransfer.types].includes("Files")) return;
@@ -207,13 +207,15 @@ export function OwnThemesForm({
       </div>
 
       {themes.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {themes.map((t) => {
             const mode = ownThemeMode(t);
             return (
-              <li key={t.id} className="flex items-center gap-2.5 rounded-lg border border-border bg-background/60 p-2">
+              // Wraps its buttons under the name where they don't fit beside
+              // it (big text on a phone).
+              <li key={t.id} className="flex flex-wrap items-center gap-2.5 rounded-lg border border-border bg-background/60 p-2">
                 <ColourStrip colours={t} />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-10">
                   <p className="truncate text-sm font-medium">{t.name}</p>
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
                     {mode === "light" ? <Sun className="size-3" aria-hidden /> : <Moon className="size-3" aria-hidden />}
@@ -222,7 +224,7 @@ export function OwnThemesForm({
                   </p>
                 </div>
                 {confirming === t.id ? (
-                  <div className="flex gap-1">
+                  <div className="ml-auto flex gap-1">
                     <Button type="button" variant="destructive" size="xs" onClick={() => remove(t)}>
                       Delete
                     </Button>
@@ -231,7 +233,7 @@ export function OwnThemesForm({
                     </Button>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-0.5">
+                  <div className="ml-auto flex items-center gap-0.5">
                     {!inUse(t.id) && (
                       <Button type="button" variant="outline" size="xs" onClick={() => chooseTheme(t.id, mode, refs)}>
                         Use

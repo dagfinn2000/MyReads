@@ -926,8 +926,13 @@ export default async function StatsPage({
         />
       )}
 
-      <div className="grid gap-3">
-        <div className={`ink-stagger grid grid-cols-2 gap-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 ${TOP_GRID[topCards]}`}>
+      {/* @container: where two tiles side by side are too narrow for their
+          figures (the largest Reading comfort stops on a phone), one under
+          another. */}
+      <div className="@container grid gap-3">
+        <div
+          className={`ink-stagger grid grid-cols-2 gap-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 @max-[15rem]:flex @max-[15rem]:flex-col ${TOP_GRID[topCards]}`}
+        >
           <StatCard label="Books in library" icon={LibraryBig}>{fmt(books.length)}</StatCard>
           <StatCard label={`${booksLabel} · ${words}`} icon={BookCheck} note={notes.books.join(" · ")}>
             {fmt(period === "all" ? readAllTime.books : totals.books)}

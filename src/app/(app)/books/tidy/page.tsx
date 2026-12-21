@@ -130,10 +130,10 @@ export default async function TidyPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="grid gap-3">
+            <ul className="grid grid-cols-1 gap-3">
               {r.dup.slice(0, SHOWN).map((g) => (
                 <li key={g.key} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3">
-                  <ul className="flex flex-wrap gap-4">
+                  <ul className="flex min-w-0 flex-wrap gap-4">
                     {g.books.map((b) => (
                       <li key={b.id} className="flex w-60 max-w-full gap-3">
                         <BookLink bookId={b.id} className="shrink-0" title={b.title}>
@@ -201,7 +201,7 @@ export default async function TidyPage() {
               work.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-5">
+          <CardContent className="grid grid-cols-1 gap-5">
             {r.lookable.length > 0 && <FillFromCatalogue ids={r.lookable} />}
             <MissingList title="No cover" kind="cover" books={r.cover} fmt={fmt} />
             <MissingList title="No page count" kind="pages" books={r.pages} fmt={fmt} />
