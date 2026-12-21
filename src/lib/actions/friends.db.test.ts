@@ -204,4 +204,29 @@ describe("what friends can see", () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: ann.id } })).sharing).toEqual(after);
     expect((await friendsOf(bob.id)).length).toBe(0);
   });
+
+  it("keeps every switch turned at the same moment", async () => {
+    // Two tabs, or a phone and a computer: neither may put back what the
+    // other just stopped sharing.
+    for (let i = 0; i < 5; i++) {
+      await prisma.user.update({
+        where: { id: ann.id },
+        data: { sharing: { reading: true, library: true, ratings: true, reviews: true, year: true } },
+      });
+      await Promise.all([
+        actions.setSharing("reading", false),
+        actions.setSharing("library", false),
+        actions.setSharing("ratings", false),
+        actions.setSharing("reviews", false),
+        actions.setSharing("year", false),
+      ]);
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: ann.id } })).sharing).toEqual({
+        reading: false,
+        library: false,
+        ratings: false,
+        reviews: false,
+        year: false,
+      });
+    }
+  });
 });

@@ -8,7 +8,7 @@ import { invitesEnabled, newInviteToken, usableInvite } from "@/lib/friends";
 import { INVITE_DAYS, INVITE_MAX, PENDING_REQUESTS_MAX, friendPair } from "@/lib/friends-rules";
 import { DAY_MS } from "@/lib/dates";
 import { idSchema } from "@/lib/reading-log-input";
-import { SHARING_KEYS, parseSharing, type SharingKey } from "@/lib/sharing";
+import { DEFAULT_SHARING, SHARING_KEYS, type SharingKey } from "@/lib/sharing";
 import { requireUserId } from "@/lib/actions/helpers";
 import type { ActionState } from "@/lib/actions/helpers";
 
@@ -227,13 +227,20 @@ export async function cancelInvite(token: string): Promise<void> {
   revalidatePath("/friends");
 }
 
-/** Turn one of the "What friends can see" switches on or off. */
+/**
+ * Turn one of the "What friends can see" switches on or off. Merged into
+ * the others by the database rather than read, changed and written back:
+ * two switches changed at the same moment (another tab, a phone) both keep,
+ * so one can't turn back on what the other just stopped sharing.
+ */
 export async function setSharing(key: SharingKey, on: boolean): Promise<void> {
   const userId = await requireUserId();
   if (!SHARING_KEYS.includes(key) || typeof on !== "boolean") return;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { sharing: true } });
-  if (!user) return;
-  const sharing = { ...parseSharing(user.sharing), [key]: on };
-  await prisma.user.update({ where: { id: userId }, data: { sharing } });
+  await prisma.$executeRaw`
+    UPDATE "User"
+    SET "sharing" = ${JSON.stringify(DEFAULT_SHARING)}::jsonb
+      || CASE WHEN jsonb_typeof("sharing") = 'object' THEN "sharing" ELSE '{}'::jsonb END
+      || ${JSON.stringify({ [key]: on })}::jsonb
+    WHERE "id" = ${userId}`;
   revalidatePath("/friends");
 }
