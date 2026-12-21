@@ -573,6 +573,19 @@ Look at all time, this year, the last 12 months or the last 30 days.
   in 2026". Make one from a tag, a mood, a shelf or a saved view; it shows
   the books that count so far, and a medal once it's done.
 
+### Reading bingo
+
+- Each year has a **bingo card**: five squares by five, each a kind of book,
+  such as "Translated", "A re-read", "Over 500 pages" or "You saved a quote".
+  The middle square is free.
+- Squares fill by themselves from the books you finish that year, one book
+  to a square. A book that fits two squares goes where it's needed.
+- A full row, column or diagonal is a bingo, and gets a gold line through it.
+- Everyone has the same card for a year. **Swap squares** changes one for
+  another of the 33, and **Deal a new card** starts afresh.
+- The Stats page shows this year's card small; **Open your card** shows it
+  big, with every year you've finished books in.
+
 ### Year in review
 
 - A page for every year, opening with every book you finished standing

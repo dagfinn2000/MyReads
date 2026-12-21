@@ -5,7 +5,7 @@ import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { dayKey, shiftDayKey } from "@/lib/dates";
-import { FORMAT_LABELS, formatDayKey, formatNumber, formatOneDecimal } from "@/lib/display";
+import { FORMAT_LABELS, formatDayKey, formatNumber, formatOneDecimal, formatShortDay } from "@/lib/display";
 import { goalPace, splitGoals, yearClock } from "@/lib/goals";
 import {
   goalReadingDays,
@@ -69,6 +69,9 @@ import { allMoods, bookMoods, offeredMoods } from "@/lib/moods";
 import { joinNames, languageSummary, usesLanguages } from "@/lib/languages";
 import { recommendationSummary, recommendedHref, usesRecommendations, type Recommender } from "@/lib/recommended";
 import { StatsPeriodNav } from "@/components/stats-period-nav";
+import { BingoCard } from "@/components/bingo-card";
+import { bingoCells, bingoSummary, cardFor, fillCard } from "@/lib/bingo";
+import { bingoEntries } from "@/lib/bingo-query";
 import { StarGraphic, Stars } from "@/components/stars";
 import {
   Card,
@@ -116,6 +119,8 @@ export default async function StatsPage({
   const words = PERIOD_WORDS[period];
 
   const showChallenges = !hidden.has("challenges");
+  // Reading bingo's finishes, read alongside everything else.
+  const bingoLoad = hidden.has("bingo") ? null : bingoEntries(userId, currentYear, prefs.timeZone);
   const [
     inputs,
     goals,
@@ -339,6 +344,13 @@ export default async function StatsPage({
   const challengeBooks = showChallenges
     ? await challengeBooksFor(userId, challenges, prefs, currentYear)
     : new Map<string, ChallengeBook[]>();
+  // Reading bingo: this year's card, filled from this year's finishes.
+  const bingo = !bingoLoad
+    ? null
+    : await bingoLoad.then((entries) => {
+        const filled = fillCard(cardFor(currentYear, prefs.bingoCards), entries, currentYear);
+        return { filled, cells: bingoCells(filled, (key) => formatShortDay(key, prefs.dateFormat, false)) };
+      });
   const challengeViews = challenges.map((c) => {
     const counted = challengeBooks.get(c.id) ?? [];
     const done = counted.length;
@@ -533,6 +545,25 @@ export default async function StatsPage({
           prefs={prefs}
         />
       ) : null,
+    bingo: bingo ? (
+      <Card>
+        <CardHeader>
+          <CardTitle>Reading bingo {currentYear}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] items-center gap-4">
+          <BingoCard year={currentYear} cells={bingo.cells} lines={bingo.filled.lines} compact />
+          <div className="grid gap-2 text-sm">
+            <p className="font-medium">{bingoSummary(bingo.filled)}.</p>
+            <p className="text-muted-foreground">
+              Squares fill as you finish books: a translation, a re-read, one over 500 pages.
+            </p>
+            <Link href={`/stats/bingo?year=${currentYear}`} className="justify-self-start font-medium hover:underline">
+              Open your card
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    ) : null,
     heatmap:
       calendar && !noBooks ? (
         <Card>

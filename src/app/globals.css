@@ -12250,6 +12250,79 @@ html[data-spine-fill="off"] .spine-unread {
   }
 }
 
+/* ── Reading bingo ────────────────────────────────────────────────────────────
+   The card (components/bingo-card.tsx): a board a shade off the page, the
+   letters over the columns in the heading face, a seal stamped on each
+   square a book fills and a gilt line through each bingo. The seals land
+   one after another as the card opens, then the lines are drawn. */
+.bingo-board {
+  background: color-mix(in oklab, var(--card) 90%, var(--primary));
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+.bingo-letter {
+  font-size: clamp(1.1rem, 3vw, 1.9rem);
+  color: var(--primary);
+  padding-bottom: 0.2rem;
+}
+.bingo-compact .bingo-letter {
+  font-size: 0.8rem;
+  padding-bottom: 0;
+}
+.bingo-square {
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.08);
+}
+.bingo-empty {
+  background: var(--card);
+}
+.bingo-free {
+  background: color-mix(in oklab, var(--card) 82%, var(--primary));
+  color: var(--primary);
+}
+.bingo-seal {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.75),
+    0 1px 3px rgb(0 0 0 / 0.35);
+}
+.bingo-lines line {
+  stroke: #c9a227;
+  stroke-width: 6px;
+  stroke-linecap: round;
+  opacity: 0.9;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+.bingo-compact .bingo-lines line {
+  stroke-width: 2.5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .bingo-seal {
+    animation: bingo-seal 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+    animation-delay: calc(0.15s + var(--i) * 35ms);
+  }
+  html:not([data-motion="off"]) .bingo-lines line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: bingo-line 0.6s ease-out forwards;
+    animation-delay: calc(1.2s + var(--n) * 0.25s);
+  }
+}
+@keyframes bingo-seal {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes bingo-line {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 /* The year's shelf (components/year-shelf.tsx): a little room between
    months, and a brass plate on the board under each month's first book. */
 .year-shelf {
