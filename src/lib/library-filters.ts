@@ -460,7 +460,7 @@ const MISSING_CHIP_LABELS: Record<MissingFilter, string> = {
  * missing detail, series, one of the reader's own fields, pages, year
  * published and when it was added. `ratingLabel` words a minimum rating
  * in the reader's style; `fieldLabel` a field filter, or null when the
- * field it names is gone (and so filters nothing); `fmt` a number;
+ * field it names is gone (and so matches no book); `fmt` a number;
  * `moodName` a mood's key, which stands for itself when the reader has no
  * such mood.
  */
@@ -529,8 +529,13 @@ export function activeFilterChips(
   if (filters.series) {
     chips.push({ id: "series", label: `Series: ${filters.series}`, clear: { series: "" } });
   }
-  const field = filters.field ? fieldLabel(filters.field) : null;
-  if (field) chips.push({ id: "field", label: field, clear: { field: "" } });
+  if (filters.field) {
+    chips.push({
+      id: "field",
+      label: fieldLabel(filters.field) ?? "A field or choice since removed",
+      clear: { field: "" },
+    });
+  }
   const pages = pagesRange(filters.pages);
   if (pages) chips.push({ id: "pages", label: pagesLabel(pages, fmt), clear: { pages: "" } });
   const published = publishedRange(filters.published);

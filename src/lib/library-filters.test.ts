@@ -395,6 +395,11 @@ describe("activeFilterChips", () => {
     expect(chips[0].clear).toEqual({ author: "" });
   });
 
+  it("says when the field a filter names is gone, with a way to clear it", () => {
+    const chips = activeFilterChips(parseFilters({ field: "club=Yes" }), label, () => null);
+    expect(chips).toEqual([{ id: "field", label: "A field or choice since removed", clear: { field: "" } }]);
+  });
+
   it("drops the match rule with the last tag", () => {
     const [chip] = activeFilterChips(parseFilters({ tag: "fantasy", tagMatch: "all" }), label);
     expect(chip.clear).toEqual({ tag: "", tagMatch: "" });

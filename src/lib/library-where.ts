@@ -111,17 +111,20 @@ async function publishedInYears(userId: string, published: string): Promise<stri
 
 /**
  * The library's filter on one of the reader's own fields, as a `where` on
- * the book's values (Book.fields). Undefined when there is none, or it
- * doesn't fit the field (lib/book-fields.ts resolveFieldFilter), so a
- * filter on a field since removed filters nothing.
+ * the book's values (Book.fields). Undefined when there is none. One that
+ * doesn't fit the reader's fields (lib/book-fields.ts resolveFieldFilter),
+ * its field or option since removed, matches no book, as a shelf or tag
+ * that's gone does: a smart shelf built on it, maybe one friends see, must
+ * end up empty rather than hold every book the rule used to keep out.
  */
 export function fieldFilterWhere(
   filter: string,
   fields: readonly BookField[],
 ): Prisma.BookWhereInput | undefined {
+  if (!filter) return undefined;
   const parsed = parseFieldFilter(filter);
   const r = parsed && resolveFieldFilter(parsed, fields);
-  if (!r) return undefined;
+  if (!r) return { id: { in: [] } };
   const path = [r.field.id];
   switch (r.op) {
     // A book stores only the values it has, never a JSON null.
