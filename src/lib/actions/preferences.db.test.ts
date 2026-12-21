@@ -200,7 +200,7 @@ describe("savePreferences", () => {
     } as unknown as Parameters<typeof savePreferences>[0]);
     expect(await storedPreferences()).toEqual({
       findLinks: [{ name: "Library", url: "https://lib.example/search?q={isbn}" }],
-      bookPageCards: ["quotes", "shelves", "reading", "history", "lending", "characters", "similar"],
+      bookPageCards: ["quotes", "shelves", "reading", "history", "lending", "characters", "words", "similar"],
     });
   });
 

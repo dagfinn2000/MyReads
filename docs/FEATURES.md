@@ -304,6 +304,12 @@ earlier years, and a quote you saved on it.
   gives away who turns up later; **Show anyway** shows them. In a series,
   the people from the books before are a fold away, each book's own
   hidden ones still hidden.
+- **Words.** The **Words** card on a book's page keeps the words you look
+  up, or love, with what they mean and their page. **Quotes > Words**
+  lists every book's A to Z with a search, and **Practise** turns them
+  into flashcards, one at a time. **Download as flashcards** saves a file
+  that Anki, Quizlet and most flashcard apps import (the word, a tab, then
+  its meaning and where it was).
 
 ## The library
 

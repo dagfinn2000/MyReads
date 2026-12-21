@@ -16,12 +16,13 @@ describe("arrangeBookCards", () => {
       { key: "lending", forced: false },
       { key: "quotes", forced: false },
       { key: "characters", forced: false },
+      { key: "words", forced: false },
       { key: "similar", forced: false },
     ]);
   });
 
   it("follows the reader's order", () => {
-    const order: BookPageCard[] = ["reading", "similar", "characters", "quotes", "shelves", "lending", "history"];
+    const order: BookPageCard[] = ["reading", "similar", "words", "characters", "quotes", "shelves", "lending", "history"];
     expect(arrangeBookCards(prefs(order), {}).map((c) => c.key)).toEqual(order);
   });
 
@@ -33,6 +34,7 @@ describe("arrangeBookCards", () => {
       "history",
       "lending",
       "characters",
+      "words",
       "similar",
     ]);
   });
@@ -41,7 +43,7 @@ describe("arrangeBookCards", () => {
     const arranged = arrangeBookCards(prefs(undefined, ["lending", "quotes"]), {
       lending: false,
     });
-    expect(arranged.map((c) => c.key)).toEqual(["shelves", "reading", "history", "characters", "similar"]);
+    expect(arranged.map((c) => c.key)).toEqual(["shelves", "reading", "history", "characters", "words", "similar"]);
   });
 
   it("keeps a hidden Lending card with an open loan, in its place", () => {
@@ -54,20 +56,22 @@ describe("arrangeBookCards", () => {
       { key: "history", forced: false },
       { key: "quotes", forced: false },
       { key: "characters", forced: false },
+      { key: "words", forced: false },
       { key: "similar", forced: false },
     ]);
   });
 
   it("keeps hidden Quotes, Read history and My reading that have content", () => {
     const arranged = arrangeBookCards(
-      prefs(undefined, ["reading", "history", "quotes", "lending", "shelves", "characters", "similar"]),
-      { reading: true, history: true, quotes: true, lending: false, characters: true },
+      prefs(undefined, ["reading", "history", "quotes", "lending", "shelves", "characters", "words", "similar"]),
+      { reading: true, history: true, quotes: true, lending: false, characters: true, words: true },
     );
     expect(arranged).toEqual([
       { key: "reading", forced: true },
       { key: "history", forced: true },
       { key: "quotes", forced: true },
       { key: "characters", forced: true },
+      { key: "words", forced: true },
     ]);
   });
 

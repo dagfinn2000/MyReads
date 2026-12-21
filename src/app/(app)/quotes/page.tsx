@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FileDown, Quote } from "lucide-react";
+import { BookA, FileDown, Quote } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { formatNumber } from "@/lib/display";
@@ -59,6 +59,8 @@ export default async function QuotesPage({
     prisma.bookNote.findFirst({ where: { book: { userId } }, select: { id: true } }),
     prisma.quote.findFirst({ where: { book: { userId } }, select: { id: true } }),
   ]);
+  // Saved words live a tab away (Quotes › Words).
+  const wordCount = await prisma.bookWord.count({ where: { book: { userId } } });
   const hasAnything = Boolean(anyNote || anyQuote);
 
   const fromFilter = Boolean(params.tag || params.shelfId);
@@ -80,6 +82,15 @@ export default async function QuotesPage({
           {hidden > 0 ? ` · showing ${formatNumber(shown, prefs)}` : ""}
         </span>
         <span className="ml-auto flex flex-wrap items-center gap-2">
+          {wordCount > 0 && (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/quotes/words">
+                <BookA data-slot="icon" />
+                Words
+                <span className="text-muted-foreground tabular-nums">{formatNumber(wordCount, prefs)}</span>
+              </Link>
+            </Button>
+          )}
           {hasAnything && (
             <Button asChild variant="outline" size="sm">
               {/* A plain link: the zip comes from a route, not a page. */}

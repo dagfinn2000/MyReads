@@ -40,6 +40,7 @@ import { DeleteBookButton } from "@/components/delete-book-button";
 import { FindItAt } from "@/components/find-it-at";
 import { BookNotesCard } from "@/components/book-notes-card";
 import { WhosWhoCard } from "@/components/whos-who-card";
+import { WordsCard } from "@/components/words-card";
 import { carriedOver } from "@/lib/whos-who";
 import { BookMoods } from "@/components/book-moods";
 import { LendingCard } from "@/components/lending-card";
@@ -108,6 +109,7 @@ export default async function BookDetailPage({
       quotes: true,
       notes: true,
       characters: { select: { id: true, name: true, note: true, page: true } },
+      words: { select: { id: true, word: true, meaning: true, page: true } },
       // Oldest pass first; undated reads are presumed oldest.
       reads: {
         orderBy: [
@@ -322,6 +324,12 @@ export default async function BookDetailPage({
         earlier={carriedOver(earlierInSeries, book.characters)}
       />
     ),
+    words: (
+      <WordsCard
+        book={{ id: book.id, pageCount: book.pageCount, currentPage: book.currentPage, status: book.status }}
+        words={book.words}
+      />
+    ),
     // Left out when nothing is alike enough.
     similar: similar.length > 0 ? <SimilarBooksCard similar={similar} prefs={prefs} /> : null,
   };
@@ -331,6 +339,7 @@ export default async function BookDetailPage({
     lending: book.loans.some((l) => l.returnedAt === null) || book.borrowRequests.length > 0,
     quotes: book.quotes.length > 0 || book.notes.length > 0,
     characters: book.characters.length > 0,
+    words: book.words.length > 0,
   });
 
   // The page in its cover's colours: a cached cover's own, or the colour a
