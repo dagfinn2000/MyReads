@@ -16,6 +16,9 @@ import { requireUserId } from "@/lib/actions/helpers";
 import type { ActionState } from "@/lib/actions/helpers";
 import { forgetShelfView } from "@/lib/shelf-views";
 
+/** When the book to put on the new shelf was deleted in another tab. */
+const BOOK_GONE = "That book isn’t in your library any more, so the shelf wasn’t made.";
+
 /**
  * Create a custom shelf. If the form carries a `bookId`, the book is put on
  * the new shelf immediately — that's the "new shelf" input on the book
@@ -48,23 +51,29 @@ export async function createShelf(
   });
   if (smart) return { error: `You already have a smart shelf called "${smart.name}"` };
 
-  const bookId = formData.get("bookId");
+  const sent = formData.get("bookId");
+  const bookId = typeof sent === "string" && sent ? sent : null;
+  if (bookId !== null && !idSchema.safeParse(bookId).success) return { error: BOOK_GONE };
   const look = cleanShelfLook({
     emoji: formData.get("emoji") ?? undefined,
     colour: formData.get("colour") ?? undefined,
   });
-  await prisma.shelf.create({
-    data: {
-      userId,
-      name,
-      ...look,
-      // connect is safe even from a form-supplied id: the book must also
-      // belong to this user or the connect simply fails.
-      ...(typeof bookId === "string" && bookId
-        ? { books: { connect: { id: bookId, userId } } }
-        : {}),
-    },
-  });
+  try {
+    await prisma.shelf.create({
+      data: {
+        userId,
+        name,
+        ...look,
+        // connect is safe even from a form-supplied id: the book must also
+        // belong to this user or the connect fails, and nothing is made.
+        ...(bookId !== null ? { books: { connect: { id: bookId, userId } } } : {}),
+      },
+    });
+  } catch (err) {
+    // The book was deleted (in another tab, say) since its page opened.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") return { error: BOOK_GONE };
+    throw err;
+  }
 
   revalidatePath("/books");
   if (bookId) revalidatePath(`/books/${bookId}`);

@@ -10,6 +10,9 @@ import { FIRST_ACCOUNT_LOCK, registrationMode, registrationOpen } from "@/lib/re
 import { securityLog } from "@/lib/security-log";
 import { registerSchema } from "@/lib/validation";
 
+/** The most of a sign-up that is read, in bytes. */
+const BODY_MAX = 16 * 1024;
+
 /**
  * POST /api/register — create a new account.
  *
@@ -29,8 +32,6 @@ import { registerSchema } from "@/lib/validation";
  * site can't send: it read whatever it was sent before, and 300 MB sent to
  * it held 840 MB of the server's memory (measured 2026-12-21).
  */
-const BODY_MAX = 16 * 1024;
-
 export async function POST(req: Request) {
   const ip = clientIp(req.headers);
   const ipKey = `register:${ip}`;

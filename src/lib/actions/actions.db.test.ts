@@ -33,7 +33,8 @@ const { bulkUpdateBooks } = await import("@/lib/actions/bulk");
 const { renameTag, deleteTag, removeTagRule } = await import("@/lib/actions/tags");
 const { lendBook, returnLoan, deleteLoan, setLoanDue } = await import("@/lib/actions/loans");
 const { createShelf, toggleBookShelf } = await import("@/lib/actions/shelves");
-const { deleteBook } = await import("@/lib/actions/books");
+const { deleteBook, updateBook, updateReading } = await import("@/lib/actions/books");
+const { deleteView } = await import("@/lib/actions/saved-views");
 const { deleteQuote } = await import("@/lib/actions/quotes");
 
 let userId: string;
@@ -445,6 +446,51 @@ describe("shelves", () => {
   it("doesn't count another account's shelf as a duplicate", async () => {
     await prisma.shelf.create({ data: { userId: otherUserId, name: "Favourites" } });
     expect(await createShelf({}, form({ name: "Favourites" }))).toEqual({ success: true });
+  });
+
+  it("puts the book it was made from on it, and says so, making nothing, when that book is gone or someone else's", async () => {
+    const mine = await makeBook();
+    expect(await createShelf({}, form({ name: "Signed", bookId: mine.id }))).toEqual({ success: true });
+    const shelf = await prisma.shelf.findFirstOrThrow({ where: { userId, name: "Signed" }, include: { books: true } });
+    expect(shelf.books.map((b) => b.id)).toEqual([mine.id]);
+
+    const theirs = await makeBook({}, otherUserId);
+    for (const bookId of [theirs.id, "deleted-in-another-tab", "x".repeat(65)]) {
+      expect(await createShelf({}, form({ name: "Gone", bookId }))).toEqual({
+        error: "That book isn’t in your library any more, so the shelf wasn’t made.",
+      });
+    }
+    expect(await prisma.shelf.count({ where: { userId } })).toBe(1);
+    expect(await prisma.shelf.count({ where: { books: { some: { id: theirs.id } } } })).toBe(0);
+  });
+});
+
+describe("ids sent as something other than text", () => {
+  // A server action can be called with any JSON, and Prisma reads an object
+  // where an id should be as a filter: { not: "x" } would match every row.
+  const filter = { not: "nothing" } as unknown as string;
+
+  it("change nothing, rather than reaching a query as a filter", async () => {
+    const bk = await makeBook({ status: ReadingStatus.READ, timesRead: 1 });
+    await prisma.read.create({ data: { bookId: bk.id, note: "first" } });
+    await prisma.savedView.createMany({
+      data: [
+        { userId, name: "One", query: "status=READ" },
+        { userId, name: "Two", query: "status=READING" },
+      ],
+    });
+
+    await deleteView(filter);
+    expect(await prisma.savedView.count({ where: { userId } })).toBe(2);
+    expect(await updatePastRead(filter, {}, form({ note: "changed" }))).toEqual({ error: "Read not found" });
+    expect(await updateBook(filter, {}, form({ title: "Changed", format: "PHYSICAL", status: "READ" }))).toEqual({
+      error: "Book not found",
+    });
+    expect(await updateReading(filter, {}, form({ status: "READ" }))).toEqual({ error: "Book not found" });
+    expect(await renameTag({ not: "" } as unknown as string, "x")).toEqual({ error: "Tag name is required" });
+    expect(await deleteTag(42 as unknown as string)).toEqual({ error: "Tag name is required" });
+    expect(await prisma.read.findFirst({ where: { bookId: bk.id }, select: { note: true } })).toEqual({ note: "first" });
+    expect(await prisma.book.findUnique({ where: { id: bk.id }, select: { title: true } })).toEqual({ title: "Test Book" });
   });
 });
 

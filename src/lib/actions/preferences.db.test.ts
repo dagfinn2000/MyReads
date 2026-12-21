@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OWN_THEME_NAME_MAX } from "@/lib/own-themes";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -307,5 +308,16 @@ describe("setReadingGoal", () => {
     );
     const goal = await prisma.readingGoal.findFirstOrThrow({ where: { userId } });
     expect(goal).toMatchObject({ target: 12, unit: "BOOKS", countRereads: true });
+  });
+});
+
+describe("text the database can't keep", () => {
+  it("leaves out half an emoji that a length limit cut in two", async () => {
+    const look = { page: "#16181d", card: "#1f2229", text: "#ecebe8", accent: "#88b4ff" };
+    // The name is cut to its longest length, here in the middle of the wave.
+    const name = "x".repeat(OWN_THEME_NAME_MAX - 1) + "🌊";
+    await savePreferences({ ownThemes: [{ id: "own-dark0001", name, ...look }] });
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { preferences: true } });
+    expect(user.preferences).toMatchObject({ ownThemes: [{ name: "x".repeat(OWN_THEME_NAME_MAX - 1) }] });
   });
 });

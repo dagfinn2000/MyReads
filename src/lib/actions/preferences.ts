@@ -11,6 +11,7 @@ import { forgetLostStatuses } from "@/lib/status-keys";
 import { forgetLostFieldValues } from "@/lib/field-values";
 import { forgetLostMoods } from "@/lib/mood-keys";
 import { expectedSite } from "@/lib/passkeys";
+import { storable } from "@/lib/storable-text";
 
 /**
  * Saves some preferences on the account. Only the keys in `patch` change.
@@ -44,7 +45,7 @@ export async function savePreferences(patch: Partial<Preferences>): Promise<void
 
   await prisma.$executeRaw`
     UPDATE "User"
-    SET "preferences" = COALESCE("preferences", '{}'::jsonb) || ${JSON.stringify(clean)}::jsonb
+    SET "preferences" = COALESCE("preferences", '{}'::jsonb) || ${JSON.stringify(storable(clean))}::jsonb
     WHERE "id" = ${userId}`;
   // A status of the reader's own that was removed takes its books back to
   // their built-in status.

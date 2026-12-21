@@ -135,6 +135,7 @@ export async function updatePastRead(
   formData: FormData,
 ): Promise<ActionState> {
   const userId = await requireUserId();
+  if (!idSchema.safeParse(readId).success) return { error: "Read not found" };
 
   const existing = await prisma.read.findFirst({
     where: { id: readId, book: { userId } },
