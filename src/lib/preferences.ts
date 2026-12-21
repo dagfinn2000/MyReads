@@ -58,6 +58,7 @@ import { parseCatCoat, parseDogCoat, parsePet, type CatCoat, type DogCoat, type 
 import { parseOwnCss } from "@/lib/own-css";
 import { parseBookplateName } from "@/lib/bookplate";
 import { tidyLanguage } from "@/lib/languages";
+import { parseBingoCards } from "@/lib/bingo";
 import { REMINDER_TIMES, parseReminderDays } from "@/lib/reminders";
 import { parseEmailAddress } from "@/lib/email-address";
 import { SOUND_EVENTS, SOUND_SETTINGS, SOUND_VOLUMES, type SoundEvent, type SoundSetting, type SoundVolume } from "@/lib/sounds";
@@ -432,6 +433,7 @@ export const OPTIONAL_NAV = ["series", "authors"] as const;
 export const HIDEABLE_STATS = [
   "goal",
   "challenges",
+  "bingo",
   "heatmap",
   "versus",
   "habits",
@@ -452,6 +454,7 @@ export const HIDEABLE_STATS = [
 export const STATS_CARD_LABELS: Record<(typeof HIDEABLE_STATS)[number], string> = {
   goal: "Reading goal",
   challenges: "Challenges",
+  bingo: "Reading bingo",
   heatmap: "Reading days calendar",
   versus: "This year against last",
   habits: "Reading habits",
@@ -864,6 +867,10 @@ export type Preferences = {
   /** Pages a day Plan ahead plans at (lib/plan-ahead.ts), 1 to
    *  PLAN_PACE_MAX; 0 plans at the reader's own pace of late. */
   planPace: number;
+  /** Reading bingo (lib/bingo.ts): the reader's own card for a year, by
+   *  year ("2026"), when they dealt one or swapped a square. A year without
+   *  one has the year's own card. */
+  bingoCards: Record<string, string[]>;
   /** Off, or what the daily goal counts. */
   dailyGoal: DailyGoal;
   /** Pages a day for a pages goal; one of DAILY_GOAL_PAGES. Kept while the
@@ -1098,6 +1105,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   audiobookUnit: "page",
   paceFrom: "read",
   planPace: 0,
+  bingoCards: {},
   dailyGoal: "off",
   dailyGoalPages: 20,
   dailyGoalMinutes: 30,
@@ -1509,6 +1517,7 @@ export function parsePreferences(raw: unknown): Preferences {
     ebookUnit: pick(EBOOK_UNITS, obj.ebookUnit, d.ebookUnit),
     audiobookUnit: pick(AUDIOBOOK_UNITS, obj.audiobookUnit, d.audiobookUnit),
     paceFrom: pick(PACE_FROM, obj.paceFrom, d.paceFrom),
+    bingoCards: parseBingoCards(obj.bingoCards),
     planPace:
       typeof obj.planPace === "number" && Number.isInteger(obj.planPace) && obj.planPace >= 0 && obj.planPace <= PLAN_PACE_MAX
         ? obj.planPace
