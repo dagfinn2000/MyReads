@@ -84,6 +84,9 @@ export const config = {
   //    is asked by the sign-in page and by monitors without a session
   //  - the API under /api/v1, which takes API keys rather than the session
   //    cookie and checks them itself (lib/api-v1.ts)
+  //  - the reading calendar under /api/calendar, read by calendar apps
+  //    with no session, which checks the key in its own address
+  //    (app/api/calendar/[feed]/route.ts)
   //  - robots.txt, which asks search engines to stay away (app/robots.ts)
   //    and is read by them without a session
   //  - the service worker, which a redirect to /login would keep from
@@ -92,6 +95,6 @@ export const config = {
   //    offline is let through by auth.config.ts instead, so it gets its
   //    Content-Security-Policy here like every other page.)
   matcher: [
-    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|api/v1/|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|robots.txt$|apple-icon.png|icons/|themes/|fonts/|sw.js$).*)",
+    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|api/v1/|api/calendar/|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|robots.txt$|apple-icon.png|icons/|themes/|fonts/|sw.js$).*)",
   ],
 };

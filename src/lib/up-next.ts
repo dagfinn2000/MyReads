@@ -1,6 +1,9 @@
 import { ReadingStatus } from "@/lib/enums";
 import { isDoneInSeries, nextInSeries, seriesKey, type SeriesMember } from "@/lib/series";
 
+/** How many books Up next shows (the reader's own list can run longer). */
+export const UP_NEXT_SHOWN = 10;
+
 export interface UpNextBook extends SeriesMember {
   seriesName: string | null;
 }

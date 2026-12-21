@@ -497,6 +497,9 @@ export const PACE_FROM = ["read", "7d", "14d"] as const;
 export const DAILY_GOALS = ["off", "pages", "minutes"] as const;
 
 /** The amounts the daily goal offers, as strings for the menus. */
+/** The most pages a day Plan ahead can be set to plan at. */
+export const PLAN_PACE_MAX = 1000;
+
 export const DAILY_GOAL_PAGES = ["5", "10", "15", "20", "25", "30", "40", "50", "75", "100"] as const;
 export const DAILY_GOAL_MINUTES = ["5", "10", "15", "20", "30", "45", "60", "90", "120"] as const;
 
@@ -858,6 +861,9 @@ export type Preferences = {
   ebookUnit: EbookUnit;
   audiobookUnit: AudiobookUnit;
   paceFrom: PaceFrom;
+  /** Pages a day Plan ahead plans at (lib/plan-ahead.ts), 1 to
+   *  PLAN_PACE_MAX; 0 plans at the reader's own pace of late. */
+  planPace: number;
   /** Off, or what the daily goal counts. */
   dailyGoal: DailyGoal;
   /** Pages a day for a pages goal; one of DAILY_GOAL_PAGES. Kept while the
@@ -1091,6 +1097,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   ebookUnit: "page",
   audiobookUnit: "page",
   paceFrom: "read",
+  planPace: 0,
   dailyGoal: "off",
   dailyGoalPages: 20,
   dailyGoalMinutes: 30,
@@ -1502,6 +1509,10 @@ export function parsePreferences(raw: unknown): Preferences {
     ebookUnit: pick(EBOOK_UNITS, obj.ebookUnit, d.ebookUnit),
     audiobookUnit: pick(AUDIOBOOK_UNITS, obj.audiobookUnit, d.audiobookUnit),
     paceFrom: pick(PACE_FROM, obj.paceFrom, d.paceFrom),
+    planPace:
+      typeof obj.planPace === "number" && Number.isInteger(obj.planPace) && obj.planPace >= 0 && obj.planPace <= PLAN_PACE_MAX
+        ? obj.planPace
+        : d.planPace,
     dailyGoal: pick(DAILY_GOALS, obj.dailyGoal, d.dailyGoal),
     dailyGoalPages: pickAmount(DAILY_GOAL_PAGES, obj.dailyGoalPages, d.dailyGoalPages),
     dailyGoalMinutes: pickAmount(DAILY_GOAL_MINUTES, obj.dailyGoalMinutes, d.dailyGoalMinutes),

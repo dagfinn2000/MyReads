@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
+import { readFirst } from "@/lib/plan-ahead";
 
 /**
  * The reader's own Up next list (Book.upNextRank): added to from a Want to
@@ -17,6 +18,7 @@ const orderSchema = z.array(idSchema).max(1000);
 
 function revalidateUpNext(bookId?: string) {
   revalidatePath("/reading");
+  revalidatePath("/reading/plan");
   if (bookId) revalidatePath(`/books/${bookId}`);
 }
 
@@ -76,4 +78,28 @@ export async function setUpNextOrder(bookIds: unknown): Promise<void> {
     ),
   ]);
   revalidateUpNext();
+}
+
+/**
+ * Plan ahead's "Read it next": a Want to Read book to the top of the list
+ * (put on it first when it's a suggestion), the rest of the list after it
+ * in its order.
+ */
+export async function readNext(bookId: unknown): Promise<{ error?: string }> {
+  const userId = await requireUserId();
+  const id = idSchema.safeParse(bookId);
+  if (!id.success) return { error: "Book not found" };
+  const book = await prisma.book.findFirst({ where: { id: id.data, userId }, select: { status: true } });
+  if (!book) return { error: "Book not found" };
+  if (book.status !== ReadingStatus.WANT_TO_READ) {
+    return { error: "Only Want to Read books go on Up next" };
+  }
+  const list = await prisma.book.findMany({
+    where: { userId, upNextRank: { not: null } },
+    select: { id: true },
+    orderBy: [{ upNextRank: "asc" }, { title: "asc" }],
+  });
+  await setUpNextOrder(readFirst(list.map((b) => b.id), id.data));
+  revalidateUpNext(id.data);
+  return {};
 }

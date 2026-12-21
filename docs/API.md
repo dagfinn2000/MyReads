@@ -317,6 +317,13 @@ WebP copy. A file that isn't there is a plain `404`, with no JSON.
 monthly email, and needs no session. Links in emails already sent keep
 working.
 
+## Reading calendar
+
+**`GET /api/calendar/<key>.ics`** is the private calendar link made on Plan
+ahead, as iCalendar (`text/calendar`). It needs no session: the key in the
+address is the password, so only the link itself gets in. A key that isn't
+one, or one replaced by a new link or turned off, is a plain `404`.
+
 ## Everything else
 
 These are for the app's own pages and service worker, and can change in

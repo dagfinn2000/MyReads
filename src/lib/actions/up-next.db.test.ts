@@ -15,7 +15,7 @@ vi.mock("@/auth", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
-const { addToUpNext, removeFromUpNext, setUpNextOrder } = await import("@/lib/actions/up-next");
+const { addToUpNext, readNext, removeFromUpNext, setUpNextOrder } = await import("@/lib/actions/up-next");
 const { updateReading } = await import("@/lib/actions/books");
 const { bulkUpdateBooks } = await import("@/lib/actions/bulk");
 
@@ -124,5 +124,21 @@ describe("Up next", () => {
     await expect(addToUpNext("x")).rejects.toThrow("Not authenticated");
     await expect(removeFromUpNext("x")).rejects.toThrow("Not authenticated");
     await expect(setUpNextOrder([])).rejects.toThrow("Not authenticated");
+  });
+
+  it("moves a book to the top for Plan ahead's Read it next, or puts it there", async () => {
+    await makeBook("A", { upNextRank: 1 });
+    const b = await makeBook("B", { upNextRank: 2 });
+    const c = await makeBook("C");
+    expect(await readNext(b.id)).toEqual({});
+    expect(await list()).toEqual(["B", "A"]);
+    expect(await readNext(c.id)).toEqual({});
+    expect(await list()).toEqual(["C", "B", "A"]);
+
+    const reading = await makeBook("Reading", { status: ReadingStatus.READING });
+    expect(await readNext(reading.id)).toEqual({ error: "Only Want to Read books go on Up next" });
+    const theirs = await makeBook("Theirs", { userId: otherUserId });
+    expect(await readNext(theirs.id)).toEqual({ error: "Book not found" });
+    expect(await list()).toEqual(["C", "B", "A"]);
   });
 });
