@@ -31,6 +31,15 @@ export function WordsCard({ book, words }: { book: WordsBook; words: SavedWord[]
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const sorted = byWord(words);
+  // As on Who's who: when a form closes, focus goes back to the button
+  // that opened it.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const selector = focusNext.current;
+    if (!selector) return;
+    focusNext.current = null;
+    document.querySelector<HTMLElement>(`#words ${selector}`)?.focus();
+  }, [adding, editing]);
 
   return (
     <Card id="words" className="scroll-mt-20">
@@ -48,7 +57,7 @@ export function WordsCard({ book, words }: { book: WordsBook; words: SavedWord[]
             </Button>
           )}
           {!adding && (
-            <Button variant="ghost" size="sm" onClick={() => setAdding(true)}>
+            <Button variant="ghost" size="sm" data-add-word onClick={() => setAdding(true)}>
               <BookA data-slot="icon" />
               Save a word
             </Button>
@@ -72,7 +81,14 @@ export function WordsCard({ book, words }: { book: WordsBook; words: SavedWord[]
             {sorted.map((w) =>
               editing === w.id ? (
                 <li key={w.id} className="py-2">
-                  <WordForm book={book} word={w} onDone={() => setEditing(null)} />
+                  <WordForm
+                    book={book}
+                    word={w}
+                    onDone={() => {
+                      focusNext.current = `[data-edit-word="${w.id}"]`;
+                      setEditing(null);
+                    }}
+                  />
                 </li>
               ) : (
                 <WordRow key={w.id} word={w} onEdit={() => setEditing(w.id)} />
@@ -81,7 +97,15 @@ export function WordsCard({ book, words }: { book: WordsBook; words: SavedWord[]
           </ul>
         )}
 
-        {adding && <WordForm book={book} onDone={() => setAdding(false)} />}
+        {adding && (
+          <WordForm
+            book={book}
+            onDone={() => {
+              focusNext.current = "[data-add-word]";
+              setAdding(false);
+            }}
+          />
+        )}
 
         {words.length > 0 && (
           <p className="text-sm">
@@ -110,7 +134,7 @@ function WordRow({ word: w, onEdit }: { word: SavedWord; onEdit: () => void }) {
       )}
       {/* As on Who's who: with a mouse they come up on the row. */}
       <span className="flex shrink-0 items-center transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100">
-        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${w.word}`} onClick={onEdit}>
+        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${w.word}`} data-edit-word={w.id} onClick={onEdit}>
           <Pencil className="size-3.5" />
         </Button>
         <ForgetWord id={w.id} word={w.word} />
@@ -119,12 +143,20 @@ function WordRow({ word: w, onEdit }: { word: SavedWord; onEdit: () => void }) {
   );
 }
 
+/** Forget, then Forget or Keep it; focus follows (to Keep it, back to the
+ *  bin, or to Save a word once it's gone). */
 function ForgetWord({ id, word }: { id: string; word: string }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
+  const ask = (yes: boolean) => {
+    setConfirming(yes);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(yes ? `[data-keep-word="${id}"]` : `[data-forget-word="${id}"]`)?.focus(),
+    );
+  };
   if (!confirming) {
     return (
-      <Button variant="ghost" size="icon-sm" aria-label={`Forget ${word}`} onClick={() => setConfirming(true)}>
+      <Button variant="ghost" size="icon-sm" aria-label={`Forget ${word}`} data-forget-word={id} onClick={() => ask(true)}>
         <Trash2 className="size-3.5" />
       </Button>
     );
@@ -135,11 +167,22 @@ function ForgetWord({ id, word }: { id: string; word: string }) {
         variant="destructive"
         size="sm"
         disabled={pending}
-        onClick={() => startTransition(async () => void (await saving(deleteWord(id))))}
+        onClick={() =>
+          startTransition(async () => {
+            if (await saving(deleteWord(id))) document.querySelector<HTMLElement>("#words [data-add-word]")?.focus();
+          })
+        }
       >
         {pending ? "Forgetting…" : "Forget"}
       </Button>
-      <Button variant="ghost" size="icon-sm" aria-label="Keep it" disabled={pending} onClick={() => setConfirming(false)}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Keep it"
+        data-keep-word={id}
+        disabled={pending}
+        onClick={() => ask(false)}
+      >
         <X className="size-3.5" />
       </Button>
     </span>

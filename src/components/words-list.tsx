@@ -22,7 +22,19 @@ export function WordsList({ words }: { words: LibraryWord[] }) {
     letters.set(l, [...(letters.get(l) ?? []), w]);
   }
 
-  if (deck) return <Practice deck={deck} onReshuffle={() => setDeck(shuffled(deck))} onClose={() => setDeck(null)} />;
+  if (deck) {
+    return (
+      <Practice
+        deck={deck}
+        onReshuffle={() => setDeck(shuffled(deck))}
+        onClose={() => {
+          setDeck(null);
+          // Back on the list, focus goes back to Practise.
+          requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-practise]")?.focus());
+        }}
+      />
+    );
+  }
 
   return (
     <div className="grid gap-4">
@@ -38,7 +50,7 @@ export function WordsList({ words }: { words: LibraryWord[] }) {
             className="pl-8"
           />
         </div>
-        <Button variant="outline" size="sm" disabled={found.length === 0} onClick={() => setDeck(shuffled(found))}>
+        <Button variant="outline" size="sm" disabled={found.length === 0} data-practise onClick={() => setDeck(shuffled(found))}>
           <Layers data-slot="icon" />
           Practise{query.trim() && found.length > 0 ? ` these ${found.length}` : ""}
         </Button>

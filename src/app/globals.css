@@ -12279,6 +12279,11 @@ html[data-spine-fill="off"] .spine-unread {
   background: color-mix(in oklab, var(--card) 82%, var(--primary));
   color: var(--primary);
 }
+/* The word in the page's text colour: the accent on its own tint fell
+   short of 4.5:1 on Dracula, KDE Plasma and Metro. */
+.bingo-free-word {
+  color: var(--foreground);
+}
 .bingo-seal {
   background: var(--primary);
   color: var(--primary-foreground);
