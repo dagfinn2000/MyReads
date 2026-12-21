@@ -26,18 +26,33 @@ const overScene = () => {
   return SCENE_BACKGROUNDS.has(root.dataset.background ?? "");
 };
 
-export function Daylight({ timeZone, scene }: { timeZone: string; scene: boolean }) {
+export function Daylight({
+  timeZone,
+  at,
+  scene,
+}: {
+  /** The reader's zone from Preferences; empty = the browser's own. */
+  timeZone: string;
+  /** The moment the root layout worked the light out for. */
+  at: number;
+  scene: boolean;
+}) {
   const shows = useSyncExternalStore(subscribeBackground, overScene, () => scene);
 
   useEffect(() => {
     const zone = timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     const root = document.documentElement;
+    // The page came with the light of this very minute, unless it was kept
+    // for offline, or the server had to guess the zone. Working it out again
+    // while the page is starting is slow: the browser's first look at a time
+    // zone took a phone some 40 ms.
+    const fresh = timeZone !== "" && Math.abs(Date.now() - at) < 60_000;
     return everyMinute(() => {
       const light = daylightAt(new Date(), zone);
       root.dataset.daylight = light.phase;
       for (const [name, value] of Object.entries(daylightStyle(light))) root.style.setProperty(name, value);
-    });
-  }, [timeZone]);
+    }, !fresh);
+  }, [timeZone, at]);
 
   return shows ? <div className="daylight" aria-hidden="true" /> : null;
 }

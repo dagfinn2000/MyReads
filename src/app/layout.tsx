@@ -210,8 +210,9 @@ export default async function RootLayout({
       : undefined;
   // The light of the time of day on scenes and the reading room, for the
   // first paint (components/daylight.tsx keeps it going).
+  const now = new Date();
   const daylight =
-    prefs?.timeOfDay === "on" ? daylightAt(new Date(), prefs.timeZone || serverTimeZone()) : null;
+    prefs?.timeOfDay === "on" ? daylightAt(now, prefs.timeZone || serverTimeZone()) : null;
   const fixedTheme = setting?.kind === "fixed" ? THEMES.find((t) => t.id === setting.id) ?? null : null;
   // The faces picked for the app's text, headings and long text, as custom
   // properties (lib/fonts.ts); a slot left to the theme has none.
@@ -354,6 +355,7 @@ export default async function RootLayout({
         {daylight && (
           <Daylight
             timeZone={prefs?.timeZone ?? ""}
+            at={now.getTime()}
             scene={startsOverScene(prefs?.background ?? "plain", fixedTheme)}
           />
         )}
