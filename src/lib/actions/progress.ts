@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { calendarDay, dayKey } from "@/lib/dates";
 import { formatDate } from "@/lib/display";
+import { customStatusOf } from "@/lib/statuses";
 import { parseStopReason } from "@/lib/stop-reasons";
 import { currentPassEntries } from "@/lib/progress";
 import { pastTheEnd, unitFor } from "@/lib/progress-units";
@@ -294,7 +295,7 @@ export async function undoMoveFromReading(
   if (!id.success) return { error: "Book not found" };
   const parsed = undoMoveSchema.safeParse(undo);
   if (!parsed.success) return { error: "Invalid input" };
-  const { from, finishedAt, page } = parsed.data;
+  const { from, finishedAt, page, statusKey } = parsed.data;
 
   const book = await prisma.book.findFirst({
     where: { id: id.data, userId },
@@ -312,7 +313,10 @@ export async function undoMoveFromReading(
   if (from === "READ" && (!book.dateFinished || book.dateFinished.toISOString() !== finishedAt)) {
     return { error: CHANGED };
   }
-  const tz = (await readerPrefs(userId)).timeZone;
+  const prefs = await readerPrefs(userId);
+  const tz = prefs.timeZone;
+  // A status of the reader's own comes back too, while they still have it.
+  const own = customStatusOf({ status: ReadingStatus.READING, statusKey }, prefs);
 
   const minutes = await prisma.$transaction(async (tx) => {
     let currentPage = book.currentPage;
@@ -354,6 +358,7 @@ export async function undoMoveFromReading(
       where: { id: id.data },
       data: {
         status: ReadingStatus.READING,
+        statusKey: own?.key ?? null,
         dateFinished: from === "READ" ? null : book.dateFinished,
         currentPage,
         timesRead: book._count.reads,

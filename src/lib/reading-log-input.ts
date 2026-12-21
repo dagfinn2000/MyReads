@@ -78,6 +78,8 @@ export const undoMoveSchema = z.object({
   from: moveTargetSchema,
   finishedAt: z.iso.datetime().nullable(),
   page: z.number().int().min(1).max(MAX_PAGE).nullable(),
+  /** The status of the reader's own the book had ("On hold"), if any. */
+  statusKey: z.string().max(100).optional(),
 });
 
 export type UndoMove = z.infer<typeof undoMoveSchema>;

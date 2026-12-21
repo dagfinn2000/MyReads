@@ -36,7 +36,7 @@ vi.mock("next/server", async (importOriginal) => ({
 }));
 
 const { createBook, updateReading } = await import("@/lib/actions/books");
-const { moveFromReading } = await import("@/lib/actions/progress");
+const { moveFromReading, undoMoveFromReading } = await import("@/lib/actions/progress");
 const { readAgain } = await import("@/lib/actions/reads");
 const { bulkUpdateBooks } = await import("@/lib/actions/bulk");
 const { savePreferences } = await import("@/lib/actions/preferences");
@@ -135,6 +135,25 @@ describe("picking a status of the reader's own", () => {
 });
 
 describe("leaving it behind", () => {
+  it("comes back with Undo after Finished or Stopped, while the reader still has it", async () => {
+    for (const to of ["READ", "DNF"] as const) {
+      const bk = await makeBook({ status: ReadingStatus.READING, statusKey: "p1", dateStarted: new Date() });
+      const moved = await moveFromReading(bk.id, to);
+      if (!("undo" in moved)) throw new Error("not moved");
+      expect(await keyOf(bk.id)).toBeNull();
+      expect(await undoMoveFromReading(bk.id, moved.undo)).toEqual({});
+      expect(await keyOf(bk.id)).toBe("p1");
+
+      // Removed meanwhile, or one of another kind: plain Currently Reading.
+      for (const statusKey of ["gone", "o1"]) {
+        const again = await moveFromReading(bk.id, to);
+        if (!("undo" in again)) throw new Error("not moved");
+        await undoMoveFromReading(bk.id, { ...again.undo, statusKey });
+        expect(await keyOf(bk.id)).toBeNull();
+      }
+    }
+  });
+
   it("drops the key when a book is finished, and when it's read again", async () => {
     const bk = await makeBook({
       status: ReadingStatus.READING,
