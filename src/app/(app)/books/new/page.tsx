@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { FileSpreadsheet } from "lucide-react";
-import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { ownershipParam } from "@/lib/check-verdict";
 import { tagImportFor } from "@/lib/user-tags";
 import { AddBookClient } from "@/components/add-book-client";
 import { knownLanguages } from "@/lib/languages-query";
 import { recommenderSuggestions } from "@/lib/recommended-query";
+import { knownSeries } from "@/lib/series-names-query";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
@@ -24,19 +24,11 @@ export default async function NewBookPage({
 
   // Existing series names, languages and recommenders, for the form's
   // suggestions.
-  const [seriesRows, languages, recommenders] = await Promise.all([
-    prisma.book.findMany({
-      where: { userId, seriesName: { not: null } },
-      select: { seriesName: true },
-      distinct: ["seriesName"],
-      orderBy: { seriesName: "asc" },
-    }),
+  const [seriesNames, languages, recommenders] = await Promise.all([
+    knownSeries(userId),
     knownLanguages(userId),
     recommenderSuggestions(userId),
   ]);
-  const seriesNames = seriesRows
-    .map((r) => r.seriesName)
-    .filter((s): s is string => !!s);
   const prefs = await getPreferences();
   // How catalogue subjects become tags: the import mode and tag rules, plus
   // the library's own tags when only those are wanted.

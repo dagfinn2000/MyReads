@@ -28,6 +28,20 @@ export function chunk<T>(list: readonly T[], size: number): T[][] {
   return out;
 }
 
+/** Books that get the very same change, together, so a run of them is one
+ *  write instead of one each: of a thousand moved to Read today, nearly
+ *  all come out alike. */
+export function sameChanges<T extends object>(changes: readonly { id: string; data: T }[]): { ids: string[]; data: T }[] {
+  const groups = new Map<string, { ids: string[]; data: T }>();
+  for (const { id, data } of changes) {
+    const key = JSON.stringify(data);
+    const group = groups.get(key);
+    if (group) group.ids.push(id);
+    else groups.set(key, { ids: [id], data });
+  }
+  return [...groups.values()];
+}
+
 /** A book's tags with `add` merged in (no duplicates) and `remove` taken
  *  out, or null when that changes nothing. */
 export function retag(tags: readonly string[], add: readonly string[], remove: readonly string[]): string[] | null {
