@@ -55,6 +55,15 @@ export function WhosWhoCard({
   const [showLater, setShowLater] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  // When a form closes, focus goes back to the button that opened it (the
+  // one pressed to close it has gone by then).
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const selector = focusNext.current;
+    if (!selector) return;
+    focusNext.current = null;
+    document.querySelector<HTMLElement>(`#whos-who ${selector}`)?.focus();
+  }, [adding, editing]);
   const upTo = revealedUpTo(book);
   const { shown, later } = splitAtPage(characters, upTo);
   const searching = query.trim() !== "";
@@ -72,7 +81,7 @@ export function WhosWhoCard({
         </CardTitle>
         {!adding && (
           <CardAction>
-            <Button variant="ghost" size="sm" onClick={() => setAdding(true)}>
+            <Button variant="ghost" size="sm" data-add-person onClick={() => setAdding(true)}>
               <UserPlus data-slot="icon" />
               Add someone
             </Button>
@@ -106,7 +115,14 @@ export function WhosWhoCard({
             {visible.map((c) =>
               editing === c.id ? (
                 <li key={c.id} className="py-2">
-                  <CharacterForm book={book} character={c} onDone={() => setEditing(null)} />
+                  <CharacterForm
+                    book={book}
+                    character={c}
+                    onDone={() => {
+                      focusNext.current = `[data-edit-person="${c.id}"]`;
+                      setEditing(null);
+                    }}
+                  />
                 </li>
               ) : (
                 <CharacterRow
@@ -141,7 +157,15 @@ export function WhosWhoCard({
           </p>
         )}
 
-        {adding && <CharacterForm book={book} onDone={() => setAdding(false)} />}
+        {adding && (
+          <CharacterForm
+            book={book}
+            onDone={() => {
+              focusNext.current = "[data-add-person]";
+              setAdding(false);
+            }}
+          />
+        )}
 
         {earlierCount > 0 && (
           <details className="group rounded-lg border border-border/60 px-3 py-2">
@@ -212,7 +236,7 @@ function CharacterRow({
       {/* With a mouse, the buttons come up as the pointer reaches the row
           (or a key reaches a button); on a touch screen they always show. */}
       <span className="flex shrink-0 items-center transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100">
-        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${c.name}`} onClick={onEdit}>
+        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${c.name}`} data-edit-person={c.id} onClick={onEdit}>
           <Pencil className="size-3.5" />
         </Button>
         <DeleteCharacter id={c.id} name={c.name} />
@@ -227,12 +251,20 @@ function initialOf(name: string): string {
   return word ? word[0].toLocaleUpperCase() : "?";
 }
 
+/** Remove, then Remove or Keep them; focus follows (to Keep them, back to
+ *  the bin, or to Add someone once they're gone). */
 function DeleteCharacter({ id, name }: { id: string; name: string }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
+  const ask = (yes: boolean) => {
+    setConfirming(yes);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(yes ? `[data-keep-person="${id}"]` : `[data-remove-person="${id}"]`)?.focus(),
+    );
+  };
   if (!confirming) {
     return (
-      <Button variant="ghost" size="icon-sm" aria-label={`Remove ${name}`} onClick={() => setConfirming(true)}>
+      <Button variant="ghost" size="icon-sm" aria-label={`Remove ${name}`} data-remove-person={id} onClick={() => ask(true)}>
         <Trash2 className="size-3.5" />
       </Button>
     );
@@ -243,7 +275,13 @@ function DeleteCharacter({ id, name }: { id: string; name: string }) {
         variant="destructive"
         size="sm"
         disabled={pending}
-        onClick={() => startTransition(async () => void (await saving(deleteCharacter(id))))}
+        onClick={() =>
+          startTransition(async () => {
+            if (await saving(deleteCharacter(id))) {
+              document.querySelector<HTMLElement>("#whos-who [data-add-person]")?.focus();
+            }
+          })
+        }
       >
         {pending ? "Removing…" : "Remove"}
       </Button>
@@ -251,8 +289,9 @@ function DeleteCharacter({ id, name }: { id: string; name: string }) {
         variant="ghost"
         size="icon-sm"
         aria-label="Keep them"
+        data-keep-person={id}
         disabled={pending}
-        onClick={() => setConfirming(false)}
+        onClick={() => ask(false)}
       >
         <X className="size-3.5" />
       </Button>

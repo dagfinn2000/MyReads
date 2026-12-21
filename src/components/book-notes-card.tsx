@@ -130,9 +130,9 @@ export function BookNotesCard({
       <CardHeader>
         <CardTitle>Notes &amp; quotes</CardTitle>
         {entries.length > 0 && (
-          <CardAction className="flex items-center gap-1">
+          <CardAction className="flex flex-wrap items-center justify-end gap-1">
             {both && (
-            <div role="group" aria-label="Show" className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5 text-xs">
+            <div role="group" aria-label="Show" className="flex flex-wrap items-center gap-0.5 rounded-lg bg-muted p-0.5 text-xs">
               {(
                 [
                   ["all", "All", entries.length],

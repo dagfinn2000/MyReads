@@ -53,7 +53,9 @@ export function PlanStrip({
   const total = books.reduce((n, b) => n + Math.max(b.pages, 1), 0) || 1;
 
   return (
-    <figure className="plan-strip grid gap-1.5" aria-label={label} role="img">
+    // A picture to a screen reader, read as its label: a div, since a
+    // figure with a caption can't take the img role.
+    <div className="plan-strip grid gap-1.5" aria-label={label} role="img">
       <div className="relative h-4" aria-hidden="true">
         {marks.map((m, i) => (
           <span
@@ -104,10 +106,10 @@ export function PlanStrip({
           </span>
         ))}
       </div>
-      <figcaption className="flex justify-between gap-3 text-xs text-muted-foreground">
+      <div className="flex justify-between gap-3 text-xs text-muted-foreground">
         <span>{start}</span>
         <span>{end}</span>
-      </figcaption>
-    </figure>
+      </div>
+    </div>
   );
 }

@@ -27,7 +27,7 @@ export function OwnCssForm({
   const changed = draft !== value;
 
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       <div className="grid gap-1 text-xs text-muted-foreground">
         <p>
           Added after the app’s own styles on every page but this one, so a mistake can always
@@ -55,7 +55,7 @@ export function OwnCssForm({
         <p className="text-xs text-muted-foreground tabular-nums">
           {formatNumber(draft.length, prefs)} of {formatNumber(OWN_CSS_MAX, prefs)} characters
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" disabled={!changed} onClick={() => setDraft(value)}>
             Undo changes
           </Button>

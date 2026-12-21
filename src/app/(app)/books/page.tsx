@@ -589,7 +589,7 @@ export default async function BooksPage({
           masthead, Card Catalogue's label) leaves no room beside it. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!firstRun && (
             <Button asChild variant="ghost">
               <Link href="/books/tidy" title="Books missing a cover or page count, maybe-duplicates and more">

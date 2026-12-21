@@ -550,16 +550,22 @@ export default async function StatsPage({
         <CardHeader>
           <CardTitle>Reading bingo {currentYear}</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] items-center gap-4">
-          <BingoCard year={currentYear} cells={bingo.cells} lines={bingo.filled.lines} compact />
-          <div className="grid gap-2 text-sm">
-            <p className="font-medium">{bingoSummary(bingo.filled)}.</p>
-            <p className="text-muted-foreground">
-              Squares fill as you finish books: a translation, a re-read, one over 500 pages.
-            </p>
-            <Link href={`/stats/bingo?year=${currentYear}`} className="justify-self-start font-medium hover:underline">
-              Open your card
-            </Link>
+        {/* The words go under the card where the card is too narrow for
+            them beside it (big text on a phone). */}
+        <CardContent className="@container">
+          <div className="grid grid-cols-1 items-center gap-4 @min-[17rem]:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
+            <div className="max-w-48">
+              <BingoCard year={currentYear} cells={bingo.cells} lines={bingo.filled.lines} compact />
+            </div>
+            <div className="grid gap-2 text-sm">
+              <p className="font-medium">{bingoSummary(bingo.filled)}.</p>
+              <p className="text-muted-foreground">
+                Squares fill as you finish books: a translation, a re-read, one over 500 pages.
+              </p>
+              <Link href={`/stats/bingo?year=${currentYear}`} className="justify-self-start font-medium hover:underline">
+                Open your card
+              </Link>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -926,8 +932,13 @@ export default async function StatsPage({
         />
       )}
 
-      <div className="grid gap-3">
-        <div className={`ink-stagger grid grid-cols-2 gap-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 ${TOP_GRID[topCards]}`}>
+      {/* @container: where two tiles side by side are too narrow for their
+          figures (the largest Reading comfort stops on a phone), one under
+          another. */}
+      <div className="@container grid gap-3">
+        <div
+          className={`ink-stagger grid grid-cols-2 gap-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 @max-[15rem]:flex @max-[15rem]:flex-col ${TOP_GRID[topCards]}`}
+        >
           <StatCard label="Books in library" icon={LibraryBig}>{fmt(books.length)}</StatCard>
           <StatCard label={`${booksLabel} · ${words}`} icon={BookCheck} note={notes.books.join(" · ")}>
             {fmt(period === "all" ? readAllTime.books : totals.books)}

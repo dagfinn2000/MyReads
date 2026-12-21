@@ -55,6 +55,14 @@ export function BingoCard({
     start(async () => {
       await saving(save());
     });
+  // The buttons pressed go away; focus goes to the one that takes their
+  // place (Keep this card, or Deal a new card).
+  const askDeal = (yes: boolean) => {
+    setConfirmDeal(yes);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(yes ? "[data-bingo-keep]" : "[data-bingo-deal]")?.focus(),
+    );
+  };
 
   return (
     <div className={cn("bingo grid gap-3", compact && "bingo-compact")}>
@@ -152,25 +160,35 @@ export function BingoCard({
                 size="sm"
                 disabled={pending}
                 onClick={() => {
-                  setConfirmDeal(false);
+                  askDeal(false);
                   run(() => dealBingoCard(year));
                 }}
               >
                 Deal it
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDeal(false)}>
+              <Button type="button" variant="ghost" size="sm" data-bingo-keep onClick={() => askDeal(false)}>
                 Keep this card
               </Button>
               <span className="text-xs text-muted-foreground">A new card has new squares; your books fill them again.</span>
             </>
           ) : (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDeal(true)}>
+            <Button type="button" variant="ghost" size="sm" data-bingo-deal onClick={() => askDeal(true)}>
               <Shuffle data-slot="icon" />
               Deal a new card
             </Button>
           )}
           {own && !confirmDeal && (
-            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => run(() => resetBingoCard(year))}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={() =>
+                run(() =>
+                  resetBingoCard(year).then(() => document.querySelector<HTMLElement>("[data-bingo-deal]")?.focus()),
+                )
+              }
+            >
               <Undo2 data-slot="icon" />
               Back to the {year} card
             </Button>
@@ -186,7 +204,7 @@ function Square({ cell, compact }: { cell: BingoCell; compact: boolean }) {
     return (
       <span className="bingo-free bingo-square flex size-full flex-col items-center justify-center gap-0.5 rounded-lg" title="Free square">
         <Star className={cn("fill-current", compact ? "size-3" : "size-5")} aria-hidden="true" />
-        {!compact && <span className="font-heading text-xs tracking-[0.2em] uppercase">Free</span>}
+        {!compact && <span className="bingo-free-word font-heading text-xs tracking-[0.2em] uppercase">Free</span>}
         <span className="sr-only">Free square</span>
       </span>
     );
@@ -209,7 +227,9 @@ function Square({ cell, compact }: { cell: BingoCell; compact: boolean }) {
     );
   }
   const book = cell.book;
-  const label = `${cell.label}: ${fineText(book.title)}, finished ${book.finished}`;
+  // With the author, as a drawn cover shows them.
+  const by = book.authors[0] ? ` by ${fineText(book.authors[0])}` : "";
+  const label = `${cell.label}: ${fineText(book.title)}${by}, finished ${book.finished}`;
   return (
     <BookLink
       bookId={book.id}

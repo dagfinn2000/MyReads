@@ -323,7 +323,7 @@ export async function YearReview({
       <h1 className="text-2xl font-semibold tracking-tight">
         {own ? `${year} in books` : `${friend.username}’s ${year} in books`}
       </h1>
-      <span className="ml-auto flex items-center gap-1">
+      <span className="ml-auto flex flex-wrap items-center justify-end gap-1">
         {share}
         {story && <span className="mr-2">{story}</span>}
         {year > FIRST_YEAR && (
@@ -540,38 +540,45 @@ export async function YearReview({
       {header(hasStory(wrapped) && <YearStoryButton wrapped={wrapped} />)}
       <InkWatcher />
 
-      <div className={`ink-stagger grid grid-cols-2 gap-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 ${ratings ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
-        <StatCard
-          label={prefs.statsStoppedBooks === "book" ? "Books read" : "Books finished"}
-          icon={BookCheck}
-          note={notes.books.join(" · ")}
-          change={versus(totals.books, before?.books)}
+      {/* One tile under another where two side by side are too narrow for
+          their figures (the largest Reading comfort stops on a phone). */}
+      <div className="@container">
+        <div
+          className={`ink-stagger grid grid-cols-2 gap-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 @max-[15rem]:flex @max-[15rem]:flex-col ${ratings ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
         >
-          {fmt(totals.books)}
-        </StatCard>
-        <StatCard
-          label={`Pages read${notes.pagesSuffix}`}
-          icon={FileText}
-          note={notes.pages.join(" · ")}
-          change={versus(totals.pages, before?.pages)}
-        >
-          {fmt(totals.pages)}
-        </StatCard>
-        <StatCard label="Re-reads" icon={Repeat}>{fmt(totals.rereads)}</StatCard>
-        {ratings && (
-          <StatCard label="Average rating" icon={Star}>
-            {avgRating == null ? (
-              "–"
-            ) : prefs.ratingStyle === "ten" ? (
-              `${(avgRating * 2).toFixed(1)}/10`
-            ) : (
-              <span className="flex items-center gap-2">
-                {avgRating.toFixed(1)}
-                <Stars value={Math.round(avgRating * 2)} />
-              </span>
-            )}
+          <StatCard
+            label={prefs.statsStoppedBooks === "book" ? "Books read" : "Books finished"}
+            icon={BookCheck}
+            note={notes.books.join(" · ")}
+            change={versus(totals.books, before?.books)}
+          >
+            {fmt(totals.books)}
           </StatCard>
-        )}
+          <StatCard
+            label={`Pages read${notes.pagesSuffix}`}
+            icon={FileText}
+            note={notes.pages.join(" · ")}
+            change={versus(totals.pages, before?.pages)}
+          >
+            {fmt(totals.pages)}
+          </StatCard>
+          <StatCard label="Re-reads" icon={Repeat}>{fmt(totals.rereads)}</StatCard>
+          {ratings && (
+            <StatCard label="Average rating" icon={Star}>
+              {avgRating == null ? (
+                "–"
+              ) : prefs.ratingStyle === "ten" ? (
+                `${(avgRating * 2).toFixed(1)}/10`
+              ) : (
+                // Wraps, as on Stats: big text on a phone.
+                <span className="flex flex-wrap items-center gap-x-2">
+                  {avgRating.toFixed(1)}
+                  <Stars value={Math.round(avgRating * 2)} />
+                </span>
+              )}
+            </StatCard>
+          )}
+        </div>
       </div>
 
       {goalLine}
@@ -774,8 +781,10 @@ export async function YearReview({
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="grid content-start gap-6">
+      {/* grid-cols-1: columns no wider than the page. An auto column grew to
+          a card's widest row (By month in Terminal, at the largest text). */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 content-start gap-6">
           <Card>
             <CardHeader>
               <CardTitle>By month</CardTitle>
@@ -801,7 +810,7 @@ export async function YearReview({
           )}
         </div>
 
-        <div className="grid content-start gap-6">
+        <div className="grid grid-cols-1 content-start gap-6">
           {ratings && (ratingRows.length > 0 || aspects.length > 0) && (
             <Card>
               <CardHeader>
@@ -881,9 +890,11 @@ function Highlight({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[8rem_1fr] items-baseline gap-2">
-      <span className="text-muted-foreground">{label}</span>
-      <span>{children}</span>
+    // The value goes under its label where there's no room beside it (big
+    // text on a phone).
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <span className="w-32 shrink-0 text-muted-foreground">{label}</span>
+      <span className="min-w-0 flex-1 basis-24">{children}</span>
     </div>
   );
 }

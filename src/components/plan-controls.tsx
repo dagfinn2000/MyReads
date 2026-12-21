@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { CalendarPlus, Check, Copy, Gauge, Link2, RefreshCw } from "lucide-react";
 import { readNext } from "@/lib/actions/up-next";
 import { makeCalendarLink, setCalendarPlan, turnOffCalendarLink } from "@/lib/actions/calendar-feed";
@@ -33,6 +33,12 @@ export function PlanPace({
   const [open, setOpen] = useState(startOpen);
   const [pending, start] = useTransition();
   const [value, setValue] = useState(String(usual ?? 30));
+  // Planned or cancelled, focus goes back to Change pace.
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current && !open) document.querySelector<HTMLElement>("[data-change-pace]")?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   const save = (planPace: number) =>
     start(async () => {
@@ -46,6 +52,7 @@ export function PlanPace({
         <button
           type="button"
           className="underline-offset-2 hover:text-foreground hover:underline"
+          data-change-pace
           onClick={() => setOpen(true)}
         >
           Change pace
@@ -145,6 +152,24 @@ export function CalendarLinkCard({ feed }: { feed: CalendarState | null }) {
   const [confirmNew, setConfirmNew] = useState(false);
   // Shown at once; the saved value comes back with the page.
   const [plan, setPlan] = useOptimistic(feed?.plan ?? true);
+  const linkBox = useRef<HTMLInputElement>(null);
+  // Making a link takes away the button pressed: the new link takes the
+  // focus instead, selected, ready to copy. Turned off, focus goes to
+  // Make a calendar link.
+  const hadFeed = useRef(feed != null);
+  useEffect(() => {
+    if (url) linkBox.current?.focus();
+  }, [url]);
+  useEffect(() => {
+    if (hadFeed.current && !feed) document.querySelector<HTMLElement>("[data-calendar-make]")?.focus();
+    hadFeed.current = feed != null;
+  }, [feed]);
+  const confirmNewLink = (yes: boolean) => {
+    setConfirmNew(yes);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(yes ? "[data-calendar-keep]" : "[data-calendar-new]")?.focus(),
+    );
+  };
 
   const make = () =>
     start(async () => {
@@ -186,6 +211,7 @@ export function CalendarLinkCard({ feed }: { feed: CalendarState | null }) {
               Your calendar link
             </label>
             <Input
+              ref={linkBox}
               id="calendar-link"
               readOnly
               value={url}
@@ -244,7 +270,7 @@ export function CalendarLinkCard({ feed }: { feed: CalendarState | null }) {
 
         <div className="flex flex-wrap gap-2">
           {!feed && !url && (
-            <Button type="button" size="sm" disabled={pending} onClick={make}>
+            <Button type="button" size="sm" disabled={pending} data-calendar-make onClick={make}>
               <Link2 data-slot="icon" />
               Make a calendar link
             </Button>
@@ -256,7 +282,7 @@ export function CalendarLinkCard({ feed }: { feed: CalendarState | null }) {
                 <Button type="button" size="sm" disabled={pending} onClick={make}>
                   Make a new link
                 </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmNew(false)}>
+                <Button type="button" variant="ghost" size="sm" data-calendar-keep onClick={() => confirmNewLink(false)}>
                   Keep this one
                 </Button>
                 <p className="basis-full text-xs text-muted-foreground">
@@ -265,7 +291,7 @@ export function CalendarLinkCard({ feed }: { feed: CalendarState | null }) {
               </>
             ) : (
               <>
-                <Button type="button" variant="outline" size="sm" onClick={() => setConfirmNew(true)}>
+                <Button type="button" variant="outline" size="sm" data-calendar-new onClick={() => confirmNewLink(true)}>
                   <RefreshCw data-slot="icon" />
                   New link
                 </Button>
