@@ -106,6 +106,7 @@ describe("export -> import round trip", () => {
             { name: "Kelsier", createdAt: new Date("2026-01-03T00:00:00.000Z") },
           ],
         },
+        words: { create: [{ word: "allomancy", meaning: "burning metals", page: 40 }] },
         reads: {
           create: [
             { dateFinished: new Date("2019-06-01T00:00:00.000Z"), rating: 8, note: "Read aloud" },
@@ -159,6 +160,7 @@ describe("export -> import round trip", () => {
         quotes: true,
         notes: { orderBy: { createdAt: "asc" } },
         characters: { orderBy: { createdAt: "asc" } },
+        words: true,
         reads: true,
         progress: true,
         loans: true,
@@ -202,6 +204,7 @@ describe("export -> import round trip", () => {
       ["Vin", "street urchin", 1],
       ["Kelsier", null, null],
     ]);
+    expect(restored.words.map((w) => [w.word, w.meaning, w.page])).toEqual([["allomancy", "burning metals", 40]]);
     // Notes, with where they are in the book and when they were written.
     expect(
       restored.notes.map((n) => [n.text, n.page, n.chapter, n.createdAt.toISOString(), n.updatedAt.toISOString()]),

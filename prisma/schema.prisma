@@ -550,6 +550,8 @@ model Book {
   notes          BookNote[]
   /// Who's who: the people in the book, as the reader notes them.
   characters     BookCharacter[]
+  /// Words the reader looked up or wants to keep, from this book.
+  words          BookWord[]
   reads          Read[]
   progress       ProgressEntry[]
   loans          Loan[]          @relation("LoanBook")
@@ -744,6 +746,25 @@ model BookCharacter {
   note String?
   /// The page they first come in on. Null = not said: always shown.
   page Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookId])
+}
+
+/// A word saved from a book (lib/words.ts): one the reader looked up, or
+/// liked, with what it means and where it was. The Words page lists them
+/// all and downloads them as flashcards.
+model BookWord {
+  id     String @id @default(cuid())
+  bookId String
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  word    String
+  /// What it means, in the reader's words. Null = not written yet.
+  meaning String?
+  page    Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

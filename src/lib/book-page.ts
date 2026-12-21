@@ -15,6 +15,7 @@ export const FORCED_CARD_NOTES: Partial<Record<BookPageCard, string>> = {
   lending: "Shown although hidden, because it’s lent out or a friend asked to borrow it.",
   quotes: "Shown although hidden, because you’ve written notes or saved quotes in it.",
   characters: "Shown although hidden, because you’ve noted who’s who in it.",
+  words: "Shown although hidden, because you’ve saved words from it.",
 };
 
 /**

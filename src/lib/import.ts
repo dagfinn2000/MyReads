@@ -23,6 +23,7 @@ import { cleanBookMoods } from "@/lib/moods";
 import { peopleList, tidyLanguage } from "@/lib/languages";
 import { tidyRecommender } from "@/lib/recommended";
 import { CHARACTER_NAME_MAX, CHARACTER_NOTE_MAX, CHARACTERS_PER_BOOK } from "@/lib/whos-who";
+import { MEANING_MAX, WORD_MAX, WORDS_PER_BOOK } from "@/lib/words";
 import { cleanStickers } from "@/lib/stickers";
 import { fieldColumns } from "@/lib/field-values";
 import { MAX_ENTRY_MINUTES } from "@/lib/reading-time";
@@ -122,6 +123,14 @@ const importedNoteSchema = z.object({
 const importedCharacterSchema = z.object({
   name: z.string().trim().min(1).max(CHARACTER_NAME_MAX),
   note: z.string().trim().max(CHARACTER_NOTE_MAX).nullable().optional().catch(null),
+  page: z.number().int().min(0).max(100000).nullable().optional().catch(null),
+  createdAt: dateField,
+});
+
+/** Words saved from a book (lib/words.ts): additive too. */
+const importedWordSchema = z.object({
+  word: z.string().trim().min(1).max(WORD_MAX),
+  meaning: z.string().trim().max(MEANING_MAX).nullable().optional().catch(null),
   page: z.number().int().min(0).max(100000).nullable().optional().catch(null),
   createdAt: dateField,
 });
@@ -250,6 +259,16 @@ const importedBookSchema = z.object({
     .transform((people) =>
       people.slice(0, CHARACTERS_PER_BOOK).flatMap((person) => {
         const parsed = importedCharacterSchema.safeParse(person);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    ),
+  /** Additive, and one by one like notes. */
+  words: z
+    .array(z.unknown())
+    .catch([])
+    .transform((words) =>
+      words.slice(0, WORDS_PER_BOOK).flatMap((word) => {
+        const parsed = importedWordSchema.safeParse(word);
         return parsed.success ? [parsed.data] : [];
       }),
     ),
@@ -829,6 +848,14 @@ export async function importLibrary(
             note: c.note || null,
             page: c.page || null,
             ...(c.createdAt && { createdAt: c.createdAt }),
+          })),
+        },
+        words: {
+          create: b.words.map((w) => ({
+            word: w.word,
+            meaning: w.meaning || null,
+            page: w.page || null,
+            ...(w.createdAt && { createdAt: w.createdAt }),
           })),
         },
         reads: {

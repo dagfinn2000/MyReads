@@ -8,6 +8,7 @@ import { passwordProblem } from "@/lib/password-rules";
 import { LANGUAGE_MAX, peopleList } from "@/lib/languages";
 import { RECOMMENDER_MAX } from "@/lib/recommended";
 import { CHARACTER_NAME_MAX, CHARACTER_NOTE_MAX } from "@/lib/whos-who";
+import { MEANING_MAX, WORD_MAX } from "@/lib/words";
 
 /**
  * What a stored cover URL may be: a cover kept on this server
@@ -438,6 +439,23 @@ export const characterSchema = z.object({
     .string()
     .trim()
     .max(CHARACTER_NOTE_MAX, `Keep who they are to ${CHARACTER_NOTE_MAX} characters or fewer.`)
+    .transform((s) => s || null)
+    .nullable()
+    .optional(),
+  page: entryPage,
+});
+
+/** A word saved from a book (lib/words.ts). */
+export const wordSchema = z.object({
+  word: z
+    .string()
+    .trim()
+    .min(1, "Write the word first.")
+    .max(WORD_MAX, `Keep the word to ${WORD_MAX} characters or fewer.`),
+  meaning: z
+    .string()
+    .trim()
+    .max(MEANING_MAX, `Keep the meaning to ${MEANING_MAX} characters or fewer.`)
     .transform((s) => s || null)
     .nullable()
     .optional(),

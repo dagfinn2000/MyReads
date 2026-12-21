@@ -117,6 +117,7 @@ Each book in `books` is an object with these fields.
 | `quotes` | `{ "text", "page", "chapter", "note", "createdAt" }` |
 | `notes` | `{ "text", "page", "chapter", "createdAt", "updatedAt" }`, in Markdown |
 | `characters` | Who's who: `{ "name", "note", "page", "createdAt" }`, where `page` is the one they come in on |
+| `words` | Saved words: `{ "word", "meaning", "page", "createdAt" }` |
 | `loans` | Lent copies: `{ "borrower", "lentAt", "dueAt", "returnedAt", "note", "createdAt" }` |
 
 A book that is already in the library, with the same ISBN, or the same
