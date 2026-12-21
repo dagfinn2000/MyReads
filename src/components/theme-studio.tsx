@@ -37,7 +37,6 @@ import {
   ownThemeVars,
   previewShadow,
   randomTheme,
-  readThemeShareCode,
   readingChecks,
   shownColour,
   twinTheme,
@@ -53,6 +52,7 @@ import {
   type RulePlaces,
 } from "@/lib/own-themes";
 import { paletteFromImage } from "@/lib/own-theme-image";
+import { readSharedThemes, type SharedTheme } from "@/lib/theme-sharing";
 import { THEMES, applyThemeSetting, themeTables, type ThemeDef } from "@/lib/themes";
 import { showPageTheme } from "@/lib/theme-choice";
 import { radioGroupKeyDown } from "@/lib/radio-group";
@@ -182,7 +182,7 @@ function builtInLook(t: ThemeDef): OwnThemeLook | null {
  * one colour to the next changes at once (data-theme-changing, as when a
  * theme is picked).
  */
-function useDraftOnPage(look: OwnThemeLook, on: boolean) {
+export function useDraftOnPage(look: OwnThemeLook, on: boolean) {
   const frame = useRef(0);
   useEffect(() => {
     if (!on) return;
@@ -742,6 +742,7 @@ export type ReaderWins = {
  */
 export function ThemeStudio({
   initial,
+  start = null,
   readerWins,
   onSave,
   onClose,
@@ -749,20 +750,25 @@ export function ThemeStudio({
 }: {
   /** The theme being changed, or null for a new one. */
   initial: (OwnThemeLook & { name: string }) | null;
+  /** What a new theme starts from (one someone shared, to change before
+   *  it's added); the studio's own start when left out. */
+  start?: SharedTheme | null;
   readerWins: ReaderWins;
   onSave: (theme: OwnThemeLook & { name: string }, use: boolean) => void;
   onClose: () => void;
   onDelete?: () => void;
 }) {
-  const [look, setLook] = useState<OwnThemeLook>(() => (initial && cleanThemeLook(initial)) || STARTING_LOOK);
-  const [name, setName] = useState(initial?.name ?? "");
+  const [look, setLook] = useState<OwnThemeLook>(
+    () => (initial && cleanThemeLook(initial)) || (start && cleanThemeLook(start)) || STARTING_LOOK,
+  );
+  const [name, setName] = useState(initial?.name ?? start?.name ?? "");
   const [onPage, setOnPage] = useState(true);
   const [tab, setTab] = useState("colours");
   const [panel, setPanel] = useState<null | "covers" | "code">(null);
   const [covers, setCovers] = useState<StudioCover[] | null>(null);
   const [palette, setPalette] = useState<{ from: string; colours: string[] } | null>(null);
   const [code, setCode] = useState("");
-  const [codeError, setCodeError] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [glassNote, setGlassNote] = useState(false);
   const [fromThemeOpen, setFromThemeOpen] = useState(false);
@@ -868,15 +874,15 @@ export function ThemeStudio({
   }
 
   function readCode() {
-    const theme = readThemeShareCode(code);
-    if (!theme) {
-      setCodeError(true);
+    const { found, problems } = readSharedThemes(code);
+    if (!found[0]) {
+      setCodeError(problems[0] ?? "That isn’t a MyReads theme’s code.");
       return;
     }
-    setCodeError(false);
+    setCodeError(null);
     setPanel(null);
     setCode("");
-    const { name: shared, ...rest } = theme;
+    const { name: shared, ...rest } = found[0].theme;
     setLook(rest);
     setName(shared);
   }
@@ -988,7 +994,7 @@ export function ThemeStudio({
       {panel === "code" && (
         <div className="grid gap-1.5">
           <label htmlFor="studio-code" className="text-xs text-muted-foreground">
-            Paste a theme someone shared with you. It starts with MYREADS-THEME.
+            Paste a theme someone shared with you: its code, which starts with MYREADS-THEME, or a link to it.
           </label>
           <div className="flex gap-2">
             <Input
@@ -996,17 +1002,17 @@ export function ThemeStudio({
               value={code}
               onChange={(e) => {
                 setCode(e.target.value);
-                setCodeError(false);
+                setCodeError(null);
               }}
-              placeholder="MYREADS-THEME-2:…"
+              placeholder="MYREADS-THEME-3:…"
               className="font-mono text-xs"
-              aria-invalid={codeError || undefined}
+              aria-invalid={codeError ? true : undefined}
             />
             <Button type="button" size="sm" className="h-8" onClick={readCode} disabled={!code.trim()}>
               Use the code
             </Button>
           </div>
-          {codeError && <p className="text-xs text-destructive-strong">That isn’t a MyReads theme code.</p>}
+          {codeError && <p className="text-xs text-destructive-strong">{codeError}</p>}
         </div>
       )}
 

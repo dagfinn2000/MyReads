@@ -729,7 +729,7 @@ under "Your own" in the palette menu.
 | A book's cover | The cover's colours make the theme, named after the book. Its colours show as dots: tap one for the accent |
 | A photo | The same, from a picture on your phone or computer. The picture stays on your device |
 | Another theme | Any of the built-in themes, to change it, glass and corners included |
-| A code | A theme someone shared with you |
+| A code or a link | A theme someone shared with you |
 
 The studio has three tabs:
 
@@ -762,9 +762,23 @@ The studio has three tabs:
 - **Use it anywhere a theme goes.** Your themes come first in the
   palette menu, and work with Light/dark, Clock, Only on this device,
   the themes for parts of the app and Looks.
-- **Share it.** The copy button gives a code (it starts with
-  `MYREADS-THEME`) that anyone can paste into their own theme studio.
-  A theme of only four colours keeps the short code older versions read.
+- **Share it.** Each theme's share button copies its code (it starts
+  with `MYREADS-THEME`), copies a link to it, or saves it as a file. On
+  a phone it can also send the link to another app. **Save all to a
+  file** puts every theme of yours in one file.
+- **Add themes someone shared.** **Add from a code or file** takes
+  codes, links and theme files: paste them, choose them, or drop the
+  files on Your own themes. A link to your own server opens there by
+  itself. You see each theme before anything is added, and can try it
+  on the whole page, change it in the studio first, or tick it and add
+  it. MyReads says when you have the theme already, when its name is
+  taken (it gets a number), what couldn't come along (a font this
+  server doesn't have, say), and when it's hard to read.
+- **Theme files** are plain JSON, so you can write one by hand:
+  `{"kind": "myreads-themes", "version": 1, "themes": [...]}`, each
+  theme a `name` and its colours as in
+  [BACKUP-FORMAT.md](BACKUP-FORMAT.md) (`ownThemes`, without the `id`).
+  Short colours like `#fff` and fonts by name work too.
 - Up to 24 themes. Deleting one that's in use switches back to Light or
   Dark. Your own picks in Look (an accent colour, Corners other than "As
   the theme has them", and fonts) win over any theme's, yours too; the

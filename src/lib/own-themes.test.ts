@@ -31,8 +31,6 @@ import {
   parseOwnThemeRefsAttribute,
   parseOwnThemes,
   randomTheme,
-  readThemeShareCode,
-  themeShareCode,
   twinColours,
   twinName,
   twinTheme,
@@ -198,19 +196,6 @@ describe("own themes", () => {
     for (const hex of colourSuggestions("page", twinColours(theme()))) {
       expect(ownThemeMode({ page: hex })).toBe("dark");
     }
-  });
-
-  it("shares a theme as a code that comes back the same", () => {
-    const t = theme({ name: "Fjord – blå" });
-    const code = themeShareCode(t);
-    expect(code).toMatch(/^MYREADS-THEME-1:[A-Za-z0-9_-]+$/);
-    const { name, page, card, text, accent } = t;
-    expect(readThemeShareCode(code)).toEqual({ name, page, card, text, accent });
-    // Pasted with words round it and a line break in it.
-    expect(readThemeShareCode(`try this:\n${code.slice(0, 20)}\n${code.slice(20)} !`)).toBeNull();
-    expect(readThemeShareCode(`try this: ${code.slice(0, 20)}\n${code.slice(20)}`)).toEqual({ name, page, card, text, accent });
-    expect(readThemeShareCode("MYREADS-THEME-1:bm9wZQ")).toBeNull();
-    expect(readThemeShareCode("hello")).toBeNull();
   });
 
   it("lists the themes on <html> and reads them back", () => {
@@ -430,25 +415,6 @@ describe("own themes beyond four colours", () => {
     expect(attr).toBe("own-abcd1234,l,#f6f1e7,b own-plain001,l,#f6f1e7");
     expect(parseOwnThemeRefsAttribute(attr)).toEqual(ownThemeRefs(themes));
     expect(parseOwnThemeRefsAttribute("own-abcd1234,l,#f6f1e7,x")).toEqual([]);
-  });
-
-  it("shares everything a theme brings, and a theme of four colours as before", () => {
-    const look: OwnThemeLook & { name: string } = {
-      ...theme(),
-      name: "Night glass",
-      contrast: "aa",
-      glass: { clarity: 55, frost: true, menus: true, bar: false, edge: 70 },
-      background: { kind: "gradient", colour: "#334455", strength: 80, direction: "middle" },
-      corners: 18,
-      cards: "floating",
-      headingFont: "fraunces",
-      more: { bar: "#101010", chart3: "#abcdef" },
-    };
-    const code = themeShareCode(look);
-    expect(code).toMatch(/^MYREADS-THEME-2:[A-Za-z0-9_-]+$/);
-    expect(readThemeShareCode(code)).toEqual({ ...cleanThemeLook(look), name: "Night glass" });
-    expect(themeShareCode(theme())).toMatch(/^MYREADS-THEME-1:/);
-    expect(readThemeShareCode("MYREADS-THEME-2:bm9wZQ")).toBeNull();
   });
 
   it("makes a twin of a whole theme, keeping its glass and shapes", () => {
