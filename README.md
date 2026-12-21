@@ -11,10 +11,11 @@ the books you own, what you're reading and what you thought of them.
   scanning the barcode with your phone, a whole shelf at a time, or bring
   your whole library over from Goodreads or StoryGraph.
 - **Track your reading:** the page you're on, your pace, a reading
-  timer, a daily goal and reminders. Logging works offline too.
-- **Organise your library** with shelves, smart shelves that fill
-  themselves, tags, series, moods, fields of your own, and a note of who
-  has borrowed what.
+  timer, a daily goal and reminders, on a home page of cards you arrange.
+  Logging works offline too.
+- **Organise your library** with shelves (each with an emoji and a
+  colour, if you like), smart shelves that fill themselves, tags, series,
+  moods, fields of your own, and a note of who has borrowed what.
 - **Keep notes and quotes** tied to a page or chapter, bring in your
   Kindle highlights, and take it all to your notes app as Markdown.
 - **See your stats:** books and pages per year, a calendar of your
@@ -23,8 +24,11 @@ the books you own, what you're reading and what you thought of them.
 - **Visit the reading room:** your library drawn as a pixel-art house to
   decorate, with a little you reading in the armchair.
 - **Make it yours** with 204 themes, forty of which restyle the whole
-  app, moving backgrounds, about 150 fonts, and a switch for every
-  animation, or pick a style from Simple to Everything on.
+  app, or make your own in the theme studio from any colours, a book's
+  cover or a photo, with glass and a background if you like. Wear a
+  whole look (theme, fonts, covers and all) in one go, and save or share
+  your own. Put a photo behind the pages, choose from about 150 fonts,
+  and switch any animation off.
 - **Share with friends** on the same server, if you like: what you're
   reading, a shelf or two, and books to lend each other.
 - **Keep it safe:** download everything as one zip and restore it on any
@@ -46,7 +50,7 @@ page, in [docs/FEATURES.md](docs/FEATURES.md), and every theme in
 [docs/THEMES.md](docs/THEMES.md).
 
 <details>
-<summary>More screenshots: book page, Now reading, stats, year in review, reading room, themes</summary>
+<summary>More screenshots: book page, Now reading, stats, year in review, reading room, themes, theme studio</summary>
 
 **Book page**: details, the rest of the series, shelves, and your own
 reading.
@@ -73,11 +77,16 @@ lamplight.
 
 ![The reading room as a castle in winter, in a dark theme](docs/room-dark.png)
 
-**Themes**: a dark theme, and the theme picker (here on Frost).
+**Themes**: a dark theme, and the palette menu (here on Frost).
 
 ![Library in a dark theme](docs/library-dark.png)
 
-![Theme picker](docs/themes.png)
+![The palette menu: how your theme changes, your looks, search, your own themes, favourites, then every theme by kind](docs/themes.png)
+
+**Theme studio**: a theme of your own, worn by the whole page while you
+make it.
+
+![The theme studio changing a theme of your own: a pink gradient behind glass cards, a preview, and how well it reads](docs/theme-studio.png)
 
 </details>
 
