@@ -363,6 +363,19 @@ search and **More filters** can find them. Library > Book fields.
 - **Edit many books at once** can set the language of every book you
   pick.
 
+### Who recommended it
+
+- A book's form has a **Recommended by** box for whoever pointed you to
+  it: a friend, a podcast, your book club. It suggests the names you've
+  used before and your friends, and "anna" saves as the "Anna" you
+  already have.
+- The book's page shows who recommended it, linked to the rest of their
+  picks.
+- **More filters** finds one person's picks, or every recommended book.
+  You can group the library by recommender too.
+- **Add to my Want to read** on a friend's book names that friend.
+  An older Goodreads export's Recommended By column comes along too.
+
 ### Lending and borrowing
 
 - **Lent out.** Each book's **Lending** card keeps track of who has it
@@ -383,8 +396,8 @@ search and **More filters** can find them. Library > Book fields.
 - **Search, filter, sort and group** the library. Authors sort by
   surname, the way a bookshelf is filed.
 - **More filters** finds books by page count ("up to 300 pages"), the
-  year they came out, when you added them, their language, and your own
-  fields.
+  year they came out, when you added them, their language, who
+  recommended them, and your own fields.
 - **Saved views.** Save the searches and filters you use often, with
   their sort and grouping, and open the library on one if you like.
 - **Quick find.** Press Ctrl+K (⌘K on a Mac), or the magnifier in the top
@@ -514,6 +527,9 @@ Look at all time, this year, the last 12 months or the last 30 days.
   writing) and **Why you stopped**, once you have the data for them.
   Languages counts the books in each language, how many are
   translations and from what, and the translators you read most.
+- **Recommendations** shows who recommended your books, how many of
+  each person's picks you've read, what you rate them, and whose picks
+  you rate highest against everything you rate.
 - **What counts.** Pages > Stats page decides whether pages read
   means whole books or the pages you log, whether books you stop count,
   and how audiobooks count.
@@ -665,7 +681,7 @@ shared with anyone who isn't your friend.
   is in it if they share what they're reading, and their rating and
   review if they share those. **Add to my
   Want to read** puts the book in your library, with its details and
-  cover but none of their reading. If you have it already, you get a link
+  cover but none of their reading, recommended by them. If you have it already, you get a link
   to yours instead.
 - **What friends can see**, on the Friends page, is where you choose what
   you share: what you're reading and your ratings (both on to start),

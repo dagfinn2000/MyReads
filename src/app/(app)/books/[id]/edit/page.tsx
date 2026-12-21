@@ -7,6 +7,7 @@ import { cleanFieldValues } from "@/lib/book-fields";
 import { toDateInputValue } from "@/lib/display";
 import { BookForm } from "@/components/book-form";
 import { knownLanguages } from "@/lib/languages-query";
+import { recommenderSuggestions } from "@/lib/recommended-query";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit book · MyReads" };
@@ -19,7 +20,7 @@ export default async function EditBookPage({
   const { id: userId } = await signedInUser();
   const { id } = await params;
 
-  const [book, seriesRows, languages] = await Promise.all([
+  const [book, seriesRows, languages, recommenders] = await Promise.all([
     prisma.book.findFirst({
       where: { id, userId },
     }),
@@ -31,6 +32,7 @@ export default async function EditBookPage({
       orderBy: { seriesName: "asc" },
     }),
     knownLanguages(userId),
+    recommenderSuggestions(userId),
   ]);
   if (!book) notFound();
   const seriesNames = seriesRows
@@ -53,6 +55,7 @@ export default async function EditBookPage({
         submitLabel="Save changes"
         seriesNames={seriesNames}
         languages={languages}
+        recommenders={recommenders}
         lookup={lookup}
         initial={{
           title: book.title,
@@ -74,6 +77,7 @@ export default async function EditBookPage({
           ownership: book.ownership,
           borrowedFrom: book.borrowedFrom ?? "",
           finishBy: toDateInputValue(book.finishBy, prefs.timeZone),
+          recommendedBy: book.recommendedBy ?? "",
           // Not editable here (the reading card is), but it says whether a
           // finish-by day means anything.
           status: book.status,

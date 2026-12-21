@@ -174,6 +174,7 @@ describe("taking a friend's book", () => {
       currentPage: 272,
       tags: ["private"],
       coverUrl: "/api/covers/abc.jpg",
+      recommendedBy: "Their sister",
     });
     const result = await addFriendBook(bob.username, theirs.id);
     expect(result.existing).toBeUndefined();
@@ -191,6 +192,8 @@ describe("taking a friend's book", () => {
       review: null,
       currentPage: null,
       tags: [],
+      // The friend recommended it, not whoever recommended it to them.
+      recommendedBy: bob.username,
     });
     expect(mine.searchText).toContain("piranesi");
 

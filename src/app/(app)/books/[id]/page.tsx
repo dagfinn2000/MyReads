@@ -52,6 +52,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { equalsIgnoringCase } from "@/lib/utils";
 import { isTranslated, joinNames } from "@/lib/languages";
+import { recommendedHref } from "@/lib/recommended";
 import { fineText } from "@/lib/fine-type";
 
 export const dynamic = "force-dynamic";
@@ -455,6 +456,16 @@ export default async function BookDetailPage({
                     className="underline-offset-4 hover:underline"
                   >
                     {book.language}
+                  </Link>
+                </dd>
+              </div>
+            )}
+            {book.recommendedBy && (
+              <div>
+                <dt className="text-muted-foreground">Recommended by</dt>
+                <dd className="break-words">
+                  <Link href={recommendedHref(book.recommendedBy)} className="underline-offset-4 hover:underline">
+                    {book.recommendedBy}
                   </Link>
                 </dd>
               </div>

@@ -74,6 +74,8 @@ export interface FilterValues {
   language: string;
   /** "yes" for translations, or the language they're translated from. */
   translated: string;
+  /** "yes" for recommended books, or who recommended them. */
+  recommended: string;
   group: string;
   sort: string;
   dir: string;
@@ -104,6 +106,7 @@ const GROUP_OPTIONS = [
   { value: "tag", label: "Group by tag", short: "Tag" },
   { value: "mood", label: "Group by mood", short: "Mood" },
   { value: "language", label: "Group by language", short: "Language" },
+  { value: "recommended", label: "Group by recommender", short: "Recommender" },
   { value: "shelf", label: "Group by shelf", short: "Shelf" },
   { value: "rating", label: "Group by rating", short: "Rating" },
 ];
@@ -246,6 +249,7 @@ export function FilterBar({
   ratingStyle,
   finishedYears,
   languages,
+  recommenders,
 }: {
   values: FilterValues;
   allTags: string[];
@@ -264,6 +268,8 @@ export function FilterBar({
   /** The languages books are read in and translated from, for More
    *  filters (lib/languages.ts). */
   languages?: LibraryLanguages;
+  /** Who the books name as recommending them, A to Z, for More filters. */
+  recommenders?: string[];
 }) {
   const router = useRouter();
   const prefs = usePreferences();
@@ -322,6 +328,7 @@ export function FilterBar({
     if (next.added) params.set("added", next.added);
     if (next.language) params.set("language", next.language);
     if (next.translated) params.set("translated", next.translated);
+    if (next.recommended) params.set("recommended", next.recommended);
     // View params are always explicit in the URL, so the page never has to
     // guess between "reset to default" and "no preference stated" — the
     // account-saved view only fills in on param-less visits (the nav link).
@@ -377,6 +384,7 @@ export function FilterBar({
         added: "",
         language: "",
         translated: "",
+        recommended: "",
       }),
     [go],
   );
@@ -535,6 +543,7 @@ export function FilterBar({
           values={current}
           finishedYears={finishedYears}
           languages={languages}
+          recommenders={recommenders}
           ratingStyle={ratingStyle}
           fields={prefs.customFields}
           onChange={go}

@@ -324,6 +324,29 @@ describe("language filters", () => {
   });
 });
 
+describe("recommended filter", () => {
+  it("keeps who recommended books, or every recommended book", () => {
+    expect(parseFilters({ recommended: "  Anna " }).recommended).toBe("Anna");
+    expect(parseFilters({ recommended: "Yes" }).recommended).toBe("yes");
+    expect(parseFilters({ recommended: "x".repeat(300) }).recommended).toHaveLength(100);
+    expect(parseFilters({}).recommended).toBe("");
+  });
+
+  it("finds one person's picks, or any", () => {
+    expect(where({ recommended: "yes" }).AND).toEqual([{ recommendedBy: { not: null } }]);
+    expect(where({ recommended: "anna" }).AND).toEqual([
+      { recommendedBy: { equals: "anna", mode: "insensitive" } },
+    ]);
+  });
+
+  it("words it as a chip", () => {
+    expect(activeFilterChips(parseFilters({ recommended: "yes" }), String).map((c) => [c.label, c.clear])).toEqual([
+      ["Recommended", { recommended: "" }],
+    ]);
+    expect(activeFilterChips(parseFilters({ recommended: "Anna" }), String)[0].label).toBe("Recommended by Anna");
+  });
+});
+
 describe("isbnFragment", () => {
   it("reads ISBN-like words, hyphens and a lowercase x included", () => {
     expect(isbnFragment("978-0-261")).toBe("9780261");

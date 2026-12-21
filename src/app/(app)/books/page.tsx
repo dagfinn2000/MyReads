@@ -28,6 +28,7 @@ import {
   type SortOptions,
 } from "@/lib/library-sort";
 import { parseFilters } from "@/lib/library-filters";
+import { knownRecommenders } from "@/lib/recommended-query";
 import { resolveBookWhere } from "@/lib/library-where";
 import { naturalDir, parseLibraryView } from "@/lib/library-view";
 import { cardExtras } from "@/lib/card-details";
@@ -93,6 +94,7 @@ const librarySelect = {
   tags: true,
   moods: true,
   language: true,
+  recommendedBy: true,
   // Turned into the card's finish-by badge here (finishSoon).
   finishBy: true,
   // With the rating, the dates and createdAt: its shelf wear
@@ -122,6 +124,7 @@ function toCardBook<B extends LibraryBook & { shelves?: unknown }>({
   tags: _tags,
   moods: _moods,
   language: _language,
+  recommendedBy: _recommendedBy,
   shelves: _shelves,
   fields: _fields,
   finishBy: _finishBy,
@@ -197,6 +200,7 @@ export default async function BooksPage({
     smartShelves,
     jar,
     languageRows,
+    recommenders,
   ] = await Promise.all([
     prisma.book.findMany({ where, select: librarySelect }),
     // Which copies are out: the library's open loans, fetched alongside the
@@ -258,6 +262,8 @@ export default async function BooksPage({
         bool_or(cardinality("translators") > 0) AS translations
       FROM "Book"
       WHERE "userId" = ${userId}`,
+    // Who recommended books, for More filters.
+    knownRecommenders(userId),
   ]);
   const byName = (a: string, b: string) => a.localeCompare(b, "en");
   const languages = {
@@ -495,7 +501,8 @@ export default async function BooksPage({
     !!values.published ||
     !!values.added ||
     !!values.language ||
-    !!values.translated;
+    !!values.translated ||
+    !!values.recommended;
 
   // Shelves of both kinds, by name, for the chip row (which applies the
   // reader's order). Without smart shelves, exactly the database's order.
@@ -646,6 +653,7 @@ export default async function BooksPage({
             ratingStyle={prefs.ratingStyle}
             finishedYears={finishedYears}
             languages={languages}
+            recommenders={recommenders}
           />
         </>
       )}

@@ -44,6 +44,7 @@ interface Prefill {
 export function AddBookClient({
   seriesNames = [],
   languages = [],
+  recommenders = [],
   initialIsbn,
   defaults = {},
   tagImport,
@@ -51,6 +52,8 @@ export function AddBookClient({
   seriesNames?: string[];
   /** The languages the reader's books name, for the form's suggestions. */
   languages?: string[];
+  /** Who recommended the reader's books, and their friends. */
+  recommenders?: string[];
   initialIsbn?: string;
   /** Format, status, ownership and language a new book starts with
    *  (Preferences). */
@@ -181,6 +184,7 @@ export function AddBookClient({
             showStatus
             seriesNames={seriesNames}
             languages={languages}
+            recommenders={recommenders}
             onAdded={handleAdded}
             soundOnSave="added"
             autoFocusTitle={prefill.byHand}
@@ -221,6 +225,7 @@ export function AddBookClient({
               lookup={tagImport}
               seriesNames={seriesNames}
               languages={languages}
+              recommenders={recommenders}
               onAdded={handleAdded}
               soundOnSave="added"
               autoFocusTitle={round > 0}

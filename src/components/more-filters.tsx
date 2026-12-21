@@ -15,6 +15,7 @@ import {
 } from "@/lib/library-filters";
 import type { RatingStyle } from "@/lib/preferences";
 import { TRANSLATED_ANY } from "@/lib/languages";
+import { RECOMMENDED_ANY } from "@/lib/recommended";
 import {
   parseFieldFilter,
   serializeFieldFilter,
@@ -92,6 +93,7 @@ export function MoreFilters({
   values,
   finishedYears,
   languages = { read: [], from: [], translations: false },
+  recommenders = [],
   ratingStyle,
   fields = [],
   onChange,
@@ -109,10 +111,13 @@ export function MoreFilters({
     | "added"
     | "language"
     | "translated"
+    | "recommended"
   >;
   /** Newest first. */
   finishedYears: number[];
   languages?: LibraryLanguages;
+  /** Who the books name as recommending them, A to Z. */
+  recommenders?: string[];
   ratingStyle: RatingStyle;
   /** The reader's own fields (lib/book-fields.ts). */
   fields?: BookField[];
@@ -132,6 +137,7 @@ export function MoreFilters({
     values.added,
     values.language,
     values.translated,
+    values.recommended,
   ].filter(Boolean).length;
   // A language no book has now (from an old link, say) still shows.
   const readIn = values.language && !languages.read.includes(values.language)
@@ -142,6 +148,11 @@ export function MoreFilters({
       ? [...languages.from, values.translated]
       : languages.from;
   const showTranslated = translatedFrom.length > 0 || languages.translations || !!values.translated;
+  // Likewise someone no book names now.
+  const recommendedBy =
+    values.recommended && values.recommended !== RECOMMENDED_ANY && !recommenders.includes(values.recommended)
+      ? [...recommenders, values.recommended]
+      : recommenders;
   const added = values.added || "any";
   // A span no menu offers (from an old link, say) still shows.
   const addedOptions = [
@@ -302,6 +313,29 @@ export function MoreFilters({
                 {translatedFrom.map((l) => (
                   <SelectItem key={l} value={l}>
                     Translated from {l}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {(recommendedBy.length > 0 || !!values.recommended) && (
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${id}-recommended`}>Recommended by</Label>
+            <Select
+              value={values.recommended || "\n"}
+              onValueChange={(v) => onChange({ recommended: v === "\n" ? "" : v })}
+            >
+              <SelectTrigger id={`${id}-recommended`} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={"\n"}>Any book</SelectItem>
+                <SelectItem value={RECOMMENDED_ANY}>Anyone</SelectItem>
+                {recommendedBy.map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {r}
                   </SelectItem>
                 ))}
               </SelectContent>

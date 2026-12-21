@@ -6,6 +6,7 @@ import { parseStopReason } from "@/lib/stop-reasons";
 import { DAY_MS } from "@/lib/dates";
 import { passwordProblem } from "@/lib/password-rules";
 import { LANGUAGE_MAX, peopleList } from "@/lib/languages";
+import { RECOMMENDER_MAX } from "@/lib/recommended";
 
 /**
  * What a stored cover URL may be: a cover kept on this server
@@ -214,6 +215,15 @@ export const bookSchema = z.object({
   /** The day to finish it by, from the box the form has for a borrowed
    *  copy. Left out, it stays as it was; blank clears it. */
   finishBy: finishByField(),
+  /** Who recommended it (lib/recommended.ts). Left out, it stays as it
+   *  was; blank clears it. */
+  recommendedBy: z
+    .string()
+    .trim()
+    .max(RECOMMENDER_MAX, `Keep who recommended it to ${RECOMMENDER_MAX} characters or fewer`)
+    .transform((s) => s || null)
+    .nullable()
+    .optional(),
   openLibraryId: z
     .string()
     .trim()

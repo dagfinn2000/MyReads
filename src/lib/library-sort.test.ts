@@ -639,3 +639,24 @@ describe("group by language", () => {
     ]);
   });
 });
+
+describe("group by who recommended it", () => {
+  it("puts whoever recommended the most first, and books nobody recommended last", () => {
+    const groups = groupBooks(
+      [
+        book({ title: "A", recommendedBy: "Ola" }),
+        book({ title: "B", recommendedBy: "Anna" }),
+        book({ title: "C" }),
+        book({ title: "D", recommendedBy: "Anna" }),
+        book({ title: "E", recommendedBy: "Backlisted" }),
+      ],
+      "recommended",
+    )!;
+    expect(groups.map((g) => [g.title, g.books.map((b) => b.title)])).toEqual([
+      ["Anna", ["B", "D"]],
+      ["Backlisted", ["E"]],
+      ["Ola", ["A"]],
+      ["Found on your own", ["C"]],
+    ]);
+  });
+});

@@ -9,6 +9,7 @@ import { equalsIgnoringCase, searchParam, searchTerms } from "@/lib/utils";
 import { moodList } from "@/lib/moods";
 import { DAY_MS } from "@/lib/dates";
 import { LANGUAGE_MAX, TRANSLATED_ANY } from "@/lib/languages";
+import { RECOMMENDED_ANY, RECOMMENDER_MAX } from "@/lib/recommended";
 
 /**
  * The library view's filter state, as it appears in the URL. Every value is
@@ -62,6 +63,9 @@ export interface LibraryFilters {
   /** "yes" for every translation, or a language's name for the books
    *  translated from it. */
   translated: string;
+  /** "yes" for every recommended book, or who recommended them
+   *  (lib/recommended.ts). */
+  recommended: string;
 }
 
 /** The `owned` param's values. "lent" is not an ownership state at all (a
@@ -182,6 +186,7 @@ export function parseFilters(
   const missing = searchParam(sp.missing);
   const added = searchParam(sp.added);
   const translated = searchParam(sp.translated).trim().slice(0, LANGUAGE_MAX);
+  const recommended = searchParam(sp.recommended).trim().slice(0, RECOMMENDER_MAX);
   return {
     shelf: searchParam(sp.shelf) || "all",
     statusKey: isStatusKey(searchParam(sp.statusKey)) ? searchParam(sp.statusKey) : "",
@@ -210,6 +215,7 @@ export function parseFilters(
         : "",
     language: searchParam(sp.language).trim().slice(0, LANGUAGE_MAX),
     translated: translated.toLowerCase() === TRANSLATED_ANY ? TRANSLATED_ANY : translated,
+    recommended: recommended.toLowerCase() === RECOMMENDED_ANY ? RECOMMENDED_ANY : recommended,
   };
 }
 
@@ -369,6 +375,11 @@ export function buildBookWhere(
     and.push({ OR: [{ translatedFrom: { not: null } }, { translators: { isEmpty: false } }] });
   } else if (filters.translated) {
     and.push({ translatedFrom: equalsIgnoringCase(filters.translated) });
+  }
+  if (filters.recommended === RECOMMENDED_ANY) {
+    and.push({ recommendedBy: { not: null } });
+  } else if (filters.recommended) {
+    and.push({ recommendedBy: equalsIgnoringCase(filters.recommended) });
   }
   if (filters.added) {
     const since = (ctx.now ?? new Date()).getTime() - Number(filters.added) * DAY_MS;
@@ -537,6 +548,13 @@ export function activeFilterChips(
       id: "translated",
       label: filters.translated === TRANSLATED_ANY ? "Translated" : `Translated from ${filters.translated}`,
       clear: { translated: "" },
+    });
+  }
+  if (filters.recommended) {
+    chips.push({
+      id: "recommended",
+      label: filters.recommended === RECOMMENDED_ANY ? "Recommended" : `Recommended by ${filters.recommended}`,
+      clear: { recommended: "" },
     });
   }
   return chips;

@@ -10,6 +10,8 @@ import { canSeeFriendBook } from "@/lib/shelf-sharing";
 import { buildSearchText } from "@/lib/utils";
 import { CATALOGUE_SELECT } from "@/lib/book-copy";
 import { requireUserId } from "@/lib/actions/helpers";
+import { tidyRecommender } from "@/lib/recommended";
+import { knownRecommenders } from "@/lib/recommended-query";
 
 /**
  * Sharing shelves with friends, and taking a friend's book into one's own
@@ -59,7 +61,7 @@ export async function setShelfSharing(
 /**
  * Put a friend's book in the reader's own library, as one they want to
  * read and don't have: its catalogue details only, never the friend's
- * reading, rating or notes. If the reader has it already (by ISBN, or the
+ * reading, rating or notes, and the friend as who recommended it. If the reader has it already (by ISBN, or the
  * same title by the same author), that one is the answer instead.
  */
 export async function addFriendBook(
@@ -88,6 +90,9 @@ export async function addFriendBook(
       userId,
       status: ReadingStatus.WANT_TO_READ,
       ownership: BookOwnership.WISHLIST,
+      // Found on their shelf: theirs is the recommendation, spelt as the
+      // reader already spells them.
+      recommendedBy: tidyRecommender(friend.username, await knownRecommenders(userId)),
       searchText: buildSearchText(book.title, book.authors, book.seriesName),
     },
     select: { id: true },

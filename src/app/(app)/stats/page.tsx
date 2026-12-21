@@ -5,7 +5,7 @@ import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { dayKey, shiftDayKey } from "@/lib/dates";
-import { FORMAT_LABELS, formatDayKey, formatNumber } from "@/lib/display";
+import { FORMAT_LABELS, formatDayKey, formatNumber, formatOneDecimal } from "@/lib/display";
 import { goalPace, splitGoals, yearClock } from "@/lib/goals";
 import {
   goalReadingDays,
@@ -67,8 +67,9 @@ import { Bar, Duration, MoodBar, StatCard } from "@/components/stat-blocks";
 import { InkWatcher } from "@/components/ink-stats";
 import { allMoods, bookMoods, offeredMoods } from "@/lib/moods";
 import { joinNames, languageSummary, usesLanguages } from "@/lib/languages";
+import { recommendationSummary, recommendedHref, usesRecommendations, type Recommender } from "@/lib/recommended";
 import { StatsPeriodNav } from "@/components/stats-period-nav";
-import { Stars } from "@/components/stars";
+import { StarGraphic, Stars } from "@/components/stars";
 import {
   Card,
   CardContent,
@@ -432,6 +433,23 @@ export default async function StatsPage({
   const languageStats = usesLanguage ? languageSummary(breakdownBooks) : null;
   const maxLanguage = languageStats?.languages[0]?.count ?? 0;
 
+  // Who recommended the same books, and how their picks went. Only once
+  // some book says.
+  const usesRecommended = usesRecommendations(books);
+  const recommendationStats = usesRecommended ? recommendationSummary(breakdownBooks) : null;
+  // An average rating in words, in the reader's rating style.
+  const averageWords = (avg: number) =>
+    prefs.ratingStyle === "ten" ? `${formatOneDecimal(avg, prefs)}/10` : `${formatOneDecimal(avg / 2, prefs)} stars`;
+  const picksLine = (r: Recommender) =>
+    [
+      `${fmt(r.books)} ${r.books === 1 ? "pick" : "picks"}`,
+      `${fmt(r.read)} read`,
+      r.toRead > 0 && `${fmt(r.toRead)} to read`,
+      r.stopped > 0 && `${fmt(r.stopped)} put down`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
   // Why books were put down: every book on Did Not Finish now, once there
   // is one.
   const stoppedBooks = books.filter((b) => b.status === ReadingStatus.DNF);
@@ -714,6 +732,75 @@ export default async function StatsPage({
           </CardContent>
         </Card>
       ) : null,
+    recommendations:
+      recommendationStats && !hidden.has("recommendations") && !noBooks ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Recommendations
+              {breakdownNote && (
+                <span className="font-normal text-muted-foreground"> · {breakdownNote}</span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            {recommendationStats.total === 0 ? (
+              <p className="text-sm text-muted-foreground">{nothingRead}</p>
+            ) : recommendationStats.recommended === 0 ? (
+              <p className="text-sm text-muted-foreground">None of these books says who recommended it.</p>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  <Link href={recommendedHref()} className="font-medium text-foreground hover:underline">
+                    {fmt(recommendationStats.recommended)} of {fmt(recommendationStats.total)}
+                  </Link>
+                  {` came recommended (${Math.round((recommendationStats.recommended / recommendationStats.total) * 100)}%), by ${
+                    recommendationStats.recommenders.length === 1
+                      ? "one person"
+                      : `${fmt(recommendationStats.recommenders.length)} people`
+                  }.`}
+                </p>
+                <ul className="grid gap-0.5">
+                  {recommendationStats.recommenders.slice(0, 6).map((r) => (
+                    <li key={r.name}>
+                      <Link
+                        href={recommendedHref(r.name)}
+                        className="-mx-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1 py-1 text-sm hover:bg-muted/60"
+                      >
+                        <span className="truncate font-medium">{r.name}</span>
+                        {ratings && r.averageRating !== null ? (
+                          <span
+                            className="inline-flex items-center gap-1.5 tabular-nums"
+                            title={`Average of ${fmt(r.rated)} ${r.rated === 1 ? "rating" : "ratings"}`}
+                          >
+                            {prefs.ratingStyle === "ten"
+                              ? `${formatOneDecimal(r.averageRating, prefs)}/10`
+                              : formatOneDecimal(r.averageRating / 2, prefs)}
+                            {prefs.ratingStyle !== "ten" && <StarGraphic value={r.averageRating} />}
+                          </span>
+                        ) : (
+                          <span />
+                        )}
+                        <span className="col-span-2 text-xs text-muted-foreground">{picksLine(r)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {ratings && recommendationStats.loved && (
+                  <p className="text-sm text-muted-foreground">
+                    Whose picks you rate highest:{" "}
+                    <span className="font-medium text-foreground">{recommendationStats.loved.name}</span>
+                    {`, ${averageWords(recommendationStats.loved.averageRating!)} on average from ${fmt(recommendationStats.loved.rated)} ratings`}
+                    {recommendationStats.averageRating !== null &&
+                      `, against ${averageWords(recommendationStats.averageRating)} for all you rate`}
+                    .
+                  </p>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      ) : null,
     formats:
       !hidden.has("formats") && !noBooks ? (
         <Card>
@@ -776,6 +863,7 @@ export default async function StatsPage({
       (id) =>
         (id !== "moods" || usesMoods) &&
         (id !== "languages" || usesLanguage) &&
+        (id !== "recommendations" || usesRecommended) &&
         (id !== "ratings" || prefs.ratingStyle !== "off"),
     )
     .map((id) => ({

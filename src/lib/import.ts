@@ -21,7 +21,7 @@ import { customStatusOf } from "@/lib/statuses";
 import { cleanFieldValues } from "@/lib/book-fields";
 import { cleanBookMoods } from "@/lib/moods";
 import { peopleList, tidyLanguage } from "@/lib/languages";
-
+import { tidyRecommender } from "@/lib/recommended";
 import { cleanStickers } from "@/lib/stickers";
 import { fieldColumns } from "@/lib/field-values";
 import { MAX_ENTRY_MINUTES } from "@/lib/reading-time";
@@ -213,6 +213,8 @@ const importedBookSchema = z.object({
   finishBy: dateField,
   /** Additive: who a borrowed copy is from. */
   borrowedFrom: z.string().trim().max(200).nullable().optional().catch(null),
+  /** Additive: who recommended it (lib/recommended.ts). */
+  recommendedBy: z.string().max(500).nullable().optional().catch(null).transform((s) => tidyRecommender(s)),
   /** Additive: why a book was put down (lib/stop-reasons.ts); an unknown
    *  key is dropped. */
   stopReason: z.unknown().optional().transform(parseStopReason),
@@ -769,6 +771,7 @@ export async function importLibrary(
         upNextRank: b.status === ReadingStatus.WANT_TO_READ ? (b.upNextRank ?? null) : null,
         finishBy: keepsFinishBy(b.status) ? (b.finishBy ?? null) : null,
         borrowedFrom: b.borrowedFrom || null,
+        recommendedBy: b.recommendedBy,
         stopReason: b.status === ReadingStatus.DNF ? b.stopReason : null,
         searchText: buildSearchText(b.title, b.authors, b.seriesName),
         ...fieldColumns(cleanFieldValues(b.fields, account.customFields), account.customFields),
