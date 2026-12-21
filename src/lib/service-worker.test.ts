@@ -285,7 +285,7 @@ describe("opening a page", () => {
   it("never keeps forms, sign-in, the offline page or anything that isn't a page", async () => {
     const w = startWorker(BUILD);
     // (Checked one by one: the sign-in page would wipe the others anyway.)
-    for (const path of ["/account", "/account/x", "/login", "/register", "/offline", "/api/export", "/books/new", "/books/check", "/books/abc/edit"]) {
+    for (const path of ["/account", "/account/x", "/login", "/register", "/offline", "/api/export", "/books/new", "/books/check", "/books/abc/edit", "/forgot-password", "/reset-password?token=secret", "/confirm-email?token=secret"]) {
       await open(w, path);
       expect(w.caches.paths(PAGES), path).toEqual([]);
     }

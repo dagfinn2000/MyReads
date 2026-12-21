@@ -13,6 +13,7 @@ import {
 import { createPasskey, passkeyErrorText, usePasskeySupport } from "@/lib/passkey-client";
 import { formatDate } from "@/lib/display";
 import type { Preferences } from "@/lib/preferences";
+import { currentEndpoint } from "@/lib/push-subscription";
 import { reportSaveFailure, saveError, saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -299,7 +300,7 @@ export function SignOutEverywhereElse() {
   async function go() {
     setBusy(true);
     try {
-      await signOutEverywhereElse();
+      await signOutEverywhereElse(await currentEndpoint());
       setDone(true);
       setConfirming(false);
       router.refresh();

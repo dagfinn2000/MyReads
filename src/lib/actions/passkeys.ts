@@ -12,6 +12,7 @@ import { confirmOwner } from "@/lib/password-check";
 import { limitAddress } from "@/lib/ip-address";
 import { clientIp, loginLimiter, passkeyAskLimiter } from "@/lib/rate-limit";
 import { MAX_PASSKEYS, expectedSite, issueChallenge, passkeyName, takeChallenge } from "@/lib/passkeys";
+import { forgetOtherPushDevices } from "@/lib/push-devices";
 import { keepSessionProof } from "@/lib/session-keep";
 import { securityLog } from "@/lib/security-log";
 import { PASSKEY_ALGORITHMS, WebAuthnError, userHandle, verifyRegistration } from "@/lib/webauthn";
@@ -169,8 +170,10 @@ export async function passkeySignInOptions() {
  * Signs out every other browser and phone signed in to this account, and
  * keeps this one signed in: the account's sessions all end (tokenVersion,
  * as a password change does), and this one is moved onto the new version.
+ * Reading reminders stop in the others too, which name the book being read:
+ * `pushEndpoint` is this browser's own push address, the one to keep.
  */
-export async function signOutEverywhereElse(): Promise<{ error?: string }> {
+export async function signOutEverywhereElse(pushEndpoint: string | null = null): Promise<{ error?: string }> {
   const session = await authOrUnavailable();
   const userId = session?.user?.id;
   if (!userId) throw new Error("Not authenticated");
@@ -179,6 +182,7 @@ export async function signOutEverywhereElse(): Promise<{ error?: string }> {
     data: { tokenVersion: { increment: 1 } },
     select: { tokenVersion: true },
   });
+  await forgetOtherPushDevices(userId, pushEndpoint);
   securityLog("signed-out-elsewhere", { userId, ip: await actionIp() });
   const proof = keepSessionProof(userId, tokenVersion);
   // Without AUTH_SECRET there's no proof to make: this one goes too.

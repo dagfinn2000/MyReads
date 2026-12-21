@@ -25,8 +25,16 @@ vi.mock("next/headers", () => ({
 const { addPushDevice, reminderKey, removePushDevice, sendTestReminder } = await import(
   "@/lib/actions/reminders"
 );
+const { signOutHere } = await import("@/lib/actions/account");
 const { sendDueReminders, vapidKeys } = await import("@/lib/reminders-run");
 const { POST: renew } = await import("@/app/api/push/renew/route");
+
+/** Signing out of a browser whose push address is this. */
+async function signOutFrom(pushEndpoint: string | null) {
+  const form = new FormData();
+  if (pushEndpoint !== null) form.set("pushEndpoint", pushEndpoint);
+  await signOutHere(form);
+}
 
 /** A browser's subscription, as PushSubscription.toJSON() gives it. A
  *  literal public address, so the network guard needs no DNS. */
@@ -132,6 +140,47 @@ describe("turning reminders on in a browser", () => {
     expect(res.status).toBe(200);
     const devices = await prisma.pushDevice.findMany({ where: { userId } });
     expect(devices.map((d) => [d.endpoint, d.auth])).toEqual([[after.endpoint, after.keys.auth]]);
+  });
+
+  it("doesn't turn reminders on for someone else signed in to the browser since", async () => {
+    // Ann turned them on and her session ran out; Bob signed in, and then
+    // the push service moved the browser to a new address.
+    const before = subscription();
+    await addPushDevice(before);
+    const bob = await makeUser();
+    currentUserId = bob;
+    for (const oldEndpoint of [before.endpoint, null]) {
+      const res = await renew(
+        new Request("http://localhost/api/push/renew", {
+          method: "POST",
+          headers: { "content-type": "application/json", "user-agent": userAgent },
+          body: JSON.stringify({ oldEndpoint, subscription: subscription() }),
+        }),
+      );
+      expect(res.status).toBe(200);
+    }
+    expect(await prisma.pushDevice.count({ where: { userId: bob } })).toBe(0);
+    expect(await prisma.pushDevice.count({ where: { userId } })).toBe(1);
+  });
+
+  it("stops reminders to a browser that's signed out of, and only to that one", async () => {
+    const here = subscription();
+    const phone = subscription();
+    await addPushDevice(here);
+    await addPushDevice(phone);
+    const other = await makeUser();
+    const theirs = subscription();
+    currentUserId = other;
+    await addPushDevice(theirs);
+    currentUserId = userId;
+    const endpoints = async () =>
+      (await prisma.pushDevice.findMany({ where: { userId: { in: [userId, other] } } })).map((d) => d.endpoint).sort();
+
+    // Another reader's address, or none, stops nothing.
+    for (const pushEndpoint of [theirs.endpoint, "", null]) await signOutFrom(pushEndpoint);
+    expect(await endpoints()).toEqual([here.endpoint, phone.endpoint, theirs.endpoint].sort());
+    await signOutFrom(here.endpoint);
+    expect(await endpoints()).toEqual([phone.endpoint, theirs.endpoint].sort());
   });
 
   it("stops reading a body that runs past its limit", async () => {

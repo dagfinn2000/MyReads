@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped } from "@/lib/capped-read";
-import { savePushDevice } from "@/lib/push-devices";
+import { renewPushDevice } from "@/lib/push-devices";
 import { remindersEnabled } from "@/lib/reminders";
 
 /**
@@ -10,7 +10,7 @@ import { remindersEnabled } from "@/lib/reminders";
  * when the browser's push service moves its subscription to a new address,
  * so reminders keep coming without a visit to Preferences. The body is
  * `{ oldEndpoint, subscription }`; the row for the old address is moved to
- * the new one.
+ * the new one, when it's this account's.
  */
 export async function POST(req: Request) {
   const session = await auth();
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Not JSON" }, { status: 400 });
   }
   const old = typeof body.oldEndpoint === "string" ? body.oldEndpoint : null;
-  const res = await savePushDevice(session.user.id, body.subscription, req.headers.get("user-agent"), old);
+  const res = await renewPushDevice(session.user.id, body.subscription, req.headers.get("user-agent"), old);
   return res.error
     ? NextResponse.json({ error: res.error }, { status: 400 })
     : NextResponse.json({ ok: true });

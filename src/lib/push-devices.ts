@@ -11,13 +11,16 @@ import { fromBase64Url, toBase64Url } from "@/lib/web-push";
  * hands it a new address (api/push/renew).
  */
 
+/** The longest push address kept. */
+const MAX_ENDPOINT = 2000;
+
 const base64Url = z.string().max(200).regex(/^[A-Za-z0-9_-]+={0,2}$/);
 
 /** What PushSubscription.toJSON() gives, as far as sending needs it. */
 const subscriptionSchema = z.object({
   endpoint: z
     .string()
-    .max(2000)
+    .max(MAX_ENDPOINT)
     .refine((s) => URL.canParse(s) && new URL(s).protocol === "https:"),
   keys: z.object({ p256dh: base64Url, auth: base64Url }),
 });
@@ -66,4 +69,38 @@ export async function savePushDevice(
     update: { userId, label, ...keys },
   });
   return {};
+}
+
+/**
+ * Moves a browser that already takes `userId`'s reminders to the new
+ * address its push service gave it. Only ever one that's on the account's
+ * list: the browser may have another reader signed in by now, who never
+ * asked for reminders there. A browser that can't say what its old address
+ * was is taken to be one of the account's when it has any.
+ */
+export async function renewPushDevice(
+  userId: string,
+  raw: unknown,
+  userAgent: string | null,
+  oldEndpoint: string | null,
+): Promise<{ error?: string }> {
+  const ours = await prisma.pushDevice.count({
+    where: { userId, ...(oldEndpoint ? { endpoint: oldEndpoint } : {}) },
+  });
+  if (!ours) return {};
+  return savePushDevice(userId, raw, userAgent, oldEndpoint);
+}
+
+/** Stops `userId`'s reminders to one browser, by its push address, as it
+ *  signs out. */
+export async function forgetPushDevice(userId: string, endpoint: unknown): Promise<void> {
+  if (typeof endpoint !== "string" || !endpoint || endpoint.length > MAX_ENDPOINT) return;
+  await prisma.pushDevice.deleteMany({ where: { userId, endpoint } });
+}
+
+/** Stops `userId`'s reminders to every browser but the one at `endpoint`
+ *  (null when this one takes none), as the others are signed out. */
+export async function forgetOtherPushDevices(userId: string, endpoint: unknown): Promise<void> {
+  const keep = typeof endpoint === "string" && endpoint.length <= MAX_ENDPOINT ? endpoint : "";
+  await prisma.pushDevice.deleteMany({ where: { userId, endpoint: { not: keep } } });
 }

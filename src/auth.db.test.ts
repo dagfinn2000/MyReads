@@ -471,6 +471,22 @@ describe("signing out everywhere else", () => {
     expect(await stillSignedIn(someoneElse)).toBe(true);
   });
 
+  it("stops reading reminders in the others, and keeps this browser's", async () => {
+    const device = (owner: string, endpoint: string) => ({ userId: owner, endpoint, p256dh: "x", auth: "x", label: "x" });
+    const at = (name: string) => `https://push.example/${userId}/${name}`;
+    await prisma.pushDevice.createMany({
+      data: [device(userId, at("here")), device(userId, at("lost-phone")), device(otherId, at("theirs"))],
+    });
+    const left = async () =>
+      (await prisma.pushDevice.findMany({ where: { userId: { in: [userId, otherId] } } })).map((d) => d.endpoint).sort();
+    state.token = await sessionFor(userId);
+    await signOutEverywhereElse(at("here"));
+    expect(await left()).toEqual([at("here"), at("theirs")]);
+    // From a browser that takes none.
+    await signOutEverywhereElse(null);
+    expect(await left()).toEqual([at("theirs")]);
+  });
+
   it("signs this one out too when the server has no secret to vouch for it", async () => {
     delete process.env.AUTH_SECRET;
     state.token = await sessionFor(userId);

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { BookOpen, HardDriveDownload, LogOut, UserRound, UsersRound } from "lucide-react";
-import { signOut } from "@/auth";
 import { getPreferences, getSession } from "@/lib/current-user";
 import { friendsBadge } from "@/lib/friends";
 import { NAV_LINKS, ROOMY_NAV_LINKS, topBarLinks } from "@/lib/nav";
@@ -9,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { NAV_ICONS } from "@/components/nav-icons";
 import { NavLink } from "@/components/nav-link";
 import { QuickFindButton } from "@/components/quick-find";
+import { SignOutForm } from "@/components/sign-out-form";
 import { SyncStatus } from "@/components/sync-status";
 import { ThemePicker } from "@/components/theme-picker";
 
@@ -163,17 +163,12 @@ export async function Nav() {
               </span>
             </Link>
           </Button>
-          <form
-            action={async () => {
-              "use server";
-              await signOut({ redirectTo: "/login" });
-            }}
-          >
+          <SignOutForm>
             <Button type="submit" variant="ghost" size="sm" title="Sign out">
               <LogOut data-slot="icon" />
               <span className="sr-only">Sign out</span>
             </Button>
-          </form>
+          </SignOutForm>
         </div>
       </div>
     </header>
