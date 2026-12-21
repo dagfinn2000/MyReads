@@ -30,6 +30,8 @@ interface BookCopy {
   loans: Record<string, unknown>[];
   quotes: Record<string, unknown>[];
   notes: Record<string, unknown>[];
+  /** Who's who. Entries binned before it existed have none. */
+  characters?: Record<string, unknown>[];
   /** For a copy a friend lent the reader: that loan, whose link to the
    *  copy goes while it's here. */
   lentToMe?: string;
@@ -42,6 +44,7 @@ const COPY_INCLUDE = {
   loans: true,
   quotes: true,
   notes: true,
+  characters: true,
   lentToMe: { select: { id: true } },
 } satisfies Prisma.BookInclude;
 
@@ -53,7 +56,7 @@ function plain<T>(value: T): Record<string, unknown> {
 }
 
 function copyOf(b: BookWithRows): BookCopy {
-  const { shelves, reads, progress, loans, quotes, notes, lentToMe, ...book } = b;
+  const { shelves, reads, progress, loans, quotes, notes, characters, lentToMe, ...book } = b;
   return {
     v: 1,
     book: plain(book),
@@ -63,6 +66,7 @@ function copyOf(b: BookWithRows): BookCopy {
     loans: loans.map(plain),
     quotes: quotes.map(plain),
     notes: notes.map(plain),
+    characters: characters.map(plain),
     ...(lentToMe ? { lentToMe: lentToMe.id } : {}),
   };
 }
@@ -201,6 +205,9 @@ export async function restoreBooks(userId: string, ids: readonly string[]): Prom
             },
             quotes: { createMany: { data: rows(copy.quotes, Prisma.QuoteScalarFieldEnum) as never } },
             notes: { createMany: { data: rows(copy.notes, Prisma.BookNoteScalarFieldEnum) as never } },
+            characters: {
+              createMany: { data: rows(copy.characters, Prisma.BookCharacterScalarFieldEnum) as never },
+            },
           },
         });
         if (copy.lentToMe) await relinkFriendsLoan(tx, userId, entry.id, copy.lentToMe);

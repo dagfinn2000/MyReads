@@ -22,6 +22,7 @@ import { cleanFieldValues } from "@/lib/book-fields";
 import { cleanBookMoods } from "@/lib/moods";
 import { peopleList, tidyLanguage } from "@/lib/languages";
 import { tidyRecommender } from "@/lib/recommended";
+import { CHARACTER_NAME_MAX, CHARACTER_NOTE_MAX, CHARACTERS_PER_BOOK } from "@/lib/whos-who";
 import { cleanStickers } from "@/lib/stickers";
 import { fieldColumns } from "@/lib/field-values";
 import { MAX_ENTRY_MINUTES } from "@/lib/reading-time";
@@ -115,6 +116,14 @@ const importedNoteSchema = z.object({
   chapter: importedChapter,
   createdAt: dateField,
   updatedAt: dateField,
+});
+
+/** Who's who on a book (lib/whos-who.ts): additive too. */
+const importedCharacterSchema = z.object({
+  name: z.string().trim().min(1).max(CHARACTER_NAME_MAX),
+  note: z.string().trim().max(CHARACTER_NOTE_MAX).nullable().optional().catch(null),
+  page: z.number().int().min(0).max(100000).nullable().optional().catch(null),
+  createdAt: dateField,
 });
 
 /** Past reads are additive too (exports without them parse to []). */
@@ -231,6 +240,16 @@ const importedBookSchema = z.object({
     .transform((notes) =>
       notes.flatMap((note) => {
         const parsed = importedNoteSchema.safeParse(note);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    ),
+  /** Additive, and one by one like notes. */
+  characters: z
+    .array(z.unknown())
+    .catch([])
+    .transform((people) =>
+      people.slice(0, CHARACTERS_PER_BOOK).flatMap((person) => {
+        const parsed = importedCharacterSchema.safeParse(person);
         return parsed.success ? [parsed.data] : [];
       }),
     ),
@@ -802,6 +821,14 @@ export async function importLibrary(
             chapter: n.chapter,
             ...(n.createdAt && { createdAt: n.createdAt }),
             ...(n.updatedAt && { updatedAt: n.updatedAt }),
+          })),
+        },
+        characters: {
+          create: b.characters.map((c) => ({
+            name: c.name,
+            note: c.note || null,
+            page: c.page || null,
+            ...(c.createdAt && { createdAt: c.createdAt }),
           })),
         },
         reads: {

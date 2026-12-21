@@ -93,6 +93,7 @@ describe("Recently deleted", () => {
     await prisma.loan.create({ data: { bookId: book.id, borrower: "Sam" } });
     await prisma.quote.create({ data: { bookId: book.id, text: "The Beauty of the House", page: 5 } });
     await prisma.bookNote.create({ data: { bookId: book.id, text: "Who is the Other?", chapter: "1" } });
+    await prisma.bookCharacter.create({ data: { bookId: book.id, name: "The Other", note: "a scholar", page: 9 } });
 
     expect(await binBooks(userId, [book.id])).toBe(1);
     expect(await prisma.book.findUnique({ where: { id: book.id } })).toBeNull();
@@ -102,7 +103,7 @@ describe("Recently deleted", () => {
 
     const back = await prisma.book.findUniqueOrThrow({
       where: { id: book.id },
-      include: { shelves: true, reads: true, progress: true, loans: true, quotes: true, notes: true },
+      include: { shelves: true, reads: true, progress: true, loans: true, quotes: true, notes: true, characters: true },
     });
     expect(back).toMatchObject({
       userId,
@@ -121,6 +122,7 @@ describe("Recently deleted", () => {
     expect(back.loans).toMatchObject([{ borrower: "Sam", returnedAt: null }]);
     expect(back.quotes).toMatchObject([{ text: "The Beauty of the House", page: 5 }]);
     expect(back.notes).toMatchObject([{ text: "Who is the Other?", chapter: "1" }]);
+    expect(back.characters).toMatchObject([{ name: "The Other", note: "a scholar", page: 9 }]);
     expect(await prisma.deletedBook.count({ where: { id: book.id } })).toBe(0);
   });
 

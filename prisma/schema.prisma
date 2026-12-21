@@ -548,6 +548,8 @@ model Book {
 
   quotes         Quote[]
   notes          BookNote[]
+  /// Who's who: the people in the book, as the reader notes them.
+  characters     BookCharacter[]
   reads          Read[]
   progress       ProgressEntry[]
   loans          Loan[]          @relation("LoanBook")
@@ -722,6 +724,26 @@ model BookNote {
   page    Int?
   /// As on a quote: freeform, null = not said.
   chapter String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookId])
+}
+
+/// Someone in a book, for its Who's who card (lib/whos-who.ts): a
+/// character in a novel, a real person in a biography. `page` is where the
+/// reader met them, so while they read, people further on stay hidden.
+model BookCharacter {
+  id     String @id @default(cuid())
+  bookId String
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  name String
+  /// Who they are ("Kvothe's teacher"). Null = not said.
+  note String?
+  /// The page they first come in on. Null = not said: always shown.
+  page Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

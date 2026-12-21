@@ -297,6 +297,13 @@ earlier years, and a quote you saved on it.
   computer and pick `My Clippings.txt` from its documents folder. You
   check which of your books each Kindle book's highlights go into before
   anything is saved. Importing the same file again only adds new ones.
+- **Who's who.** Each book's page has a **Who's who** card for the
+  people in it: their name, who they are, and the page they come in on.
+  The page you're on fills itself in. On a first read, anyone further on
+  than your page stays hidden until you get there, so the list never
+  gives away who turns up later; **Show anyway** shows them. In a series,
+  the people from the books before are a fold away, each book's own
+  hidden ones still hidden.
 
 ## The library
 

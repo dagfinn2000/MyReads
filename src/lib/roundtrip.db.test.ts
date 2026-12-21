@@ -100,6 +100,12 @@ describe("export -> import round trip", () => {
             { text: "Reread the epigraphs.", createdAt: new Date("2026-01-20T21:00:00.000Z") },
           ],
         },
+        characters: {
+          create: [
+            { name: "Vin", note: "street urchin", page: 1, createdAt: new Date("2026-01-02T00:00:00.000Z") },
+            { name: "Kelsier", createdAt: new Date("2026-01-03T00:00:00.000Z") },
+          ],
+        },
         reads: {
           create: [
             { dateFinished: new Date("2019-06-01T00:00:00.000Z"), rating: 8, note: "Read aloud" },
@@ -152,6 +158,7 @@ describe("export -> import round trip", () => {
         shelves: true,
         quotes: true,
         notes: { orderBy: { createdAt: "asc" } },
+        characters: { orderBy: { createdAt: "asc" } },
         reads: true,
         progress: true,
         loans: true,
@@ -190,6 +197,11 @@ describe("export -> import round trip", () => {
     expect(restored.quotes[0].text).toBe("There's always another secret.");
     expect(restored.quotes[0].page).toBe(500);
     expect(restored.quotes[0].chapter).toBe("38");
+    // Who's who, in the order noted.
+    expect(restored.characters.map((c) => [c.name, c.note, c.page])).toEqual([
+      ["Vin", "street urchin", 1],
+      ["Kelsier", null, null],
+    ]);
     // Notes, with where they are in the book and when they were written.
     expect(
       restored.notes.map((n) => [n.text, n.page, n.chapter, n.createdAt.toISOString(), n.updatedAt.toISOString()]),
