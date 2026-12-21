@@ -12,15 +12,19 @@ the books you own, what you're reading and what you thought of them.
   your whole library over from Goodreads or StoryGraph.
 - **Track your reading:** the page you're on, your pace, a reading
   timer, a daily goal and reminders, on a home page of cards you arrange.
-  Logging works offline too.
+  See when you'll finish each book on your list, with the days books are
+  due in your calendar app. Logging works offline too.
 - **Organise your library** with shelves (each with an emoji and a
   colour, if you like), smart shelves that fill themselves, tags, series,
-  moods, fields of your own, and a note of who has borrowed what.
-- **Keep notes and quotes** tied to a page or chapter, bring in your
-  Kindle highlights, and take it all to your notes app as Markdown.
+  moods, languages and translators, who recommended what, fields of your
+  own, and a note of who has borrowed what.
+- **Keep notes and quotes** tied to a page or chapter, a spoiler-free
+  list of who's who, and the words you look up, to practise as
+  flashcards. Bring in your Kindle highlights, and take it all to your
+  notes app as Markdown.
 - **See your stats:** books and pages per year, a calendar of your
-  reading days and streaks, goals and challenges, and a year in review
-  that plays like a story.
+  reading days and streaks, goals, challenges and a reading bingo card,
+  and a year in review that plays like a story.
 - **Visit the reading room:** your library drawn as a pixel-art house to
   decorate, with a little you reading in the armchair.
 - **Make it yours** with 204 themes, forty of which restyle the whole

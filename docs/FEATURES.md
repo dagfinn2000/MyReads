@@ -38,8 +38,8 @@ changes which links it shows and in what order.
 | **Now reading** | The books you're reading: log your page, time your reading, see your daily goal and what's up next, on cards you arrange |
 | **Add book** | Search the catalogues, scan a barcode, type a book in, or import from Goodreads or StoryGraph |
 | **Check** | "Do I own this?": scan a barcode in a shop to see if the book is already yours |
-| **Quotes** | Every quote you've saved, and Kindle import |
-| **Stats** | Your reading in numbers and charts, goals, and a year in review for every year |
+| **Quotes** | Every quote you've saved, the words you've looked up, and Kindle import |
+| **Stats** | Your reading in numbers and charts, goals, reading bingo, and a year in review for every year |
 | **Room** | The reading room: your library drawn as a pixel-art house |
 | **Series** | Every series you have and how far you are (off by default) |
 | **Authors** | Every author in your library (off by default) |
@@ -261,7 +261,8 @@ is already in your library.
 - **In your calendar** makes a private link for Apple Calendar, Google
   Calendar, Outlook or any calendar app. It holds your Finish by days, the
   days borrowed books go back, the days books you lent are due back, and,
-  if you like, the plan. It's shown once; make a new one if it gets out.
+  if you like, the plan. The link is shown once. If someone else gets
+  hold of it, **Make a new link** and the old one stops working.
 
 ### On this day
 
@@ -317,8 +318,7 @@ earlier years, and a quote you saved on it.
   The page you're on fills itself in. On a first read, anyone further on
   than your page stays hidden until you get there, so the list never
   gives away who turns up later; **Show anyway** shows them. In a series,
-  the people from the books before are a fold away, each book's own
-  hidden ones still hidden.
+  the people from the earlier books are a fold away.
 - **Words.** The **Words** card on a book's page keeps the words you look
   up, or love, with what they mean and their page. **Quotes > Words**
   lists every book's A to Z with a search, and **Practise** turns them
@@ -720,10 +720,10 @@ shared with anyone who isn't your friend.
   if they share that, and their years in books if they share those.
 - **A friend's book** opens on a page of its own, with where your friend
   is in it if they share what they're reading, and their rating and
-  review if they share those. **Add to my
-  Want to read** puts the book in your library, with its details and
-  cover but none of their reading, recommended by them. If you have it already, you get a link
-  to yours instead.
+  review if they share those. **Add to my Want to read** puts the book
+  in your library, with its details and cover and your friend as who
+  recommended it, but none of their reading. If you have it already, you
+  get a link to yours instead.
 - **What friends can see**, on the Friends page, is where you choose what
   you share: what you're reading and your ratings (both on to start),
   your whole library, your reviews and your year in review (all off to
