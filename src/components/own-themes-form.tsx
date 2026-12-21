@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, Copy, Moon, Pencil, Plus, Sun, SunMoon } from "lucide-react";
+import { Download, FileUp, Moon, Pencil, Plus, Sun, SunMoon } from "lucide-react";
 import {
   MAX_OWN_THEMES,
   cleanThemeLook,
@@ -10,16 +10,18 @@ import {
   newOwnThemeId,
   ownThemeMode,
   ownThemeRefs,
-  themeShareCode,
   twinName,
   twinTheme,
   type OwnTheme,
   type OwnThemeLook,
 } from "@/lib/own-themes";
+import { ADD_THEME_PARAM, type SharedTheme } from "@/lib/theme-sharing";
 import { parseThemeSetting, repairThemeSetting, themeSettingIds } from "@/lib/themes";
 import { chooseTheme, chosenThemeValue, showOwnThemesNow, showPageTheme, storeThemeSetting } from "@/lib/theme-choice";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ColourStrip, ThemeStudio, type ReaderWins } from "@/components/theme-studio";
+import { ThemeImport, ThemeShareMenu, saveThemesFile } from "@/components/theme-import";
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -32,9 +34,11 @@ function subscribe(onChange: () => void) {
 
 /**
  * Your own themes (Look > Theme): the themes made in the theme studio,
- * each to wear, change, share as a code, give a twin for the other mode,
- * or delete; and the studio itself, opened here or from the palette
- * menu's + (which comes here with ?studio=new).
+ * each to wear, change, share (a code, a link or a file), give a twin for
+ * the other mode, or delete; the studio itself, opened here or from the
+ * palette menu's + (which comes here with ?studio=new); and adding themes
+ * someone shared, from codes, links and files (a link comes here with
+ * ?add-theme=<code>), or saving them all to a file.
  */
 export function OwnThemesForm({
   themes,
@@ -50,28 +54,42 @@ export function OwnThemesForm({
 }) {
   const chosen = useSyncExternalStore(subscribe, chosenThemeValue, () => "");
   const [editing, setEditing] = useState<OwnTheme | "new" | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
+  /** What a new theme in the studio starts from: one someone shared. */
+  const [startFrom, setStartFrom] = useState<SharedTheme | null>(null);
+  /** Add from a code or file, open: with the code a link brought, and
+   *  files dropped on this section. */
+  const [importing, setImporting] = useState<{ start: string; dropped: File[] | null; key: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
   const makeRef = useRef<HTMLButtonElement>(null);
-  const [saved, setSaved] = useState<{ id: string; twinOf?: string } | null>(null);
-  const asked = useSearchParams().get("studio");
+  const [saved, setSaved] = useState<{ id: string; twinOf?: string } | { added: string[] } | null>(null);
+  const params = useSearchParams();
+  const asked = params.get("studio");
+  const linked = params.get(ADD_THEME_PARAM);
 
-  // The palette menu's + opens the studio here.
+  // The palette menu's + opens the studio here; a theme's link opens
+  // Add from a code or file with its code.
   useEffect(() => {
-    if (asked !== "new") return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- opened once, from the address
-    setEditing("new");
-    // Taken off the address, so a reload doesn't open the studio again. A
-    // moment later: on the first load this runs before Next's router has
-    // taken over history.replaceState, and a change it didn't see would be
-    // put back the next time it drew the page (after a save, say).
+    if (asked !== "new" && !linked) return;
+    if (linked) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- opened once, from the address
+      setImporting({ start: linked, dropped: null, key: Date.now() });
+    } else {
+      setStartFrom(null);
+      setEditing("new");
+    }
+    // Taken off the address, so a reload doesn't open it again. A moment
+    // later: on the first load this runs before Next's router has taken
+    // over history.replaceState, and a change it didn't see would be put
+    // back the next time it drew the page (after a save, say).
     const timer = setTimeout(() => {
       const url = new URL(location.href);
       url.searchParams.delete("studio");
+      url.searchParams.delete(ADD_THEME_PARAM);
       history.replaceState(null, "", url);
     }, 0);
     return () => clearTimeout(timer);
-  }, [asked]);
+  }, [asked, linked]);
 
   const full = themes.length >= MAX_OWN_THEMES;
 
@@ -141,24 +159,44 @@ export function OwnThemesForm({
     showPageTheme();
   }
 
-  async function copy(theme: OwnTheme) {
-    try {
-      await navigator.clipboard.writeText(themeShareCode(theme));
-      setCopied(theme.id);
-      setTimeout(() => setCopied((c) => (c === theme.id ? null : c)), 2500);
-    } catch {
-      // No clipboard (an http page): nothing to say it was copied.
-    }
+  function openImport(dropped: File[] | null = null) {
+    setSaved(null);
+    setImporting((was) => ({ start: was?.start ?? "", dropped, key: Date.now() }));
+  }
+
+  function added(next: OwnTheme[], fresh: OwnTheme[]) {
+    store(next);
+    setImporting(null);
+    setSaved({ added: fresh.map((t) => t.id) });
   }
 
   const refs = ownThemeRefs(themes);
   const setting = parseThemeSetting(chosen, refs);
   const inUse = (id: string) => (setting ? themeSettingIds(setting).includes(id) : false);
-  const savedTheme = saved ? themes.find((t) => t.id === saved.id) : null;
-  const twinSource = saved?.twinOf ? themes.find((t) => t.id === saved.twinOf) : null;
+  const savedTheme = saved && "id" in saved ? themes.find((t) => t.id === saved.id) : null;
+  const twinSource = saved && "twinOf" in saved && saved.twinOf ? themes.find((t) => t.id === saved.twinOf) : null;
+  const addedThemes = saved && "added" in saved ? themes.filter((t) => saved.added.includes(t.id)) : [];
 
   return (
-    <div id="own-themes" className="grid scroll-mt-20 gap-3">
+    <div
+      id="own-themes"
+      className={cn("grid scroll-mt-20 gap-3 rounded-xl transition-shadow", dragging && "ring-2 ring-primary ring-offset-4 ring-offset-background")}
+      // Theme files dropped anywhere here open Add from a code or file.
+      onDragOver={(e) => {
+        if (editing || importing || ![...e.dataTransfer.types].includes("Files")) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+      }}
+      onDrop={(e) => {
+        if (editing || importing || !e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setDragging(false);
+        openImport([...e.dataTransfer.files]);
+      }}
+    >
       <div>
         <p className="text-sm font-medium">Your own themes</p>
         <p className="text-xs text-muted-foreground">
@@ -202,16 +240,7 @@ export function OwnThemesForm({
                     <Button type="button" variant="ghost" size="icon-xs" title="Change" aria-label={`Change ${t.name}`} onClick={() => setEditing(t)}>
                       <Pencil />
                     </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      title={copied === t.id ? "Copied" : "Copy a code to share it"}
-                      aria-label={copied === t.id ? `Copied ${t.name}’s code` : `Copy a code to share ${t.name}`}
-                      onClick={() => copy(t)}
-                    >
-                      {copied === t.id ? <Check /> : <Copy />}
-                    </Button>
+                    <ThemeShareMenu theme={t} />
                     <Button
                       type="button"
                       variant="ghost"
@@ -243,6 +272,26 @@ export function OwnThemesForm({
         </ul>
       )}
 
+      {addedThemes.length > 0 && !editing && !importing && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/60 px-2.5 py-2 text-xs">
+          <span>
+            {addedThemes.length === 1
+              ? `Added ${addedThemes[0].name}. It’s in the palette menu under Your own.`
+              : `Added ${addedThemes.length} themes. They’re in the palette menu under Your own.`}
+          </span>
+          {addedThemes.length === 1 && !inUse(addedThemes[0].id) && (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() => chooseTheme(addedThemes[0].id, ownThemeMode(addedThemes[0]), refs)}
+            >
+              Use it
+            </Button>
+          )}
+        </div>
+      )}
+
       {savedTheme && !editing && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/60 px-2.5 py-2 text-xs">
           {twinSource ? (
@@ -269,24 +318,66 @@ export function OwnThemesForm({
         </div>
       )}
 
-      {editing ? (
+      {editing && (
         <ThemeStudio
           key={editing === "new" ? "new" : editing.id}
           initial={editing === "new" ? null : editing}
+          start={editing === "new" ? startFrom : null}
           readerWins={readerWins}
           onSave={save}
           onClose={() => setEditing(null)}
           onDelete={editing === "new" ? undefined : () => remove(editing)}
         />
-      ) : (
+      )}
+
+      {/* Kept while the studio changes one of its themes first, so the
+          rest are still there after. */}
+      {importing && (
+        <div hidden={!!editing} className="grid">
+          <ThemeImport
+            key={importing.key}
+            themes={themes}
+            start={importing.start}
+            dropped={importing.dropped}
+            onAdd={added}
+            onChangeFirst={(theme) => {
+              setStartFrom(theme);
+              setEditing("new");
+            }}
+            onClose={() => setImporting(null)}
+          />
+        </div>
+      )}
+
+      {!editing && !importing && (
         <div className="flex flex-wrap items-center gap-2">
-          <Button ref={makeRef} type="button" variant="outline" size="sm" disabled={full} onClick={() => setEditing("new")}>
+          <Button
+            ref={makeRef}
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={full}
+            onClick={() => {
+              setStartFrom(null);
+              setEditing("new");
+            }}
+          >
             <Plus />
             Make a theme
           </Button>
+          <Button type="button" variant="outline" size="sm" disabled={full} onClick={() => openImport()}>
+            <FileUp />
+            Add from a code or file
+          </Button>
+          {themes.length > 1 && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => saveThemesFile(themes)}>
+              <Download />
+              Save all to a file
+            </Button>
+          )}
           {full && (
             <p className="text-xs text-muted-foreground">
-              That’s {MAX_OWN_THEMES}, the most there can be. Delete one to make another.
+              That’s {MAX_OWN_THEMES}, the most there can be. Delete one to make or add another.
             </p>
           )}
         </div>

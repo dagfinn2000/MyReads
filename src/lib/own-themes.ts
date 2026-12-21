@@ -1027,62 +1027,6 @@ export function randomTheme(mode: OwnThemeMode, random: () => number = Math.rand
   return { ...colours, name };
 }
 
-/* ── Sharing ────────────────────────────────────────────────────────────── */
-
-/** A theme of four colours only: its name and the colours. */
-export const SHARE_PREFIX = "MYREADS-THEME-1:";
-/** A theme with more than four colours: everything it is. */
-export const SHARE_PREFIX_MORE = "MYREADS-THEME-2:";
-
-function toBase64Url(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function fromBase64Url(code: string): string {
-  const binary = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
-  return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
-}
-
-/** A code for a theme that someone else can paste into their own studio:
- *  its name and four colours, short, when that's all it is; its name and
- *  everything else it brings when it brings more. */
-export function themeShareCode(t: OwnThemeLook & { name: string }): string {
-  if (!hasMore(t)) {
-    const colours = [t.page, t.card, t.text, t.accent].map((c) => c.slice(1)).join("");
-    return SHARE_PREFIX + toBase64Url(JSON.stringify([cleanThemeName(t.name), colours]));
-  }
-  const look = cleanThemeLook(t)!;
-  return SHARE_PREFIX_MORE + toBase64Url(JSON.stringify({ name: cleanThemeName(t.name), ...look }));
-}
-
-/** A pasted code → the theme's name and look, or null. Spaces and line
- *  breaks a chat app put in are ignored. */
-export function readThemeShareCode(raw: string): (OwnThemeLook & { name: string }) | null {
-  const code = raw.replace(/\s+/g, "");
-  const upper = code.toUpperCase();
-  const more = upper.indexOf(SHARE_PREFIX_MORE);
-  const at = more >= 0 ? more : upper.indexOf(SHARE_PREFIX);
-  if (at < 0) return null;
-  try {
-    const parsed: unknown = JSON.parse(fromBase64Url(code.slice(at + SHARE_PREFIX.length)));
-    if (more >= 0) {
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-      const look = cleanThemeLook(parsed);
-      return look ? { name: cleanThemeName((parsed as Record<string, unknown>).name), ...look } : null;
-    }
-    if (!Array.isArray(parsed) || parsed.length !== 2 || typeof parsed[1] !== "string") return null;
-    const hex = parsed[1].toLowerCase();
-    if (!/^[0-9a-f]{24}$/.test(hex)) return null;
-    const [page, card, text, accent] = [0, 6, 12, 18].map((i) => "#" + hex.slice(i, i + 6));
-    return { name: cleanThemeName(parsed[0]), page, card, text, accent };
-  } catch {
-    return null;
-  }
-}
-
 /* ── Suggestions ────────────────────────────────────────────────────────── */
 
 export type ColourSlot = "page" | "card" | "text" | "accent";
