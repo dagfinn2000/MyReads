@@ -11,6 +11,7 @@ import {
   parsePreferences,
 } from "@/lib/preferences";
 import { storable } from "@/lib/storable-text";
+import { renameTagInFilters } from "@/lib/tag-references";
 import {
   withRenameRule,
   withSkipRule,
@@ -59,8 +60,9 @@ async function editTagRules(userId: string, change: (rules: TagRules) => TagRule
 }
 
 /**
- * Renames a tag on every book that carries it. Renaming to a tag that
- * already exists merges the two (the array is deduped per book). With
+ * Renames a tag on every book that carries it, and in the smart shelves,
+ * saved views and challenges that name it. Renaming to a tag that already
+ * exists merges the two (the array is deduped per book). With
  * `remember`, catalogue subjects by the old name are imported under the
  * new one from now on, even if no book carried it yet.
  */
@@ -82,26 +84,28 @@ export async function renameTag(
   const remember =
     renameOptions.parse(options)?.remember === true && normalizeRuleTag(source) !== null;
 
-  const books = await prisma.book.findMany({
-    where: { userId, tags: { has: source } },
-    select: { id: true, tags: true },
-  });
-
-  await prisma.$transaction(
-    books.map((b) =>
-      prisma.book.update({
-        where: { id: b.id },
-        data: {
-          tags: [...new Set(b.tags.map((t) => (t === source ? target : t)))],
-        },
-      }),
-    ),
+  const count = await prisma.$transaction(
+    async (tx) => {
+      const books = await tx.book.findMany({
+        where: { userId, tags: { has: source } },
+        select: { id: true, tags: true },
+      });
+      for (const b of books) {
+        await tx.book.update({
+          where: { id: b.id },
+          data: { tags: [...new Set(b.tags.map((t) => (t === source ? target : t)))] },
+        });
+      }
+      await renameTagInFilters(tx, userId, source, target);
+      return books.length;
+    },
+    { timeout: 60_000 },
   );
   if (remember) await editTagRules(userId, (rules) => withRenameRule(rules, source, target));
 
   revalidatePath("/books");
   revalidatePath("/stats");
-  return { count: books.length, ...(remember && { ruleSaved: true }) };
+  return { count, ...(remember && { ruleSaved: true }) };
 }
 
 /**
