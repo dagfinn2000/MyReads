@@ -519,7 +519,8 @@ export default async function BookDetailPage({
             {book.isbn && (
               <div>
                 <dt className="text-muted-foreground">ISBN</dt>
-                <dd>{book.isbn}</dd>
+                {/* Breaks where its half of the row is too narrow (big text). */}
+                <dd className="break-all">{book.isbn}</dd>
               </div>
             )}
             {book.dateFinished && (

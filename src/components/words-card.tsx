@@ -39,7 +39,7 @@ export function WordsCard({ book, words }: { book: WordsBook; words: SavedWord[]
           Words
           {words.length > 0 && <span className="font-normal text-muted-foreground"> · {words.length}</span>}
         </CardTitle>
-        <CardAction className="flex items-center gap-1">
+        <CardAction className="flex flex-wrap items-center justify-end gap-1">
           {words.length > 0 && (
             <Button asChild variant="ghost" size="icon-sm" title="Download as flashcards">
               <a href={`/api/words/flashcards?book=${encodeURIComponent(book.id)}`} aria-label="Download as flashcards">
