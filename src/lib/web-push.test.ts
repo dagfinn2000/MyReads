@@ -140,6 +140,31 @@ describe("sendPush", () => {
     expect(b.decrypt(Buffer.from(init.body as Uint8Array))).toBe('{"title":"Time to read"}');
   });
 
+  it("doesn't read an answer that never ends", async () => {
+    const b = browser();
+    let sent = 0;
+    let cancelled = false;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        // Stop somewhere, so a version that reads it all fails and doesn't hang.
+        if (++sent > 500) return controller.close();
+        controller.enqueue(new Uint8Array(64 * 1024));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const res = await sendPush(
+      { endpoint: "https://push.example.com/x", ...b.subscription },
+      "{}",
+      { keys: generateVapidKeys(), subject: "mailto:me@example.com" },
+      (async () => new Response(endless, { status: 201 })) as unknown as typeof fetch,
+    );
+    expect(res).toEqual({ outcome: "sent", status: 201 });
+    expect(cancelled).toBe(true);
+    expect(sent).toBeLessThan(5);
+  });
+
   it("tells a subscription that's gone from one that failed for now", async () => {
     const b = browser();
     const send = (status: number) =>
