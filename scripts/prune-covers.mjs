@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Deletes cover files that no book points at.
+ * Deletes cover files that no book points at, and that nobody has as the
+ * photo behind their pages.
  *
  * Two ways they accumulate: starting an upload and then abandoning the form
  * (the file is written before the book is saved), and any cover whose row
@@ -37,12 +38,17 @@ try {
     process.exit(0);
   }
 
-  // Every locally-cached cover currently referenced by a book.
-  // (and every one kept for a book in Recently deleted).
+  // Every locally-cached cover currently referenced by a book, every one
+  // kept for a book in Recently deleted, and every photo a reader has
+  // behind their pages, which is uploaded to the same place (as
+  // deleteCachedCover in src/lib/covers.ts asks).
   const where = { coverUrl: { startsWith: "/api/covers/" } };
   const rows = [
     ...(await prisma.book.findMany({ where, select: { coverUrl: true } })),
     ...(await prisma.deletedBook.findMany({ where, select: { coverUrl: true } })),
+    ...(await prisma.$queryRaw`
+      SELECT "preferences"->'wallpaper'->>'url' AS "coverUrl" FROM "User"
+      WHERE "preferences"->'wallpaper'->>'url' LIKE '/api/covers/%'`),
   ];
   const referenced = new Set(rows.map((r) => path.basename(r.coverUrl)));
 

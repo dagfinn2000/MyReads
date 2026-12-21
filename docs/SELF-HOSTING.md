@@ -409,7 +409,8 @@ down -v` deletes them**, and with them your whole library.
 ## Cleaning up cover images
 
 Cover images that no book uses any more, for example from an upload you
-never saved, stay on disk. To see how many there are, then delete them:
+never saved, stay on disk, as does a photo you no longer have as your
+background. To see how many there are, then delete them:
 
 ```bash
 docker compose exec app node scripts/prune-covers.mjs        # report only

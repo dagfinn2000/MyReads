@@ -1,3 +1,7 @@
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import bcrypt from "bcryptjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
@@ -509,6 +513,25 @@ describe("deleting the account", () => {
     expect(state.signOuts).toEqual([{ redirectTo: "/login" }]);
     expect(await stillSignedIn(elsewhere)).toBe(false);
     expect(await signInWith(username, PASSWORD)).toBeNull();
+  });
+
+  it("takes the photo behind the pages with it", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "covers-"));
+    vi.stubEnv("COVERS_DIR", dir);
+    try {
+      const photo = `upload-${crypto.randomUUID()}.jpg`;
+      await fs.writeFile(path.join(dir, photo), "x");
+      await prisma.user.update({
+        where: { id: userId },
+        data: { preferences: { background: "photo", wallpaper: { url: `/api/covers/${photo}` } } },
+      });
+      state.token = await sessionFor(userId);
+      await deleteAccount({}, form({ password: PASSWORD }));
+      expect(await fs.readdir(dir)).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+      await fs.rm(dir, { recursive: true, force: true });
+    }
   });
 });
 
