@@ -141,6 +141,7 @@ A book looks like this:
   "series": null,
   "seriesNumber": null,
   "tags": ["classics"],
+  "language": "English",
   "coverUrl": "/api/covers/cmxtgs0ab0001-3f9a1c2e.jpg",
   "added": "2026-12-01T18:02:11.000Z"
 }
@@ -150,7 +151,8 @@ A book looks like this:
 `audiobook`. `percent` is how far through it you are (100 once read), or
 `null` without a page count. `progress` is the line under the app's
 progress bar, in the book's own unit. `rating` is out of 5, in halves.
-`started` and `finished` are days; `added` is a moment, in UTC. A
+`started` and `finished` are days; `added` is a moment, in UTC.
+`language` is the one you read it in, or `null`. A
 `coverUrl` that starts with `/api/covers/` is a cover kept on this server
 ([Covers](#covers)), which opens with a session, not with a key.
 

@@ -188,6 +188,8 @@ export async function fillFromCatalogues(bookId: unknown): Promise<CatalogueFill
       publishedDate: true,
       tags: true,
       format: true,
+      language: true,
+      translatedFrom: true,
       updatedAt: true,
     },
   });
@@ -247,6 +249,13 @@ export async function fillFromCatalogues(bookId: unknown): Promise<CatalogueFill
     ...(!book.description && values.description && { description: values.description.slice(0, 10_000) }),
     ...(!book.publishedDate && values.publishedDate && { publishedDate: values.publishedDate.slice(0, 20) }),
     ...(!book.openLibraryId && values.openLibraryId && { openLibraryId: values.openLibraryId.slice(0, 50) }),
+    // Only for this copy's own ISBN: a book found by title may be another
+    // edition, in another language.
+    ...(!book.language && book.isbn && values.language && { language: values.language }),
+    ...(!book.language &&
+      !book.translatedFrom &&
+      book.isbn &&
+      values.translatedFrom && { translatedFrom: values.translatedFrom }),
     ...(book.tags.length === 0 &&
       values.tags && { tags: [...new Set(values.tags.split(",").map((t) => t.trim()).filter(Boolean))].slice(0, 20) }),
   };

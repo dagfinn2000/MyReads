@@ -95,6 +95,8 @@ export const bulkSchema = z
     /** A mood's key (lib/moods.ts) to put on, or take off, every book. */
     addMood: z.string().max(16).optional(),
     removeMood: z.string().max(16).optional(),
+    /** The language to read them in, as typed (lib/languages.ts). */
+    language: z.string().trim().min(1).max(60).optional(),
   })
   .superRefine((data, ctx) => {
     oneTarget(data, ctx);

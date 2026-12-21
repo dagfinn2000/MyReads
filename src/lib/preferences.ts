@@ -57,6 +57,7 @@ import { DEFAULT_AVATAR, parseAvatar, parseSavedLooks, type AvatarLook } from "@
 import { parseCatCoat, parseDogCoat, parsePet, type CatCoat, type DogCoat, type Pet } from "@/lib/pets";
 import { parseOwnCss } from "@/lib/own-css";
 import { parseBookplateName } from "@/lib/bookplate";
+import { tidyLanguage } from "@/lib/languages";
 import { REMINDER_TIMES, parseReminderDays } from "@/lib/reminders";
 import { parseEmailAddress } from "@/lib/email-address";
 import { SOUND_EVENTS, SOUND_SETTINGS, SOUND_VOLUMES, type SoundEvent, type SoundSetting, type SoundVolume } from "@/lib/sounds";
@@ -439,6 +440,7 @@ export const HIDEABLE_STATS = [
   "perYear",
   "tags",
   "moods",
+  "languages",
   "formats",
   "stopped",
   "quote",
@@ -457,6 +459,7 @@ export const STATS_CARD_LABELS: Record<(typeof HIDEABLE_STATS)[number], string> 
   perYear: "Books read per year",
   tags: "Genres & tags",
   moods: "Moods",
+  languages: "Languages",
   formats: "Formats",
   stopped: "Why you stopped",
   quote: "From your quotes",
@@ -688,6 +691,9 @@ export type Preferences = {
   newBookFormat: BookFormat;
   newBookStatus: ReadingStatus;
   newBookOwnership: BookOwnership;
+  /** The language a new book starts with, unless the catalogue knows the
+   *  edition's (lib/languages.ts); "" for none. */
+  newBookLanguage: string;
   /** Copy the subjects a catalogue returns into the tags field: none, only
    *  ones already used as tags, or all. */
   importTagsMode: ImportTagsMode;
@@ -985,6 +991,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   newBookFormat: BookFormat.PHYSICAL,
   newBookStatus: ReadingStatus.WANT_TO_READ,
   newBookOwnership: BookOwnership.OWNED,
+  newBookLanguage: "",
   importTagsMode: "all",
   tagRenames: [],
   tagSkips: [],
@@ -1382,6 +1389,8 @@ export function parsePreferences(raw: unknown): Preferences {
       obj.newBookOwnership,
       d.newBookOwnership,
     ),
+    newBookLanguage:
+      typeof obj.newBookLanguage === "string" ? (tidyLanguage(obj.newBookLanguage) ?? "") : d.newBookLanguage,
     importTagsMode: pick(IMPORT_TAGS_MODES, obj.importTagsMode, d.importTagsMode),
     tagRenames: parseTagRenames(obj.tagRenames),
     tagSkips: parseTagSkips(obj.tagSkips),

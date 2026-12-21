@@ -36,6 +36,9 @@ const empty: CatalogueValues = {
   publishedDate: "",
   tags: "",
   openLibraryId: "",
+  language: "",
+  translatedFrom: "",
+  translators: "",
 };
 
 describe("bestPageCount", () => {
@@ -112,5 +115,22 @@ describe("diffAgainstForm", () => {
     const tags = rows.find((r) => r.field === "tags");
     expect(tags).toMatchObject({ value: "adventure", checked: false });
     expect(rows.some((r) => r.field === "coverUrl" || r.field === "openLibraryId")).toBe(false);
+  });
+});
+
+describe("languages from the catalogue", () => {
+  it("offers the edition's language and translation, and fills them in", () => {
+    const values = catalogueBookValues(
+      null,
+      { description: null, pageCount: null, tags: [], coverUrl: null, language: "English", translatedFrom: "Japanese", translators: ["Jay Rubin"] },
+      { ...all, mode: "off" },
+    );
+    expect([values.language, values.translatedFrom, values.translators]).toEqual(["English", "Japanese", "Jay Rubin"]);
+    const rows = diffAgainstForm({ ...empty, language: "english" }, values);
+    // The same language, spelt otherwise, is nothing to offer.
+    expect(rows.map((r) => [r.field, r.value, r.checked])).toEqual([
+      ["translatedFrom", "Japanese", true],
+      ["translators", "Jay Rubin", true],
+    ]);
   });
 });

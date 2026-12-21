@@ -1,6 +1,7 @@
 import { looksLikeIsbn, normalizeIsbn } from "@/lib/isbn";
 import { cachedLookup } from "./cache";
 import type { BookDetails, BookMetadata } from "./types";
+import { languageFromCode, peopleList } from "@/lib/languages";
 
 /**
  * Open Library client — the primary (and keyless) metadata source.
@@ -18,6 +19,7 @@ const SEARCH_FIELDS = [
   "cover_i",
   "first_publish_year",
   "number_of_pages_median",
+  "language",
 ].join(",");
 
 interface OlSearchDoc {
@@ -28,6 +30,8 @@ interface OlSearchDoc {
   cover_i?: number;
   first_publish_year?: number;
   number_of_pages_median?: number;
+  /** MARC codes of every edition's language ("eng", "fre"). */
+  language?: string[];
 }
 
 interface OlSearchResponse {
@@ -85,6 +89,9 @@ export async function searchOpenLibrary(
       publishedDate: d.first_publish_year?.toString() ?? null,
       tags: [],
       openLibraryId: d.key?.replace("/works/", "") ?? null,
+      // A work in one language only; one with editions in several says
+      // nothing about the edition the reader has.
+      language: d.language?.length === 1 ? languageFromCode(d.language[0]) : null,
       source: "openlibrary" as const,
     }));
 }
@@ -142,6 +149,10 @@ interface OlEdition {
   number_of_pages?: number;
   works?: { key?: string }[];
   covers?: unknown[];
+  /** "/languages/eng". */
+  languages?: { key?: string }[];
+  translated_from?: { key?: string }[];
+  contributors?: { role?: string; name?: string }[];
 }
 
 /**
@@ -153,7 +164,14 @@ interface OlEdition {
  */
 export async function getOpenLibraryEdition(
   isbn: string,
-): Promise<{ pageCount: number | null; workId: string | null; coverUrl: string | null } | null> {
+): Promise<{
+  pageCount: number | null;
+  workId: string | null;
+  coverUrl: string | null;
+  language: string | null;
+  translatedFrom: string | null;
+  translators: string[];
+} | null> {
   if (!looksLikeIsbn(isbn)) return null;
   const code = normalizeIsbn(isbn);
   // /isbn/{code}.json redirects to the edition's own record; fetch follows.
@@ -173,5 +191,12 @@ export async function getOpenLibraryEdition(
     pageCount: typeof pages === "number" && Number.isInteger(pages) && pages > 0 ? pages : null,
     workId: typeof workKey === "string" ? workKey.replace("/works/", "") || null : null,
     coverUrl: coverOf(edition.covers),
+    language: edition.languages?.length === 1 ? languageFromCode(edition.languages[0]?.key) : null,
+    translatedFrom: languageFromCode(edition.translated_from?.[0]?.key),
+    translators: peopleList(
+      (edition.contributors ?? [])
+        .filter((c) => typeof c.role === "string" && /translat/i.test(c.role) && typeof c.name === "string")
+        .map((c) => c.name!),
+    ),
   };
 }

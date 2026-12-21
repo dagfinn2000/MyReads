@@ -33,6 +33,7 @@ import {
 import { BookSpine, spineColourOf } from "@/components/book-spine";
 import { MoodIcon } from "@/components/mood-icon";
 import { allMoods, offeredMoods, type Mood } from "@/lib/moods";
+import { COMMON_LANGUAGES } from "@/lib/languages";
 import { saved } from "@/lib/save-failure";
 import type { ShelfLook } from "@/lib/shelf-look";
 import { ShelfMark, shelfLookProps } from "@/components/shelf-mark";
@@ -206,6 +207,7 @@ export function LibraryView({
   const [ownership, setOwnership] = useState("keep");
   const [tags, setTags] = useState("");
   const [removeTags, setRemoveTags] = useState("");
+  const [language, setLanguage] = useState("");
   // The filters (as matchKey below) for which "every book that matches" was
   // chosen. Any other filters on screen and it no longer applies.
   const [matchingFor, setMatchingFor] = useState<string | null>(null);
@@ -273,6 +275,7 @@ export function LibraryView({
     setOwnership("keep");
     setTags("");
     setRemoveTags("");
+    setLanguage("");
     setMessage(null);
   }
 
@@ -317,7 +320,8 @@ export function LibraryView({
       format === "keep" &&
       ownership === "keep" &&
       addTags.length === 0 &&
-      dropTags.length === 0
+      dropTags.length === 0 &&
+      !language.trim()
     ) {
       setMessage("Pick a change first.");
       return;
@@ -336,6 +340,7 @@ export function LibraryView({
         removeMood: moodAction === "remove" ? moodTarget : undefined,
         addTags: addTags.length ? addTags : undefined,
         removeTags: dropTags.length ? dropTags : undefined,
+        language: language.trim() || undefined,
       }));
       if (res.error) {
         setMessage(res.error);
@@ -684,9 +689,9 @@ export function LibraryView({
                 ))}
               </SelectContent>
             </Select>
-            {/* The mood and the tags share a row from sm up, so the four
-                menus above stay one row. */}
-            <div className="col-span-2 grid grid-cols-1 gap-2 sm:col-span-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,3fr)]">
+            {/* The mood, the tags and the language share a row from sm up,
+                so the four menus above stay one row. */}
+            <div className="col-span-2 grid grid-cols-1 gap-2 sm:col-span-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,3fr)_minmax(0,2fr)]">
               <Select value={moodChange} onValueChange={setMoodChange}>
                 <SelectTrigger aria-label="Mood" className="w-full min-w-0">
                   <SelectValue />
@@ -719,6 +724,20 @@ export function LibraryView({
                 placeholder="Remove tags, comma separated"
                 aria-label="Remove tags, comma separated"
               />
+              <Input
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                list="bulk-languages"
+                autoComplete="off"
+                maxLength={60}
+                placeholder="Set language"
+                aria-label="Set the language they’re read in"
+              />
+              <datalist id="bulk-languages">
+                {COMMON_LANGUAGES.map((l) => (
+                  <option key={l} value={l} />
+                ))}
+              </datalist>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">

@@ -18,6 +18,10 @@ export const CATALOGUE_SELECT = {
   seriesNumber: true,
   openLibraryId: true,
   format: true,
+  language: true,
+  translatedFrom: true,
+  translators: true,
+  narrators: true,
 } as const;
 
 /** A book's catalogue details, as CATALOGUE_SELECT reads them. */

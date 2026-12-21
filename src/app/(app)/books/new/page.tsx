@@ -5,6 +5,7 @@ import { getPreferences, signedInUser } from "@/lib/current-user";
 import { ownershipParam } from "@/lib/check-verdict";
 import { tagImportFor } from "@/lib/user-tags";
 import { AddBookClient } from "@/components/add-book-client";
+import { knownLanguages } from "@/lib/languages-query";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
@@ -20,13 +21,16 @@ export default async function NewBookPage({
   // and "Add to wishlist" adds ?ownership=WISHLIST over the usual default.
   const { isbn, ownership } = await searchParams;
 
-  // Existing series names, for the form's autocomplete suggestions.
-  const seriesRows = await prisma.book.findMany({
-    where: { userId, seriesName: { not: null } },
-    select: { seriesName: true },
-    distinct: ["seriesName"],
-    orderBy: { seriesName: "asc" },
-  });
+  // Existing series names and languages, for the form's suggestions.
+  const [seriesRows, languages] = await Promise.all([
+    prisma.book.findMany({
+      where: { userId, seriesName: { not: null } },
+      select: { seriesName: true },
+      distinct: ["seriesName"],
+      orderBy: { seriesName: "asc" },
+    }),
+    knownLanguages(userId),
+  ]);
   const seriesNames = seriesRows
     .map((r) => r.seriesName)
     .filter((s): s is string => !!s);
@@ -50,11 +54,13 @@ export default async function NewBookPage({
       </div>
       <AddBookClient
         seriesNames={seriesNames}
+        languages={languages}
         initialIsbn={isbn}
         defaults={{
           format: prefs.newBookFormat,
           status: prefs.newBookStatus,
           ownership: ownershipParam(ownership) ?? prefs.newBookOwnership,
+          language: prefs.newBookLanguage,
         }}
         tagImport={tagImport}
       />

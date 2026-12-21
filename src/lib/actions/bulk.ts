@@ -23,6 +23,8 @@ import { settleReadingState } from "@/lib/reading-state";
 import { keepsFinishBy } from "@/lib/finish-by";
 import { customStatusOf } from "@/lib/statuses";
 import { moodOf } from "@/lib/moods";
+import { tidyLanguage } from "@/lib/languages";
+import { knownLanguages } from "@/lib/languages-query";
 
 export interface BulkResult {
   count?: number;
@@ -105,6 +107,7 @@ export async function bulkUpdateBooks(input: BulkInput): Promise<BulkResult> {
     removeTags,
     addMood,
     removeMood,
+    language: typedLanguage,
   } = parsed.data;
 
   if (
@@ -116,7 +119,8 @@ export async function bulkUpdateBooks(input: BulkInput): Promise<BulkResult> {
     !addTags?.length &&
     !removeTags?.length &&
     !addMood &&
-    !removeMood
+    !removeMood &&
+    !typedLanguage
   ) {
     return { error: "Nothing to apply" };
   }
@@ -176,6 +180,9 @@ export async function bulkUpdateBooks(input: BulkInput): Promise<BulkResult> {
   // One of the reader's own statuses, when it is one on `status`.
   const key = status && prefs ? (customStatusOf({ status, statusKey }, prefs)?.key ?? null) : null;
 
+  // Spelt the way the reader's books already spell it.
+  const language = typedLanguage ? tidyLanguage(typedLanguage, await knownLanguages(userId)) : null;
+
   const outcome = await prisma.$transaction(async (tx) => {
     if (status) {
       // Per book, through the same rules as the reading card: moving a book
@@ -227,6 +234,19 @@ export async function bulkUpdateBooks(input: BulkInput): Promise<BulkResult> {
           where: { id: { in: part }, userId, format: { not: format } },
           // Only an audiobook has a running time.
           data: { format, ...(format !== BookFormat.AUDIOBOOK && { lengthMinutes: null }) },
+        });
+      }
+    }
+    if (language) {
+      for (const part of chunk(ownedIds, BULK_CHUNK)) {
+        await tx.book.updateMany({
+          where: { id: { in: part }, userId, NOT: { language } },
+          // Not "translated from" the language it's now read in.
+          data: { language },
+        });
+        await tx.book.updateMany({
+          where: { id: { in: part }, userId, translatedFrom: language },
+          data: { translatedFrom: null },
         });
       }
     }

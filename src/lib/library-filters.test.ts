@@ -295,6 +295,35 @@ describe("page, year published and added filters", () => {
   });
 });
 
+describe("language filters", () => {
+  it("keeps a language and a translation filter, tidied", () => {
+    expect(parseFilters({ language: "  Norwegian " }).language).toBe("Norwegian");
+    expect(parseFilters({ translated: "YES" }).translated).toBe("yes");
+    expect(parseFilters({ translated: "Japanese" }).translated).toBe("Japanese");
+    expect(parseFilters({ language: "x".repeat(100) }).language).toHaveLength(60);
+    expect(parseFilters({}).language).toBe("");
+  });
+
+  it("finds books read in a language, and translations", () => {
+    expect(where({ language: "Norwegian" }).language).toEqual({ equals: "Norwegian", mode: "insensitive" });
+    expect(where({ translated: "yes" }).AND).toEqual([
+      { OR: [{ translatedFrom: { not: null } }, { translators: { isEmpty: false } }] },
+    ]);
+    expect(where({ translated: "Japanese" }).AND).toEqual([
+      { translatedFrom: { equals: "Japanese", mode: "insensitive" } },
+    ]);
+  });
+
+  it("words each as a chip", () => {
+    const chips = activeFilterChips(parseFilters({ language: "English", translated: "yes" }), String);
+    expect(chips.map((c) => [c.label, c.clear])).toEqual([
+      ["Read in English", { language: "" }],
+      ["Translated", { translated: "" }],
+    ]);
+    expect(activeFilterChips(parseFilters({ translated: "French" }), String)[0].label).toBe("Translated from French");
+  });
+});
+
 describe("isbnFragment", () => {
   it("reads ISBN-like words, hyphens and a lowercase x included", () => {
     expect(isbnFragment("978-0-261")).toBe("9780261");

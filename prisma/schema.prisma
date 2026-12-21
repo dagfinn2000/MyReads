@@ -462,6 +462,18 @@ model Book {
   stickers      String[]   @default([])
   format        BookFormat @default(PHYSICAL)
   ownership     BookOwnership @default(OWNED)
+  /// The language the reader reads this copy in, by its English name
+  /// ("Norwegian", "Japanese"), tidied by lib/languages.ts so one language
+  /// is always spelt one way. Null = not said.
+  language       String?
+  /// The language a translated book was written in, by name as above. Set
+  /// only for a translation: a book read in the language it was written in
+  /// leaves it empty. Null = not translated, or not said.
+  translatedFrom String?
+  /// Who translated it, in the order the book names them.
+  translators    String[]   @default([])
+  /// Who reads an audiobook, in the order it names them.
+  narrators      String[]   @default([])
   /// Freeform series name (e.g. "Mistborn Era 1"); groups books together.
   seriesName    String?
   /// Position in the series. Float so novellas can slot in at 1.5.

@@ -9,6 +9,10 @@ export interface BookMetadata {
   publishedDate: string | null;
   tags: string[];
   openLibraryId: string | null;
+  /** The language this edition is in, by its English name
+   *  (lib/languages.ts). Left out when the catalogue doesn't say, or names
+   *  several. */
+  language?: string | null;
   source: "openlibrary" | "googlebooks" | "nb";
 }
 
@@ -35,4 +39,9 @@ export interface BookDetails {
   /** The Open Library work, when one was found (also for a book that came
    *  from another catalogue, through its ISBN). */
   openLibraryId?: string | null;
+  /** The edition's language, the one it was translated from and its
+   *  translators, where a catalogue knows them (names, lib/languages.ts). */
+  language?: string | null;
+  translatedFrom?: string | null;
+  translators?: string[];
 }

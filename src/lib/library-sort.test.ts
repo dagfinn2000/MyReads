@@ -618,3 +618,24 @@ describe("series progress", () => {
     expect(seriesHeading(p, 2).detail).toBe("2 books · 1 read · next #1.5");
   });
 });
+
+describe("group by language", () => {
+  it("puts the language most books are in first, and books without one last", () => {
+    const groups = groupBooks(
+      [
+        book({ title: "A", language: "Norwegian" }),
+        book({ title: "B", language: "English" }),
+        book({ title: "C" }),
+        book({ title: "D", language: "English" }),
+        book({ title: "E", language: "Danish" }),
+      ],
+      "language",
+    )!;
+    expect(groups.map((g) => [g.title, g.books.map((b) => b.title)])).toEqual([
+      ["English", ["B", "D"]],
+      ["Danish", ["E"]],
+      ["Norwegian", ["A"]],
+      ["No language given", ["C"]],
+    ]);
+  });
+});

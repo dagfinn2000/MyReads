@@ -5,6 +5,7 @@ import { CHAPTER_MAX, tidyChapter } from "@/lib/book-notes";
 import { parseStopReason } from "@/lib/stop-reasons";
 import { DAY_MS } from "@/lib/dates";
 import { passwordProblem } from "@/lib/password-rules";
+import { LANGUAGE_MAX, peopleList } from "@/lib/languages";
 
 /**
  * What a stored cover URL may be: a cover kept on this server
@@ -174,6 +175,15 @@ export const bookSchema = z.object({
     // saved here couldn't be filtered on or removed in bulk, and a restore
     // lost it.
     .refine((tags) => tags.every((t) => t.length <= 50), "Tags can be at most 50 characters."),
+  /** The language it's read in, as typed; tidied (lib/languages.ts
+   *  tidyLanguage) by the action, which knows the reader's spellings. Left
+   *  out, as by a form without the box, it stays as it was. */
+  language: languageField("Language"),
+  /** The language a translation was written in, likewise. */
+  translatedFrom: languageField("Translated from"),
+  /** Comma-separated names; left out, they stay as they were. */
+  translators: peopleField(),
+  narrators: peopleField(),
   seriesName: z
     .string()
     .trim()
@@ -211,6 +221,27 @@ export const bookSchema = z.object({
     .nullable()
     .optional(),
 });
+
+/** A language box: left out = unchanged (undefined), blank = none. */
+function languageField(label: string) {
+  return z
+    .string()
+    .max(LANGUAGE_MAX * 2)
+    .optional()
+    .catch(undefined)
+    .transform((v) => (v === undefined ? undefined : v.trim() ? v : null))
+    .refine((v) => !v || v.trim().length <= LANGUAGE_MAX, `${label} must be at most ${LANGUAGE_MAX} characters`);
+}
+
+/** Translators or narrators, comma-separated: left out = unchanged. */
+function peopleField() {
+  return z
+    .string()
+    .max(4000)
+    .optional()
+    .catch(undefined)
+    .transform((v) => (v === undefined ? undefined : peopleList(v)));
+}
 
 /** A finish-by day (lib/finish-by.ts): left out = unchanged (undefined),
  *  blank or unreadable = none (null), else the day. Any day will do, past

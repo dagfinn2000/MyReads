@@ -24,7 +24,7 @@ import { reportSaveFailure } from "@/lib/save-failure";
 import { ActiveFilterChips } from "@/components/active-filter-chips";
 import { LibraryViewMenu } from "@/components/library-view-menu";
 import { ManageTagsDialog } from "@/components/manage-tags-dialog";
-import { MoreFilters, minRatingLabel } from "@/components/more-filters";
+import { MoreFilters, minRatingLabel, type LibraryLanguages } from "@/components/more-filters";
 import { usePreferences } from "@/components/preferences-provider";
 import { SaveViewDialog } from "@/components/save-view-dialog";
 import { TagFilter } from "@/components/tag-filter";
@@ -70,6 +70,10 @@ export interface FilterValues {
   published: string;
   /** Added in the last so many days. */
   added: string;
+  /** Read in this language (lib/languages.ts). */
+  language: string;
+  /** "yes" for translations, or the language they're translated from. */
+  translated: string;
   group: string;
   sort: string;
   dir: string;
@@ -99,6 +103,7 @@ const GROUP_OPTIONS = [
   { value: "ownership", label: "Group by ownership", short: "Ownership" },
   { value: "tag", label: "Group by tag", short: "Tag" },
   { value: "mood", label: "Group by mood", short: "Mood" },
+  { value: "language", label: "Group by language", short: "Language" },
   { value: "shelf", label: "Group by shelf", short: "Shelf" },
   { value: "rating", label: "Group by rating", short: "Rating" },
 ];
@@ -240,6 +245,7 @@ export function FilterBar({
   shelf,
   ratingStyle,
   finishedYears,
+  languages,
 }: {
   values: FilterValues;
   allTags: string[];
@@ -255,6 +261,9 @@ export function FilterBar({
   ratingStyle: RatingStyle;
   /** Years "Finished in" offers, newest first. */
   finishedYears: number[];
+  /** The languages books are read in and translated from, for More
+   *  filters (lib/languages.ts). */
+  languages?: LibraryLanguages;
 }) {
   const router = useRouter();
   const prefs = usePreferences();
@@ -311,6 +320,8 @@ export function FilterBar({
     if (next.pages) params.set("pages", next.pages);
     if (next.published) params.set("published", next.published);
     if (next.added) params.set("added", next.added);
+    if (next.language) params.set("language", next.language);
+    if (next.translated) params.set("translated", next.translated);
     // View params are always explicit in the URL, so the page never has to
     // guess between "reset to default" and "no preference stated" — the
     // account-saved view only fills in on param-less visits (the nav link).
@@ -364,6 +375,8 @@ export function FilterBar({
         pages: "",
         published: "",
         added: "",
+        language: "",
+        translated: "",
       }),
     [go],
   );
@@ -521,6 +534,7 @@ export function FilterBar({
         <MemoMoreFilters
           values={current}
           finishedYears={finishedYears}
+          languages={languages}
           ratingStyle={ratingStyle}
           fields={prefs.customFields}
           onChange={go}

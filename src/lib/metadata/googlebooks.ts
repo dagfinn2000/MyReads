@@ -1,5 +1,6 @@
 import { cachedLookup } from "./cache";
 import type { BookDetails, BookMetadata } from "./types";
+import { languageFromCode } from "@/lib/languages";
 
 /**
  * Google Books client — optional. Only active when GOOGLE_BOOKS_API_KEY is
@@ -19,6 +20,8 @@ interface GbVolume {
     pageCount?: number;
     publishedDate?: string;
     categories?: string[];
+    /** ISO 639-1, "en". */
+    language?: string;
     industryIdentifiers?: { type?: string; identifier?: string }[];
     imageLinks?: { thumbnail?: string; smallThumbnail?: string };
   };
@@ -66,6 +69,7 @@ function toMetadata(v: GbVolume): BookMetadata | null {
     publishedDate: info.publishedDate ?? null,
     tags: (info.categories ?? []).slice(0, 5).map((c) => c.toLowerCase()),
     openLibraryId: null,
+    language: languageFromCode(info.language),
     source: "googlebooks",
   };
 }
@@ -122,5 +126,6 @@ export async function getGoogleBooksDetails(params: {
     pageCount: info.pageCount ?? null,
     tags: (info.categories ?? []).slice(0, 5).map((c) => c.toLowerCase()),
     coverUrl: httpsify(info.imageLinks?.thumbnail),
+    language: languageFromCode(info.language),
   };
 }

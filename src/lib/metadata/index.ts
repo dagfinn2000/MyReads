@@ -127,6 +127,10 @@ export async function getBookDetails(
     // The exact edition's cover before the work's, which may show another.
     coverUrl: gb?.coverUrl ?? edition?.coverUrl ?? ol?.coverUrl ?? null,
     openLibraryId: workId,
+    // The exact edition's first: Google's is the volume it found.
+    language: edition?.language ?? gb?.language ?? null,
+    translatedFrom: edition?.translatedFrom ?? null,
+    translators: edition?.translators ?? [],
   };
 }
 

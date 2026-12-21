@@ -369,6 +369,50 @@ describe("createBook", () => {
   });
 });
 
+describe("languages on the book form", () => {
+  it("saves the language, translation and narrators, spelt as the reader spells them", async () => {
+    await makeBook({ language: "Old Norse" });
+    await redirectOf(
+      createBook(
+        {},
+        form({
+          ...bookFields,
+          format: "AUDIOBOOK",
+          language: "english",
+          translatedFrom: "old norse",
+          translators: "Jackson Crawford, jackson crawford",
+          narrators: "A Reader",
+        }),
+      ),
+    );
+    const book = await prisma.book.findFirstOrThrow({ where: { userId, title: bookFields.title } });
+    expect([book.language, book.translatedFrom, book.translators, book.narrators]).toEqual([
+      "English",
+      "Old Norse",
+      ["Jackson Crawford"],
+      ["A Reader"],
+    ]);
+  });
+
+  it("keeps what the form didn't send, and drops a translation from the language it's read in", async () => {
+    const bk = await makeBook({ language: "French", translatedFrom: "Russian", translators: ["Someone"], narrators: ["Voice"] });
+    await redirectOf(updateBook(bk.id, {}, form({ ...bookFields })));
+    let after = await prisma.book.findUniqueOrThrow({ where: { id: bk.id } });
+    expect([after.language, after.translatedFrom, after.translators, after.narrators]).toEqual([
+      "French",
+      "Russian",
+      ["Someone"],
+      ["Voice"],
+    ]);
+
+    await redirectOf(
+      updateBook(bk.id, {}, form({ ...bookFields, language: "Russian", translatedFrom: "russian", translators: "" })),
+    );
+    after = await prisma.book.findUniqueOrThrow({ where: { id: bk.id } });
+    expect([after.language, after.translatedFrom, after.translators]).toEqual(["Russian", null, []]);
+  });
+});
+
 describe("updateBook", () => {
   it("updates the fields and the search text", async () => {
     const bk = await makeBook();
