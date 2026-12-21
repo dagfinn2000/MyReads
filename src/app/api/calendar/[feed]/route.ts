@@ -5,6 +5,7 @@ import { databaseAnswers } from "@/lib/database-health";
 import { calendarEvents } from "@/lib/plan-query";
 import { parsePreferences, serverTimeZone } from "@/lib/preferences";
 import { prisma } from "@/lib/prisma";
+import { limitAddress } from "@/lib/ip-address";
 import { apiKeyLimiter, apiUseLimiter, clientIp } from "@/lib/rate-limit";
 import { securityLog } from "@/lib/security-log";
 
@@ -47,7 +48,7 @@ function siteOf(req: NextRequest): string | null {
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ feed: string }> }) {
   const ip = clientIp(req.headers);
-  const failKey = `calendar-key:ip:${ip}`;
+  const failKey = `calendar-key:ip:${limitAddress(ip)}`;
   if (apiKeyLimiter.blocked(failKey)) {
     return refuse(429, "Too many wrong calendar links. Wait a few minutes.", { "Retry-After": "900" });
   }

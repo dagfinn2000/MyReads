@@ -85,6 +85,7 @@ written reason.
 | Routes that change data or build downloads refuse requests from other sites' pages. | `src/lib/request-site.ts` |
 | Passwords are stored only as bcrypt hashes (cost 12); new ones need 15 characters and aren't common. | `src/app/api/register/route.ts`, `src/lib/password-rules.ts` |
 | Passwords are checked and hashed one at a time, with a short line waiting; more than that are told the server is busy, so a flood of sign-ins can't hold up the rest of MyReads. | `src/lib/password-work.ts` |
+| Limits per address (wrong passwords, sign-ups, reset links, passkeys, wrong API keys) count an IPv6 network of 64 bits as one address, and signing in to one account doesn't wipe out wrong guesses at others. | `src/lib/ip-address.ts`, `src/auth.ts` |
 | Passkeys need the device to check it's you (user verification). | `src/lib/webauthn.ts` |
 | Single sign-on finds an account only by the provider's own id for the person, never by a name or email address; linking one to an existing account takes its password. Auth.js checks state, PKCE, nonce and the ID token. | `src/lib/sso.ts`, `src/auth.ts` |
 | An account without a password (made by single sign-on) proves it's its owner by a sign-in in the last ten minutes. | `src/lib/password-check.ts` |

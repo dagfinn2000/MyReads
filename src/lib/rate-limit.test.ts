@@ -105,6 +105,23 @@ describe("metadataLimiter", () => {
   });
 });
 
+describe("forgive", () => {
+  it("takes back some of a key's hits and keeps the rest", () => {
+    const limiter = new RateLimiter(10, 60_000);
+    for (let i = 0; i < 10; i++) limiter.hit("a");
+    limiter.forgive("a", 3);
+    expect(limiter.usage("a").count).toBe(7);
+    limiter.forgive("a", 0);
+    expect(limiter.usage("a").count).toBe(7);
+    limiter.forgive("a", 99);
+    expect(limiter.usage("a").count).toBe(0);
+    limiter.hit("a");
+    expect(limiter.usage("a").count).toBe(1);
+    limiter.forgive("nobody", 1);
+    expect(limiter.usage("nobody").count).toBe(0);
+  });
+});
+
 describe("clientIp", () => {
   const withHops = (hops: string | undefined, fn: () => void) => {
     const prev = process.env.TRUSTED_PROXY_HOPS;
@@ -163,6 +180,13 @@ describe("clientIp", () => {
       expect(clientIp(new Headers())).toBe("unknown");
     });
     withHops(" 0 ", () => expect(clientIp(new Headers({ "x-forwarded-for": "1.2.3.4" }))).toBe("unknown"));
+  });
+
+  it("leaves off the port a proxy adds, new for every connection", () => {
+    withHops(undefined, () => {
+      expect(clientIp(new Headers({ "x-forwarded-for": "203.0.113.9:51234" }))).toBe("203.0.113.9");
+      expect(clientIp(new Headers({ "x-forwarded-for": "10.0.0.7, [2001:db8::1]:443" }))).toBe("2001:db8::1");
+    });
   });
 
   it("falls back to a shared pool key without the header", () => {

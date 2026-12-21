@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { authConfig } from "@/auth.config";
+import { limitAddress } from "@/lib/ip-address";
 import { clientIp, loginLimiter } from "@/lib/rate-limit";
 import { passkeySignIn } from "@/lib/passkey-sign-in";
 import { passwordWork, PasswordWorkBusy } from "@/lib/password-work";
@@ -93,7 +94,10 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         const username = parsed.data.username.trim().toLowerCase();
         const ip = clientIp(request.headers);
         const userKey = `login:u:${username}`;
-        const ipKey = `login:ip:${ip}`;
+        const ipKey = `login:ip:${limitAddress(ip)}`;
+        // This name's part of the address's failures, to take back once
+        // its password is right.
+        const pairKey = `login:ip-u:${limitAddress(ip)}:${username}`;
         if (loginLimiter.blocked(userKey) || loginLimiter.blocked(ipKey)) {
           securityLog("sign-in-locked", { username, ip, method: "password" });
           throw new RateLimited();
@@ -123,6 +127,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         if (!user || !valid) {
           loginLimiter.hit(userKey);
           loginLimiter.hit(ipKey);
+          loginLimiter.hit(pairKey);
           securityLog("sign-in-failed", {
             username,
             ip,
@@ -132,8 +137,12 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           return null;
         }
 
+        // Their own mistakes are forgiven. Wrong passwords for other names
+        // still count against the address, or anyone with an account could
+        // sign in to it between guesses at everyone else's.
         loginLimiter.clear(userKey);
-        loginLimiter.clear(ipKey);
+        loginLimiter.forgive(ipKey, loginLimiter.usage(pairKey).count);
+        loginLimiter.clear(pairKey);
         securityLog("sign-in", { userId: user.id, username, ip, method: "password" });
         return {
           id: user.id,
@@ -154,7 +163,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       credentials: { response: {} },
       async authorize(credentials, request) {
         const ip = clientIp(request.headers);
-        const ipKey = `login:ip:${ip}`;
+        const ipKey = `login:ip:${limitAddress(ip)}`;
         if (loginLimiter.blocked(ipKey)) {
           securityLog("sign-in-locked", { ip, method: "passkey" });
           throw new RateLimited();

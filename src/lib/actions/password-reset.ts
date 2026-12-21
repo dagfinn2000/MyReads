@@ -22,6 +22,7 @@ import {
   resetTokenOk,
   resetTokenUser,
 } from "@/lib/password-reset";
+import { limitAddress } from "@/lib/ip-address";
 import { loginLimiter, resetAskLimiter, resetMailLimiter } from "@/lib/rate-limit";
 import { securityLog } from "@/lib/security-log";
 import { passwordSchema } from "@/lib/validation";
@@ -45,7 +46,7 @@ export async function askPasswordReset(identifier: unknown): Promise<{ error?: s
   const config = mailConfig();
   if (!config) return { error: NO_MAIL };
   const ip = await actionIp();
-  const askKey = `reset-ask:${ip}`;
+  const askKey = `reset-ask:${ip && limitAddress(ip)}`;
   if (resetAskLimiter.blocked(askKey)) {
     return { error: "Too many asks from here. Try again in an hour." };
   }

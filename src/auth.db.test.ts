@@ -180,6 +180,23 @@ describe("signing in with a password", () => {
     ).rejects.toMatchObject({ code: "rate-limited" });
   });
 
+  it("counts the addresses of one IPv6 network as one", async () => {
+    const network = `2001:db8:${Math.floor(Math.random() * 65536).toString(16)}:${Math.floor(Math.random() * 65536).toString(16)}`;
+    for (let i = 0; i < 10; i++) expect(await signInWith(`${username}-${i}`, PASSWORD, `${network}::${i + 1}`)).toBeNull();
+    await expect(signInWith(username, PASSWORD, `${network}:1:2:3:4`)).rejects.toMatchObject({ code: "rate-limited" });
+  });
+
+  it("keeps counting guesses at other names when the address signs in to its own account", async () => {
+    // Two typos of their own, forgiven; eight guesses at others, not.
+    for (let i = 0; i < 8; i++) expect(await signInWith(`${username}-${i}`, PASSWORD)).toBeNull();
+    expect(await signInWith(username, "a typo")).toBeNull();
+    expect(await signInWith(username, PASSWORD)).toMatchObject({ id: userId });
+    expect(await signInWith(username, "a typo")).toBeNull();
+    expect(await signInWith(username, PASSWORD)).toMatchObject({ id: userId });
+    for (let i = 8; i < 10; i++) expect(await signInWith(`${username}-${i}`, PASSWORD)).toBeNull();
+    await expect(signInWith(username, PASSWORD)).rejects.toMatchObject({ code: "rate-limited" });
+  });
+
   it("forgets earlier mistakes once the right password is given", async () => {
     for (let i = 0; i < 9; i++) await signInWith(username, `guess ${i}`, `192.0.2.${i}`);
     expect(await signInWith(username, PASSWORD)).toMatchObject({ id: userId });

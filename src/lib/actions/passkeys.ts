@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { actionIp } from "@/lib/action-ip";
 import { confirmOwner } from "@/lib/password-check";
+import { limitAddress } from "@/lib/ip-address";
 import { clientIp, loginLimiter, passkeyAskLimiter } from "@/lib/rate-limit";
 import { MAX_PASSKEYS, expectedSite, issueChallenge, passkeyName, takeChallenge } from "@/lib/passkeys";
 import { keepSessionProof } from "@/lib/session-keep";
@@ -144,12 +145,12 @@ export async function passkeySignInOptions() {
   if (!site) return { error: NOT_HERE } as const;
   // An address with too many failed sign-ins is turned away here too.
   const ip = clientIp(h);
-  if (loginLimiter.blocked(`login:ip:${ip}`)) {
+  if (loginLimiter.blocked(`login:ip:${limitAddress(ip)}`)) {
     return { error: "Too many failed attempts — wait a few minutes and try again." } as const;
   }
   // Asking costs the server a challenge kept for five minutes, so asks are
   // counted too: a flood from one address can't push out everyone else's.
-  const askKey = `passkey-ask:${ip}`;
+  const askKey = `passkey-ask:${limitAddress(ip)}`;
   if (passkeyAskLimiter.blocked(askKey)) {
     return { error: "Too many tries — wait a minute and try again." } as const;
   }

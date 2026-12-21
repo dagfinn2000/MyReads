@@ -1,3 +1,5 @@
+import { withoutPort } from "@/lib/ip-address";
+
 /**
  * Minimal in-memory rate limiter for auth endpoints. A self-hosted MyReads
  * runs as a single Node process, so a Map is all the shared state needed —
@@ -59,6 +61,15 @@ export class RateLimiter {
     return { count: b.count, resetInMs: b.resetAt - now };
   }
 
+  /** Takes back `hits` of the key's hits: mistakes since made good. The
+   *  rest of its window stands. */
+  forgive(key: string, hits: number): void {
+    const b = this.buckets.get(key);
+    if (!b) return;
+    b.count -= hits;
+    if (b.count <= 0) this.buckets.delete(key);
+  }
+
   /** Forget a key — call on successful auth so honest mistakes don't accrue. */
   clear(key: string): void {
     this.buckets.delete(key);
@@ -101,6 +112,9 @@ export class RateLimiter {
  *
  * No header at all (direct LAN access, no proxy) falls back to a shared key —
  * better to throttle direct-connection clients as one pool than not at all.
+ *
+ * This is the whole address, for the security log. A limit counts it
+ * through limitAddress (lib/ip-address.ts).
  */
 export function clientIp(headers: Headers): string {
   const trusted = trustedProxyHops();
@@ -119,7 +133,7 @@ export function clientIp(headers: Headers): string {
   // didn't come through the expected path, so use the leftmost entry we have
   // rather than reading off the end of the array.
   const index = Math.max(chain.length - trusted, 0);
-  return chain[index] || "unknown";
+  return withoutPort(chain[index]);
 }
 
 /** TRUSTED_PROXY_HOPS as a whole number of 0 or more; 1 when it's unset
