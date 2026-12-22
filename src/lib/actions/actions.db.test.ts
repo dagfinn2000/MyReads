@@ -399,6 +399,34 @@ describe("tag management", () => {
     }
   });
 
+  it("takes smart shelves, saved views and challenges along with a rename", async () => {
+    await makeBook({ tags: ["private"] });
+    await prisma.smartShelf.createMany({
+      data: [
+        { id: `sm1-${userId}`, userId, name: "For friends", rules: "notTag=private" },
+        { id: `sm2-${userId}`, userId, name: "Other", rules: "tag=private-ish" },
+        { id: `sm3-${otherUserId}`, userId: otherUserId, name: "Theirs", rules: "notTag=private" },
+      ],
+    });
+    const view = await prisma.savedView.create({
+      data: { userId, name: "Mine", query: "tag=private&group=none&sort=title&dir=asc" },
+    });
+    const challenge = await prisma.challenge.create({
+      data: { userId, name: "Private ones", year: 2026, target: 3, query: "tag=private" },
+    });
+
+    expect(await renameTag("private", "just me")).toEqual({ count: 1 });
+
+    const rules = Object.fromEntries(
+      (await prisma.smartShelf.findMany({ where: { userId: { in: [userId, otherUserId] } } })).map((s) => [s.name, s.rules]),
+    );
+    expect(rules).toEqual({ "For friends": "notTag=just+me", Other: "tag=private-ish", Theirs: "notTag=private" });
+    expect((await prisma.savedView.findUniqueOrThrow({ where: { id: view.id } })).query).toBe(
+      "tag=just+me&group=none&sort=title&dir=asc",
+    );
+    expect((await prisma.challenge.findUniqueOrThrow({ where: { id: challenge.id } })).query).toBe("tag=just+me");
+  });
+
   it("won't rename a tag to one with a comma", async () => {
     // The library's tag filter keeps its tags comma-separated in the URL.
     await makeBook({ tags: ["scifi"] });

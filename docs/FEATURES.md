@@ -334,7 +334,8 @@ earlier years, and a quote you saved on it.
   **format** (physical, ebook, audiobook) and **ownership** (owned,
   wishlist, borrowed, no longer have it).
 - Rename, merge, reorder and hide shelves, and choose which status tabs
-  the library shows.
+  the library shows. Tags can be renamed and merged too (Manage tags);
+  smart shelves, saved views and challenges that use one follow along.
 - **An emoji and a colour for each shelf**, smart ones too. Pick them
   as you make one, or later with the pencil in **Manage shelves**: one of
   60 emoji or any other you type, and one of twelve book-cloth colours.
