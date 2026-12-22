@@ -27,7 +27,7 @@ export async function confirmOwner(
 ): Promise<{ error: string } | { ok: true }> {
   if (!hasPassword(user)) {
     const session = await authOrUnavailable();
-    return signedInRecently(session?.signedInAt) ? { ok: true } : { error: SIGN_IN_AGAIN };
+    return signedInRecently(session?.provenAt) ? { ok: true } : { error: SIGN_IN_AGAIN };
   }
   if (typeof password !== "string" || !password) return { error: missing };
   // bcrypt reads at most 72 bytes; a longer string is no password of ours.
@@ -42,7 +42,7 @@ export async function noPasswordState(userId: string): Promise<{ name: string; f
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
   if (!user || hasPassword(user)) return null;
   const session = await authOrUnavailable();
-  return { name: ssoConfig()?.name ?? "single sign-on", fresh: signedInRecently(session?.signedInAt) };
+  return { name: ssoConfig()?.name ?? "single sign-on", fresh: signedInRecently(session?.provenAt) };
 }
 
 /** What a removal says when no password was typed. */

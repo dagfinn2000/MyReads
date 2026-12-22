@@ -87,9 +87,15 @@ export function identityLabel(profile: Record<string, unknown>): string | null {
  * Linking an identity to an account that is already signed in: the
  * Account page sets a cookie holding this proof, made with AUTH_SECRET,
  * then sends the reader to the provider. When the provider sends them
- * back, the identity is linked to the account the proof names. It lasts
- * five minutes, and Sign out deletes it, so a shared computer can't link
- * the next person's identity to the last person's account.
+ * back, the identity is linked to the account the proof names.
+ *
+ * The proof holds a random `flow` that only the sign-in the Link button
+ * starts carries (`?linked=<flow>` on where it comes back to, linkFlowIn).
+ * Any other sign-in started in the browser takes the proof away
+ * (api/auth/[...nextauth]/route.ts), as does any sign-in that finishes and
+ * Sign out, so someone else signing in on a shared computer can't finish
+ * a link the last person started and end up inside their account. It
+ * lasts five minutes at most.
  */
 export const LINK_COOKIE = "myreads-sso-link";
 const LINK_LIFETIME_MS = 5 * 60_000;
@@ -100,15 +106,23 @@ function sign(text: string): string | null {
   return crypto.createHmac("sha256", secret).update(`sso-link:${text}`).digest("base64url");
 }
 
-export function linkProof(userId: string, now = Date.now()): string | null {
-  const text = `${userId}.${now + LINK_LIFETIME_MS}`;
+/** A new link's random flow: 16 bytes, base64url. */
+export function newLinkFlow(): string {
+  return crypto.randomBytes(16).toString("base64url");
+}
+
+const FLOW = /^[A-Za-z0-9_-]{22}$/;
+
+export function linkProof(userId: string, flow: string, now = Date.now()): string | null {
+  if (!FLOW.test(flow)) return null;
+  const text = `${userId}.${now + LINK_LIFETIME_MS}.${flow}`;
   const sig = sign(text);
   return sig ? `${text}.${sig}` : null;
 }
 
-/** The account a link proof names, or null for one that's wrong, made
- *  with another secret, or out of date. */
-export function linkProofUser(proof: unknown, now = Date.now()): string | null {
+/** The account and flow a link proof names, or null for one that's
+ *  wrong, made with another secret, or out of date. */
+export function linkProofParts(proof: unknown, now = Date.now()): { userId: string; flow: string } | null {
   if (typeof proof !== "string" || proof.length > 300) return null;
   const cut = proof.lastIndexOf(".");
   if (cut <= 0) return null;
@@ -117,15 +131,59 @@ export function linkProofUser(proof: unknown, now = Date.now()): string | null {
   if (!expected) return null;
   const given = Buffer.from(proof.slice(cut + 1));
   if (given.length !== expected.length || !crypto.timingSafeEqual(given, Buffer.from(expected))) return null;
-  const [id, expires] = text.split(".");
-  return id && Number(expires) > now ? id : null;
+  const [userId, expires, flow] = text.split(".");
+  return userId && Number(expires) > now && flow && FLOW.test(flow) ? { userId, flow } : null;
+}
+
+/** The account a link proof names (linkProofParts). */
+export function linkProofUser(proof: unknown, now = Date.now()): string | null {
+  return linkProofParts(proof, now)?.userId ?? null;
+}
+
+/** Where a link comes back to, carrying its flow. */
+export function linkedPath(flow: string): string {
+  return `/account?linked=${flow}#single-sign-on`;
+}
+
+/** The flow in where a sign-in comes back to (its callbackUrl), or null. */
+export function linkFlowIn(callbackUrl: unknown): string | null {
+  if (typeof callbackUrl !== "string" || callbackUrl.length > 2000) return null;
+  try {
+    const flow = new URL(callbackUrl, "http://myreads.invalid").searchParams.get("linked");
+    return flow && FLOW.test(flow) ? flow : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * When the reader last proved themselves at the provider (the ID token's
+ * auth_time, in seconds), or null when it doesn't say. A single sign-on
+ * is only as fresh as that: a provider still signed in from yesterday
+ * signs in again without asking anything.
+ */
+export function providerSignedInAt(idToken: unknown, nowMs = Date.now()): number | null {
+  if (typeof idToken !== "string" || idToken.length > 20_000) return null;
+  const part = idToken.split(".")[1];
+  if (!part) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as { auth_time?: unknown };
+    const at = claims.auth_time;
+    if (typeof at !== "number" || !Number.isFinite(at) || at > nowMs / 1000 + 60) return null;
+    return Math.floor(at);
+  } catch {
+    return null;
+  }
 }
 
 /**
  * An account that single sign-on made has no password: its passwordHash
  * is empty. It proves it's the owner at the keyboard (for changing a
  * password, adding a passkey, deleting the account) by having signed in
- * within the last ten minutes, where others type their password.
+ * within the last ten minutes, where others type their password. For a
+ * single sign-on that's when the provider says the reader signed in
+ * there (providerSignedInAt), not when MyReads was told: the session's
+ * `provenAt` (auth.ts).
  */
 export const NO_PASSWORD = "";
 export const FRESH_SIGN_IN_SECONDS = 10 * 60;
@@ -134,8 +192,8 @@ export function hasPassword(user: { passwordHash: string }): boolean {
   return user.passwordHash !== NO_PASSWORD;
 }
 
-/** Whether a session signed in at `signedInAt` (seconds) counts as just
- *  signed in. */
+/** Whether a session proven at `signedInAt` (seconds; the session's
+ *  `provenAt`) counts as just signed in. */
 export function signedInRecently(signedInAt: unknown, nowMs = Date.now()): boolean {
   if (typeof signedInAt !== "number" || !Number.isFinite(signedInAt)) return false;
   const age = nowMs / 1000 - signedInAt;

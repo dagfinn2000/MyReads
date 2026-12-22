@@ -116,11 +116,11 @@ export default async function AccountPage({
   // ten minutes stands in for it (lib/password-check.ts).
   const noPassword = hasPassword(user)
     ? null
-    : { name: sso?.name ?? "single sign-on", fresh: signedInRecently(session?.signedInAt) };
+    : { name: sso?.name ?? "single sign-on", fresh: signedInRecently(session?.provenAt) };
   // Back from linking: that it worked, or why not.
   const ssoNotice = !sso
     ? null
-    : searchParam(asked.linked) === "1"
+    : searchParam(asked.linked)
       ? { text: `Linked. You can now sign in with ${sso.name}.`, error: false }
       : (() => {
           const text = ssoRefusalText(searchParam(asked.sso), sso.name);

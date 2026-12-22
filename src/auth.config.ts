@@ -75,6 +75,7 @@ export const authConfig = {
         session.user.id = token.id;
       }
       if (typeof token.signedInAt === "number") session.signedInAt = token.signedInAt;
+      if (typeof token.provenAt === "number") session.provenAt = token.provenAt;
       return session;
     },
   },

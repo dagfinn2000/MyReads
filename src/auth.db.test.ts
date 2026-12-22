@@ -31,7 +31,13 @@ interface Config {
   logger: { error: (error: Error) => void };
   events: { signOut: (message: { token: Token | null }) => Promise<void> };
   callbacks: {
-    jwt: (args: { token: Token; user?: unknown; trigger?: string; session?: unknown }) => Promise<Token | null>;
+    jwt: (args: {
+      token: Token;
+      user?: unknown;
+      account?: { provider: string } | null;
+      trigger?: string;
+      session?: unknown;
+    }) => Promise<Token | null>;
     session: (args: { session: { user?: { id?: string } }; token: Token }) => unknown;
     authorized: (args: { auth: unknown; request: { nextUrl: URL } }) => boolean;
   };
@@ -250,6 +256,27 @@ describe("staying signed in", () => {
     expect(a.sid).toEqual(expect.any(String));
     expect(a.sid).not.toBe(b.sid);
     expect(Math.abs((a.signedInAt as number) - Date.now() / 1000)).toBeLessThan(5);
+  });
+
+  it("counts a password or passkey as proven now, and a single sign-on as fresh as the provider's own sign-in", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const byPassword = await jwt({ token: {}, user: { id: userId, tokenVersion: 0 }, account: { provider: "credentials" } });
+    expect(byPassword?.provenAt).toBe(byPassword?.signedInAt);
+
+    // A provider still signed in from yesterday signed in again without
+    // asking anything: that's not a fresh sign-in.
+    const staleSso = await jwt({
+      token: {},
+      user: { id: userId, tokenVersion: 0, provenAt: now - 86_400 },
+      account: { provider: "oidc" },
+    });
+    expect(staleSso?.provenAt).toBe(now - 86_400);
+    // One that doesn't say when isn't fresh either.
+    const unsaid = await jwt({ token: {}, user: { id: userId, tokenVersion: 0, provenAt: null }, account: { provider: "oidc" } });
+    expect(unsaid?.provenAt).toBeUndefined();
+
+    const session = state.config.callbacks.session({ session: { user: {} }, token: staleSso! }) as { provenAt?: number };
+    expect(session.provenAt).toBe(now - 86_400);
   });
 
   it("sends a cookie from before sessions had ids to sign in once more", async () => {

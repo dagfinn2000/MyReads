@@ -310,8 +310,15 @@ the names match and nothing is linked, the sign-in page says to sign in
 with the password and link it.
 
 **Accounts single sign-on made** have no password. Their owners can set
-one on the Account page, after signing in within the last ten minutes,
-and the same goes for adding a passkey or deleting the account.
+one on the Account page, after signing in at the provider within the
+last ten minutes, and the same goes for adding a passkey, making an API
+key or calendar link, or deleting the account. **Sign in again** asks the
+provider to ask for the password there and then (`prompt=login`,
+`max_age=0`), and MyReads goes by the time the provider says the reader
+signed in (`auth_time` in the ID token), not by when it was told: a
+provider still signed in from yesterday doesn't count. Authentik,
+Authelia, Keycloak and most others send it; with one that doesn't, these
+accounts can't make those changes until given a password.
 `myreads reset-password` ([Forgotten passwords](#forgotten-passwords))
 gives one a password too.
 
