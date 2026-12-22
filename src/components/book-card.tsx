@@ -28,7 +28,7 @@ import { MOOD_CHIP, bookMoods, type CustomMood } from "@/lib/moods";
 import { MoodIcon } from "@/components/mood-icon";
 import { coverArt } from "@/lib/cover-art";
 import { dustGrain, stoppedAt, stoppedNote, type StoppedAt } from "@/lib/shelf-wear";
-import { coverAt, coverSrcSet, hasCoverCopies } from "@/lib/cover-src";
+import { coverAt } from "@/lib/cover-src";
 import type { LibraryDisplay } from "@/lib/library-view";
 import { cn } from "@/lib/utils";
 import { fineText } from "@/lib/fine-type";
@@ -89,21 +89,10 @@ export function BookCover({
     >
       {book.coverUrl ? (
         <CoverImage
-          // A new picture gets a fresh try.
-          key={book.coverUrl}
+          src={book.coverUrl}
           title={book.title}
           author={book.authors?.[0]}
-          src={book.coverUrl}
-          // A cached cover comes in smaller copies (lib/cover-src.ts): the
-          // browser takes the one its box needs, measured from the page
-          // ("auto"; 10rem where that isn't understood). The book page's own
-          // cover, loaded at once, keeps the original.
-          srcSet={loading === "lazy" ? coverSrcSet(book.coverUrl) : undefined}
-          sizes={loading === "lazy" && hasCoverCopies(book.coverUrl) ? "auto, 10rem" : undefined}
-          alt={`Cover of ${book.title}`}
-          loading={loading}
-          decoding="async"
-          className="h-full w-full object-cover"
+          eager={loading === "eager" || undefined}
         />
       ) : (
         <MissingCover title={book.title} author={book.authors?.[0]} />

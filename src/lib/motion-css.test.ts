@@ -66,6 +66,16 @@ describe("skipping what is off screen (globals.css)", () => {
     const everywhere = css.replace(/@supports\s*\(overflow-clip-margin[\s\S]*?\n\}/, "");
     expect(everywhere).not.toMatch(/\.card-skip[^{]*\{[^}]*content-visibility/);
   });
+
+  it("gives every kind of card a height to stand in, its own once drawn", () => {
+    // Without "auto" a card scrolled past would shrink back to the guess,
+    // and lib/card-heights.ts couldn't give back the one it had.
+    const kinds = [...css.matchAll(/\.card-skip(-[a-z]+)?\s*\{([^{}]*)\}/g)];
+    expect(kinds.map((k) => k[1] ?? "")).toEqual(expect.arrayContaining(["", "-row", "-author", "-series", "-quote"]));
+    for (const [rule, , body] of kinds) {
+      expect(body, rule).toMatch(/contain-intrinsic-block-size:\s*auto [\d.]+rem/);
+    }
+  });
 });
 
 describe("menus and dialogs opening (globals.css)", () => {

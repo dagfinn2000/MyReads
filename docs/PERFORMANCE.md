@@ -88,10 +88,24 @@ to 180 ms, and a new sort was shown in 2.0 s rather than 2.9 s.
 
 What keeps the app quick, with the test that guards each where one can.
 
-- **Draw only what is on screen.** Library cards and Now reading rows off
-  screen are skipped (`.card-skip`, `content-visibility: auto`) until they
-  come near it; see DEVELOPMENT.md, "A slow phone only draws what it
-  shows".
+- **Draw only what is on screen.** Library cards, Now reading rows and the
+  cards on Authors, Series and Quotes are skipped off screen (`.card-skip`,
+  `content-visibility: auto`) until they come near it; see DEVELOPMENT.md,
+  "A slow phone only draws what it shows". Opening Authors with 800 books
+  held up a phone for 0.9 s rather than 1.9 s, and Quotes for 0.1 s rather
+  than 0.6 s. A new kind of card gets a stand-in height close to its own in
+  globals.css ([motion-css.test.ts](../src/lib/motion-css.test.ts)).
+- **Going back lands on the same card.** The browser scrolls back to a
+  number of pixels, and a guessed height for each skipped card put the
+  library up to two screens off. So each card's height is noted as the
+  reader leaves and given back before the browser scrolls
+  ([card-heights.ts](../src/lib/card-heights.ts)). Drawing every card on
+  the way back would land right too, but took twice as long.
+- **Send facts, not drawings.** A server component sends its HTML and then
+  every prop of the client components in it once more. Covers drawn on the
+  server and handed over with their six addresses each made most of the
+  Authors page; it now sends what each cover is of, and the browser puts
+  the addresses together (1,914 to 1,254 KB, before compression).
 - **Opening a menu, list or dialog restyles nothing but itself.** Radix
   stops the page behind an open layer scrolling and taking the pointer,
   through a custom property and `pointer-events: none` on `<body>`. Both

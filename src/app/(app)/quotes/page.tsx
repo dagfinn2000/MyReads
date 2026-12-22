@@ -161,7 +161,7 @@ export default async function QuotesPage({
               </h2>
               <ul className="grid grid-cols-1 gap-3">
                 {quotes.map((quote) => (
-                  <li key={quote.id}>
+                  <li key={quote.id} className="card-skip card-skip-quote">
                     <QuoteItem quote={quote} showBook={false} />
                   </li>
                 ))}
@@ -181,7 +181,7 @@ export default async function QuotesPage({
           data-quote-scope=""
         >
           {(list ?? []).map((quote) => (
-            <li key={quote.id} data-glide={quote.id}>
+            <li key={quote.id} data-glide={quote.id} className="card-skip card-skip-quote">
               <QuoteItem quote={quote} showBook />
             </li>
           ))}
