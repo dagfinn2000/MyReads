@@ -72,8 +72,8 @@ export function YearShareButton({
           <span className="grid gap-0.5">
             <span className="font-medium">Friends can see my year in review</span>
             <span className="text-xs text-muted-foreground">
-              Every year’s, from your page in their Friends: the books, numbers, calendar and story. Never your
-              notes, quotes or goals.
+              Every year’s, from your page in their Friends: the books, numbers, top tags and moods, calendar and
+              story. Never your notes, quotes or goals.
             </span>
           </span>
         </label>

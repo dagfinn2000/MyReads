@@ -314,7 +314,7 @@ const SHARING_LABELS: Record<SharingKey, { label: string; hint: string }> = {
   },
   year: {
     label: "My year in review",
-    hint: "Each year’s books, numbers, reading calendar and story. Your stars only with My ratings; never your notes, quotes or goals.",
+    hint: "Each year’s books, numbers, top tags and moods, reading calendar and story. Your stars only with My ratings; never your notes, quotes or goals.",
   },
 };
 

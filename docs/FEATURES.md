@@ -732,11 +732,11 @@ shared with anyone who isn't your friend.
   your whole library, your reviews and your year in review (all off to
   start).
 - **Share your year.** With **My year in review** on, friends can open
-  each of your years: the shelf of books, the numbers, the reading
-  calendar and the story, counted by your own What counts settings. Your
-  stars show only if you share your ratings, and never your goals,
-  quotes, notes, lending, books put down or which book you read on which
-  day. The **Share** button on your own Year in review turns it on or
+  each of your years: the shelf of books, the numbers, the tags and moods
+  you used most, the reading calendar and the story, counted by your own
+  What counts settings. Your stars show only if you share your ratings,
+  and never your goals, quotes, notes, lending, books put down or which
+  book you read on which day. The **Share** button on your own Year in review turns it on or
   off and copies the link to that year for a friend.
 - **Share a shelf.** Under **Shelves you share**, each of your shelves,
   smart ones too, can be shared with all your friends or only the ones
