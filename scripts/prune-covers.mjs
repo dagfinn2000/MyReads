@@ -83,6 +83,11 @@ try {
     }
   }
 
+  // Who uploaded a photo goes with it (CoverUpload, src/lib/cover-uploads.ts).
+  if (apply && removed.size > 0) {
+    await prisma.coverUpload.deleteMany({ where: { filename: { in: [...removed] } } });
+  }
+
   // The smaller copies of covers (thumbs/<cover>.<width>.webp, made when a
   // page asks for one) go with their cover: those of covers already gone,
   // or going now.

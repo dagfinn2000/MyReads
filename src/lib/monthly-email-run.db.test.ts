@@ -14,7 +14,7 @@ import { prisma } from "@/lib/prisma";
  */
 
 // The stop link is signed with AUTH_SECRET; CI's database job sets none.
-process.env.AUTH_SECRET ??= "monthly-email-db-test-secret-0123456789";
+process.env.AUTH_SECRET ||= "monthly-email-db-test-secret-0123456789";
 
 let currentUserId: string | null = null;
 vi.mock("@/auth", () => ({

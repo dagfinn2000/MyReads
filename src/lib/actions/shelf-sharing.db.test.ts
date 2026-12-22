@@ -1,4 +1,9 @@
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mayViewUpload } from "@/lib/cover-access";
 import { prisma } from "@/lib/prisma";
 import { friendPair } from "@/lib/friends-rules";
 
@@ -117,6 +122,20 @@ describe("sharing a shelf", () => {
     expect(await canSeeFriendBook(bob.id, await seen(bob, ann), secret.id)).toBe(false);
   });
 
+  it("shows nothing on a smart shelf whose rules no longer filter anything", async () => {
+    const read = await book(ann, { title: "Read one", status: "READ" });
+    await book(ann, { title: "Secret" });
+    // Saved by a version whose filters had other names, or edited by hand.
+    for (const rules of ["status=READ", "", "foo=bar", "pages_to=250", "sort=title&dir=asc", "group=status"]) {
+      const smart = await prisma.smartShelf.create({ data: { userId: ann.id, name: `Drifted ${rules}`, rules } });
+      await setShelfSharing(smart.id, "FRIENDS");
+    }
+    const shelves = await sharedShelves(bob.id, ann);
+    expect(shelves).toHaveLength(6);
+    for (const shelf of shelves) expect(await prisma.book.count({ where: shelf.where })).toBe(0);
+    expect(await canSeeFriendBook(bob.id, await seen(bob, ann), read.id)).toBe(false);
+  });
+
   it("stops when the two stop being friends, and stays stopped if they're friends again", async () => {
     const shelf = await prisma.shelf.create({ data: { userId: ann.id, name: "For Bob" } });
     await setShelfSharing(shelf.id, "CHOSEN", [bob.id]);
@@ -221,6 +240,33 @@ describe("taking a friend's book", () => {
 
     // Asking again finds the one already there.
     expect(await addFriendBook(bob.username, theirs.id)).toEqual({ id: mine.id, existing: true });
+  });
+
+  it("gives the copy a photo of its own when the friend's cover is one they took", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "covers-"));
+    vi.stubEnv("COVERS_DIR", dir);
+    try {
+      const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+      const photo = `upload-${crypto.randomUUID()}.png`;
+      await fs.writeFile(path.join(dir, photo), PNG);
+      await prisma.coverUpload.create({ data: { filename: photo, userId: bob.id } });
+      await prisma.user.update({ where: { id: bob.id }, data: { sharing: { library: true } } });
+      const theirs = await book(bob, { title: "Photographed", coverUrl: `/api/covers/${photo}` });
+
+      const mine = await prisma.book.findUniqueOrThrow({ where: { id: (await addFriendBook(bob.username, theirs.id)).id } });
+      const copy = mine.coverUrl!.slice("/api/covers/".length);
+      expect(copy).toMatch(/^upload-[0-9a-f-]{36}\.png$/);
+      expect(copy).not.toBe(photo);
+      expect(await fs.readFile(path.join(dir, copy))).toEqual(Buffer.from(PNG));
+      expect(await prisma.coverUpload.findFirst({ where: { filename: copy } })).toMatchObject({ userId: ann.id });
+      // Hers to see, whatever he shares from now on.
+      await prisma.user.update({ where: { id: bob.id }, data: { sharing: { library: false } } });
+      expect(await mayViewUpload(ann.id, copy)).toBe(true);
+      expect(await mayViewUpload(ann.id, photo)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      await fs.rm(dir, { recursive: true, force: true });
+    }
   });
 
   it("refuses a book that isn't shared, or a stranger's", async () => {

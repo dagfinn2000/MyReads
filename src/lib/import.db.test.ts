@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { ReadingStatus } from "@/lib/enums";
 import { importLibrary, STOPPED_REASON } from "@/lib/import";
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import JSZip from "jszip";
 import { buildBackupZip } from "@/lib/backup-zip";
@@ -339,6 +340,58 @@ describe("importLibrary", () => {
     expect(res).toMatchObject({ coversRestored: 1 });
     const saved = await prisma.book.findFirstOrThrow({ where: { userId } });
     expect(saved.coverUrl).toBe(`/api/covers/${name}`);
+  });
+
+  it("keeps a photo only if it's the reader's own, and writes one from the zip back as theirs", async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const other = await prisma.user.create({ data: { username: `imp-other-${Date.now()}-${Math.random()}`, passwordHash: "x" } });
+    const own = `upload-${crypto.randomUUID()}.png`;
+    const someoneElses = `upload-${crypto.randomUUID()}.png`;
+    await fs.mkdir(coversDir(), { recursive: true });
+    for (const name of [own, someoneElses]) await fs.writeFile(coverFilePath(name), png);
+    await prisma.coverUpload.createMany({
+      data: [
+        { filename: own, userId },
+        { filename: someoneElses, userId: other.id },
+      ],
+    });
+    const made: string[] = [];
+    try {
+      // A hand-made backup naming another reader's photo, with no copy of it.
+      await importLibrary(
+        userId,
+        payload([
+          book({ title: "Mine", isbn: "9780000000019", coverUrl: `/api/covers/${own}` }),
+          book({ title: "Not mine", isbn: "9780000000026", coverUrl: `/api/covers/${someoneElses}` }),
+        ]),
+      );
+      const cover = async (title: string) =>
+        (await prisma.book.findFirstOrThrow({ where: { userId, title } })).coverUrl;
+      expect(await cover("Mine")).toBe(`/api/covers/${own}`);
+      expect(await cover("Not mine")).toBeNull();
+
+      // With the picture in the zip it comes back as a photo of the reader's
+      // own, once for the two books that have it.
+      await prisma.book.deleteMany({ where: { userId } });
+      const res = await importLibrary(
+        userId,
+        payload([
+          book({ title: "One", isbn: "9780000000033", coverUrl: `/api/covers/${someoneElses}` }),
+          book({ title: "Two", isbn: "9780000000040", coverUrl: `/api/covers/${someoneElses}` }),
+        ]),
+        async (f) => (f === someoneElses ? png : null),
+      );
+      expect(res).toMatchObject({ coversRestored: 1 });
+      const one = await cover("One");
+      expect(one).toMatch(/^\/api\/covers\/upload-[0-9a-f-]{36}\.png$/);
+      expect(one).not.toBe(`/api/covers/${someoneElses}`);
+      expect(await cover("Two")).toBe(one);
+      made.push(one!.slice("/api/covers/".length));
+      expect(await prisma.coverUpload.findFirst({ where: { filename: made[0] } })).toMatchObject({ userId });
+    } finally {
+      for (const name of [own, someoneElses, ...made]) await fs.rm(coverFilePath(name), { force: true });
+      await prisma.user.delete({ where: { id: other.id } });
+    }
   });
 
   it("refuses a cover filename that isn't one the cache would produce", async () => {
@@ -680,16 +733,20 @@ describe("the photo behind the pages", () => {
   });
   const uuid = () => crypto.randomUUID();
 
-  it("writes the photo back from the backup", async () => {
+  it("writes the photo back from the backup, as a photo of the reader's own", async () => {
     const url = `/api/covers/upload-${uuid()}.png`;
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
     await importLibrary(userId, payload([], settings(url)), async (f) => (`/api/covers/${f}` === url ? png : null));
-    await fs.rm(coverFilePath(url.slice("/api/covers/".length)), { force: true });
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const restored = (user.preferences as { wallpaper: { url: string } }).wallpaper.url;
+    const name = restored.slice("/api/covers/".length);
+    await fs.rm(coverFilePath(name), { force: true });
+    expect(restored).toMatch(/^\/api\/covers\/upload-[0-9a-f-]{36}\.png$/);
     expect(user.preferences).toEqual({
       background: "photo",
-      wallpaper: { url, blur: 3, dim: 40, position: "top", low: 20, high: 230 },
+      wallpaper: { url: restored, blur: 3, dim: 40, position: "top", low: 20, high: 230 },
     });
+    expect(await prisma.coverUpload.findFirst({ where: { filename: name } })).toMatchObject({ userId });
   });
 
   it("goes out in the backup zip", async () => {
@@ -697,6 +754,7 @@ describe("the photo behind the pages", () => {
     const file = coverFilePath(name);
     await fs.mkdir(coversDir(), { recursive: true });
     await fs.writeFile(file, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]));
+    await prisma.coverUpload.create({ data: { filename: name, userId } });
     try {
       await prisma.user.update({
         where: { id: userId },
@@ -711,6 +769,28 @@ describe("the photo behind the pages", () => {
       expect(unzipped.file(`covers/${name}`)).not.toBeNull();
     } finally {
       await fs.rm(file, { force: true });
+    }
+  });
+
+  it("leaves out another reader's photo that a book of theirs names", async () => {
+    const other = await prisma.user.create({ data: { username: `zip-other-${Date.now()}-${Math.random()}`, passwordHash: "x" } });
+    const name = `upload-${uuid()}.png`;
+    const file = coverFilePath(name);
+    await fs.mkdir(coversDir(), { recursive: true });
+    await fs.writeFile(file, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]));
+    await prisma.coverUpload.create({ data: { filename: name, userId: other.id } });
+    try {
+      await prisma.book.create({ data: { userId, title: "Planted", searchText: "planted", coverUrl: `/api/covers/${name}` } });
+      const zip = await buildBackupZip(userId);
+      const chunks: Uint8Array[] = [];
+      await new Promise<void>((resolve, reject) => {
+        zip.stream.on("data", (c) => chunks.push(c)).on("end", () => resolve()).on("error", reject).resume();
+      });
+      const unzipped = await JSZip.loadAsync(Buffer.concat(chunks));
+      expect(unzipped.file(`covers/${name}`)).toBeNull();
+    } finally {
+      await fs.rm(file, { force: true });
+      await prisma.user.delete({ where: { id: other.id } });
     }
   });
 

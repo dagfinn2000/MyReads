@@ -131,6 +131,27 @@ model User {
   /// with for this account (lib/api-keys.ts).
   apiKeys          ApiKey[]
   calendarFeed     CalendarFeed?
+  /// Photos this reader uploaded into the cover cache (lib/cover-uploads.ts).
+  coverUploads     CoverUpload[]
+}
+
+/// Who uploaded each photo in the cover cache ("upload-…" files): a cover
+/// they took of a book, or the photo behind their pages. Only they, and a
+/// friend who may see a book of theirs with it, are shown it
+/// (lib/cover-access.ts), and deleting the account deletes the files, an
+/// upload never saved on a book included. Not a use of the file:
+/// scripts/prune-covers.mjs still clears one nothing points at. One file
+/// has one reader, except a photo several readers' books already named
+/// before this was kept (a friend's copy then shared the file): each of
+/// them has it.
+model CoverUpload {
+  filename  String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([filename, userId])
+  @@index([userId])
 }
 
 /// An account at the server's identity provider (OIDC_ISSUER: Authentik,

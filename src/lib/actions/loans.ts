@@ -13,7 +13,15 @@ import { loanDueSchema, loanSchema } from "@/lib/validation";
 import { requireUserId } from "@/lib/actions/helpers";
 import type { ActionState } from "@/lib/actions/helpers";
 import { friendsOf } from "@/lib/friends";
-import { LENT_BOOK_SELECT, friendCopyDueMoved, friendCopyReturned, lendToFriend, whoHasIt } from "@/lib/friend-loans";
+import {
+  LENT_BOOK_SELECT,
+  LENT_UNASKED_MAX,
+  friendCopyDueMoved,
+  friendCopyReturned,
+  lendToFriend,
+  roomToLend,
+  whoHasIt,
+} from "@/lib/friend-loans";
 
 /**
  * Lending: where your copy went.
@@ -76,6 +84,7 @@ export async function lendBook(
     const borrower = await whoHasIt(tx, userId, book.id);
     if (borrower !== null) return borrower;
     if (friend) {
+      if (!(await roomToLend(tx, userId, friend.id))) return FULL;
       const { username: lender } = await tx.user.findUniqueOrThrow({
         where: { id: userId },
         select: { username: true },
@@ -86,6 +95,11 @@ export async function lendBook(
     }
     return null;
   });
+  if (has === FULL) {
+    return {
+      error: `You have ${LENT_UNASKED_MAX} books out with ${friend!.username} already. They can ask for more.`,
+    };
+  }
   if (has !== null) return { error: `Already lent to ${has} — mark it returned first.` };
 
   if (friend) {
@@ -95,6 +109,25 @@ export async function lendBook(
   revalidatePath("/books");
   revalidatePath(`/books/${book.id}`);
   return { success: true };
+}
+
+/** Stands for "no room" in lendBook's transaction, beside who has it. */
+const FULL = Symbol("full");
+
+/**
+ * The borrower's side of a loan from a friend: off their list of books
+ * lent to them, and no longer linked to their copy, which stays theirs to
+ * keep or delete. The lender's record of who has it stays.
+ */
+export async function letGoOfLoan(loanId: string): Promise<void> {
+  const userId = await requireUserId();
+  const id = idSchema.safeParse(loanId);
+  if (!id.success) return;
+  await prisma.loan.updateMany({
+    where: { id: id.data, borrowerId: userId },
+    data: { borrowerId: null, borrowerBookId: null },
+  });
+  revalidatePath("/", "layout");
 }
 
 /**

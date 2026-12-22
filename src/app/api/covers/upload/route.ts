@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import crypto from "node:crypto";
-import fs from "node:fs/promises";
 import { auth } from "@/auth";
 import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped } from "@/lib/capped-read";
-import { coverFilePath, coversDir, roomForCover } from "@/lib/covers";
+import { roomForCover } from "@/lib/covers";
+import { saveUpload } from "@/lib/cover-uploads";
 import { sniffImageKind } from "@/lib/image-type";
 import { PICTURE_TOO_BIG, pictureTooBig } from "@/lib/picture-size";
+import { prisma } from "@/lib/prisma";
 import { uploadLimiter } from "@/lib/rate-limit";
 import { fromAnotherSite, refusedResponse } from "@/lib/request-site";
 
@@ -79,11 +79,11 @@ export async function POST(req: Request) {
   if (!(await roomForCover(buf.length))) {
     return NextResponse.json({ error: "The server's disk is nearly full" }, { status: 507 });
   }
-  await fs.mkdir(coversDir(), { recursive: true });
   // "upload-" prefix keeps these visually distinct from book-id covers; the
-  // random name means an abandoned form never collides with anything.
-  const filename = `upload-${crypto.randomUUID()}.${ext}`;
-  await fs.writeFile(coverFilePath(filename), buf);
+  // random name means an abandoned form never collides with anything. Kept
+  // as this reader's: only they (and a friend who may see a book of theirs
+  // with it) are shown it, and it goes with their account.
+  const url = await saveUpload(prisma, session.user.id, buf, ext);
 
-  return NextResponse.json({ url: `/api/covers/${filename}` });
+  return NextResponse.json({ url });
 }

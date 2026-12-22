@@ -13,7 +13,7 @@ import { dueText, loanDue } from "@/lib/loans";
 import { cn } from "@/lib/utils";
 import { FriendAvatar } from "@/components/friend-avatar";
 import { BookCover } from "@/components/book-card";
-import { AnswerBorrowAsk, CancelBorrowAsk } from "@/components/borrow-controls";
+import { AnswerBorrowAsk, CancelBorrowAsk, LetGoOfLoan } from "@/components/borrow-controls";
 import {
   AddFriendForm,
   AnswerRequest,
@@ -230,7 +230,9 @@ export default async function FriendsPage({
                       }
                       line={`from ${owner}, since ${formatDate(loan.lentAt, prefs)}`}
                       due={d}
-                    />
+                    >
+                      <LetGoOfLoan loanId={loan.id} title={loan.book.title} owner={owner} />
+                    </LoanRow>
                   );
                 })}
               </LoanList>
@@ -322,7 +324,8 @@ export default async function FriendsPage({
         <CardHeader>
           <CardTitle>What friends can see</CardTitle>
           <CardDescription>
-            Only your friends, never anyone else on this server.
+            Only your friends, never anyone else on this server. Any book of yours they can see shows its
+            details too: title, authors, cover, pages, format, series and description, as you have them.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">

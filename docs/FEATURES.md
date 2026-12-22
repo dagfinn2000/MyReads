@@ -735,7 +735,10 @@ shared with anyone who isn't your friend.
 - **What friends can see**, on the Friends page, is where you choose what
   you share: what you're reading and your ratings (both on to start),
   your whole library, your reviews and your year in review (all off to
-  start).
+  start). Any book of yours a friend can see, on your library or a shelf
+  you share, shows its details whatever the switches say: title, authors,
+  cover, pages, format, series and description, as you have them. A cover
+  photo you took shows only there.
 - **Share your year.** With **My year in review** on, friends can open
   each of your years: the shelf of books, the numbers, the tags and moods
   you used most, the reading calendar and the story, counted by your own

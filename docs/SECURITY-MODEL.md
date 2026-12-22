@@ -114,6 +114,9 @@ written reason.
 | The server won't start with a missing, example or short `AUTH_SECRET`. | `src/lib/auth-secret.ts` |
 | Sign-ins, failures and account changes go to the security log; passwords, tokens and email addresses never do. Warnings alike are written ten a minute for one address and 120 a minute in all, the last one saying so, so a flood of refused requests can't push older lines out of the kept log. | `src/lib/security-log.ts` |
 | A list with a cap (saved views, smart shelves, invite links, friend requests, asks to borrow, Up next, API keys, passkeys, browsers taking reminders, challenges) is counted and added to under a lock on the reader's list, and each sign-in try is counted before its password is checked, so a burst sent at once stops at the limit. | `src/lib/list-lock.ts`, `src/auth.ts` |
+| A photo a reader uploads is shown only to them, and to a friend on a book of theirs the friend may see; never by its name alone, or because another reader put it on a book, a backup or the photo behind their own pages. A friend's copy of the book gets a copy of the photo, and deleting the account deletes every photo it uploaded. | `src/lib/cover-access.ts`, `src/lib/cover-uploads.ts`, `src/app/api/covers/[filename]/route.ts` |
+| A smart shelf whose rules no longer pick anything out (a filter renamed since they were saved) shows no books, so sharing one never shares the whole library. | `src/lib/library-where.ts` |
+| A friend can lend a reader 50 books they didn't ask for at most, and the reader can remove any lent to them. Unfriending unlinks every loan between the two. | `src/lib/friend-loans.ts`, `src/lib/actions/loans.ts`, `src/lib/actions/friends.ts` |
 | Each security fix comes with a test that fails without it. | `*.test.ts` |
 
 CI runs lint, the type check, the unit and database tests, a Docker
