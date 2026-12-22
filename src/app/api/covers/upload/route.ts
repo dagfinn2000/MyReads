@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import { auth } from "@/auth";
 import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped } from "@/lib/capped-read";
-import { coverFilePath, coversDir } from "@/lib/covers";
+import { coverFilePath, coversDir, roomForCover } from "@/lib/covers";
 import { sniffImageKind } from "@/lib/image-type";
 import { uploadLimiter } from "@/lib/rate-limit";
 import { fromAnotherSite, refusedResponse } from "@/lib/request-site";
@@ -69,6 +69,9 @@ export async function POST(req: Request) {
     );
   }
 
+  if (!(await roomForCover(buf.length))) {
+    return NextResponse.json({ error: "The server's disk is nearly full" }, { status: 507 });
+  }
   await fs.mkdir(coversDir(), { recursive: true });
   // "upload-" prefix keeps these visually distinct from book-id covers; the
   // random name means an abandoned form never collides with anything.

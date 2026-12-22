@@ -845,3 +845,80 @@ describe("saved views kept to one shelf", () => {
     expect(shelfOf("Elsewhere")).toBeNull();
   });
 });
+
+/**
+ * A backup written to hold the server up: every list in it stops where a
+ * real library's never reaches, the server keeps answering everyone else
+ * while one is checked, and none of it can be more than one restore takes.
+ */
+describe("limits", () => {
+  it("refuses a backup of more books than one restore takes, before reading any", async () => {
+    const started = performance.now();
+    const res = await importLibrary(userId, payload(new Array(50_001).fill({ notitle: 1 })));
+    expect(res).toEqual({ error: expect.stringMatching(/more than 50,000 books/) });
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it("takes the first of a list longer than any book has", async () => {
+    const res = await importLibrary(
+      userId,
+      payload([
+        book({
+          authors: Array.from({ length: 80 }, (_, i) => `Author ${i}`),
+          loans: Array.from({ length: 1005 }, (_, i) => ({ borrower: `Friend ${i}`, lentAt: "2024-01-01" })),
+        }),
+      ]),
+    );
+    expect(res).toMatchObject({ booksCreated: 1, loansRestored: 1000 });
+    const restored = await prisma.book.findFirstOrThrow({ where: { userId }, select: { authors: true } });
+    expect(restored.authors).toHaveLength(50);
+  });
+
+  it("makes at most 1,000 new shelves", async () => {
+    const shelves = Array.from({ length: 1200 }, (_, i) => ({ name: `Shelf ${i}` }));
+    const res = await importLibrary(
+      userId,
+      payload([book({ shelves: ["Shelf 0", "Elsewhere"] })], { shelves }),
+    );
+    expect(res).toMatchObject({ booksCreated: 1, shelvesCreated: 1000 });
+    const onShelves = await prisma.book.findFirstOrThrow({
+      where: { userId },
+      select: { shelves: { select: { name: true } } },
+    });
+    expect(onShelves.shelves.map((s) => s.name)).toEqual(["Shelf 0"]);
+  });
+
+  it("leaves out settings that hold more than any account's could, and keeps the books", async () => {
+    const res = await importLibrary(
+      userId,
+      payload([book()], {
+        settings: {
+          theme: null,
+          preferences: { findLinks: new Array(1_000_000).fill({ name: "n", url: "https://[" }) },
+        },
+      }),
+    );
+    expect(res).toMatchObject({ booksCreated: 1, settingsRestored: false });
+  });
+
+  it("lets the server answer others while it checks a long list of books", async () => {
+    // Books that fail their check only after every quote is looked at.
+    const quotes = Array.from({ length: 300 }, (_, k) => ({ text: `Quote ${k}`, page: k }));
+    const heavy = Array.from({ length: 5000 }, () => ({ title: "", quotes }));
+    let last = performance.now();
+    let longest = 0;
+    const timer = setInterval(() => {
+      const now = performance.now();
+      longest = Math.max(longest, now - last);
+      last = now;
+    }, 5);
+    try {
+      const res = await importLibrary(userId, payload(heavy));
+      expect(res).toMatchObject({ booksCreated: 0, booksInvalid: 5000 });
+    } finally {
+      clearInterval(timer);
+      longest = Math.max(longest, performance.now() - last);
+    }
+    expect(longest).toBeLessThan(250);
+  });
+});
