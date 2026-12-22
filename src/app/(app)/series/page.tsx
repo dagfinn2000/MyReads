@@ -78,6 +78,7 @@ export default async function SeriesPage({
               <Link
                 key={s}
                 href={s === "all" ? "/series" : `/series?show=${s}`}
+                prefetch={false}
                 aria-current={show === s ? "page" : undefined}
                 className={cn(
                   "-mb-px flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground",
@@ -96,7 +97,9 @@ export default async function SeriesPage({
           ) : (
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               {shown.map((s) => (
-                <SeriesCard key={s.key} series={s} prefs={prefs} />
+                <div key={s.key} className="card-skip card-skip-series">
+                  <SeriesCard series={s} prefs={prefs} />
+                </div>
               ))}
               <SeriesArrival />
             </div>

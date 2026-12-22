@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { BackupReminder } from "@/components/backup-reminder";
+import { CardHeights } from "@/components/card-heights";
 import { CoverTilt } from "@/components/cover-tilt";
 import { StickerSprite } from "@/components/cover-stickers";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
@@ -55,6 +56,8 @@ export default async function AppLayout({
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
+        {/* A long list is where it was when gone back to. */}
+        <CardHeights />
         <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 outline-none">
           <BackupReminder />
           {children}

@@ -10783,15 +10783,17 @@ html.dark {
     translate: 0 -2px;
   }
 }
-/* Library cards and rows out of sight are skipped: the browser doesn't
-   style, lay out or paint them until they come near the screen. A phone
-   shows four or so of the 200, and drawing them all held up the page's
-   first full paint by more than a second on a slow one. Skipping clips
+/* Library cards and rows out of sight are skipped, and so are the cards on
+   Authors, Series, Quotes and Now reading: the browser doesn't style, lay
+   out or paint them until they come near the screen. A phone shows four or
+   so of the 200, and drawing them all held up the page's first full paint
+   by more than a second on a slow one. Skipping clips
    what a card draws past its edge (its shadow, its lift under the
    pointer, a theme's frame), so it waits for overflow-clip-margin, which
    lets a card draw 2rem beyond it; a browser without it draws every card
    as before. The heights stand in for a card not drawn yet, and once one
-   has been drawn its own height is kept ("auto"). */
+   has been drawn its own height is kept ("auto"), also for when the page is
+   gone back to (lib/card-heights.ts). */
 @supports (overflow-clip-margin: 1px) {
   .card-skip {
     content-visibility: auto;
@@ -10803,6 +10805,15 @@ html.dark {
   }
   .card-skip-tall {
     contain-intrinsic-block-size: auto 26rem;
+  }
+  .card-skip-author {
+    contain-intrinsic-block-size: auto 15.75rem;
+  }
+  .card-skip-series {
+    contain-intrinsic-block-size: auto 19rem;
+  }
+  .card-skip-quote {
+    contain-intrinsic-block-size: auto 7.5rem;
   }
 }
 .bookshelf {
