@@ -12,6 +12,7 @@ import {
   bulkSchema,
   chunk,
   retag,
+  sameChanges,
   type BulkDeleteInput,
   type BulkInput,
 } from "@/lib/bulk";
@@ -33,8 +34,9 @@ export interface BulkResult {
   ids?: string[];
 }
 
-/** Room for thousands of per-book writes (a status change runs each book
- *  through the reading rules); Prisma's default gives up after 5 seconds. */
+/** Room for thousands of books, each of which can need a write of its own
+ *  (tags no two books share, say); Prisma's default gives up after 5
+ *  seconds. */
 const TRANSACTION_OPTIONS = { timeout: 120_000, maxWait: 10_000 };
 
 /** A transaction that ran out of time becomes "timeout" (everything in it
@@ -48,6 +50,19 @@ function timedOut(err: unknown): "timeout" {
 }
 
 const TOO_LONG = "That took too long. Try fewer books at a time.";
+
+/** Writes each book's own change, a run of books alike at a time. */
+async function writeChanges(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  changes: { id: string; data: Prisma.BookUpdateManyMutationInput }[],
+): Promise<void> {
+  for (const { ids, data } of sameChanges(changes)) {
+    for (const part of chunk(ids, BULK_CHUNK)) {
+      await tx.book.updateMany({ where: { id: { in: part }, userId }, data });
+    }
+  }
+}
 
 /**
  * The books a bulk action applies to, as a `where` plus how many there are.
@@ -190,11 +205,9 @@ export async function bulkUpdateBooks(input: BulkInput): Promise<BulkResult> {
       // it. A bare updateMany of the status left both behind, so bulk-read
       // books were missing from the yearly stats and goal. Books already
       // in the target status only take its custom status (or lose theirs).
-      for (const b of owned) {
-        if (b.status === status) {
-          if (b.statusKey !== key) await tx.book.update({ where: { id: b.id }, data: { statusKey: key } });
-          continue;
-        }
+      const now = new Date();
+      const changes = owned.flatMap((b): { id: string; data: Prisma.BookUpdateManyMutationInput }[] => {
+        if (b.status === status) return b.statusKey === key ? [] : [{ id: b.id, data: { statusKey: key } }];
         const next = settleReadingState(
           b.status,
           {
@@ -204,26 +217,25 @@ export async function bulkUpdateBooks(input: BulkInput): Promise<BulkResult> {
             currentPage: b.currentPage,
           },
           b._count.reads,
-          new Date(),
+          now,
           { undatedFinish },
         );
         // Starting a book, or shelving it anywhere but Want to Read, takes
         // it off Up next.
-        await tx.book.update({
-          where: { id: b.id },
-          data: {
-            ...next,
-            statusKey: key,
-            ...(status !== ReadingStatus.WANT_TO_READ && { upNextRank: null }),
-            // Finished or put down, the finish-by day goes; so does one
-            // left over from before, on a book coming back from either.
-            ...((!keepsFinishBy(status) || !keepsFinishBy(b.status)) && { finishBy: null }),
-            // Off Did Not Finish, or newly put down, the book has no reason
-            // for stopping (books already there were skipped above).
-            stopReason: null,
-          },
-        });
-      }
+        const data = {
+          ...next,
+          statusKey: key,
+          ...(status !== ReadingStatus.WANT_TO_READ && { upNextRank: null }),
+          // Finished or put down, the finish-by day goes; so does one
+          // left over from before, on a book coming back from either.
+          ...((!keepsFinishBy(status) || !keepsFinishBy(b.status)) && { finishBy: null }),
+          // Off Did Not Finish, or newly put down, the book has no reason
+          // for stopping (books already there were skipped above).
+          stopReason: null,
+        };
+        return [{ id: b.id, data }];
+      });
+      await writeChanges(tx, userId, changes);
     }
 
     // Format and ownership are plain fields, so a run of books per write.
@@ -260,13 +272,14 @@ export async function bulkUpdateBooks(input: BulkInput): Promise<BulkResult> {
     }
 
     if (addTags?.length || removeTags?.length) {
-      // Per-row updates so existing tags are merged without duplicates —
-      // updateMany's `push` would blindly append. Only books whose tags
-      // change are written.
-      for (const b of owned) {
+      // Each book's own list, so existing tags are merged without
+      // duplicates — updateMany's `push` would blindly append. Only books
+      // whose tags change are written.
+      const changes = owned.flatMap((b) => {
         const tags = retag(b.tags, addTags ?? [], removeTags ?? []);
-        if (tags) await tx.book.update({ where: { id: b.id }, data: { tags } });
-      }
+        return tags ? [{ id: b.id, data: { tags } }] : [];
+      });
+      await writeChanges(tx, userId, changes);
     }
 
     // Moods in runs of books, in SQL: only the books that lack the mood

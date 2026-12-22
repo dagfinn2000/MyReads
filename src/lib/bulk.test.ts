@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BULK_MAX_IDS, bulkDeleteSchema, bulkSchema, chunk, retag } from "@/lib/bulk";
+import { BULK_MAX_IDS, bulkDeleteSchema, bulkSchema, chunk, retag, sameChanges } from "@/lib/bulk";
 
 const firstError = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.success ? null : result.error?.issues[0]?.message;
@@ -29,6 +29,37 @@ describe("chunk", () => {
 
   it("gives nothing for nothing", () => {
     expect(chunk([], 1000)).toEqual([]);
+  });
+});
+
+describe("sameChanges", () => {
+  it("puts books with the very same change together, in order", () => {
+    const today = new Date("2026-12-21T12:00:00Z");
+    const read = (currentPage: number | null = null) => ({ status: "READ", dateFinished: new Date(today), currentPage });
+    expect(
+      sameChanges([
+        { id: "a", data: read() },
+        { id: "b", data: read(300) },
+        { id: "c", data: read() },
+      ]),
+    ).toEqual([
+      { ids: ["a", "c"], data: read() },
+      { ids: ["b"], data: read(300) },
+    ]);
+  });
+
+  it("keeps apart what only looks alike", () => {
+    const groups = sameChanges<object>([
+      { id: "a", data: { tags: ["x", "y"] } },
+      { id: "b", data: { tags: ["y", "x"] } },
+      { id: "c", data: { tags: ["x,y"] } },
+      { id: "d", data: { stopReason: null } },
+      { id: "e", data: {} },
+      { id: "f", data: { currentPage: 1 } },
+      { id: "g", data: { currentPage: "1" } },
+    ]);
+    expect(groups.map((g) => g.ids)).toEqual([["a"], ["b"], ["c"], ["d"], ["e"], ["f"], ["g"]]);
+    expect(sameChanges([])).toEqual([]);
   });
 });
 

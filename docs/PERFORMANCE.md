@@ -192,6 +192,15 @@ What keeps the app quick, with the test that guards each where one can.
 - **A page's start is for the page.** What only some readers need is worked
   out when they need it: the scatter of a moving background when that
   background is drawn, the daylight a minute after the server sent it.
+- **Asking a time zone is slow.** The first use of `Intl` with a zone took a
+  phone 40 ms, and each later one on the server a few microseconds, tens of
+  thousands of times for Stats. `dayKey` ([dates.ts](../src/lib/dates.ts))
+  asks for a zone's offset once every few days of the calendar and adds it
+  up from there.
+- **One write for books that change alike.** A bulk edit groups the books
+  whose change is the very same (`sameChanges`,
+  [bulk.ts](../src/lib/bulk.ts)): marking 1,000 as read takes 0.07 s rather
+  than 0.7 s.
 - **Pictures come at the size they are shown.** Covers come in smaller
   copies, chosen by the browser from the size of their box
   ([cover-src.ts](../src/lib/cover-src.ts)).

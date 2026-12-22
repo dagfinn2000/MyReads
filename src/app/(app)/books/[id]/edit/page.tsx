@@ -8,6 +8,7 @@ import { toDateInputValue } from "@/lib/display";
 import { BookForm } from "@/components/book-form";
 import { knownLanguages } from "@/lib/languages-query";
 import { recommenderSuggestions } from "@/lib/recommended-query";
+import { knownSeries } from "@/lib/series-names-query";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit book · MyReads" };
@@ -20,24 +21,16 @@ export default async function EditBookPage({
   const { id: userId } = await signedInUser();
   const { id } = await params;
 
-  const [book, seriesRows, languages, recommenders] = await Promise.all([
+  const [book, seriesNames, languages, recommenders] = await Promise.all([
     prisma.book.findFirst({
       where: { id, userId },
     }),
     // Existing series names, for the form's autocomplete suggestions.
-    prisma.book.findMany({
-      where: { userId, seriesName: { not: null } },
-      select: { seriesName: true },
-      distinct: ["seriesName"],
-      orderBy: { seriesName: "asc" },
-    }),
+    knownSeries(userId),
     knownLanguages(userId),
     recommenderSuggestions(userId),
   ]);
   if (!book) notFound();
-  const seriesNames = seriesRows
-    .map((r) => r.seriesName)
-    .filter((s): s is string => !!s);
 
   // Bind the id server-side so the client form can't target another row.
   const action = updateBook.bind(null, book.id);

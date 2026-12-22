@@ -8,10 +8,11 @@ import { friendsOf } from "@/lib/friends";
  * matched against, so it's spelt the way the reader already spells it.
  */
 export async function knownRecommenders(userId: string): Promise<string[]> {
-  const rows = await prisma.book.findMany({
+  // Grouped, not `distinct`, which brings every book's name over to drop
+  // the repeats here.
+  const rows = await prisma.book.groupBy({
+    by: ["recommendedBy"],
     where: { userId, recommendedBy: { not: null } },
-    select: { recommendedBy: true },
-    distinct: ["recommendedBy"],
   });
   return rows.flatMap((r) => r.recommendedBy ?? []).sort((a, b) => a.localeCompare(b, "en"));
 }
