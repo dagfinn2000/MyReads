@@ -1,5 +1,7 @@
 import { Prisma } from "@prisma/client";
+import { limitAddress } from "@/lib/ip-address";
 import { prisma } from "@/lib/prisma";
+import { registerLimiter } from "@/lib/rate-limit";
 import {
   identityLabel,
   NO_PASSWORD,
@@ -40,6 +42,7 @@ export async function resolveSsoSignIn({
   subject,
   profile,
   linkUserId,
+  ip = "unknown",
 }: {
   config: SsoConfig;
   /** The provider's `sub` for the person. */
@@ -47,6 +50,8 @@ export async function resolveSsoSignIn({
   profile: Record<string, unknown>;
   /** The account a link from the Account page names, if one does. */
   linkUserId?: string | null;
+  /** Where the sign-in came from (lib/rate-limit.ts's clientIp). */
+  ip?: string;
 }): Promise<SsoOutcome> {
   const issuer = issuerKey(config.issuer);
   const label = identityLabel(profile);
@@ -83,6 +88,11 @@ export async function resolveSsoSignIn({
   if (!config.newAccounts) return { ok: false, code: "not-linked" };
   const username = usernameFromProfile(profile);
   if (!username) return { ok: false, code: "no-name" };
+  // New accounts count against the address as sign-ups do: a provider
+  // anyone can join would otherwise make them without end.
+  const ipKey = `register:${limitAddress(ip)}`;
+  if (registerLimiter.blocked(ipKey)) return { ok: false, code: "too-many" };
+  registerLimiter.hit(ipKey);
   try {
     const user = await prisma.$transaction(async (tx) => {
       const made = await tx.user.create({

@@ -67,6 +67,9 @@ export async function POST(req: Request) {
   const inviteToken = body && typeof body === "object" ? (body as { invite?: unknown }).invite : undefined;
   const invite = inviteToken === undefined || inviteToken === "" ? null : await usableInvite(inviteToken);
   if (inviteToken !== undefined && inviteToken !== "" && !invite) {
+    // Counted, so a made-up link can't be tried without end; it was
+    // refused 300 times a second, each one a line in the log.
+    registerLimiter.hit(ipKey);
     securityLog("sign-up-refused", { ip, reason: "invite gone" });
     return NextResponse.json(
       { error: "This invite link has been used, cancelled or has expired. Ask for a new one." },

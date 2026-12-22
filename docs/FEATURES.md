@@ -630,6 +630,8 @@ email.
   the month; your goals; what you're reading now; and a quote you saved.
 - **Preview** shows any of the last twelve months' emails, and **Send it
   to me** sends one now.
+- A new address gets a link to confirm it's yours (**Send the link**
+  beside it), and nothing else goes to it until that link is opened.
 - A month with no reading gets no email, unless you change that.
 - **Stop these emails** at the bottom turns it off without signing in.
 - It needs a mail server, which whoever runs MyReads sets up

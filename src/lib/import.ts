@@ -1057,6 +1057,9 @@ async function restoreSettings(
     hiddenShelves: _oldHiddenShelves,
     savedViewOrder: _oldViewOrder,
     emailSite: _oldEmailSite,
+    // Nor can a file say the address is confirmed: only the link sent to
+    // it can (lib/monthly-email-confirm.ts).
+    emailConfirmed: _oldEmailConfirmed,
     ...backupPrefs
   } = cleanPreferencesPatch(settings.preferences);
   const prefAdds: Record<string, unknown> = missing(storedPrefs, backupPrefs);

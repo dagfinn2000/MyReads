@@ -88,6 +88,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 await import("@/auth");
 const { authConfig } = await import("@/auth.config");
 const { loginLimiter } = await import("@/lib/rate-limit");
+const { limitAddress } = await import("@/lib/ip-address");
 const { forgetEndedSignOuts } = await import("@/lib/session-ids");
 const { SESSION_LIMIT_SECONDS } = await import("@/lib/session-limit");
 const { changePassword, deleteAccount } = await import("@/lib/actions/account");
@@ -179,6 +180,26 @@ describe("signing in with a password", () => {
     // The other account isn't held up by it.
     const other = await prisma.user.findUniqueOrThrow({ where: { id: otherId } });
     expect(await signInWith(other.username, PASSWORD, "198.51.100.78")).toMatchObject({ id: otherId });
+  });
+
+  it("counts ten of a burst of wrong passwords sent at once, and turns the rest away unchecked", async () => {
+    const tries = await Promise.allSettled(
+      Array.from({ length: 20 }, (_, i) => signInWith(username, `guess ${i}`, `198.51.100.${100 + i}`)),
+    );
+    const checked = tries.filter((t) => t.status === "fulfilled");
+    expect(checked).toHaveLength(10);
+    expect(checked.every((t) => t.value === null)).toBe(true);
+    expect(
+      tries.filter((t) => t.status === "rejected").every((t) => (t.reason as { code?: string }).code === "rate-limited"),
+    ).toBe(true);
+    expect(loginLimiter.usage(`login:u:${username}`).count).toBe(10);
+  });
+
+  it("takes back the try when the password is right", async () => {
+    expect(await signInWith(username, "a typo")).toBeNull();
+    expect(await signInWith(username, PASSWORD)).toMatchObject({ id: userId });
+    expect(loginLimiter.usage(`login:u:${username}`).count).toBe(0);
+    expect(loginLimiter.usage(`login:ip:${limitAddress(ip)}`).count).toBe(0);
   });
 
   it("stops an address after ten wrong guesses across any names", async () => {

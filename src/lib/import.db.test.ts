@@ -725,7 +725,7 @@ describe("the photo behind the pages", () => {
 });
 
 describe("monthly email settings", () => {
-  it("restores the address and switch, but not where the links go", async () => {
+  it("restores the address and switch, but not where the links go or that the address was confirmed", async () => {
     await importLibrary(
       userId,
       payload([], {
@@ -736,6 +736,7 @@ describe("monthly email settings", () => {
             emailAddress: "reader@example.com",
             monthlyEmail: true,
             emailSite: "https://elsewhere.example",
+            emailConfirmed: "reader@example.com",
           },
         },
       }),

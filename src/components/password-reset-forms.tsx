@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MailCheck } from "lucide-react";
 import { askPasswordReset, confirmRecoveryEmail, resetPasswordWithLink } from "@/lib/actions/password-reset";
+import { confirmMonthlyEmail } from "@/lib/actions/monthly-email";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-length";
 import { saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
@@ -227,6 +228,66 @@ export function ConfirmEmailCard({
             {error && <p role="alert" className="auth-error text-sm text-destructive">{error}</p>}
             <Button type="button" disabled={busy} onClick={confirm} className="auth-row" style={row(2)}>
               {busy ? "Confirming…" : "Yes, use this address"}
+            </Button>
+          </>
+        )}
+        <BackToSignIn i={3} />
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The monthly email's address, confirmed from the link sent to it. */
+export function ConfirmMonthlyEmailCard({
+  token,
+  claim,
+}: {
+  token: string;
+  claim: { username: string; address: string } | null;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<typeof claim>(null);
+  const shown = done ?? claim;
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    const res = await saved(confirmMonthlyEmail(token));
+    setBusy(false);
+    if (res.error) setError(res.error);
+    else setDone(claim);
+  }
+
+  return (
+    <Card className="auth-card w-full max-w-sm">
+      <CardHeader className="auth-row">
+        <CardTitle aria-level={1}>Monthly email</CardTitle>
+        {shown && <CardDescription>For {shown.username}</CardDescription>}
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {!shown ? (
+          <p className="auth-row text-sm text-muted-foreground" style={row(1)}>
+            This link has run out, or the address has changed since. Ask for a new one in Preferences, under
+            Monthly email.
+          </p>
+        ) : done ? (
+          <p className="auth-row flex items-start gap-2 text-sm" style={row(1)} role="status">
+            <MailCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+            <span>
+              Done. The monthly email goes to <strong className="font-medium break-words">{shown.address}</strong>{" "}
+              while it’s turned on.
+            </span>
+          </p>
+        ) : (
+          <>
+            <p className="auth-row text-sm" style={row(1)}>
+              Send {shown.username}’s monthly reading email to{" "}
+              <strong className="font-medium break-words">{shown.address}</strong>?
+            </p>
+            {error && <p role="alert" className="auth-error text-sm text-destructive">{error}</p>}
+            <Button type="button" disabled={busy} onClick={confirm} className="auth-row" style={row(2)}>
+              {busy ? "Confirming…" : "Yes, send it here"}
             </Button>
           </>
         )}

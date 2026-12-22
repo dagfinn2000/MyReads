@@ -112,6 +112,12 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           securityLog("sign-in-locked", { username, ip, method: "password" });
           throw new RateLimited();
         }
+        // Counted now, before the slow check, and taken back below if the
+        // password is right: counted after it, a burst of guesses sent at
+        // once all passed the check above before the first was counted.
+        loginLimiter.hit(userKey);
+        loginLimiter.hit(ipKey);
+        loginLimiter.hit(pairKey);
 
         const user = await prisma.user.findUnique({ where: { username } });
         // Compare against a real hash even for unknown users, so response
@@ -130,14 +136,15 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           );
         } catch (err) {
           if (!(err instanceof PasswordWorkBusy)) throw err;
+          // Not checked, so not a guess.
+          loginLimiter.forgive(userKey, 1);
+          loginLimiter.forgive(ipKey, 1);
+          loginLimiter.forgive(pairKey, 1);
           securityLog("sign-in-locked", { username, ip, method: "password", reason: "too many at once" });
           throw new Busy();
         }
 
         if (!user || !valid) {
-          loginLimiter.hit(userKey);
-          loginLimiter.hit(ipKey);
-          loginLimiter.hit(pairKey);
           securityLog("sign-in-failed", {
             username,
             ip,
@@ -178,12 +185,15 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           securityLog("sign-in-locked", { ip, method: "passkey" });
           throw new RateLimited();
         }
+        // Counted before the check, as for passwords, and taken back when
+        // the passkey is good.
+        loginLimiter.hit(ipKey);
         const user = await passkeySignIn(credentials?.response, request.headers);
         if (!user) {
-          loginLimiter.hit(ipKey);
           securityLog("sign-in-failed", { ip, method: "passkey" });
           return null;
         }
+        loginLimiter.forgive(ipKey, 1);
         securityLog("sign-in", { userId: user.id, username: user.username, ip, method: "passkey" });
         return { id: user.id, name: user.username, tokenVersion: user.tokenVersion };
       },
@@ -251,6 +261,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         subject,
         profile: profile as Record<string, unknown>,
         linkUserId,
+        ip,
       });
       if (!outcome.ok) {
         securityLog("sign-in-failed", {

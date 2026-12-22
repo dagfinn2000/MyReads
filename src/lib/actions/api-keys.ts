@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { requireUserId } from "@/lib/actions/helpers";
 import { actionIp } from "@/lib/action-ip";
 import { MAX_API_KEYS, apiKeyNameSchema, makeApiKey } from "@/lib/api-keys";
@@ -41,9 +42,18 @@ export async function createApiKey(input: {
   if ("error" in verified) return verified;
 
   const made = await makeApiKey();
-  await prisma.apiKey.create({
-    data: { userId, name: name.data, start: made.start, hash: made.hash, canWrite },
+  // Counted again and made under a lock on the account's keys
+  // (lib/list-lock.ts): the count above only spares a full account the
+  // password check.
+  const kept = await prisma.$transaction(async (tx) => {
+    await lockList(tx, "api-keys", userId);
+    if ((await tx.apiKey.count({ where: { userId } })) >= MAX_API_KEYS) return false;
+    await tx.apiKey.create({
+      data: { userId, name: name.data, start: made.start, hash: made.hash, canWrite },
+    });
+    return true;
   });
+  if (!kept) return { error: `An account can have ${MAX_API_KEYS} API keys. Delete one to make another.` };
   securityLog("api-key-created", {
     userId,
     ip: await actionIp(),

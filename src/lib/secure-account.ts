@@ -53,7 +53,7 @@ export async function secureAccount(
     await tx.$executeRaw`
       UPDATE "User"
       SET "preferences" = CASE WHEN jsonb_typeof("preferences") = 'object' THEN "preferences" ELSE '{}'::jsonb END
-        || '{"monthlyEmail": false, "emailAddress": ""}'::jsonb
+        || '{"monthlyEmail": false, "emailAddress": "", "emailConfirmed": ""}'::jsonb
       WHERE "id" = ${userId}`;
   }
   return {

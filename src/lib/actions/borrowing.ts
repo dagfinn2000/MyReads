@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { BookOwnership } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { getPreferences } from "@/lib/current-user";
 import { dayKey, keyToUtcDate } from "@/lib/dates";
 import { friendByName, friendsOf } from "@/lib/friends";
@@ -34,16 +35,20 @@ export async function askToBorrow(friendUsername: string, bookId: string): Promi
   if (book.ownership !== BookOwnership.OWNED) return { error: `${friend.username} has no copy to lend.` };
   if (book.loans.some((l) => l.borrowerId === userId)) return { error: "They’ve lent it to you already." };
 
-  const asking = await prisma.borrowRequest.count({ where: { requesterId: userId } });
-  if (asking >= BORROW_ASKS_MAX) {
-    return { error: `You’re asking for ${BORROW_ASKS_MAX} books already. Wait for an answer first.` };
-  }
-
+  // Counted and asked under a lock on the reader's asks (lib/list-lock.ts).
+  let full = false;
   try {
-    await prisma.borrowRequest.create({ data: { bookId: id.data, requesterId: userId } });
+    full = await prisma.$transaction(async (tx) => {
+      await lockList(tx, "borrow-asks", userId);
+      if ((await tx.borrowRequest.count({ where: { requesterId: userId } })) >= BORROW_ASKS_MAX) return true;
+      await tx.borrowRequest.create({ data: { bookId: id.data, requesterId: userId } });
+      return false;
+    });
   } catch (e) {
+    // Asked for this book already, a moment ago.
     if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
   }
+  if (full) return { error: `You’re asking for ${BORROW_ASKS_MAX} books already. Wait for an answer first.` };
   revalidatePath("/", "layout");
   return {};
 }

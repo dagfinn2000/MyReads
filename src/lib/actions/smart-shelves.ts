@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { requireUserId } from "@/lib/actions/helpers";
 import { idSchema } from "@/lib/reading-log-input";
 import { challengesOnShelf } from "@/lib/shelf-references";
@@ -82,9 +83,8 @@ export async function createSmartShelf(name: string, query: string): Promise<Res
   if ("error" in checked) return checked;
   const taken = await nameTaken(userId, parsed.data);
   if (taken) return { error: taken };
-  if ((await prisma.smartShelf.count({ where: { userId } })) >= MAX_SMART_SHELVES) {
-    return { error: `You can keep up to ${MAX_SMART_SHELVES} smart shelves.` };
-  }
+  const full = { error: `You can keep up to ${MAX_SMART_SHELVES} smart shelves.` };
+  if ((await prisma.smartShelf.count({ where: { userId } })) >= MAX_SMART_SHELVES) return full;
 
   // The look waits in the draft, which named this shelf.
   const draft = parseDraft((await cookies()).get(DRAFT_COOKIE)?.value);
@@ -94,10 +94,17 @@ export async function createSmartShelf(name: string, query: string): Promise<Res
       : {};
 
   try {
-    const shelf = await prisma.smartShelf.create({
-      data: { userId, name: parsed.data, rules: checked.rules, ...look },
-      select: { id: true },
+    // Counted again and made under a lock on the reader's smart shelves
+    // (lib/list-lock.ts).
+    const shelf = await prisma.$transaction(async (tx) => {
+      await lockList(tx, "smart-shelves", userId);
+      if ((await tx.smartShelf.count({ where: { userId } })) >= MAX_SMART_SHELVES) return null;
+      return tx.smartShelf.create({
+        data: { userId, name: parsed.data, rules: checked.rules, ...look },
+        select: { id: true },
+      });
     });
+    if (!shelf) return full;
     await clearDraft();
     revalidate();
     return { id: shelf.id };

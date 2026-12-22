@@ -9,6 +9,7 @@ import { coverFilePath } from "@/lib/covers";
 import { sendMail, type InlineImage, type MailMessage, type SendMail } from "@/lib/mail";
 import { FINISHES_SHOWN, renderMonthlyEmail, type RenderedEmail } from "@/lib/monthly-email-html";
 import {
+  monthlyEmailConfirmed,
   monthlyEmailDue,
   monthWindow,
   nextMonth,
@@ -273,7 +274,7 @@ export async function sendDueMonthlyEmails(now: Date, send: SendMail = sendMail)
     const retry = retryAt.get(user.id);
     if (retry && retry.at > now.getTime()) continue;
     const prefs = parsePreferences(user.preferences);
-    if (!prefs.monthlyEmail || !prefs.emailAddress) continue;
+    if (!prefs.monthlyEmail || !monthlyEmailConfirmed(prefs)) continue;
     const month = monthlyEmailDue(user.lastMonthlyEmail, now, prefs.timeZone || serverTimeZone());
     if (!month) continue;
     const claimed = await prisma.user.updateMany({

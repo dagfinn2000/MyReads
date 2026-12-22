@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { requireAuthSecret } from "@/lib/auth-secret";
+import { trustedProxyHops } from "@/lib/rate-limit";
 import { deviceLabel } from "@/lib/reminders";
 import type { Expected } from "@/lib/webauthn";
 
@@ -79,6 +80,10 @@ export function takeChallenge(challenge: string, purpose: Purpose, userId: strin
  * The origin pages are served from and the site's name for passkeys: from
  * AUTH_URL when it's set, otherwise from the request as the reverse proxy
  * passed it on (the same trust Auth.js gives it with AUTH_TRUST_HOST).
+ * With no proxy in front (TRUSTED_PROXY_HOPS=0) the X-Forwarded headers
+ * can only be the browser's own, so only Host counts: the address that
+ * links in emails are made from (the reset address's confirm link, the
+ * monthly email) can't be one a request made up.
  */
 export function expectedSite(headers: Headers): Expected | null {
   const configured = process.env.AUTH_URL || process.env.NEXTAUTH_URL;
@@ -91,8 +96,10 @@ export function expectedSite(headers: Headers): Expected | null {
     }
   }
   if (!origin) {
-    const host = headers.get("x-forwarded-host")?.split(",")[0]?.trim() || headers.get("host");
-    const proto = headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "http";
+    const proxied = trustedProxyHops() > 0;
+    const forwarded = (name: string) => (proxied ? headers.get(name)?.split(",")[0]?.trim() : undefined);
+    const host = forwarded("x-forwarded-host") || headers.get("host");
+    const proto = forwarded("x-forwarded-proto") || "http";
     if (!host) return null;
     try {
       origin = new URL(`${proto}://${host}`).origin;

@@ -33,7 +33,7 @@ const { startSsoLink, unlinkSso } = await import("@/lib/actions/sso");
 const { confirmOwner, SIGN_IN_AGAIN } = await import("@/lib/password-check");
 const { changePassword, deleteAccount } = await import("@/lib/actions/account");
 const { LINK_COOKIE, linkFlowIn, linkProofParts, linkProofUser } = await import("@/lib/sso-rules");
-const { loginLimiter } = await import("@/lib/rate-limit");
+const { loginLimiter, registerLimiter } = await import("@/lib/rate-limit");
 
 const ISSUER = "https://auth.example.org/application/o/myreads/";
 const config: SsoConfig = { issuer: ISSUER, clientId: "c", clientSecret: "s", name: "Authentik", newAccounts: true };
@@ -110,6 +110,28 @@ describe("resolveSsoSignIn", () => {
       code: "no-name",
     });
     expect(await prisma.user.count({ where: { username: name } })).toBe(0);
+  });
+
+  it("makes at most ten new accounts an hour from one address", async () => {
+    const ip = `198.51.100.${Math.floor(Math.random() * 250)}`;
+    const outs = [];
+    for (let i = 0; i < 12; i++) {
+      const name = `n${i}${stamp}`;
+      const out = await resolveSsoSignIn({ config, subject: `sub-${name}`, profile: profile(name), ip });
+      if (out.ok) made.push(out.user.id);
+      outs.push(out);
+    }
+    expect(outs.filter((o) => o.ok)).toHaveLength(10);
+    expect(outs.slice(10)).toEqual([
+      { ok: false, code: "too-many" },
+      { ok: false, code: "too-many" },
+    ]);
+    // Someone who has an account already still signs in.
+    const first = outs[0];
+    expect(
+      await resolveSsoSignIn({ config, subject: `sub-n0${stamp}`, profile: profile(`n0${stamp}`), ip }),
+    ).toMatchObject({ ok: true, created: false, user: { id: first.ok ? first.user.id : "" } });
+    registerLimiter.clear(`register:${ip}`);
   });
 
   it("links an identity to the account a link names, once", async () => {
