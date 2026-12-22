@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
@@ -60,8 +61,13 @@ export type StatsBook = Prisma.BookGetPayload<{ select: typeof statsBookSelect }
  * the first entry: the rule currentPassEntries in lib/progress.ts uses.
  * Earlier pages belong to archived passes, which is what keeps a re-read's
  * pages off the pass before it.
+ *
+ * Days stay dates until the last step: a date is quicker to group by than
+ * its text, and there is less to write out once the days are summed. Kept
+ * for the one page being drawn (React's cache): Now reading's goal, streak
+ * and year cards all ask, and share the one array, so don't change it.
  */
-export async function bookDayPageTotalsForUser(
+export const bookDayPageTotalsForUser = cache(async function (
   userId: string,
   /** The reader's zone (Preferences). */
   timeZone: string,
@@ -69,44 +75,43 @@ export async function bookDayPageTotalsForUser(
   const rows = await prisma.$queryRaw<
     { bookId: string; day: string; current: boolean; pages: number }[]
   >`
-    SELECT
-      t."bookId",
-      to_char(
-        (t."date" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone},
-        'YYYY-MM-DD'
-      ) AS day,
-      (CASE
-        WHEN t."anchor" IS NOT NULL THEN t."date" >= t."anchor"
-        WHEN t."dateStarted" IS NULL THEN true
-        ELSE t."date" >= t."dateStarted"
-          OR to_char((t."date" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') >= t."startDay"
-      END) AS "current",
-      SUM(t.delta)::int AS pages
+    SELECT "bookId", to_char("day", 'YYYY-MM-DD') AS day, "current", pages
     FROM (
       SELECT
-        pe."bookId",
-        pe."date",
-        pe."page" - LAG(pe."page") OVER (
-          PARTITION BY pe."bookId"
-          ORDER BY pe."date" ASC, pe."page" ASC
-        ) AS delta,
-        MAX(pe."date") FILTER (WHERE pe."page" = 0) OVER (PARTITION BY pe."bookId") AS "anchor",
-        b."dateStarted",
-        -- calendarDay: a typed date (midnight UTC) is that day anywhere.
-        CASE
-          WHEN b."dateStarted" = date_trunc('day', b."dateStarted")
-            THEN to_char(b."dateStarted", 'YYYY-MM-DD')
-          ELSE to_char((b."dateStarted" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}, 'YYYY-MM-DD')
-        END AS "startDay"
-      FROM "ProgressEntry" pe
-      JOIN "Book" b ON b."id" = pe."bookId"
-      WHERE b."userId" = ${userId}
-    ) t
-    WHERE t.delta > 0
-    GROUP BY 1, 2, 3
+        t."bookId",
+        ((t."date" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})::date AS "day",
+        (CASE
+          WHEN t."anchor" IS NOT NULL THEN t."date" >= t."anchor"
+          WHEN t."dateStarted" IS NULL THEN true
+          WHEN t."date" >= t."dateStarted" THEN true
+          ELSE ((t."date" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})::date >=
+            -- calendarDay: a typed date (midnight UTC) is that day anywhere.
+            CASE
+              WHEN t."dateStarted" = date_trunc('day', t."dateStarted") THEN t."dateStarted"::date
+              ELSE ((t."dateStarted" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})::date
+            END
+        END) AS "current",
+        SUM(t.delta)::int AS pages
+      FROM (
+        SELECT
+          pe."bookId",
+          pe."date",
+          pe."page" - LAG(pe."page") OVER (
+            PARTITION BY pe."bookId"
+            ORDER BY pe."date" ASC, pe."page" ASC
+          ) AS delta,
+          MAX(pe."date") FILTER (WHERE pe."page" = 0) OVER (PARTITION BY pe."bookId") AS "anchor",
+          b."dateStarted"
+        FROM "ProgressEntry" pe
+        JOIN "Book" b ON b."id" = pe."bookId"
+        WHERE b."userId" = ${userId}
+      ) t
+      WHERE t.delta > 0
+      GROUP BY 1, 2, 3
+    ) d
   `;
   return rows.map((r) => ({ bookId: r.bookId, day: r.day, pages: r.pages, current: r.current }));
-}
+});
 
 /**
  * Pages read per calendar day, for the reading calendar and the year in
@@ -163,21 +168,28 @@ export interface DayMinutes {
  * (Preferences > What counts) while the daily goal counts them. Untimed
  * entries are left out, so a reader who never times anything gets nothing
  * back. Most callers only want each day's total (dayMinuteTotals); the
- * reading calendar also says which book the time went to.
+ * reading calendar also says which book the time went to. Kept for the one
+ * page being drawn, like the pages above.
  */
-export async function minutesByDayForUser(userId: string, timeZone: string): Promise<DayMinutes[]> {
+export const minutesByDayForUser = cache(async function (
+  userId: string,
+  timeZone: string,
+): Promise<DayMinutes[]> {
   return prisma.$queryRaw<DayMinutes[]>`
-    SELECT
-      to_char((pe."date" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day,
-      pe."bookId" AS "bookId",
-      (b."format" = 'AUDIOBOOK') AS audiobook,
-      SUM(pe."minutes")::int AS minutes
-    FROM "ProgressEntry" pe
-    JOIN "Book" b ON b."id" = pe."bookId"
-    WHERE b."userId" = ${userId} AND pe."minutes" IS NOT NULL
-    GROUP BY 1, 2, 3
+    SELECT to_char("day", 'YYYY-MM-DD') AS day, "bookId", audiobook, minutes
+    FROM (
+      SELECT
+        ((pe."date" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})::date AS "day",
+        pe."bookId" AS "bookId",
+        (b."format" = 'AUDIOBOOK') AS audiobook,
+        SUM(pe."minutes")::int AS minutes
+      FROM "ProgressEntry" pe
+      JOIN "Book" b ON b."id" = pe."bookId"
+      WHERE b."userId" = ${userId} AND pe."minutes" IS NOT NULL
+      GROUP BY 1, 2, 3
+    ) d
   `;
-}
+});
 
 /**
  * Every timed log entry (lib/reading-habits.ts): its day in the reader's
@@ -187,10 +199,14 @@ export async function minutesByDayForUser(userId: string, timeZone: string): Pro
  */
 export async function timedEntriesForUser(userId: string, timeZone: string): Promise<TimedEntry[]> {
   return prisma.$queryRaw<TimedEntry[]>`
-    SELECT day, minutes, CASE WHEN prev IS NULL THEN NULL ELSE GREATEST(page - prev, 0) END AS pages, audiobook
+    SELECT
+      to_char((t."date" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day,
+      minutes,
+      CASE WHEN prev IS NULL THEN NULL ELSE GREATEST(page - prev, 0) END AS pages,
+      audiobook
     FROM (
       SELECT
-        to_char((pe."date" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day,
+        pe."date" AS "date",
         pe."minutes" AS minutes,
         pe."page" AS page,
         LAG(pe."page") OVER (PARTITION BY pe."bookId" ORDER BY pe."date", pe."page") AS prev,

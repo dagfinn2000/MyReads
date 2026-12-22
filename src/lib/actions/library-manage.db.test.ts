@@ -218,6 +218,47 @@ describe("bulkUpdateBooks, more fields", () => {
     expect(byId.get(untouched.id)?.ownership).toBe(BookOwnership.OWNED);
   });
 
+  it("gives each book its own outcome when a mixed run changes status together", async () => {
+    const started = new Date("2026-05-01T00:00:00Z");
+    const [fresh, alsoFresh, halfway, stopped, finished] = await Promise.all([
+      makeBook({ upNextRank: 1 }),
+      makeBook({ upNextRank: 2 }),
+      makeBook({ status: ReadingStatus.READING, dateStarted: started, currentPage: 120, pageCount: 300 }),
+      makeBook({ status: ReadingStatus.DNF, stopReason: "slow", currentPage: 40 }),
+      makeBook({ status: ReadingStatus.READ, dateFinished: started }),
+    ]);
+    const ids = [fresh, alsoFresh, halfway, stopped, finished].map((b) => b.id);
+    const row = (id: string) => prisma.book.findUniqueOrThrow({ where: { id } });
+    const doneBefore = await row(finished.id);
+
+    expect(await bulkUpdateBooks({ bookIds: ids, status: ReadingStatus.READ })).toEqual({ count: 5 });
+    const rows = await Promise.all(ids.map(row));
+    expect(rows.every((r) => r.status === ReadingStatus.READ)).toBe(true);
+    expect(rows.every((r) => r.upNextRank === null && r.stopReason === null)).toBe(true);
+    // The one under way keeps the day it was started; the others don't get
+    // it. The one already read isn't touched at all.
+    expect(rows[2].dateStarted).toEqual(started);
+    for (const i of [0, 1, 3]) expect(rows[i].dateStarted).not.toEqual(started);
+    expect(rows[4]).toEqual(doneBefore);
+    // Marked together, finished at the same moment.
+    expect(rows[1].dateFinished).toEqual(rows[0].dateFinished);
+  });
+
+  it("merges one new tag into every book's own list", async () => {
+    const [a, b, c, d] = await Promise.all([
+      makeBook({ tags: ["fantasy"] }),
+      makeBook({ tags: ["epic", "fantasy"] }),
+      makeBook({ tags: ["fantasy"] }),
+      makeBook({ tags: ["club", "fantasy"] }),
+    ]);
+    expect(await bulkUpdateBooks({ bookIds: [a.id, b.id, c.id, d.id], addTags: ["club"] })).toEqual({ count: 4 });
+    const tagsOf = async (id: string) => (await prisma.book.findUniqueOrThrow({ where: { id } })).tags;
+    expect(await tagsOf(a.id)).toEqual(["fantasy", "club"]);
+    expect(await tagsOf(b.id)).toEqual(["epic", "fantasy", "club"]);
+    expect(await tagsOf(c.id)).toEqual(["fantasy", "club"]);
+    expect(await tagsOf(d.id)).toEqual(["club", "fantasy"]);
+  });
+
   it("removes tags, alone or while adding others", async () => {
     const a = await makeBook({ tags: ["fantasy", "epic", "owned"] });
     const b = await makeBook({ tags: ["epic"] });

@@ -8,29 +8,74 @@
  * it happened rather than on the server's next day.
  */
 
+/** Zones remembered at once. A zone's name is whatever its reader's settings
+ *  say, and "eUrOpE/oSlO" is as good a name as any, so there has to be an
+ *  end to them. */
+const MAX_ZONES = 50;
+
+/** What `zones` holds for `timeZone`, made the first time it's asked for. A
+ *  name that is no zone throws in `make`, and isn't remembered. */
+function forZone<T>(zones: Map<string, T>, timeZone: string, make: () => T): T {
+  let value = zones.get(timeZone);
+  if (value === undefined) {
+    value = make();
+    if (zones.size >= MAX_ZONES) zones.clear();
+    zones.set(timeZone, value);
+  }
+  return value;
+}
+
 const keyFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function keyFormatter(timeZone: string): Intl.DateTimeFormat {
-  let f = keyFormatters.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-    keyFormatters.set(timeZone, f);
-  }
-  return f;
+  return forZone(
+    keyFormatters,
+    timeZone,
+    () => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }),
+  );
 }
 
-/** The day `d` falls on, in `timeZone` (default: the server's local zone). */
+/** 1 January 1972, since when every zone's offset is a whole number of
+ *  seconds, and 1 January 2100. */
+const STEADY_FROM = 63_072_000_000;
+const STEADY_TO = 4_102_444_800_000;
+/** How far apart a zone's offset is looked up. No zone has changed its
+ *  clocks twice in less than 6.9 days, so one that's the same at both ends
+ *  of four was the same all through them. */
+const STEP_MS = 4 * 86_400_000;
+/** Each zone's offset at every step from 1970 asked about so far: at most
+ *  some 11,700 of them. */
+const stepOffsets = new Map<string, Map<number, number>>();
+
+/** How far `timeZone` is ahead of UTC around `ms`, or null when its clocks
+ *  change near then (or the date is out of the ordinary). */
+function steadyOffset(ms: number, timeZone: string): number | null {
+  if (!(ms >= STEADY_FROM && ms < STEADY_TO)) return null;
+  const step = Math.floor(ms / STEP_MS);
+  const ask = (step: number) => zoneOffset(step * STEP_MS, timeZone);
+  const steps = forZone(stepOffsets, timeZone, () => new Map([[step, ask(step)]]));
+  const at = (step: number) => {
+    let offset = steps.get(step);
+    if (offset === undefined) steps.set(step, (offset = ask(step)));
+    return offset;
+  };
+  const before = at(step);
+  return before === at(step + 1) ? before : null;
+}
+
+/** The day `d` falls on, in `timeZone` (default: the server's local zone).
+ *
+ *  Stats asks this of every line of the reading log, tens of thousands of
+ *  them in a big library, and Intl is slow to answer, so it's asked only
+ *  once every few days, and around the days the clocks change. */
 export function dayKey(d: Date, timeZone?: string): string {
   if (!timeZone) {
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${d.getFullYear()}-${m}-${day}`;
   }
+  const offset = steadyOffset(d.getTime(), timeZone);
+  if (offset !== null) return new Date(d.getTime() + offset).toISOString().slice(0, 10);
   const parts = keyFormatter(timeZone).formatToParts(d);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
@@ -83,20 +128,21 @@ const offsetFormatters = new Map<string, Intl.DateTimeFormat>();
 
 /** How far `timeZone`'s wall clock is ahead of UTC at `ms`, in ms. */
 export function zoneOffset(ms: number, timeZone: string): number {
-  let f = offsetFormatters.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      second: "numeric",
-    });
-    offsetFormatters.set(timeZone, f);
-  }
+  const f = forZone(
+    offsetFormatters,
+    timeZone,
+    () =>
+      new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        second: "numeric",
+      }),
+  );
   const parts = f.formatToParts(new Date(ms));
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
   const wall = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
