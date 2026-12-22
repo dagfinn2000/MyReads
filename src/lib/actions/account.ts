@@ -9,6 +9,7 @@ import { BUSY, checkPassword, confirmOwner } from "@/lib/password-check";
 import { hashPassword, PasswordWorkBusy } from "@/lib/password-work";
 import { passwordProblem } from "@/lib/password-rules";
 import { hasPassword } from "@/lib/sso-rules";
+import { parsePreferences } from "@/lib/preferences";
 import { forgetPushDevice } from "@/lib/push-devices";
 import { securityLog } from "@/lib/security-log";
 import { removeServerBackups } from "@/lib/server-backups-run";
@@ -133,12 +134,15 @@ export async function deleteAccount(
     ...(await prisma.deletedBook.findMany({ where: { userId: user.id }, select: { coverUrl: true } })),
   ];
 
+  // And the photo behind the pages is a picture of theirs in the same place.
+  const photo = parsePreferences(user.preferences).wallpaper.url;
+
   await prisma.user.delete({ where: { id: user.id } });
   securityLog("account-deleted", { userId: user.id, username: user.username, ip: await actionIp() });
 
   // One look at which covers are still in use, not one search of every
   // book in the instance per cover (tolerates already-missing files).
-  await deleteCachedCovers(books.map((b) => b.coverUrl));
+  await deleteCachedCovers([...books.map((b) => b.coverUrl), photo]);
   await removeServerBackups(user.id);
 
   // Throws Next's redirect to /login — never returns.

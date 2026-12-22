@@ -297,7 +297,9 @@ How books, settings and dates are stored.
   from the browser on the first visit and can be changed in settings.
 - **Catalogue lookups are cached** in the `MetadataCache` table for a week,
   keyed by source and query. If a source is down, the last good answer is
-  used, so a flaky Open Library doesn't break lookups that worked before.
+  used, so a flaky Open Library doesn't break lookups that worked before;
+  a daily job deletes answers a month old, and starting the container
+  deletes every expired one.
 - **Cover images are stored locally.** After a save, the cover is downloaded
   to `COVERS_DIR` in the background (with `after()`, so saving never waits
   for it) and the book is pointed at `/api/covers/<id>-<hash>.<ext>`. The

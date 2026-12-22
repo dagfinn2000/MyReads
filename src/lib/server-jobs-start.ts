@@ -5,10 +5,12 @@ import { registerServerJob, startServerJobs } from "@/lib/server-jobs";
 
 /**
  * Registers each job whose setting turns it on, and starts the timer;
- * called from instrumentation.ts. Recently deleted's hourly sweep and the
- * one that forgets signed-out sessions once they've ended always run. Nightly backups are on with BACKUP_DIR set, reading reminders
- * unless READING_REMINDERS is off, and the monthly email with SMTP_HOST
- * set. A job's own code is only loaded once it's on.
+ * called from instrumentation.ts. Recently deleted's hourly sweep, the one
+ * that forgets signed-out sessions once they've ended and the one that
+ * forgets old catalogue answers always run. Nightly backups are on with
+ * BACKUP_DIR set, reading reminders unless READING_REMINDERS is off, and
+ * the monthly email with SMTP_HOST set. A job's own code is only loaded
+ * once it's on.
  */
 export async function startServerJobsFromEnv(): Promise<void> {
   const backups = serverBackupConfig();
@@ -19,6 +21,8 @@ export async function startServerJobsFromEnv(): Promise<void> {
   registerServerJob(recentlyDeletedJob());
   const { signedOutSessionsJob } = await import("@/lib/session-ids");
   registerServerJob(signedOutSessionsJob());
+  const { metadataCacheJob } = await import("@/lib/metadata/cache");
+  registerServerJob(metadataCacheJob());
   if (backups) {
     const { serverBackupJob } = await import("@/lib/server-backups-run");
     registerServerJob(serverBackupJob(backups));

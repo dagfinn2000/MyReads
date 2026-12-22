@@ -409,7 +409,8 @@ down -v` deletes them**, and with them your whole library.
 ## Cleaning up cover images
 
 Cover images that no book uses any more, for example from an upload you
-never saved, stay on disk. To see how many there are, then delete them:
+never saved, stay on disk, as does a photo you no longer have as your
+background. To see how many there are, then delete them:
 
 ```bash
 docker compose exec app node scripts/prune-covers.mjs        # report only
@@ -417,7 +418,7 @@ docker compose exec app node scripts/prune-covers.mjs --yes  # delete
 ```
 
 Files less than a day old are always kept. Old book-search results are
-cleaned up by themselves every time the app starts.
+cleaned up by themselves, once a day and when the app starts.
 
 ## Forgotten passwords
 

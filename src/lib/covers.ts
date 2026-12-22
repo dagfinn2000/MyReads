@@ -178,8 +178,21 @@ export async function cacheCoverImage(
 }
 
 /**
+ * The pictures readers have as the photo behind their pages (Preferences ›
+ * Background, preferences.wallpaper), which are uploaded into the cover
+ * cache too: "/api/covers/<file>" each. scripts/prune-covers.mjs asks the
+ * same.
+ */
+async function photosBehindPages(): Promise<string[]> {
+  const rows = await prisma.$queryRaw<{ url: string }[]>`
+    SELECT "preferences"->'wallpaper'->>'url' AS url FROM "User"
+    WHERE "preferences"->'wallpaper'->>'url' LIKE '/api/covers/%'`;
+  return rows.map((r) => r.url);
+}
+
+/**
  * Removes a cached cover file, if `coverUrl` points into the cache and no
- * book uses it any more. Call it after the row that held `coverUrl` has been
+ * book, and nobody's photo behind the pages, uses it any more. Call it after the row that held `coverUrl` has been
  * changed or deleted.
  *
  * coverUrl is only a string: the book form accepts any local path, and a
@@ -193,11 +206,12 @@ export async function deleteCachedCover(coverUrl: string | null | undefined) {
   const filename = path.basename(coverUrl);
   try {
     // A book in Recently deleted keeps its cover until it goes for good.
-    const [books, binned] = await Promise.all([
+    const [books, binned, photos] = await Promise.all([
       prisma.book.count({ where: { coverUrl: { contains: filename } } }),
       prisma.deletedBook.count({ where: { coverUrl: { contains: filename } } }),
+      photosBehindPages(),
     ]);
-    if (books + binned > 0) return;
+    if (books + binned > 0 || photos.some((url) => path.basename(url) === filename)) return;
   } catch {
     return; // can't tell — keep the file
   }
@@ -208,7 +222,8 @@ export async function deleteCachedCover(coverUrl: string | null | undefined) {
  * deleteCachedCover for many books at once (bulk delete). One look at every
  * cached cover still in use, instead of a search of every book per cover,
  * which for thousands of books is thousands of full scans. The rule is the
- * same: a file any book (or entry in Recently deleted) still names stays.
+ * same: a file any book (or entry in Recently deleted, or photo behind the
+ * pages) still names stays.
  */
 export async function deleteCachedCovers(coverUrls: (string | null | undefined)[]) {
   const filenames = new Set(
@@ -221,7 +236,7 @@ export async function deleteCachedCovers(coverUrls: (string | null | undefined)[
   const stillUsed = new Set<string>();
   try {
     // A book in Recently deleted keeps its cover until it goes for good.
-    const [books, binned] = await Promise.all([
+    const [books, binned, photos] = await Promise.all([
       prisma.book.findMany({
         where: { coverUrl: { contains: "/api/covers/" } },
         select: { coverUrl: true },
@@ -230,8 +245,9 @@ export async function deleteCachedCovers(coverUrls: (string | null | undefined)[
         where: { coverUrl: { contains: "/api/covers/" } },
         select: { coverUrl: true },
       }),
+      photosBehindPages(),
     ]);
-    const rows = [...books, ...binned];
+    const rows = [...books, ...binned, ...photos.map((coverUrl) => ({ coverUrl }))];
     for (const { coverUrl } of rows) {
       if (!coverUrl) continue;
       stillUsed.add(path.basename(coverUrl));
