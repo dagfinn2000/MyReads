@@ -45,6 +45,8 @@ export async function savePreferences(patch: Partial<Preferences>, known?: Known
   // Where the monthly email's links go is the server's to say: where the
   // reader has MyReads open as they set the email up.
   delete clean.emailSite;
+  // And whether its address is confirmed: only the link sent to it says.
+  delete clean.emailConfirmed;
   if ("monthlyEmail" in clean || "emailAddress" in clean) {
     const site = expectedSite(await headers())?.origin;
     if (site) clean.emailSite = site;

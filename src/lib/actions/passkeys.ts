@@ -6,6 +6,7 @@ import { z } from "zod";
 import { signOut, unstable_update } from "@/auth";
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { requireUserId } from "@/lib/actions/helpers";
 import { actionIp } from "@/lib/action-ip";
 import { confirmOwner, confirmOwnerById } from "@/lib/password-check";
@@ -88,23 +89,30 @@ export async function addPasskey(raw: unknown): Promise<{ error?: string; name?:
     if (!takeChallenge(made.challenge, "register", userId)) {
       return { error: "That took too long. Try adding it again." };
     }
-    if ((await prisma.passkey.count({ where: { userId } })) >= MAX_PASSKEYS) {
-      return { error: `An account can have ${MAX_PASSKEYS} passkeys.` };
-    }
-    const taken = await prisma.passkey.findUnique({ where: { id: made.id }, select: { userId: true } });
-    if (taken) return { error: taken.userId === userId ? "That passkey is already here." : NOT_HERE };
     const name = passkeyName(made.aaguid, h.get("user-agent"));
-    await prisma.passkey.create({
-      data: {
-        id: made.id,
-        userId,
-        publicKey: made.publicKey,
-        algorithm: made.algorithm,
-        signCount: made.signCount,
-        transports: parsed.data.transports ?? [],
-        name,
-      },
+    // Counted and kept under a lock on the account's passkeys
+    // (lib/list-lock.ts).
+    const refused = await prisma.$transaction(async (tx) => {
+      await lockList(tx, "passkeys", userId);
+      if ((await tx.passkey.count({ where: { userId } })) >= MAX_PASSKEYS) {
+        return `An account can have ${MAX_PASSKEYS} passkeys.`;
+      }
+      const taken = await tx.passkey.findUnique({ where: { id: made.id }, select: { userId: true } });
+      if (taken) return taken.userId === userId ? "That passkey is already here." : NOT_HERE;
+      await tx.passkey.create({
+        data: {
+          id: made.id,
+          userId,
+          publicKey: made.publicKey,
+          algorithm: made.algorithm,
+          signCount: made.signCount,
+          transports: parsed.data.transports ?? [],
+          name,
+        },
+      });
+      return null;
     });
+    if (refused) return { error: refused };
     securityLog("passkey-added", { userId, ip: clientIp(h) });
     revalidatePath("/account");
     return { name };

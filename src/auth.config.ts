@@ -10,7 +10,13 @@ import { sessionOutlived } from "@/lib/session-limit";
  * adds the Credentials provider.
  */
 /** The pages of a password reset by email (lib/password-reset.ts). */
-const PASSWORD_RESET_PAGES = new Set(["/forgot-password", "/reset-password", "/confirm-email"]);
+const PASSWORD_RESET_PAGES = new Set([
+  "/forgot-password",
+  "/reset-password",
+  "/confirm-email",
+  // And the monthly email's, opened from the inbox.
+  "/confirm-monthly-email",
+]);
 
 export const authConfig = {
   pages: {

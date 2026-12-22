@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { invitesEnabled, newInviteToken, usableInvite } from "@/lib/friends";
 import { INVITE_DAYS, INVITE_MAX, PENDING_REQUESTS_MAX, friendPair } from "@/lib/friends-rules";
 import { DAY_MS } from "@/lib/dates";
@@ -65,15 +66,18 @@ export async function sendFriendRequest(_prev: ActionState, formData: FormData):
     return { success: true };
   }
 
-  const waiting = await prisma.friendship.count({
-    where: { requestedById: userId, acceptedAt: null },
-  });
-  if (waiting >= PENDING_REQUESTS_MAX) {
-    return { error: `You have ${waiting} requests waiting. Wait for some answers, or cancel a few, first.` };
-  }
-
+  // Counted and asked under a lock on the reader's requests (lib/list-lock.ts).
   try {
-    await prisma.friendship.create({ data: { ...pair, requestedById: userId } });
+    const waiting = await prisma.$transaction(async (tx) => {
+      await lockList(tx, "friend-requests", userId);
+      const n = await tx.friendship.count({ where: { requestedById: userId, acceptedAt: null } });
+      if (n >= PENDING_REQUESTS_MAX) return n;
+      await tx.friendship.create({ data: { ...pair, requestedById: userId } });
+      return null;
+    });
+    if (waiting !== null) {
+      return { error: `You have ${waiting} requests waiting. Wait for some answers, or cancel a few, first.` };
+    }
   } catch (err) {
     // Both asked at the same moment: the other request won the row, and
     // this one is now a yes to it.
@@ -170,16 +174,21 @@ export async function createInvite(): Promise<{ token?: string; error?: string }
   if (!invitesEnabled()) return { error: "Invite links are turned off on this server." };
 
   const now = new Date();
-  await prisma.invite.deleteMany({ where: { userId, expiresAt: { lte: now } } });
-  const open = await prisma.invite.count({ where: { userId } });
-  if (open >= INVITE_MAX) {
+  const token = newInviteToken();
+  // Counted and made under a lock on the reader's links (lib/list-lock.ts).
+  const open = await prisma.$transaction(async (tx) => {
+    await lockList(tx, "invites", userId);
+    await tx.invite.deleteMany({ where: { userId, expiresAt: { lte: now } } });
+    const n = await tx.invite.count({ where: { userId } });
+    if (n >= INVITE_MAX) return n;
+    await tx.invite.create({
+      data: { id: token, userId, expiresAt: new Date(now.getTime() + INVITE_DAYS * DAY_MS) },
+    });
+    return null;
+  });
+  if (open !== null) {
     return { error: `You have ${open} unused invite links. Cancel one to make another.` };
   }
-
-  const token = newInviteToken();
-  await prisma.invite.create({
-    data: { id: token, userId, expiresAt: new Date(now.getTime() + INVITE_DAYS * DAY_MS) },
-  });
   securityLog("invite-created", { userId, ip: await actionIp() });
   revalidatePath("/friends");
   return { token };

@@ -387,3 +387,10 @@ export function summarizeMonth<B extends SummaryBook>(input: MonthSummaryInput<B
 export function goalAmount(n: number, unit: GoalUnit, fmt: (n: number) => string = String): string {
   return unit === GoalUnit.DAYS ? `${fmt(n)} reading ${n === 1 ? "day" : "days"}` : `${fmt(n)} ${unitWord(unit, n)}`;
 }
+
+/** Whether the monthly email may go to the reader's address: only once
+ *  they've shown it's theirs, by the link sent to it
+ *  (lib/monthly-email-confirm.ts). */
+export function monthlyEmailConfirmed(prefs: { emailAddress: string; emailConfirmed: string }): boolean {
+  return prefs.emailAddress !== "" && prefs.emailConfirmed.toLowerCase() === prefs.emailAddress.toLowerCase();
+}

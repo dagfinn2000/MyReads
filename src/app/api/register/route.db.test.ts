@@ -267,6 +267,19 @@ describe("POST /api/register with an invite link", () => {
     expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
   });
 
+  it("counts made-up invite links against the address, and logs only ten a minute", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const answers = [];
+    for (let i = 0; i < 40; i++) {
+      answers.push((await register({ username: name(`m${i}`), password: "a long enough password", invite: `made-up-${i}` })).status);
+    }
+    expect(answers.filter((s) => s === 410).length).toBeLessThanOrEqual(10);
+    expect(answers.slice(-10).every((s) => s === 429)).toBe(true);
+    const lines = warn.mock.calls.map((c) => JSON.parse(String(c[0]))).filter((l) => l.ip === ip);
+    expect(lines.filter((l) => l.reason === "invite gone").length).toBeLessThanOrEqual(10);
+    expect(lines.filter((l) => l.reason === "too many").length).toBeLessThanOrEqual(10);
+  });
+
   it("leaves the link unused when the name is taken", async () => {
     const token = await invite();
     const res = await register({ username: inviter.username, password: "a long enough password", invite: token });

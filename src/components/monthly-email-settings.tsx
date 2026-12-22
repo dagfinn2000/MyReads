@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { ExternalLink, MailCheck, Send } from "lucide-react";
-import { sendMonthlyEmailNow } from "@/lib/actions/monthly-email";
+import { sendMonthlyEmailConfirmLink, sendMonthlyEmailNow } from "@/lib/actions/monthly-email";
 import { EMAIL_ADDRESS_MAX, isEmailAddress } from "@/lib/email-address";
 import { formatDayKey } from "@/lib/display";
-import { monthName, monthTitle, previousMonth } from "@/lib/monthly-email";
+import { monthlyEmailConfirmed, monthName, monthTitle, previousMonth } from "@/lib/monthly-email";
 import type { Preferences } from "@/lib/preferences";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,13 +36,30 @@ export interface MonthlyEmailInfo {
  */
 export function EmailAddressField({
   value,
+  confirmed,
   onSave,
 }: {
   value: string;
+  /** Whether `value` is the address its reader confirmed. */
+  confirmed: boolean;
   onSave: (address: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
+  const [link, setLink] = useState<{ text: string; error?: boolean; busy?: boolean } | null>(null);
+  async function sendLink() {
+    setLink({ text: "Sending…", busy: true });
+    try {
+      const res = await sendMonthlyEmailConfirmLink();
+      setLink(
+        "error" in res
+          ? { text: res.error, error: true }
+          : { text: `Sent. Open the link in the email to ${res.sentTo}.` },
+      );
+    } catch {
+      setLink({ text: "Couldn’t send it. Try again in a moment.", error: true });
+    }
+  }
   function save() {
     const address = draft.trim();
     if (address && !isEmailAddress(address)) {
@@ -91,6 +108,20 @@ export function EmailAddressField({
             {error}
           </p>
         )}
+        {value && !confirmed && draft.trim() === value && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>Not confirmed yet: nothing goes to it until you open a link sent to it.</span>
+            <Button type="button" variant="outline" size="sm" disabled={link?.busy} onClick={sendLink}>
+              <Send data-slot="icon" />
+              Send the link
+            </Button>
+            {link && !link.busy && (
+              <span aria-live="polite" className={link.error ? "text-destructive" : undefined}>
+                {link.text}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -106,10 +137,11 @@ function recentMonths(latest: string): string[] {
 /** "Next one on 1 December, about November." and the like. */
 export function monthlyEmailStatus(
   info: MonthlyEmailInfo,
-  prefs: Pick<Preferences, "monthlyEmail" | "emailAddress" | "dateFormat">,
+  prefs: Pick<Preferences, "monthlyEmail" | "emailAddress" | "emailConfirmed" | "dateFormat">,
 ): string {
   if (!info.available) return "";
   if (!prefs.emailAddress) return "Add your address to turn it on.";
+  if (!monthlyEmailConfirmed(prefs)) return "Confirm your address to get it.";
   if (!prefs.monthlyEmail) return "Off. Turn it on to get one on the 1st.";
   const about = monthName(info.next.month);
   return info.next.day
@@ -120,10 +152,13 @@ export function monthlyEmailStatus(
 export function MonthlyEmailActions({
   info,
   address,
+  confirmed,
 }: {
   info: MonthlyEmailInfo;
   /** The saved address; Send now needs one. */
   address: string;
+  /** Whether it's confirmed; Send now needs that too. */
+  confirmed: boolean;
 }) {
   const months = recentMonths(info.latest);
   const [month, setMonth] = useState(info.latest);
@@ -183,8 +218,14 @@ export function MonthlyEmailActions({
             <Button
               type="button"
               size="sm"
-              disabled={busy || !address}
-              title={address ? `Send ${monthName(month)}’s email to ${address} now` : "Add your address first"}
+              disabled={busy || !address || !confirmed}
+              title={
+                !address
+                  ? "Add your address first"
+                  : !confirmed
+                    ? "Confirm your address first"
+                    : `Send ${monthName(month)}’s email to ${address} now`
+              }
               onClick={sendNow}
             >
               <Send data-slot="icon" />

@@ -161,7 +161,7 @@ function escapeHtml(s: string): string {
 }
 
 /** A short email with one link, as text and as plain HTML. */
-function linkEmail(subject: string, lines: string[], link: { text: string; href: string }, after: string[]) {
+export function linkEmail(subject: string, lines: string[], link: { text: string; href: string }, after: string[]) {
   const text = [...lines, "", link.href, "", ...after].join("\n");
   const para = (s: string) => `<p style="margin:0 0 16px">${escapeHtml(s)}</p>`;
   const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;color:#222;max-width:32rem;margin:0 auto;padding:24px">

@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import { CHALLENGE_MS, issueChallenge, takeChallenge } from "./passkeys";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { CHALLENGE_MS, expectedSite, issueChallenge, takeChallenge } from "./passkeys";
 
 /**
  * Passkey challenges are signed rather than kept (lib/passkeys.ts): each
@@ -77,5 +77,30 @@ describe("passkey challenges", () => {
       process.env.AUTH_SECRET = secret;
     }
     expect(takeChallenge(c, "sign-in")).toBe(true);
+  });
+});
+
+describe("expectedSite", () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+  const h = (init: Record<string, string>) => new Headers(init);
+
+  it("takes AUTH_URL when it's set, whatever the request says", () => {
+    process.env.AUTH_URL = "https://books.example.org/";
+    expect(expectedSite(h({ host: "evil.example", "x-forwarded-host": "evil.example" }))?.origin).toBe(
+      "https://books.example.org",
+    );
+  });
+
+  it("believes X-Forwarded-Host and -Proto only with a proxy in front", () => {
+    delete process.env.AUTH_URL;
+    delete process.env.NEXTAUTH_URL;
+    const asked = h({ host: "books.example.org:3000", "x-forwarded-host": "evil.example", "x-forwarded-proto": "https" });
+    process.env.TRUSTED_PROXY_HOPS = "1";
+    expect(expectedSite(asked)).toEqual({ origin: "https://evil.example", rpId: "evil.example" });
+    process.env.TRUSTED_PROXY_HOPS = "0";
+    expect(expectedSite(asked)).toEqual({ origin: "http://books.example.org:3000", rpId: "books.example.org" });
   });
 });

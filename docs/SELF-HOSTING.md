@@ -246,7 +246,7 @@ made in the app instead (on the Account page).
 | `OIDC_ISSUER` | none | Your identity provider's issuer address. Without it, single sign-on is off. |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | none | The client you made for MyReads at the provider. |
 | `OIDC_NAME` | `single sign-on` | What the button says after "Sign in with", such as `Authentik`. |
-| `OIDC_NEW_ACCOUNTS` | `on` | `off` lets only accounts linked on the Account page sign in this way. |
+| `OIDC_NEW_ACCOUNTS` | `on` | `off` lets only accounts linked on the Account page sign in this way. When on, one address can make ten accounts an hour this way, as with sign-up. |
 
 **Rarely needed**
 

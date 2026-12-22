@@ -35,7 +35,10 @@ vi.mock("@/lib/mail", async (importOriginal) => ({
 }));
 
 const { sendDueMonthlyEmails, resetMonthlyEmailRetries, unsubscribeToken } = await import("@/lib/monthly-email-run");
-const { sendMonthlyEmailNow } = await import("@/lib/actions/monthly-email");
+const { sendMonthlyEmailNow, sendMonthlyEmailConfirmLink, confirmMonthlyEmail } = await import(
+  "@/lib/actions/monthly-email"
+);
+const { monthlyConfirmClaim, monthlyConfirmToken } = await import("@/lib/monthly-email-confirm");
 const { savePreferences } = await import("@/lib/actions/preferences");
 const unsubscribe = await import("@/app/api/email/unsubscribe/route");
 const preview = await import("@/app/api/email/monthly/route");
@@ -78,7 +81,7 @@ async function makeUser(preferences: object = {}, lastMonthlyEmail: string | nul
  *  one with a cover on this server, and a quote. */
 async function octoberReader(preferences: object = {}) {
   const address = `reader${n}@example.com`;
-  const id = await makeUser({ monthlyEmail: true, emailAddress: address, ...preferences });
+  const id = await makeUser({ monthlyEmail: true, emailAddress: address, emailConfirmed: address, ...preferences });
   const a = await prisma.book.create({
     data: {
       userId: id,
@@ -178,10 +181,12 @@ describe("the monthly email job", () => {
   });
 
   it("lets a month with no reading go, unless the reader wants those too", async () => {
-    const quiet = await makeUser({ monthlyEmail: true, emailAddress: `quiet${n}@example.com` });
+    const [one, two] = [`quiet${n}@example.com`, `quiet-too${n}@example.com`];
+    const quiet = await makeUser({ monthlyEmail: true, emailAddress: one, emailConfirmed: one });
     const wanted = await makeUser({
       monthlyEmail: true,
-      emailAddress: `quiet-too${n}@example.com`,
+      emailAddress: two,
+      emailConfirmed: two,
       monthlyEmailSkipQuiet: false,
     });
     const sent: MailMessage[] = [];
@@ -275,6 +280,76 @@ describe("Send it to me", () => {
     expect(await sendMonthlyEmailNow("2026-10")).toEqual({
       error: "That’s a few in a short while. Try again in a quarter of an hour.",
     });
+  });
+});
+
+describe("confirming the address", () => {
+  const prefsOf = async (id: string) =>
+    (await prisma.user.findUniqueOrThrow({ where: { id } })).preferences as Record<string, unknown>;
+
+  it("sends nothing, by hand or on the 1st, to an address not confirmed", async () => {
+    const { id, address } = await octoberReader({ emailConfirmed: "" });
+    currentUserId = id;
+    expect(await sendMonthlyEmailNow("2026-10")).toEqual({ error: "Confirm your address first, with the link it was sent." });
+    const sent: MailMessage[] = [];
+    await sendDueMonthlyEmails(new Date("2026-11-01T08:00:00Z"), async (m) => void sent.push(m));
+    expect(sent.filter((m) => m.to === address)).toHaveLength(0);
+    expect(handSent).toHaveLength(0);
+  });
+
+  it("confirms it with the link sent to it, once the reader says yes on its page", async () => {
+    const { id, address } = await octoberReader({ emailConfirmed: "" });
+    currentUserId = id;
+    expect(await sendMonthlyEmailConfirmLink()).toEqual({ sentTo: address });
+    expect(handSent).toHaveLength(1);
+    expect(handSent[0].to).toBe(address);
+    const href = /https:\/\/books\.example\.net\/confirm-monthly-email\?token=([^"\s]+)/.exec(handSent[0].text ?? "");
+    expect(href).not.toBeNull();
+    const token = decodeURIComponent(href![1]);
+
+    // Opening the page asks; only the yes confirms.
+    currentUserId = null;
+    expect(await monthlyConfirmClaim(token)).toMatchObject({ address });
+    expect((await prefsOf(id)).emailConfirmed).toBe("");
+    expect(await confirmMonthlyEmail(token)).toEqual({});
+    expect((await prefsOf(id)).emailConfirmed).toBe(address);
+
+    currentUserId = id;
+    expect(await sendMonthlyEmailNow("2026-10")).toEqual({ sentTo: address });
+  });
+
+  it("needs confirming again for a new address, and turns away a link for an old one or a made-up one", async () => {
+    const { id, address } = await octoberReader();
+    currentUserId = id;
+    const oldLink = monthlyConfirmToken({ userId: id, address });
+    await savePreferences({ emailAddress: "someone-else@example.org" });
+    expect(await sendMonthlyEmailNow("2026-10")).toHaveProperty("error");
+    // A link for the address before, and one for another account, do nothing.
+    expect(await monthlyConfirmClaim(oldLink)).toBeNull();
+    expect(await confirmMonthlyEmail(oldLink)).toHaveProperty("error");
+    const forged = monthlyConfirmToken({ userId: id, address: "someone-else@example.org" }).replace(/.$/, "x");
+    expect(await confirmMonthlyEmail(forged)).toHaveProperty("error");
+    expect(await confirmMonthlyEmail("nonsense")).toHaveProperty("error");
+    expect((await prefsOf(id)).emailConfirmed).toBe(address);
+    // Back to the confirmed one: no new link needed.
+    await savePreferences({ emailAddress: address });
+    expect(await sendMonthlyEmailNow("2026-10")).toEqual({ sentTo: address });
+  });
+
+  it("can't be said confirmed by the form, and a link runs out", async () => {
+    const id = await makeUser();
+    currentUserId = id;
+    await savePreferences({ emailAddress: "me@example.com", emailConfirmed: "me@example.com" } as never);
+    expect((await prefsOf(id)).emailConfirmed).toBeUndefined();
+    const old = monthlyConfirmToken({ userId: id, address: "me@example.com" }, Date.now() - 25 * 3600_000);
+    expect(await confirmMonthlyEmail(old)).toHaveProperty("error");
+  });
+
+  it("sends three links an hour at most", async () => {
+    const id = await makeUser({ emailAddress: "three@example.com" });
+    currentUserId = id;
+    for (let i = 0; i < 3; i++) expect(await sendMonthlyEmailConfirmLink()).toHaveProperty("sentTo");
+    expect(await sendMonthlyEmailConfirmLink()).toEqual({ error: "That’s enough links for now. Try again in an hour." });
   });
 });
 

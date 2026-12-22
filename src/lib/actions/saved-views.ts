@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { requireUserId } from "@/lib/actions/helpers";
 import {
   MAX_SAVED_VIEWS,
@@ -28,23 +29,22 @@ export async function saveView(
   }
   const canonical = canonicalViewQueryFromString(typeof query === "string" ? query : "");
 
-  const existing = await prisma.savedView.findUnique({
-    where: { userId_name: { userId, name: parsed.data } },
-    select: { id: true },
+  // Counted and saved under a lock on the account's views (lib/list-lock.ts).
+  const view = await prisma.$transaction(async (tx) => {
+    await lockList(tx, "saved-views", userId);
+    const existing = await tx.savedView.findUnique({
+      where: { userId_name: { userId, name: parsed.data } },
+      select: { id: true },
+    });
+    if (!existing && (await tx.savedView.count({ where: { userId } })) >= MAX_SAVED_VIEWS) return null;
+    return tx.savedView.upsert({
+      where: { userId_name: { userId, name: parsed.data } },
+      create: { userId, name: parsed.data, query: canonical },
+      update: { query: canonical },
+      select: { id: true },
+    });
   });
-  if (!existing) {
-    const count = await prisma.savedView.count({ where: { userId } });
-    if (count >= MAX_SAVED_VIEWS) {
-      return { error: `You can keep up to ${MAX_SAVED_VIEWS} saved views.` };
-    }
-  }
-
-  const view = await prisma.savedView.upsert({
-    where: { userId_name: { userId, name: parsed.data } },
-    create: { userId, name: parsed.data, query: canonical },
-    update: { query: canonical },
-    select: { id: true },
-  });
+  if (!view) return { error: `You can keep up to ${MAX_SAVED_VIEWS} saved views.` };
   revalidatePath("/books");
   revalidatePath("/account");
   return { id: view.id };

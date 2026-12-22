@@ -21,7 +21,9 @@ MyReads is built to hold up against:
 
 - **Strangers on the internet** who find the server: they can't sign up
   (sign-up closes after the first account, and that one needs the setup
-  code from the server's log), guess passwords (15
+  code from the server's log; single sign-on makes accounts only for
+  people the provider lets in, unless `OIDC_NEW_ACCOUNTS` is off, ten an
+  hour from one address at most), guess passwords (15
   characters at least, common ones refused, ten wrong tries lock a name
   for 15 minutes), or reach anything without signing in.
 - **Other readers on the same server**, friends included: they see only
@@ -107,9 +109,11 @@ written reason.
 | Single sign-on finds an account only by the provider's own id for the person, never by a name or email address; linking one to an existing account takes its password. Auth.js checks state, PKCE, nonce and the ID token. | `src/lib/sso.ts`, `src/auth.ts` |
 | An account without a password (made by single sign-on) proves it's its owner by a sign-in at the provider in the last ten minutes, by the provider's own `auth_time`; "Sign in again" sends `prompt=login` and `max_age=0`. A link to single sign-on is finished only by the sign-in its Link button started: any other started in the browser takes it away. | `src/lib/password-check.ts`, `src/lib/sso-rules.ts`, `src/app/api/auth/[...nextauth]/route.ts` |
 | API keys are kept only as scrypt hashes, shown once, made only after the password, and work only under `/api/v1`, which takes no session cookie. | `src/lib/api-keys.ts`, `src/lib/api-v1.ts` |
-| A password reset by email goes only to an address its reader confirmed from its inbox after typing their password. Its link is signed, works once and for an hour, points at `AUTH_URL` or the site the address was confirmed from (never a requested Host), and asking for one says nothing about which accounts exist. Changing or removing the address ends every link already sent. | `src/lib/password-reset.ts`, `src/lib/actions/password-reset.ts` |
+| A password reset by email goes only to an address its reader confirmed from its inbox after typing their password. Its link is signed, works once and for an hour, points at `AUTH_URL` or the site the address was confirmed from (never a requested Host), and asking for one says nothing about which accounts exist. Changing or removing the address ends every link already sent. With no proxy (`TRUSTED_PROXY_HOPS=0`) the `X-Forwarded-Host` and `-Proto` a request brings are ignored. | `src/lib/password-reset.ts`, `src/lib/actions/password-reset.ts`, `src/lib/passkeys.ts` |
+| The monthly email goes only to an address its reader confirmed by a link sent to it; giving another address needs confirming again, and neither the form nor a restored backup can say one is confirmed. | `src/lib/monthly-email-confirm.ts`, `src/lib/actions/monthly-email.ts` |
 | The server won't start with a missing, example or short `AUTH_SECRET`. | `src/lib/auth-secret.ts` |
-| Sign-ins, failures and account changes go to the security log; passwords, tokens and email addresses never do. | `src/lib/security-log.ts` |
+| Sign-ins, failures and account changes go to the security log; passwords, tokens and email addresses never do. Warnings alike are written ten a minute for one address and 120 a minute in all, the last one saying so, so a flood of refused requests can't push older lines out of the kept log. | `src/lib/security-log.ts` |
+| A list with a cap (saved views, smart shelves, invite links, friend requests, asks to borrow, Up next, API keys, passkeys, browsers taking reminders, challenges) is counted and added to under a lock on the reader's list, and each sign-in try is counted before its password is checked, so a burst sent at once stops at the limit. | `src/lib/list-lock.ts`, `src/auth.ts` |
 | Each security fix comes with a test that fails without it. | `*.test.ts` |
 
 CI runs lint, the type check, the unit and database tests, a Docker
@@ -129,7 +133,6 @@ Finding IDs refer to the NIST-mapped audit of 17 December 2026.
 | Nightly backups are plain zip files. | They sit in a Docker volume readable only by the app, beside a database that isn't encrypted either. Keep copies you take off the server encrypted ([Backups](SELF-HOSTING.md#backups)). | T-15 | 2026-12-17 |
 | Sign-in runs on Auth.js 5, still a beta, which its team now maintains for security fixes only. | Fixes still arrive; the version is pinned and moves only through the weekly dependency check. Passkeys are MyReads' own code. A supported replacement is to be chosen during 2027. | T-12 | 2026-12-17 |
 | The Docker base images are named by tag, not pinned by digest. | Each rebuild then gets Alpine's and Node's security fixes without anyone having to move a pin; a forgotten pin would leave known holes in place. | T-13 | 2026-12-17 |
-| The monthly email can go to an address its reader hasn't proved they own. | Only readers with an account can turn it on, and sign-up is closed by default. The address for password resets, which could let someone in, is confirmed. | T-05 | 2026-12-17 |
 | With `TRUSTED_PROXY_HOPS=0` (no proxy), every visitor shares one limit on wrong passwords. | The app can't see a visitor's own address then, and one shared limit is safer than one each visitor can dodge. A proxy is the better setup. | T-04 | 2026-12-17 |
 
 ## Checklist for running a server

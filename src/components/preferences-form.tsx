@@ -89,6 +89,7 @@ import {
   monthlyEmailStatus,
   type MonthlyEmailInfo,
 } from "@/components/monthly-email-settings";
+import { monthlyEmailConfirmed } from "@/lib/monthly-email";
 import { TagRulesList } from "@/components/tag-rules-list";
 import { WeatherSettings } from "@/components/weather-settings";
 import { FontChoice, FontPreview } from "@/components/font-picker";
@@ -1368,6 +1369,7 @@ export function PreferencesForm({
                 <>
                   <EmailAddressField
                     value={prefs.emailAddress}
+                    confirmed={monthlyEmailConfirmed(prefs)}
                     onSave={(address) =>
                       update(address ? { emailAddress: address } : { emailAddress: "", monthlyEmail: false })
                     }
@@ -1388,7 +1390,11 @@ export function PreferencesForm({
                   </p>
                 </>
               )}
-              <MonthlyEmailActions info={monthlyEmail} address={prefs.emailAddress} />
+              <MonthlyEmailActions
+                info={monthlyEmail}
+                address={prefs.emailAddress}
+                confirmed={monthlyEmailConfirmed(prefs)}
+              />
             </Section>
           </GroupCard>
         </>

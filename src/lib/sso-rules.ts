@@ -202,7 +202,13 @@ export function signedInRecently(signedInAt: unknown, nowMs = Date.now()): boole
 
 /** Why a single sign-on didn't sign anyone in, as the sign-in page's
  *  `?sso=` says it. */
-export type SsoRefusal = "not-linked" | "name-taken" | "no-name" | "linked-elsewhere" | "already-linked";
+export type SsoRefusal =
+  | "not-linked"
+  | "name-taken"
+  | "no-name"
+  | "linked-elsewhere"
+  | "already-linked"
+  | "too-many";
 
 /** What the sign-in page (or the Account page, for a link) says for each. */
 export function ssoRefusalText(code: string | null | undefined, providerName: string): string | null {
@@ -217,6 +223,8 @@ export function ssoRefusalText(code: string | null | undefined, providerName: st
       return `That ${providerName} account is already linked to another account here.`;
     case "already-linked":
       return `This account is already linked to a ${providerName} account. Unlink it first.`;
+    case "too-many":
+      return `Too many new accounts have been made from where you are. Try again in an hour.`;
     case "failed":
       return `Signing in with ${providerName} didn't work. Try again, or ask whoever runs this server to check its log.`;
     default:
