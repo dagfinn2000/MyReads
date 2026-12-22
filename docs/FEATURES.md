@@ -355,6 +355,8 @@ and a book joins or leaves by itself when you change it.
 - It sits with your other shelves, marked with sparkles (or its own
   emoji, if you give it one). The pencil on its chip changes its rules.
   Deleting one never changes a book.
+- If a rule asks for something you've since removed, such as a shelf or a
+  field of your own, nothing is on the smart shelf until you change it.
 
 ### Your own fields
 

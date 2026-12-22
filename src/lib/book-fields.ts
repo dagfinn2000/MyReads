@@ -286,8 +286,8 @@ export type ResolvedFieldFilter =
 /**
  * What a field filter asks for, checked against the field: the stored
  * value to match, or a range's ends. Null when the filter doesn't fit the
- * field (a range on a text field, an option that's gone), which then
- * filters nothing.
+ * field (a range on a text field, an option that's gone) or the field is
+ * gone, which then matches no book (library-where.ts fieldFilterWhere).
  */
 export function resolveFieldFilter(
   f: FieldFilter,
