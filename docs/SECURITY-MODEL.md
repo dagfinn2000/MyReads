@@ -29,7 +29,8 @@ MyReads is built to hold up against:
   MyReads do anything, read from it, or show it in a frame.
 - **A stolen or left-behind session cookie**: Sign out ends it on the
   server, "Sign out everywhere else" and a password change end all of
-  them, and every session ends 30 days after sign-in.
+  them, and every session ends 30 days after sign-in. Signing out also
+  stops reading reminders to that browser and forgets its saved pages.
 - **Book data from the internet**: catalogue answers, cover addresses and
   imported files are treated as untrusted text and pictures, never as
   code.

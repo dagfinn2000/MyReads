@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/reminders";
 import { formatDate } from "@/lib/display";
 import type { Preferences } from "@/lib/preferences";
+import { currentSubscription } from "@/lib/push-subscription";
 import { Button } from "@/components/ui/button";
 
 export interface ReminderDevice {
@@ -59,12 +60,6 @@ function sameKey(a: ArrayBuffer | null | undefined, b: Uint8Array): boolean {
   if (!a || a.byteLength !== b.length) return false;
   const x = new Uint8Array(a);
   return x.every((v, i) => v === b[i]);
-}
-
-/** This browser's reminders subscription, if it has one. */
-async function currentSubscription(): Promise<PushSubscription | null> {
-  const reg = await navigator.serviceWorker.getRegistration("/");
-  return (await reg?.pushManager.getSubscription()) ?? null;
 }
 
 /**

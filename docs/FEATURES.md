@@ -234,7 +234,8 @@ is already in your library.
   you choose, naming the book you read last and what's left of your daily
   goal. By default none comes on a day you've already read.
 - Turn them on in each browser you want them in, under Reading >
-  Reading reminders, which lists them all with a Test button.
+  Reading reminders, which lists them all with a Test button. They stop
+  in a browser when you sign out of it.
 - They need MyReads opened over https. On an iPhone or iPad, add MyReads
   to the Home Screen first.
 
@@ -1170,7 +1171,9 @@ sign in on has them.
   email. You confirm that address from its inbox first. Otherwise
   whoever runs the server can give you a new password.
 - **Sign out everywhere else** signs out every other browser and phone,
-  and keeps this one. Changing your password signs out everywhere.
+  and stops their reading reminders, and keeps this one. Changing your
+  password signs out everywhere; remove a browser under Reading reminders
+  to stop those there too.
 - **Sign out** ends that session on the server too, so a copy of its
   cookie stops working. A browser stays signed in for at most 30 days
   after you sign in on it, however often you use it.

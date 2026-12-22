@@ -9,16 +9,18 @@ import { BUSY, checkPassword, confirmOwner } from "@/lib/password-check";
 import { hashPassword, PasswordWorkBusy } from "@/lib/password-work";
 import { passwordProblem } from "@/lib/password-rules";
 import { hasPassword } from "@/lib/sso-rules";
+import { forgetPushDevice } from "@/lib/push-devices";
 import { securityLog } from "@/lib/security-log";
 import { removeServerBackups } from "@/lib/server-backups-run";
 import { changePasswordSchema, passwordSchema } from "@/lib/validation";
 import type { ActionState } from "@/lib/actions/helpers";
 
 /**
- * Account-level actions. Both re-verify the current password — a session
- * cookie proves you're signed in, not that you're the account owner sitting
- * at an unlocked machine (lib/password-check.ts, which shares the sign-in
- * limiter's per-username budget).
+ * Account-level actions. Changing the password and deleting the account
+ * re-verify the current password — a session cookie proves you're signed
+ * in, not that you're the account owner sitting at an unlocked machine
+ * (lib/password-check.ts, which shares the sign-in limiter's per-username
+ * budget).
  */
 
 /** The signed-in user, fetched fresh (not from the JWT). */
@@ -28,6 +30,23 @@ async function requireUser() {
   const user = await prisma.user.findUnique({ where: { id: session.user.id } });
   if (!user) throw new Error("Not authenticated");
   return user;
+}
+
+/**
+ * Sign out of this browser (the top bar, components/sign-out-form.tsx).
+ * Reminders to it stop too, when it says which push address is its own:
+ * they name the book being read, on what may be a shared computer.
+ */
+export async function signOutHere(formData: FormData): Promise<void> {
+  try {
+    const session = await authOrUnavailable();
+    if (session?.user?.id) await forgetPushDevice(session.user.id, formData.get("pushEndpoint"));
+  } catch (err) {
+    // The database isn't answering: signing out goes ahead all the same.
+    console.warn("[myreads] reminders to a browser signed out of weren't stopped:", err);
+  }
+  // Throws Next's redirect to /login — never returns.
+  await signOut({ redirectTo: "/login" });
 }
 
 /**
