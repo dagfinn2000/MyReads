@@ -169,8 +169,10 @@ export async function sendPush(
     dispatcher: guardedDispatcher(),
   };
   const res = await fetchImpl(subscription.endpoint, init);
-  // Nothing in the answer is needed; reading it lets the connection go.
-  await res.arrayBuffer().catch(() => {});
+  // Nothing in the answer is needed, so none of it is read. The address is
+  // whatever the browser sent, and one that answers without end would fill
+  // the server's memory for as long as the request may take.
+  await res.body?.cancel().catch(() => {});
   if (res.ok) return { outcome: "sent", status: res.status };
   if (res.status === 404 || res.status === 410) return { outcome: "gone", status: res.status };
   return { outcome: "failed", status: res.status };
