@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { requireAuthSecret } from "@/lib/auth-secret";
 import { deviceLabel } from "@/lib/reminders";
 import type { Expected } from "@/lib/webauthn";
 
@@ -10,41 +11,68 @@ import type { Expected } from "@/lib/webauthn";
 
 /** A passkey asked for (made or used) has this long to answer. */
 export const CHALLENGE_MS = 5 * 60_000;
-/** At most this many challenges wait at once; older ones are dropped. */
-const MAX_WAITING = 2000;
 /** How many passkeys one account can have. */
 export const MAX_PASSKEYS = 20;
 
-interface Waiting {
-  purpose: "register" | "sign-in";
-  userId: string | null;
-  expires: number;
-}
+type Purpose = "register" | "sign-in";
+const PURPOSE_BYTE: Record<Purpose, number> = { register: 1, "sign-in": 2 };
 
-// One Node process serves MyReads (as for lib/rate-limit.ts), so a Map is
-// enough; hung on globalThis so a development reload keeps it.
-const globalForPasskeys = globalThis as unknown as { passkeyChallenges?: Map<string, Waiting> };
-const waiting = (globalForPasskeys.passkeyChallenges ??= new Map());
+/**
+ * A challenge is 16 random bytes, when it runs out and what it's for,
+ * signed with a key made from AUTH_SECRET over those and the account it's
+ * for: 57 bytes, base64url, so a browser hands back exactly the same text.
+ *
+ * Nothing is kept while it waits. A list of waiting challenges, the way it
+ * was before, had to be capped, and 2,000 sign-in starts from made-up
+ * addresses pushed a reader's waiting challenge out of it, so their
+ * passkey sign-in failed. Now only an answered one is kept, to make sure
+ * it's answered once, and only a passkey that signed it can get it there.
+ */
+function challengeMac(body: Buffer, userId: string | null): Buffer {
+  const key = crypto.createHmac("sha256", requireAuthSecret()).update("myreads-passkey-challenge").digest();
+  return crypto.createHmac("sha256", key).update(body).update(userId ?? "").digest();
+}
 
 /** A new challenge for making a passkey (with the account) or signing in. */
-export function issueChallenge(purpose: Waiting["purpose"], userId: string | null = null): string {
-  const now = Date.now();
-  for (const [key, w] of waiting) {
-    if (w.expires <= now || waiting.size >= MAX_WAITING) waiting.delete(key);
-    else break; // in order of issue, so the rest are newer
-  }
-  const challenge = crypto.randomBytes(32).toString("base64url");
-  waiting.set(challenge, { purpose, userId, expires: now + CHALLENGE_MS });
-  return challenge;
+export function issueChallenge(purpose: Purpose, userId: string | null = null, now = Date.now()): string {
+  const body = Buffer.alloc(25);
+  crypto.randomBytes(16).copy(body, 0);
+  body.writeBigUInt64BE(BigInt(now + CHALLENGE_MS), 16);
+  body[24] = PURPOSE_BYTE[purpose];
+  return Buffer.concat([body, challengeMac(body, userId)]).toString("base64url");
 }
+
+/** Challenges answered and not yet run out, so each works once. On
+ *  globalThis, as the rate limits are. */
+const globalForPasskeys = globalThis as unknown as { passkeyAnswered?: Map<string, number> };
+const answered = (globalForPasskeys.passkeyAnswered ??= new Map<string, number>());
+/** Answered challenges kept at most: far more than a server's passkey
+ *  sign-ins in five minutes. Past it a challenge is refused, not let in. */
+const MAX_ANSWERED = 10_000;
 
 /** True, once, for a challenge this server gave for this purpose (and
  *  account) that hasn't run out. */
-export function takeChallenge(challenge: string, purpose: Waiting["purpose"], userId: string | null = null): boolean {
-  const w = waiting.get(challenge);
-  if (!w) return false;
-  waiting.delete(challenge);
-  return w.purpose === purpose && w.userId === userId && w.expires > Date.now();
+export function takeChallenge(challenge: string, purpose: Purpose, userId: string | null = null, now = Date.now()): boolean {
+  if (typeof challenge !== "string" || challenge.length !== 76) return false;
+  const raw = Buffer.from(challenge, "base64url");
+  // One text for one challenge: base64url has other spellings of the same
+  // bytes, which would each count as unused.
+  if (raw.length !== 57 || raw.toString("base64url") !== challenge) return false;
+  const body = raw.subarray(0, 25);
+  if (!crypto.timingSafeEqual(raw.subarray(25), challengeMac(body, userId))) return false;
+  const expires = Number(body.readBigUInt64BE(16));
+  if (body[24] !== PURPOSE_BYTE[purpose] || expires <= now) return false;
+
+  for (const [key, until] of answered) {
+    if (until > now) break; // kept in the order they were answered, nearly
+    answered.delete(key);
+  }
+  if (answered.size >= MAX_ANSWERED) {
+    for (const [key, until] of answered) if (until <= now) answered.delete(key);
+  }
+  if (answered.has(challenge) || answered.size >= MAX_ANSWERED) return false;
+  answered.set(challenge, expires);
+  return true;
 }
 
 /**

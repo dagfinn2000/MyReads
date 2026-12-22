@@ -30,6 +30,7 @@ export function RegisterForm({
   inviteGone = false,
   closed = false,
   first = null,
+  askSetupCode = false,
   sso = null,
 }: {
   /** Single sign-on, when it makes accounts here (lib/sso-rules.ts). */
@@ -43,6 +44,9 @@ export function RegisterForm({
   /** This is the server's first account: "then-invites" when sign-up
    *  closes after it (REGISTRATION=first), "plain" otherwise. */
   first?: "then-invites" | "plain" | null;
+  /** The first account needs the setup code from the server's log
+   *  (lib/registration.ts). */
+  askSetupCode?: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +62,7 @@ export function RegisterForm({
     const username = String(form.get("username") ?? "");
     const password = String(form.get("password") ?? "");
     const confirm = String(form.get("confirm") ?? "");
+    const setupCode = String(form.get("setupCode") ?? "");
 
     if (password !== confirm) {
       setError("Passwords do not match");
@@ -71,7 +76,13 @@ export function RegisterForm({
       res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(invite ? { username, password, invite: invite.token } : { username, password }),
+        body: JSON.stringify(
+          invite
+            ? { username, password, invite: invite.token }
+            : askSetupCode
+              ? { username, password, setupCode }
+              : { username, password },
+        ),
       });
     } catch {
       // Nothing answered: the account wasn't made, and that's no fault of
@@ -176,6 +187,26 @@ export function RegisterForm({
       <CardContent className={inviteGone ? "grid gap-4" : undefined}>
         {goneNote}
         <form onSubmit={handleSubmit} className="grid gap-4" aria-busy={busy}>
+          {askSetupCode && (
+            <div className="auth-row grid gap-2" style={{ "--i": 1 } as React.CSSProperties}>
+              <Label htmlFor="setup-code">Setup code</Label>
+              <Input
+                id="setup-code"
+                name="setupCode"
+                autoComplete="off"
+                spellCheck={false}
+                required
+                autoFocus
+                maxLength={40}
+                aria-describedby="setup-code-hint"
+              />
+              <p id="setup-code-hint" className="text-xs text-muted-foreground">
+                MyReads printed it in its log when it started. Run{" "}
+                <code className="font-mono">docker compose logs app | grep &quot;setup code&quot;</code>{" "}
+                where it runs to see it again.
+              </p>
+            </div>
+          )}
           <div className="auth-row grid gap-2" style={{ "--i": 1 } as React.CSSProperties}>
             <Label htmlFor="username">Username</Label>
             <Input
@@ -183,7 +214,7 @@ export function RegisterForm({
               name="username"
               autoComplete="username"
               required
-              autoFocus
+              autoFocus={!askSetupCode}
               // Same limits as registerSchema, so a short name is caught
               // before the round trip.
               minLength={3}

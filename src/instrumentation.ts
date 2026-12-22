@@ -11,6 +11,8 @@ import { serverErrorLine } from "@/lib/server-error-log";
  * quick local setup still runs. Then it starts the server's own timer for
  * its jobs: Recently deleted's hourly sweep, the nightly backup
  * (BACKUP_DIR) and reading reminders (on unless READING_REMINDERS is off).
+ * On a server with no accounts yet, it prints the setup code the first
+ * sign-up asks for (lib/registration.ts).
  *
  * Only on the Node.js runtime, where the jobs' file and database access
  * work, and not while `next build` prerenders pages, which can load this
@@ -28,6 +30,9 @@ export async function register() {
     if (problem) console.warn(`[myreads] ${problem} (A production server would not start.)`);
     const { startServerJobsFromEnv } = await import("@/lib/server-jobs-start");
     await startServerJobsFromEnv();
+    // A new server's first account needs the code this prints.
+    const { announceSetupCode } = await import("@/lib/registration");
+    await announceSetupCode().catch(() => {});
   }
 }
 

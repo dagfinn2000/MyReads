@@ -153,8 +153,9 @@ export async function passkeySignInOptions() {
   if (loginLimiter.blocked(`login:ip:${limitAddress(ip)}`)) {
     return { error: "Too many failed attempts — wait a few minutes and try again." } as const;
   }
-  // Asking costs the server a challenge kept for five minutes, so asks are
-  // counted too: a flood from one address can't push out everyone else's.
+  // Asks are counted too. A challenge costs the server nothing while it
+  // waits (lib/passkeys.ts), so a flood can't push out anyone else's, but
+  // one address still can't ask without end.
   const askKey = `passkey-ask:${limitAddress(ip)}`;
   if (passkeyAskLimiter.blocked(askKey)) {
     return { error: "Too many tries — wait a minute and try again." } as const;

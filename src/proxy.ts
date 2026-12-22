@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
 import { makeNonce, pagePolicy } from "@/lib/csp";
+import { isFileByName, looksLikeStrayFile } from "@/lib/stray-file";
 
 /**
  * Route protection (Next 16 `proxy` convention — the old middleware.ts,
@@ -32,6 +33,9 @@ const authProxy = NextAuth(authConfig).auth as unknown as (
  * themselves (the monthly email's pages send stricter ones).
  */
 export default async function proxy(req: NextRequest, ev: NextFetchEvent): Promise<Response> {
+  if (looksLikeStrayFile(req.nextUrl.pathname)) {
+    return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
   const res = await authProxy(req, ev);
   const api = req.nextUrl.pathname.startsWith("/api/");
   // An API request without a session is told so, as the routes themselves
@@ -40,6 +44,9 @@ export default async function proxy(req: NextRequest, ev: NextFetchEvent): Promi
   if (api && res.headers.get("location")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
+  // A cover or a backup goes without the renewed session cookie
+  // (lib/stray-file.ts): the session still works, and is renewed by pages.
+  if (isFileByName(req.nextUrl.pathname)) res.headers.delete("set-cookie");
   // A redirect to /login renders nothing here, and an API route isn't a page.
   if (res.headers.get("x-middleware-next") !== "1" || api) return res;
 
@@ -75,6 +82,10 @@ export const config = {
   //  - the PWA manifest and app icons (fetched without credentials on install)
   //  - the pictures of the themes that bring their own (public/themes), which
   //    the sign-in pages show too
+  //  - the background textures in public/textures, which hold nothing
+  //    private either: through here they went out with the reader's
+  //    renewed session cookie, which a proxy that caches by extension
+  //    could keep and hand on
   //  - the font files in public/fonts, which hold nothing private, and
   //    which a browser keeps for good (next.config.ts): a redirect to /login
   //    kept in their place would never go away
@@ -95,6 +106,6 @@ export const config = {
   //    offline is let through by auth.config.ts instead, so it gets its
   //    Content-Security-Policy here like every other page.)
   matcher: [
-    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|api/v1/|api/calendar/|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|robots.txt$|apple-icon.png|icons/|themes/|fonts/|sw.js$).*)",
+    "/((?!api/auth|api/register|api/import$|api/covers/upload$|api/offline/assets$|api/email/unsubscribe$|api/health$|api/v1/|api/calendar/|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|robots.txt$|apple-icon.png|icons/|themes/|textures/|fonts/|sw.js$).*)",
   ],
 };

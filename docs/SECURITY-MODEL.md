@@ -20,7 +20,8 @@ only what each reader chooses to share with them.
 MyReads is built to hold up against:
 
 - **Strangers on the internet** who find the server: they can't sign up
-  (sign-up closes after the first account), guess passwords (15
+  (sign-up closes after the first account, and that one needs the setup
+  code from the server's log), guess passwords (15
   characters at least, common ones refused, ten wrong tries lock a name
   for 15 minutes), or reach anything without signing in.
 - **Other readers on the same server**, friends included: they see only
@@ -99,7 +100,10 @@ written reason.
 | Passwords are stored only as bcrypt hashes (cost 12); new ones need 15 characters and aren't common. | `src/app/api/register/route.ts`, `src/lib/password-rules.ts` |
 | Passwords are checked and hashed one at a time, with a short line waiting; more than that are told the server is busy, so a flood of sign-ins can't hold up the rest of MyReads. | `src/lib/password-work.ts` |
 | Limits per address (wrong passwords, sign-ups, reset links, passkeys, wrong API keys) count an IPv6 network of 64 bits as one address, and signing in to one account doesn't wipe out wrong guesses at others. | `src/lib/ip-address.ts`, `src/auth.ts` |
-| Passkeys need the device to check it's you (user verification). | `src/lib/webauthn.ts` |
+| Passkeys need the device to check it's you (user verification). Their challenges are signed rather than kept until answered, so no number of others asked for can push one out; each works once. | `src/lib/webauthn.ts`, `src/lib/passkeys.ts` |
+| A new server's first account needs the setup code it prints in its log (made from `AUTH_SECRET`), so whoever reaches it first can't take it. | `src/lib/registration.ts`, `src/app/api/register/route.ts` |
+| MyReads is published on `127.0.0.1:3000` unless `APP_PORT` says otherwise, so the address a visitor claims comes from a proxy on the same machine. | `docker-compose.yml` |
+| An address that looks like a file's name and isn't one MyReads serves is a 404 before the session is looked at, and covers, backups and textures go out without a renewed session cookie, so a proxy that caches by extension can't keep a reader's page or cookie. | `src/lib/stray-file.ts`, `src/proxy.ts` |
 | Single sign-on finds an account only by the provider's own id for the person, never by a name or email address; linking one to an existing account takes its password. Auth.js checks state, PKCE, nonce and the ID token. | `src/lib/sso.ts`, `src/auth.ts` |
 | An account without a password (made by single sign-on) proves it's its owner by a sign-in at the provider in the last ten minutes, by the provider's own `auth_time`; "Sign in again" sends `prompt=login` and `max_age=0`. A link to single sign-on is finished only by the sign-in its Link button started: any other started in the browser takes it away. | `src/lib/password-check.ts`, `src/lib/sso-rules.ts`, `src/app/api/auth/[...nextauth]/route.ts` |
 | API keys are kept only as scrypt hashes, shown once, made only after the password, and work only under `/api/v1`, which takes no session cookie. | `src/lib/api-keys.ts`, `src/lib/api-v1.ts` |
@@ -137,8 +141,8 @@ Finding IDs refer to the NIST-mapped audit of 17 December 2026.
 - [ ] Sign-up left at `REGISTRATION=first`; others join with invite links.
 - [ ] Facing the internet: behind a proxy with https
       ([HTTPS, for your phone](SELF-HOSTING.md#https-for-your-phone)),
-      the proxy sending `Strict-Transport-Security`, and
-      `APP_PORT=127.0.0.1:3000` so port 3000 can't be reached around it.
+      the proxy sending `Strict-Transport-Security`, and `APP_PORT` left
+      at `127.0.0.1:3000` so port 3000 can't be reached around it.
 - [ ] `TRUSTED_PROXY_HOPS` matching the number of proxies in front.
 - [ ] Backups copied off the server now and then, to encrypted storage.
 - [ ] Updated when a release says it fixes something

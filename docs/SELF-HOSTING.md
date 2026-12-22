@@ -59,9 +59,21 @@ MyReads runs as two containers: the app, and a PostgreSQL database.
    The first start downloads MyReads, ready-made for your kind of
    machine, and sets up the database by itself.
 
-4. Open <http://localhost:3000> (or `http://<the server's address>:3000`).
-   A new server opens on making its first account: make yours, and add
-   your first book.
+4. Open <http://localhost:3000> on the machine MyReads runs on. A new
+   server opens on making its first account, and asks for a setup code
+   first, so a stranger who finds the server before you can't make it.
+   MyReads prints the code in its log when it starts:
+
+   ```bash
+   docker compose logs app | grep "setup code"
+   ```
+
+   (`docker compose exec app myreads setup-code` shows it too.) Then
+   make your account and add your first book.
+
+   MyReads answers only on that machine until a proxy is in front (below).
+   To open it from other devices before then, add `APP_PORT=3000` and
+   `TRUSTED_PROXY_HOPS=0` to `.env` and run `docker compose up -d`.
 
 To see whether it's ready, run `docker compose ps`: the app says
 `healthy` once it answers.
@@ -139,19 +151,29 @@ Without `client_max_body_size`, nginx refuses uploads over 1 MB, which
 stops most backups from being restored and most phone photos from being
 uploaded as covers.
 
-### Then close the side door
+### Keep the side door closed
 
-When the proxy runs on the same machine, add this to `.env` and run
-`docker compose up -d`, so MyReads itself can only be reached through
-the proxy:
-
-```
-APP_PORT=127.0.0.1:3000
-```
+MyReads is published on `127.0.0.1:3000` unless `APP_PORT` says
+otherwise, so with the proxy on the same machine, MyReads itself can only
+be reached through it. If your `.env` has `APP_PORT=3000` from an older
+example, change it to `APP_PORT=127.0.0.1:3000` and run
+`docker compose up -d`. With a proxy on another machine, publish on the
+address that machine reaches, and let only it through a firewall.
 
 MyReads counts wrong passwords and sign-ups by the address the proxy
 reports. Someone who reaches port 3000 directly can report any address
 they like, and get a fresh set of tries with each.
+
+### Never cache by file name
+
+A proxy that keeps a copy of whatever ends in `.css` or `.js`, whatever
+the response says about caching, would keep a reader's own page there
+too, and hand it, signed in, to the next person who asks for the same
+address. MyReads answers `404` for any address that looks like a file and
+isn't one of its own, sends its own files without a session cookie, and
+marks every page `private, no-store`. Leave
+caching to those headers (nginx's default, and Caddy's), and never set
+`proxy_ignore_headers` on the way to MyReads.
 
 ### Good to know
 
@@ -195,7 +217,7 @@ made in the app instead (on the Account page).
 | --- | --- | --- |
 | `REGISTRATION` | `first` | Who can sign up without an invite link: `first` (only the first account), `open` (anyone) or `closed` (nobody). `DISABLE_REGISTRATION=true`, the older setting, means `closed`. |
 | `DISABLE_INVITES` | `false` | `true` turns off invite links, so with registration closed no one new can join. |
-| `APP_PORT` | `3000` | The port MyReads is on. `127.0.0.1:3000` keeps it to this machine. |
+| `APP_PORT` | `127.0.0.1:3000` | Where MyReads is published: this machine only, for a proxy in front. `3000` opens it to other devices; set `TRUSTED_PROXY_HOPS=0` with it when nothing sits in front. |
 | `GOOGLE_BOOKS_API_KEY` | none | Adds Google Books to search, which often has better descriptions and page counts. |
 | `BACKUP_HOUR` | `3` | The hour (UTC) the server saves each night's backups. |
 | `BACKUP_KEEP` | `7` | How many nightly backups to keep for each account. |
@@ -356,7 +378,8 @@ download one from in [API.md](API.md#backups).
 
 ### Moving to another server
 
-Install MyReads on the new server, register, and use **Restore backup**
+Install MyReads on the new server, register (with the setup code from
+its log), and use **Restore backup**
 on the Account page with a zip from the old one. Each reader does the
 same with their own backup.
 

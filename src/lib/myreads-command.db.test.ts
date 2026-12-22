@@ -133,6 +133,23 @@ describe("main", () => {
     expect(wrong.errors()).toContain('"make-coffee" isn\'t a MyReads command.');
   });
 
+  it("shows the setup code only while a new server needs it", async () => {
+    const t = terminal();
+    expect(await main(["setup-code"], t.out)).toBe(0);
+    // The test database has accounts.
+    expect(t.text()).toBe("This server has accounts already, so sign-up doesn't ask for the setup code.");
+
+    const secret = process.env.AUTH_SECRET;
+    delete process.env.AUTH_SECRET;
+    try {
+      const none = terminal();
+      expect(await main(["setup-code"], none.out)).toBe(1);
+      expect(none.errors()).toMatch(/AUTH_SECRET isn't set/);
+    } finally {
+      process.env.AUTH_SECRET = secret;
+    }
+  });
+
   it("says its version", async () => {
     const t = terminal();
     expect(await main(["version"], t.out)).toBe(0);
