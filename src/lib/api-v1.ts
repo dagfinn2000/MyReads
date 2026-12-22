@@ -7,6 +7,7 @@ import { ReadingStatus, type BookFormat } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import type { Preferences } from "@/lib/preferences";
 import { pageToPercent, progressFigure, unitFor } from "@/lib/progress-units";
+import { limitAddress } from "@/lib/ip-address";
 import { apiKeyLimiter, apiUseLimiter, clientIp } from "@/lib/rate-limit";
 import { securityLog } from "@/lib/security-log";
 
@@ -52,7 +53,7 @@ export async function apiCaller(
   { write = false }: { write?: boolean } = {},
 ): Promise<{ ok: true; caller: ApiCaller } | { ok: false; response: NextResponse }> {
   const ip = clientIp(req.headers);
-  const failKey = `api-key:ip:${ip}`;
+  const failKey = `api-key:ip:${limitAddress(ip)}`;
   const path = new URL(req.url).pathname;
   if (apiKeyLimiter.blocked(failKey)) {
     return { ok: false, response: apiError(429, "Too many wrong API keys. Wait a few minutes.", { "Retry-After": "900" }) };

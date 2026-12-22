@@ -14,6 +14,7 @@ import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from "nod
 import dns from "node:dns/promises";
 import net from "node:net";
 import { Agent } from "undici";
+import { embeddedIpv4, ipv6Groups } from "@/lib/ip-address";
 
 /** True when private-range fetching has been deliberately enabled. */
 export function privateFetchAllowed(): boolean {
@@ -47,42 +48,6 @@ function isBlockedIpv4(ip: string): boolean {
   if (a >= 224) return true; // multicast, reserved, broadcast
 
   return false;
-}
-
-/**
- * Expands an IPv6 address into its eight 16-bit groups, or null if it can't
- * be read. Works on the numbers rather than the text because the same
- * address has many spellings: `new URL()` rewrites `[::ffff:127.0.0.1]` to
- * `[::ffff:7f00:1]`, so a check that only recognised the dotted form would
- * wave the hex form straight through.
- */
-function ipv6Groups(ip: string): number[] | null {
-  let addr = ip.toLowerCase().split("%")[0]; // strip zone id
-
-  // A trailing dotted quad (::ffff:10.0.0.1) is the last two groups.
-  const dotted = addr.match(/^(.*:)(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-  if (dotted) {
-    const [a, b, c, d] = dotted.slice(2).map(Number);
-    if ([a, b, c, d].some((n) => n > 255)) return null;
-    addr = `${dotted[1]}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
-  }
-
-  const halves = addr.split("::");
-  if (halves.length > 2) return null;
-  const head = halves[0] ? halves[0].split(":") : [];
-  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
-  const missing = 8 - head.length - tail.length;
-  if (halves.length === 2 ? missing < 1 : missing !== 0) return null;
-
-  const groups = [...head, ...Array<string>(missing).fill("0"), ...tail].map((g) =>
-    /^[0-9a-f]{1,4}$/.test(g) ? Number.parseInt(g, 16) : NaN,
-  );
-  return groups.some(Number.isNaN) ? null : groups;
-}
-
-/** The IPv4 address carried in two IPv6 groups, as a dotted quad. */
-function embeddedIpv4(hi: number, lo: number): string {
-  return `${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`;
 }
 
 /** Blocked IPv6 ranges: loopback, unspecified, link-local, site-local,

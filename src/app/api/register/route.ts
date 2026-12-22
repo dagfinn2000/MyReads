@@ -5,6 +5,7 @@ import { readBodyCapped } from "@/lib/capped-read";
 import { usableInvite } from "@/lib/friends";
 import { friendPair } from "@/lib/friends-rules";
 import { hashPassword, PasswordWorkBusy } from "@/lib/password-work";
+import { limitAddress } from "@/lib/ip-address";
 import { clientIp, registerLimiter } from "@/lib/rate-limit";
 import { FIRST_ACCOUNT_LOCK, registrationMode, registrationOpen } from "@/lib/registration";
 import { securityLog } from "@/lib/security-log";
@@ -34,7 +35,7 @@ const BODY_MAX = 16 * 1024;
  */
 export async function POST(req: Request) {
   const ip = clientIp(req.headers);
-  const ipKey = `register:${ip}`;
+  const ipKey = `register:${limitAddress(ip)}`;
   if (registerLimiter.blocked(ipKey)) {
     securityLog("sign-up-refused", { ip, reason: "too many" });
     return NextResponse.json(
