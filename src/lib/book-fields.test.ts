@@ -73,6 +73,17 @@ describe("cleanFieldValue", () => {
     }
   });
 
+  it("refuses a number typed past 40 characters at once", () => {
+    // A long run of digits made the number pattern take time in step with
+    // the square of its length: 70,000 held the server for 2 s.
+    const start = performance.now();
+    expect(cleanFieldValue(price, "9".repeat(900_000) + "x")).toBeNull();
+    expect(cleanFieldValue(price, "9".repeat(900_000))).toBeNull();
+    expect(performance.now() - start).toBeLessThan(100);
+    expect(cleanFieldValue(price, "1".repeat(41))).toBeNull();
+    expect(cleanFieldValue(price, " -1 234 567,891 2 ")).toBe(-1234567.8912);
+  });
+
   it("takes only real dates", () => {
     expect(cleanFieldValue(bought, "2024-02-29")).toBe("2024-02-29");
     for (const bad of ["2023-02-29", "2024-13-01", "0999-01-01", "24-01-01", "yesterday", 20240101]) {

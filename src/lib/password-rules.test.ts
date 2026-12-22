@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMMON_PASSWORDS } from "@/lib/common-passwords";
-import { PASSWORD_MIN_LENGTH, passwordProblem } from "@/lib/password-rules";
+import { PASSWORD_MIN_LENGTH, isRepeat, passwordProblem } from "@/lib/password-rules";
 
 /**
  * New passwords after NIST SP 800-63B-4: 15 characters at least, none from
@@ -66,5 +66,43 @@ describe("passwordProblem", () => {
     expect(passwordProblem("tea with lemon on rainy sundays")).toBeNull();
     expect(passwordProblem("fjordhestensomvarbrun")).toBeNull();
     expect(passwordProblem("📚 shelves of winter books")).toBeNull();
+  });
+
+  it("answers a long password at once, before any pattern check", () => {
+    // Five or more different letters and no repeat: the shape that made the
+    // old backreference pattern backtrack. 500,000 of them took 32 s.
+    for (const long of ["a".repeat(499_996) + "bcde", "lantern dusk ".repeat(70_000)]) {
+      const start = performance.now();
+      expect(passwordProblem(long)).toMatch(/at most 72/);
+      expect(performance.now() - start).toBeLessThan(100);
+    }
+    expect(passwordProblem("ø".repeat(37))).toMatch(/at most 72/);
+    expect(passwordProblem("quiet harbour lantern dusk 77")).toBeNull();
+  });
+});
+
+describe("isRepeat", () => {
+  it("agrees with the backreference pattern it replaced", () => {
+    const old = (s: string) => /^(.+?)\1+$/.test(s);
+    let seed = 7;
+    const next = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31);
+    for (let i = 0; i < 5000; i++) {
+      const alphabet = "abc".slice(0, 1 + (next() % 3));
+      const chunk = Array.from({ length: 1 + (next() % 5) }, () => alphabet[next() % alphabet.length]).join("");
+      let text = chunk.repeat(1 + (next() % 5));
+      if (next() % 3 === 0) text += alphabet[next() % alphabet.length];
+      expect(isRepeat(text), text).toBe(old(text));
+    }
+    expect(isRepeat("")).toBe(false);
+    expect(isRepeat("a")).toBe(false);
+    expect(isRepeat("abab")).toBe(true);
+    expect(isRepeat("abaab")).toBe(false);
+  });
+
+  it("takes time in step with the length", () => {
+    const start = performance.now();
+    expect(isRepeat("a".repeat(999_996) + "bcde")).toBe(false);
+    expect(isRepeat("abcde".repeat(200_000))).toBe(true);
+    expect(performance.now() - start).toBeLessThan(200);
   });
 });
