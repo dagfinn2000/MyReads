@@ -1,3 +1,4 @@
+import { fetchCatalogueJson, firstOf } from "@/lib/guarded-fetch";
 import { looksLikeIsbn, normalizeIsbn } from "@/lib/isbn";
 import { cachedLookup } from "./cache";
 import type { BookDetails, BookMetadata } from "./types";
@@ -7,9 +8,15 @@ import { languageFromCode, peopleList } from "@/lib/languages";
  * Open Library client — the primary (and keyless) metadata source.
  * https://openlibrary.org/dev/docs/api/search
  *
- * Open Library asks API consumers to send an identifying User-Agent.
+ * Open Library asks API consumers to send an identifying User-Agent, which
+ * fetchCatalogueJson sends. Every answer comes through it: redirects only
+ * to addresses the network guard allows, and a ceiling on its size
+ * (lib/guarded-fetch.ts). Lists in an answer are cut to what is used before
+ * it's kept in the cache.
  */
-const UA = "myreads/1.0 (self-hosted personal library)";
+
+/** Authors kept for one book: no book needs more on its form. */
+const MAX_AUTHORS = 20;
 
 const SEARCH_FIELDS = [
   "key",
@@ -63,23 +70,19 @@ export async function searchOpenLibrary(
       url.searchParams.set("fields", SEARCH_FIELDS);
       url.searchParams.set("limit", String(limit));
 
-      const res = await fetch(url, {
-        headers: { "User-Agent": UA },
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!res.ok) return null;
-      return (await res.json()) as OlSearchResponse;
+      const answer = (await fetchCatalogueJson(url)) as OlSearchResponse | null;
+      return answer && { docs: firstOf<OlSearchDoc>(answer.docs, limit) };
     },
   );
 
   // null means the request failed and nothing was cached: an outage, which
   // searchBooks needs to tell apart from "no matches".
   if (data === null) throw new Error("Open Library unavailable");
-  return (data.docs ?? [])
+  return firstOf<OlSearchDoc>(data.docs, limit)
     .filter((d) => d.title)
     .map((d) => ({
       title: d.title!,
-      authors: d.author_name ?? [],
+      authors: firstOf<string>(d.author_name, MAX_AUTHORS),
       isbn: pickIsbn(d.isbn),
       coverUrl: d.cover_i
         ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`
@@ -123,12 +126,17 @@ export async function getOpenLibraryDetails(
     "ol-work",
     openLibraryId,
     async () => {
-      const res = await fetch(
+      const work = (await fetchCatalogueJson(
         `https://openlibrary.org/works/${encodeURIComponent(openLibraryId)}.json`,
-        { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10_000) },
+      )) as OlWork | null;
+      // Only what's read below.
+      return (
+        work && {
+          description: work.description,
+          subjects: firstOf<string>(work.subjects, 100),
+          covers: firstOf(work.covers, 20),
+        }
       );
-      if (!res.ok) return null;
-      return (await res.json()) as OlWork;
     },
   );
 
@@ -137,7 +145,8 @@ export async function getOpenLibraryDetails(
       ? work.description
       : (work?.description?.value ?? null);
 
-  const tags = (work?.subjects ?? [])
+  const tags = firstOf<string>(work?.subjects, 100)
+    .filter((s) => typeof s === "string")
     .filter((s) => s.length <= 25 && !/accessible|protected|reading level/i.test(s))
     .slice(0, 5)
     .map((s) => s.toLowerCase());
@@ -174,14 +183,24 @@ export async function getOpenLibraryEdition(
 } | null> {
   if (!looksLikeIsbn(isbn)) return null;
   const code = normalizeIsbn(isbn);
-  // /isbn/{code}.json redirects to the edition's own record; fetch follows.
+  // /isbn/{code}.json redirects to the edition's own record, which
+  // fetchCatalogueJson follows when the guard allows where it goes.
   const edition = await cachedLookup<OlEdition>("ol-edition", code, async () => {
-    const res = await fetch(`https://openlibrary.org/isbn/${encodeURIComponent(code)}.json`, {
-      headers: { "User-Agent": UA },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as OlEdition;
+    const found = (await fetchCatalogueJson(
+      `https://openlibrary.org/isbn/${encodeURIComponent(code)}.json`,
+    )) as OlEdition | null;
+    // Only what's read below.
+    return (
+      found && {
+        number_of_pages: found.number_of_pages,
+        works: firstOf(found.works, 1),
+        covers: firstOf(found.covers, 20),
+        // Two, so "only one language" can still be told from several.
+        languages: firstOf(found.languages, 2),
+        translated_from: firstOf(found.translated_from, 1),
+        contributors: firstOf(found.contributors, 50),
+      }
+    );
   });
   if (!edition) return null;
 

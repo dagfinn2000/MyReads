@@ -69,9 +69,13 @@ reader's browser ──https──▶ reverse proxy ──▶ MyReads app ──
   address (`TRUSTED_PROXY_HOPS`) for its rate limits. Nothing else is
   taken from the proxy on trust.
 - **App to the internet.** Every address the server fetches (covers,
-  catalogues, push services) is checked first, and the connection goes to
-  the very address that was checked: nothing on your own network or the
-  machine itself, unless `COVER_FETCH_ALLOW_PRIVATE=true`.
+  catalogues, push services) is checked first, every redirect too, and the
+  connection goes to the very address that was checked: nothing on your
+  own network or the machine itself, unless `COVER_FETCH_ALLOW_PRIVATE=true`.
+  What comes back is only the other server's word: a catalogue's answer is
+  read up to 2 MB (counted after unzipping) and cut to the books asked for,
+  a cover up to 5 MB and 32 megapixels, and cover downloads take turns, so
+  a server that answers slowly holds up only a few of them.
 - **App to database.** One database user, one database. Every query about
   a reader's things names that reader.
 
@@ -87,7 +91,9 @@ written reason.
 | No query is built from strings: raw SQL only through Prisma's tagged templates. | `$queryRaw`/`$executeRaw` call sites |
 | Scripts run only with the page's nonce (`'strict-dynamic'`), no `eval`, no plugins, no frames of MyReads elsewhere. | `src/lib/csp.ts`, `next.config.ts` |
 | Text is never put into HTML as HTML; the few `dangerouslySetInnerHTML` sites carry only markup the code itself wrote. | `src/app/layout.tsx`, `src/components/stars.tsx` |
-| Outgoing requests go through the address check that pins the connection, except single sign-on's, which go only to the provider the server's owner set in `OIDC_ISSUER`, often on the same network. | `src/lib/net-guard.ts`, `src/lib/covers.ts` |
+| Outgoing requests go through the address check that pins the connection, hop by hop, except single sign-on's, which go only to the provider the server's owner set in `OIDC_ISSUER`, often on the same network. | `src/lib/net-guard.ts`, `src/lib/guarded-fetch.ts` |
+| Every picture the server reads is opened with a ceiling of 32 megapixels, and uploads and downloads above it are refused, since a small file can hold a picture that takes seconds to shrink. Next's own image optimizer is off. | `src/lib/picture-size.ts`, `next.config.ts` |
+| Cover downloads after a save take turns: four at once for the server, two for one reader, and a host that took too long isn't asked again for ten minutes. | `src/lib/cover-localize.ts` |
 | Request bodies and zip entries are read with a ceiling, also on the addresses anyone can reach, such as sign-up. | `src/lib/capped-read.ts`, `src/app/api/register/route.ts` |
 | Routes that change data or build downloads refuse requests from other sites' pages. | `src/lib/request-site.ts` |
 | Passwords are stored only as bcrypt hashes (cost 12); new ones need 15 characters and aren't common. | `src/app/api/register/route.ts`, `src/lib/password-rules.ts` |

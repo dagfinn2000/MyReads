@@ -1,3 +1,4 @@
+import { guardedFetch } from "@/lib/guarded-fetch";
 import { isbnVariants, normalizeIsbn } from "@/lib/isbn";
 import {
   searchOpenLibrary,
@@ -139,11 +140,10 @@ export async function getBookDetails(
 async function olIsbnCover(isbn: string): Promise<string | null> {
   const url = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`;
   try {
-    const res = await fetch(url, {
-      method: "HEAD",
-      signal: AbortSignal.timeout(8_000),
-    });
-    return res.ok ? url : null;
+    // It redirects to archive.org, so through the guard like every fetch.
+    const res = await guardedFetch(url, { method: "HEAD", timeoutMs: 8_000 });
+    await res?.body?.cancel().catch(() => {});
+    return res?.ok ? url : null;
   } catch {
     return null;
   }

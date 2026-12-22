@@ -145,7 +145,7 @@ export async function createBook(
     },
   });
 
-  localizeCoverAfterResponse(book.id, book.coverUrl);
+  localizeCoverAfterResponse(book.id, book.coverUrl, userId);
 
   revalidatePath("/books");
   revalidatePath("/stats");
@@ -232,7 +232,7 @@ export async function updateBook(
   // update failed) and pull a new remote cover into the cache.
   if (existing.coverUrl !== newCover) {
     await deleteCachedCover(existing.coverUrl);
-    localizeCoverAfterResponse(bookId, newCover);
+    localizeCoverAfterResponse(bookId, newCover, userId);
   }
 
   revalidatePath("/books");

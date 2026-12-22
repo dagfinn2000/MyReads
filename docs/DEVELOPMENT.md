@@ -213,6 +213,7 @@ src/
 │  ├─ dates.ts         which calendar day a date falls on, by time zone
 │  ├─ enums.ts         the database's enums, safe to import in the browser
 │  ├─ net-guard.ts     stops the server fetching private addresses
+│  ├─ guarded-fetch.ts every fetch of another server, through the guard
 │  └─ server-jobs.ts   the server's own timer, for nightly backups,
 │                      reading reminders and the monthly email
 ├─ auth.config.ts      Auth.js config that is safe to run in proxy.ts
@@ -304,9 +305,19 @@ How books, settings and dates are stored.
   to `COVERS_DIR` in the background (with `after()`, so saving never waits
   for it) and the book is pointed at `/api/covers/<id>-<hash>.<ext>`. The
   hash in the name means a changed cover gets a new URL, so browsers can
-  cache covers forever. A slow host gets one retry. If the download fails,
-  the book keeps the remote URL. A cover file is deleted only when no book
-  uses it any more.
+  cache covers forever. Downloads take turns (four at once, two for one
+  reader, [cover-localize.ts](../src/lib/cover-localize.ts)); Open
+  Library's covers get one retry, and any other host that took longer
+  than 15 seconds isn't asked again for ten minutes. If the download
+  fails, the book keeps the remote URL. A cover file is deleted only when
+  no book uses it any more.
+- **Every fetch of another server goes through
+  [guarded-fetch.ts](../src/lib/guarded-fetch.ts)**: each redirect is
+  checked by the network guard, one deadline covers the whole fetch, and
+  a catalogue's answer is read up to 2 MB. Every picture the server opens
+  with sharp is held to 32 megapixels (`PICTURE_LIMITS` in
+  [picture-size.ts](../src/lib/picture-size.ts)); open new ones the same
+  way.
 - **Changes go through server actions** that check ownership, and pages
   are server components that query Prisma directly. API routes are used
   only where the browser has to call the server itself: sign-in and

@@ -5,7 +5,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-const { cacheCoverImage } = await import("./covers");
+const { cacheCoverImage, downloadCover, coverThumbnail } = await import("./covers");
+const { default: sharp } = await import("sharp");
 
 /**
  * Downloading a cover into the cache (cacheCoverImage): the bytes decide
@@ -130,5 +131,35 @@ describe("cacheCoverImage", () => {
     expect(await cacheCoverImage("https://93.184.215.14/x.png", "down")).toBeNull();
 
     expect((await fs.readdir(dir)).filter((f) => /^(missing|tiny|huge|down)-/.test(f))).toEqual([]);
+  });
+
+  // Pixels, not bytes, are what a picture costs to make smaller copies of:
+  // a 6,000 × 6,000 PNG of one colour is well under the 5 MB a cover may be.
+  it("keeps nothing with more pixels than the limit, however small the file", async () => {
+    const flat = (width: number, height: number) =>
+      sharp({ create: { width, height, channels: 3, background: "#884422" } }).png().toBuffer();
+    const huge = await flat(6000, 6000);
+    expect(huge.length).toBeLessThan(1024 * 1024);
+    serveRoutes({ "https://93.184.215.14/huge.png": () => new Response(new Uint8Array(huge), { headers: { "Content-Type": "image/png" } }) });
+    expect(await cacheCoverImage("https://93.184.215.14/huge.png", "pixels")).toBeNull();
+
+    const fine = await flat(4000, 6000); // 24 megapixels, a phone photo
+    serveRoutes({ "https://93.184.215.14/fine.png": () => new Response(new Uint8Array(fine), { headers: { "Content-Type": "image/png" } }) });
+    const kept = await cacheCoverImage("https://93.184.215.14/fine.png", "photo");
+    expect(kept).toMatch(/^\/api\/covers\/photo-/);
+    expect(await coverThumbnail(path.basename(kept!), 160)).not.toBeNull();
+  });
+
+  it("won't make smaller copies of a kept picture past the limit, which is sent as it is", async () => {
+    const huge = await sharp({ create: { width: 6000, height: 6000, channels: 3, background: "#224488" } }).png().toBuffer();
+    await fs.writeFile(path.join(dir, "restored-huge.png"), huge);
+    expect(await coverThumbnail("restored-huge.png", 160)).toBeNull();
+  });
+
+  it("says when the other server took too long, and only then", async () => {
+    serveRoutes({ "https://93.184.215.14/slow.png": () => { throw new DOMException("too slow", "TimeoutError"); } });
+    expect(await downloadCover("https://93.184.215.14/slow.png", "slow")).toEqual({ url: null, timedOut: true });
+    serveRoutes({ "https://93.184.215.14/down.png": () => { throw new TypeError("fetch failed"); } });
+    expect(await downloadCover("https://93.184.215.14/down.png", "down")).toEqual({ url: null, timedOut: false });
   });
 });

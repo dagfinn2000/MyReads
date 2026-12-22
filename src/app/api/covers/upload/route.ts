@@ -6,6 +6,7 @@ import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped } from "@/lib/capped-read";
 import { coverFilePath, coversDir, roomForCover } from "@/lib/covers";
 import { sniffImageKind } from "@/lib/image-type";
+import { PICTURE_TOO_BIG, pictureTooBig } from "@/lib/picture-size";
 import { uploadLimiter } from "@/lib/rate-limit";
 import { fromAnotherSite, refusedResponse } from "@/lib/request-site";
 
@@ -67,6 +68,12 @@ export async function POST(req: Request) {
       { error: "Unsupported image type (use JPEG, PNG, GIF, or WebP)" },
       { status: 400 },
     );
+  }
+
+  // Pixels, not bytes, are what a picture costs to make smaller copies of
+  // (lib/picture-size.ts), and a small file can hold a great many.
+  if (await pictureTooBig(buf)) {
+    return NextResponse.json({ error: PICTURE_TOO_BIG }, { status: 400 });
   }
 
   if (!(await roomForCover(buf.length))) {

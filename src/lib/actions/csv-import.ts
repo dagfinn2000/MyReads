@@ -276,7 +276,7 @@ export async function fillFromCatalogues(bookId: unknown): Promise<CatalogueFill
   // Unless the reader saved the book in the meantime.
   const updated = await prisma.book.updateMany({ where: { id: id.data, userId, updatedAt: book.updatedAt }, data });
   if (updated.count === 0) return { kind: "nothing" };
-  if (cover) localizeCoverAfterResponse(id.data, cover);
+  if (cover) localizeCoverAfterResponse(id.data, cover, userId);
   return { kind: "filled", cover: !!cover };
 }
 
