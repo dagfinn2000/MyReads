@@ -465,12 +465,16 @@ MyReads writes a line to its log for every sign-in, failed sign-in,
 sign-out and sign-up, and for every change to how an account is
 protected: a new password, a password reset by you or by an emailed
 link, a passkey added or removed, single sign-on linked or unlinked, an
-address for resets confirmed or removed, an API key made or deleted,
-"Sign out everywhere else", a backup restored, an account deleted. An
-asked-for reset link and an API key that isn't the server's get a line
-too. Each says when, which
-account and from which address. Passwords, API keys, email addresses and
-session cookies are never written.
+address for resets confirmed or removed, an API key or calendar link
+made or deleted, "Sign out everywhere else", a backup restored, an
+account deleted. So does everything that lets something else see into a
+library: reminders turned on in a browser, a new friend, an invite link
+made, a sharing switch or a shared shelf, an address for the monthly
+email, Your own CSS saved. A password change or reset writes what it
+turned off with it (`account-secured`). An asked-for reset link and an
+API key that isn't the server's get a line too. Each says when, which
+account and from which address. Passwords, API keys, email addresses,
+CSS and session cookies are never written.
 
 ```bash
 docker compose logs app | grep '"security"'                 # everything
@@ -489,9 +493,15 @@ For example after the security log shows sign-ins you don't recognise:
 1. **Sign everyone out.** Make a new secret with `openssl rand -base64
    32`, put it in `.env` as `AUTH_SECRET`, and run `docker compose up -d`.
    Every session ends at once.
-2. **Have every reader change their password**, and remove passkeys they
-   don't recognise (Account › Signing in). Change `POSTGRES_PASSWORD` too
-   if `.env` may have been read ([how](#when-something-goes-wrong)).
+2. **Have every reader change their password**, with **Remove my
+   passkeys too** ticked if someone may have known it (they add theirs
+   again after). A new password, or one you give with `myreads
+   reset-password`, also turns off what a session alone could have set
+   up to keep seeing in: reminders on every browser, the calendar link,
+   API keys, open invite links and the monthly email. Each reader then
+   looks over their friends and what they share (Friends) and Your own
+   CSS (Account › Look), which stay. Change `POSTGRES_PASSWORD` too if
+   `.env` may have been read ([how](#when-something-goes-wrong)).
 3. **Read the log** to see what happened and since when:
    `docker compose logs app | grep '"security"'`
    ([the security log](#who-signed-in-the-security-log)).

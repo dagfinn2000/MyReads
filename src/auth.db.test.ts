@@ -343,7 +343,8 @@ describe("the security log", () => {
       state.token = await sessionFor(userId);
       await changePassword({}, form({ currentPassword: PASSWORD, newPassword: "a brand new password" }));
     });
-    expect(records.map((r) => r.event)).toEqual(["sign-in", "password-changed", "sign-out"]);
+    expect(records.map((r) => r.event)).toEqual(["sign-in", "password-changed", "account-secured", "sign-out"]);
+    expect(records[2].removed).toBe("nothing else");
     for (const r of records) expect(r.userId).toBe(userId);
     expect(JSON.stringify(records)).not.toMatch(/a brand new password|correct horse/);
   });
@@ -404,6 +405,51 @@ describe("signing out", () => {
   });
 });
 
+/** Everything a borrowed session could set up that outlives it, and a
+ *  passkey (lib/secure-account.ts). */
+async function plantEverything(owner: string, tag = "") {
+  await prisma.pushDevice.create({ data: { userId: owner, endpoint: `https://push.example/${owner}${tag}`, p256dh: "x", auth: "x", label: "x" } });
+  await prisma.calendarFeed.upsert({
+    where: { userId: owner },
+    create: { userId: owner, start: "cal_x", hash: `cal-${owner}${tag}` },
+    update: {},
+  });
+  await prisma.apiKey.create({ data: { userId: owner, name: "Homepage", start: "mr_x", hash: `key-${owner}${tag}` } });
+  await prisma.invite.create({ data: { id: `inv-${owner}${tag}`, userId: owner, expiresAt: new Date(Date.now() + 86_400_000) } });
+  await prisma.passkey.create({
+    data: { id: `pk-${owner}${tag}`, userId: owner, publicKey: Buffer.from("x"), algorithm: -7, name: "Phone" },
+  });
+  await prisma.user.update({
+    where: { id: owner },
+    data: { preferences: { monthlyEmail: true, emailAddress: "someone@example.org", timeZone: "UTC" } },
+  });
+}
+
+async function planted(owner: string) {
+  const [pushDevices, calendarLinks, apiKeys, invites, passkeys, user] = await Promise.all([
+    prisma.pushDevice.count({ where: { userId: owner } }),
+    prisma.calendarFeed.count({ where: { userId: owner } }),
+    prisma.apiKey.count({ where: { userId: owner } }),
+    prisma.invite.count({ where: { userId: owner } }),
+    prisma.passkey.count({ where: { userId: owner } }),
+    prisma.user.findUniqueOrThrow({ where: { id: owner }, select: { preferences: true } }),
+  ]);
+  const prefs = user.preferences as { monthlyEmail?: boolean; emailAddress?: string; timeZone?: string };
+  return {
+    pushDevices,
+    calendarLinks,
+    apiKeys,
+    invites,
+    passkeys,
+    monthlyEmail: prefs.monthlyEmail === true || !!prefs.emailAddress,
+    // The rest of the preferences stay.
+    timeZone: prefs.timeZone,
+  };
+}
+
+const EVERYTHING = { pushDevices: 1, calendarLinks: 1, apiKeys: 1, invites: 1, passkeys: 1, monthlyEmail: true, timeZone: "UTC" };
+const NOTHING = { pushDevices: 0, calendarLinks: 0, apiKeys: 0, invites: 0, passkeys: 0, monthlyEmail: false, timeZone: "UTC" };
+
 describe("changing the password", () => {
   it("needs the current password, and changes nothing without it", async () => {
     state.token = await sessionFor(userId);
@@ -439,6 +485,24 @@ describe("changing the password", () => {
     expect(await stillSignedIn(elsewhere)).toBe(false);
     expect(await signInWith(username, PASSWORD)).toBeNull();
     expect(await signInWith(username, "a brand new password")).toMatchObject({ id: userId, tokenVersion: 1 });
+  });
+
+  it("turns off what a session alone could have set up, and passkeys when asked", async () => {
+    await plantEverything(userId);
+    await plantEverything(otherId);
+    state.token = await sessionFor(userId);
+    await changePassword({}, form({ currentPassword: PASSWORD, newPassword: "a brand new password" }));
+    expect(await planted(userId)).toEqual({ ...NOTHING, passkeys: 1 });
+    // Someone else's account is left as it was.
+    expect(await planted(otherId)).toEqual(EVERYTHING);
+
+    state.token = await sessionFor(userId);
+    await plantEverything(userId, "again");
+    await changePassword(
+      {},
+      form({ currentPassword: "a brand new password", newPassword: "another new reading lamp", removePasskeys: "on" }),
+    );
+    expect(await planted(userId)).toEqual(NOTHING);
   });
 
   it("shares the sign-in throttle, so the form can't be used to guess", async () => {

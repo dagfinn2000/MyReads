@@ -9,6 +9,8 @@ import { prisma } from "@/lib/prisma";
 import { savePushDevice } from "@/lib/push-devices";
 import { formatClock, reminderDaysText, remindersEnabled } from "@/lib/reminders";
 import { pushTo, vapidKeys } from "@/lib/reminders-run";
+import { actionIp } from "@/lib/action-ip";
+import { securityLog } from "@/lib/security-log";
 
 /**
  * Turning reading reminders on and off for a browser (Preferences ›
@@ -31,7 +33,10 @@ export async function addPushDevice(raw: unknown): Promise<{ error?: string }> {
   const userId = await requireUserId();
   if (!remindersEnabled()) return { error: OFF };
   const res = await savePushDevice(userId, raw, (await headers()).get("user-agent"));
-  if (!res.error) revalidatePath("/account");
+  if (!res.error) {
+    securityLog("push-device-added", { userId, ip: await actionIp() });
+    revalidatePath("/account");
+  }
   return res;
 }
 
@@ -42,7 +47,8 @@ export async function removePushDevice(id: unknown): Promise<void> {
   const userId = await requireUserId();
   const parsed = idSchema.safeParse(id);
   if (!parsed.success) return;
-  await prisma.pushDevice.deleteMany({ where: { id: parsed.data, userId } });
+  const { count } = await prisma.pushDevice.deleteMany({ where: { id: parsed.data, userId } });
+  if (count) securityLog("push-device-removed", { userId, ip: await actionIp() });
   revalidatePath("/account");
 }
 

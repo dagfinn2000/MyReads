@@ -31,6 +31,12 @@ MyReads is built to hold up against:
   server, "Sign out everywhere else" and a password change end all of
   them, and every session ends 30 days after sign-in. Signing out also
   stops reading reminders to that browser and forgets its saved pages.
+  A session alone can't add or remove a way in (a passkey, an API key,
+  the calendar link, the reset address, a sign-on link): each asks for
+  the password. What it can set up without one (reminders to a browser,
+  invite links, the monthly email's address) ends with a password change
+  or reset, and is in the security log; Your own CSS can't reach another
+  server (`src/lib/secure-account.ts`, `src/lib/own-css.ts`).
 - **Book data from the internet**: catalogue answers, cover addresses and
   imported files are treated as untrusted text and pictures, never as
   code.
@@ -107,7 +113,7 @@ Finding IDs refer to the NIST-mapped audit of 17 December 2026.
 
 | Risk | Why it's accepted | Finding | Since |
 | --- | --- | --- | --- |
-| Pages may load pictures, styles and fonts from any site. A friend can set a cover to an address on their own server and see when you look at their shelf. | Covers can be any web address, and Your own CSS can load fonts. Downloading remote covers to the server would close it, and is planned. | T-09 | 2026-12-11 |
+| Pages may load pictures from any site. A friend can set a cover to an address on their own server and see when you look at their shelf. | Covers can be any web address. Downloading remote covers to the server would close it, and is planned. Styles and fonts come only from this site, and Your own CSS can't reach another server (lib/own-css.ts). | T-09 | 2026-12-11, narrowed 2026-12-22 |
 | Ten wrong passwords lock password sign-in for that name for 15 minutes, whoever typed them. | It stops guessing. Passkey sign-in still works during a lock. | T-11 | 2026-12-11 |
 | Usernames can be found out: sign-up says when one is taken, and friend requests say whether a name exists. | Usernames are meant to be shared with friends, and sign-up is closed by default. Sign-in itself never tells. | T-14 | 2026-12-11 |
 | Nightly backups are plain zip files. | They sit in a Docker volume readable only by the app, beside a database that isn't encrypted either. Keep copies you take off the server encrypted ([Backups](SELF-HOSTING.md#backups)). | T-15 | 2026-12-17 |

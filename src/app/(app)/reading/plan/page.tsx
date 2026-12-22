@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarRange } from "lucide-react";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
+import { noPasswordState } from "@/lib/password-check";
 import { dayKey, daysFrom } from "@/lib/dates";
 import { formatDate, formatNumber, MONTHS_LONG } from "@/lib/display";
 import { fineText } from "@/lib/fine-type";
@@ -37,12 +38,13 @@ export const metadata = { title: "Plan ahead · MyReads" };
 export default async function PlanAheadPage() {
   const { id: userId } = await signedInUser();
   const prefs = await getPreferences();
-  const [loaded, feed] = await Promise.all([
+  const [loaded, feed, noPassword] = await Promise.all([
     loadPlan(userId, prefs),
     prisma.calendarFeed.findUnique({
       where: { userId },
       select: { start: true, plan: true, createdAt: true, lastUsedAt: true },
     }),
+    noPasswordState(userId),
   ]);
   const { plan, usual, own, today, books } = loaded;
   const empty = books.reading.length + books.picks.length + books.suggested.length === 0;
@@ -96,6 +98,7 @@ export default async function PlanAheadPage() {
         </div>
         <aside className="grid gap-4">
           <CalendarLinkCard
+            noPassword={noPassword}
             feed={
               feed && {
                 start: feed.start,

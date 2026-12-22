@@ -105,7 +105,7 @@ export function ResetPasswordForm({ token, username }: { token: string; username
     if (form.get("password") !== form.get("confirm")) return setError("The two passwords don’t match.");
     setBusy(true);
     setError(null);
-    const res = await saved(resetPasswordWithLink(token, form.get("password")));
+    const res = await saved(resetPasswordWithLink(token, form.get("password"), form.get("removePasskeys") === "on"));
     if (res.error) {
       setError(res.error);
       setBusy(false);
@@ -153,13 +153,22 @@ export function ResetPasswordForm({ token, username }: { token: string; username
               <Label htmlFor="confirm">Type it again</Label>
               <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required />
             </div>
+            <label className="auth-row flex items-start gap-2 text-sm" style={row(3)}>
+              <input type="checkbox" name="removePasskeys" className="mt-0.5 size-4 shrink-0 accent-primary" />
+              <span>
+                Remove my passkeys too
+                <span className="block text-xs text-muted-foreground">
+                  If someone may have known your password, they could have added one.
+                </span>
+              </span>
+            </label>
             {error && <p role="alert" className="auth-error text-sm text-destructive">{error}</p>}
-            <Button type="submit" disabled={busy} className="auth-row" style={row(3)}>
+            <Button type="submit" disabled={busy} className="auth-row" style={row(4)}>
               {busy ? "Saving…" : "Save the new password"}
             </Button>
           </form>
         )}
-        <BackToSignIn i={4} />
+        <BackToSignIn i={5} />
       </CardContent>
     </Card>
   );

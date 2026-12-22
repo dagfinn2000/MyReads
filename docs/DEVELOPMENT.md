@@ -331,8 +331,10 @@ How books, settings and dates are stored.
   `nonce={(await headers()).get("x-nonce")}`, as the theme's pre-paint script
   in the root layout has. `eval` and `onclick="…"`-style handlers don't run.
   A request to another site from the browser needs its address in
-  `connect-src` (Open-Meteo is there for the weather). Styles, pictures and
-  fonts may come from anywhere, for covers and Your own CSS.
+  `connect-src` (Open-Meteo is there for the weather). Pictures may come
+  from anywhere, for covers; styles and fonts only from this site. Your own
+  CSS goes through `keepOnServer` (lib/own-css.ts), which takes out every
+  address that leaves the server and every `@import`.
 
 ### Themes
 

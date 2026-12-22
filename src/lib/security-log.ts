@@ -28,6 +28,10 @@ export type SecurityEvent =
   /** The current password, asked for before a change, was wrong. */
   | "password-check-failed"
   | "password-changed"
+  /** What a password change or reset took away with it (`removed`,
+   *  lib/secure-account.ts): push devices, the calendar link, API keys,
+   *  invites, the monthly email, and passkeys when asked. */
+  | "account-secured"
   /** Given a new password by the server's owner (`myreads reset-password`,
    *  scripts/myreads.mjs, which writes this line itself), or chosen
    *  through a link emailed by "Forgot your password?". */
@@ -48,6 +52,21 @@ export type SecurityEvent =
   | "api-key-deleted"
   /** A request to /api/v1 with a key that isn't one of the server's. */
   | "api-key-refused"
+  /** Reading reminders turned on in a browser, or off for one. */
+  | "push-device-added"
+  | "push-device-removed"
+  /** Someone became a friend: a request said yes to (method "request"),
+   *  or an invite link used by someone signed in (method "invite link"). */
+  | "friend-added"
+  /** An invite link made. */
+  | "invite-created"
+  /** What friends can see: a "What friends can see" switch (method names
+   *  it and on or off), or a shelf's sharing (method "shelf"). */
+  | "sharing-changed"
+  /** Where the monthly email goes: an address given, never the address. */
+  | "monthly-email-set"
+  /** Your own CSS saved. */
+  | "own-css-changed"
   /** "Sign out everywhere else": every other session ended. */
   | "signed-out-elsewhere"
   | "account-deleted"
@@ -68,9 +87,11 @@ export interface SecurityDetails {
   reason?: string;
   /** The address asked for, for refused requests. */
   path?: string;
+  /** What went with it, in a few words ("2 push devices, calendar link"). */
+  removed?: string;
 }
 
-const FIELDS: (keyof SecurityDetails)[] = ["userId", "username", "ip", "method", "reason", "path"];
+const FIELDS: (keyof SecurityDetails)[] = ["userId", "username", "ip", "method", "reason", "path", "removed"];
 
 /** Failures are warnings, so a collector can pick them out. */
 const WARNINGS = new Set<SecurityEvent>([

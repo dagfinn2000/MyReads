@@ -6,8 +6,9 @@ import { Check, Copy, Plug, Plus, Trash2 } from "lucide-react";
 import { createApiKey, deleteApiKey } from "@/lib/actions/api-keys";
 import { formatDate } from "@/lib/display";
 import type { Preferences } from "@/lib/preferences";
-import { saveError, saved } from "@/lib/save-failure";
+import { saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
+import { OwnerConfirm } from "@/components/owner-confirm";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SignInAgain } from "@/components/sign-in-again";
@@ -72,11 +73,11 @@ export function ApiKeySettings({
     router.refresh();
   }
 
-  async function remove(k: ApiKeyRow) {
+  async function remove(k: ApiKeyRow, password: string) {
     setBusy(true);
-    const failed = await saveError(deleteApiKey(k.id));
+    const res = await saved(deleteApiKey(k.id, password));
     setBusy(false);
-    if (failed) return setNote({ text: failed, error: true });
+    if (res.error) return setNote({ text: res.error, error: true });
     setRemoving(null);
     setNote({ text: `Deleted “${k.name}”. Anything still using it gets turned away.` });
     router.refresh();
@@ -112,15 +113,19 @@ export function ApiKeySettings({
                 </span>
               </span>
               {removing === k.id ? (
-                <span className="flex flex-wrap items-center gap-1">
-                  <span className="text-sm text-muted-foreground">Delete it?</span>
-                  <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => remove(k)}>
-                    Delete
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setRemoving(null)}>
-                    Cancel
-                  </Button>
-                </span>
+                <OwnerConfirm
+                  question={`Delete “${k.name}”? Anything using it stops working.`}
+                  action="Delete"
+                  busy={busy}
+                  noPassword={noPassword}
+                  what="delete an API key"
+                  back="/account#api-keys"
+                  onConfirm={(password) => void remove(k, password)}
+                  onCancel={() => {
+                    setRemoving(null);
+                    setNote(null);
+                  }}
+                />
               ) : (
                 <Button
                   type="button"

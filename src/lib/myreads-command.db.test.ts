@@ -85,6 +85,35 @@ describe("resetPassword", () => {
     expect(user.tokenVersion).toBe(4);
   });
 
+  it("turns off what a session alone could have set up, as a password change does", async () => {
+    await prisma.pushDevice.create({ data: { userId, endpoint: `https://push.example/${userId}`, p256dh: "x", auth: "x", label: "x" } });
+    await prisma.apiKey.createMany({
+      data: [1, 2].map((n) => ({ userId, name: `Key ${n}`, start: "mr_x", hash: `cmd-key-${userId}-${n}` })),
+    });
+    await prisma.calendarFeed.create({ data: { userId, start: "cal_x", hash: `cmd-cal-${userId}` } });
+    await prisma.invite.create({ data: { id: `cmd-inv-${userId}`, userId, expiresAt: new Date(Date.now() + 86_400_000) } });
+    await prisma.passkey.create({ data: { id: `cmd-pk-${userId}`, userId, publicKey: Buffer.from("x"), algorithm: -7, name: "Phone" } });
+    await prisma.user.update({
+      where: { id: userId },
+      data: { preferences: { monthlyEmail: true, emailAddress: "someone@example.org", timeZone: "Europe/Oslo" } },
+    });
+
+    const reset = await resetPassword(prisma, username);
+    expect(reset?.removed).toBe("1 push device, calendar link, 2 API keys, 1 invite, monthly email");
+    const where = { userId };
+    expect(await prisma.pushDevice.count({ where })).toBe(0);
+    expect(await prisma.apiKey.count({ where })).toBe(0);
+    expect(await prisma.calendarFeed.count({ where })).toBe(0);
+    expect(await prisma.invite.count({ where })).toBe(0);
+    // As the app's own: a passkey needs the password to add, so it stays.
+    expect(await prisma.passkey.count({ where })).toBe(1);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(user.preferences).toMatchObject({ monthlyEmail: false, emailAddress: "", timeZone: "Europe/Oslo" });
+
+    // And nothing else left to take, the next time.
+    expect((await resetPassword(prisma, username))?.removed).toBe("nothing else");
+  });
+
   it("finds no one for an unknown or empty name and changes nothing", async () => {
     expect(await resetPassword(prisma, "nobody-by-this-name")).toBeNull();
     expect(await resetPassword(prisma, "  ")).toBeNull();

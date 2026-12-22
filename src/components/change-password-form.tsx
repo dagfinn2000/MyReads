@@ -74,6 +74,19 @@ export function ChangePasswordForm({ noPassword = null }: { noPassword?: { name:
           required
         />
       </div>
+      <p className="text-xs text-muted-foreground">
+        It signs you out everywhere, and turns off reminders on every device, your calendar link, API keys,
+        open invites and the monthly email, in case someone else set them up.
+      </p>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="removePasskeys" className="mt-0.5 size-4 shrink-0 accent-primary" />
+        <span>
+          Remove my passkeys too
+          <span className="block text-xs text-muted-foreground">
+            If someone may have known your password, they could have added one. Add yours again after.
+          </span>
+        </span>
+      </label>
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       {/* Always there (empty until then), so a screen reader hears it. */}
       <p role="status" className="text-sm text-muted-foreground empty:sr-only">
