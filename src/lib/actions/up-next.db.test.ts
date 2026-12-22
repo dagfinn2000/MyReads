@@ -119,6 +119,27 @@ describe("Up next", () => {
     expect(await list()).toEqual(["C"]);
   });
 
+  it("holds 100 books at most: Now reading draws every one", async () => {
+    await prisma.book.createMany({
+      data: Array.from({ length: 100 }, (_, i) => ({
+        userId,
+        title: `Pick ${i + 1}`,
+        status: ReadingStatus.WANT_TO_READ,
+        upNextRank: i + 1,
+      })),
+    });
+    const extra = await makeBook("One more");
+    expect(await addToUpNext(extra.id)).toEqual({ error: expect.stringMatching(/holds 100 books/) });
+    expect(await list()).toHaveLength(100);
+
+    // Read it next puts it first, and the last one falls off.
+    expect(await readNext(extra.id)).toEqual({});
+    const after = await list();
+    expect(after).toHaveLength(100);
+    expect(after[0]).toBe("One more");
+    expect(after.at(-1)).toBe("Pick 99");
+  });
+
   it("needs a session", async () => {
     currentUserId = null;
     await expect(addToUpNext("x")).rejects.toThrow("Not authenticated");

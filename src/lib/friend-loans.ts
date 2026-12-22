@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { BookOwnership, ReadingStatus } from "@/lib/enums";
+import { FRIENDS_LIST_SHOWN } from "@/lib/page-limits";
 import { prisma } from "@/lib/prisma";
 import { CATALOGUE_SELECT, type CatalogueBook } from "@/lib/book-copy";
 import { lockBook } from "@/lib/book-lock";
@@ -193,7 +194,8 @@ const LISTED_BOOK = { id: true, title: true, authors: true, coverUrl: true } as 
 /**
  * Everything lending between this reader and their friends that is still
  * going on, for the Friends page: what friends lent them, what they lent
- * friends, and the asks either way.
+ * friends, and the asks either way, the first FRIENDS_LIST_SHOWN of each
+ * (lib/page-limits.ts): friends can add to every one of these.
  */
 export async function lendingWithFriends(userId: string) {
   const [lentToMe, lentOut, asksIn, asksOut] = await Promise.all([
@@ -207,6 +209,7 @@ export async function lendingWithFriends(userId: string) {
         book: { select: { ...LISTED_BOOK, user: { select: { username: true } } } },
       },
       orderBy: { lentAt: "desc" },
+      take: FRIENDS_LIST_SHOWN,
     }),
     prisma.loan.findMany({
       where: { book: { userId }, borrowerId: { not: null }, returnedAt: null },
@@ -219,6 +222,7 @@ export async function lendingWithFriends(userId: string) {
         book: { select: LISTED_BOOK },
       },
       orderBy: { lentAt: "desc" },
+      take: FRIENDS_LIST_SHOWN,
     }),
     prisma.borrowRequest.findMany({
       where: { book: { userId } },
@@ -229,6 +233,7 @@ export async function lendingWithFriends(userId: string) {
         book: { select: { ...LISTED_BOOK, loans: { where: { returnedAt: null }, select: { borrower: true } } } },
       },
       orderBy: { createdAt: "asc" },
+      take: FRIENDS_LIST_SHOWN,
     }),
     prisma.borrowRequest.findMany({
       where: { requesterId: userId },
@@ -238,6 +243,7 @@ export async function lendingWithFriends(userId: string) {
         book: { select: { ...LISTED_BOOK, user: { select: { username: true } } } },
       },
       orderBy: { createdAt: "desc" },
+      take: FRIENDS_LIST_SHOWN,
     }),
   ]);
   return { lentToMe, lentOut, asksIn, asksOut };

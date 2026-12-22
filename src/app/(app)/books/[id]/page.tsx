@@ -57,6 +57,9 @@ import { equalsIgnoringCase } from "@/lib/utils";
 import { isTranslated, joinNames } from "@/lib/languages";
 import { recommendedHref } from "@/lib/recommended";
 import { fineText } from "@/lib/fine-type";
+import { BOOK_PAGE_SHOWN } from "@/lib/page-limits";
+import { CHARACTERS_PER_BOOK } from "@/lib/whos-who";
+import { WORDS_PER_BOOK } from "@/lib/words";
 
 export const dynamic = "force-dynamic";
 
@@ -98,32 +101,37 @@ export default async function BookDetailPage({
   const friendsPromise = friendsOf(userId);
   friendsPromise.catch(() => {});
 
-  const book = await prisma.book.findFirst({
+  const found = await prisma.book.findFirst({
     where: { id, userId },
     // Search's folded copies of title, authors, series and review: the
     // reading card is a client component and would carry them to the page.
     omit: { searchText: true, reviewSearchText: true, fieldSearchText: true },
     include: {
       shelves: { select: { id: true } },
+      // Each list is the newest BOOK_PAGE_SHOWN of its kind (lib/page-limits.ts):
+      // a book with thousands of entries stopped the server while its page
+      // was drawn. Lists asked for newest first are turned around below.
       // Both laid out in book order by the Notes & quotes card.
-      quotes: true,
-      notes: true,
-      characters: { select: { id: true, name: true, note: true, page: true } },
-      words: { select: { id: true, word: true, meaning: true, page: true } },
+      quotes: { orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: BOOK_PAGE_SHOWN.quotes },
+      notes: { orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: BOOK_PAGE_SHOWN.notes },
+      characters: { select: { id: true, name: true, note: true, page: true }, take: CHARACTERS_PER_BOOK },
+      words: { select: { id: true, word: true, meaning: true, page: true }, take: WORDS_PER_BOOK },
       // Oldest pass first; undated reads are presumed oldest.
       reads: {
         orderBy: [
-          { dateFinished: { sort: "asc", nulls: "first" } },
-          { createdAt: "asc" },
+          { dateFinished: { sort: "desc", nulls: "last" } },
+          { createdAt: "desc" },
         ],
+        take: BOOK_PAGE_SHOWN.reads,
       },
       // The automatic reading log, oldest first (page breaks same-instant
       // ties — a pass's page-0 anchor sorts before its first real entry).
       progress: {
-        orderBy: [{ date: "asc" }, { page: "asc" }],
+        orderBy: [{ date: "desc" }, { page: "desc" }],
+        take: BOOK_PAGE_SHOWN.progress,
       },
       // Newest first: the open loan (if any) leads, history follows.
-      loans: { orderBy: { lentAt: "desc" } },
+      loans: { orderBy: { lentAt: "desc" }, take: BOOK_PAGE_SHOWN.loans },
       // A copy a friend lent the reader, and friends asking to borrow this
       // one (lib/friend-loans.ts).
       lentToMe: {
@@ -132,10 +140,12 @@ export default async function BookDetailPage({
       borrowRequests: {
         select: { id: true, createdAt: true, requester: { select: { username: true } } },
         orderBy: { createdAt: "asc" },
+        take: BOOK_PAGE_SHOWN.asks,
       },
     },
   });
-  if (!book) notFound();
+  if (!found) notFound();
+  const book = { ...found, reads: found.reads.reverse(), progress: found.progress.reverse() };
 
   // Dust and wear on its cover (lib/shelf-wear.ts); the log is oldest first.
   const shelf =
