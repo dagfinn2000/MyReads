@@ -4,7 +4,15 @@ import { auth } from "@/auth";
 import { noSessionResponse } from "@/lib/database-health";
 import { readBodyCapped, readZipEntryCapped } from "@/lib/capped-read";
 import { importLibrary, type CoverFileReader } from "@/lib/import";
-import { clientIp } from "@/lib/rate-limit";
+import { clientIp, restoreLimiter } from "@/lib/rate-limit";
+import {
+  busyMessage,
+  LIBRARY_JSON_MAX_BYTES,
+  takeRestoreTurn,
+  tooManyJsonValues,
+  ZIP_MAX_ENTRIES,
+  zipEntriesAtMost,
+} from "@/lib/restore-limits";
 import { fromAnotherSite, refusedResponse } from "@/lib/request-site";
 import { securityLog } from "@/lib/security-log";
 
@@ -18,6 +26,31 @@ const MAX_BYTES = 200 * 1024 * 1024;
 
 /** A bundled cover is at most what an upload may be (downloads are less). */
 const MAX_COVER_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Covers a restore may write, all told: a little more than the zip that
+ * brought them. Images hardly shrink in a zip, so a real backup's covers
+ * take about the zip's own size on the disk; a "cover" of zeros shrinks
+ * a thousandfold, and 200 of them filled 200 MB from a 0.2 MB zip.
+ */
+const coverBudget = (zipBytes: number) => Math.ceil(zipBytes * 1.25);
+
+const tooBusy = (why: "account" | "server") =>
+  NextResponse.json({ error: busyMessage(why) }, { status: 429, headers: { "Retry-After": "60" } });
+
+const JSON_TOO_LARGE = `library.json is too large (max ${LIBRARY_JSON_MAX_BYTES / 1024 / 1024} MB unpacked)`;
+const JSON_TOO_BUSY = "library.json holds more than a backup can";
+
+/** library.json's text, read as JSON once it has passed the limits. */
+function parseLibrary(text: Uint8Array): { payload: unknown } | { error: string; status: number } {
+  if (text.length > LIBRARY_JSON_MAX_BYTES) return { error: JSON_TOO_LARGE, status: 413 };
+  if (tooManyJsonValues(text)) return { error: JSON_TOO_BUSY, status: 413 };
+  try {
+    return { payload: JSON.parse(new TextDecoder().decode(text)) };
+  } catch {
+    return { error: "Not valid JSON", status: 400 };
+  }
+}
 
 /** Zip local-file-header magic: "PK\x03\x04". */
 function isZip(bytes: Uint8Array): boolean {
@@ -47,7 +80,28 @@ export async function POST(req: Request) {
   if (!session?.user?.id) {
     return noSessionResponse();
   }
+  const userId = session.user.id;
 
+  // Counted and taken before the body is read, so neither a stream of
+  // restores nor two at once costs the server the memory to read them.
+  const limitKey = `restore:${userId}`;
+  if (restoreLimiter.blocked(limitKey)) {
+    return NextResponse.json(
+      { error: "Too many restores. Try again in an hour." },
+      { status: 429, headers: { "Retry-After": "3600" } },
+    );
+  }
+  const turn = takeRestoreTurn(userId, { big: true });
+  if (typeof turn === "string") return tooBusy(turn);
+  restoreLimiter.hit(limitKey);
+  try {
+    return await restore(req, userId);
+  } finally {
+    turn.release();
+  }
+}
+
+async function restore(req: Request, userId: string): Promise<Response> {
   // Refused at the declared size, or as soon as the body passes it, rather
   // than after reading all of it into memory.
   const bytes = await readBodyCapped(req, MAX_BYTES);
@@ -59,6 +113,11 @@ export async function POST(req: Request) {
   let getCoverFile: CoverFileReader | undefined;
 
   if (isZip(bytes)) {
+    // JSZip keeps an object for every file it finds, so a zip of a
+    // million empty files would fill the memory before any is read.
+    if (zipEntriesAtMost(bytes) > ZIP_MAX_ENTRIES) {
+      return NextResponse.json({ error: "The zip holds more files than a backup can" }, { status: 413 });
+    }
     let zip: JSZip;
     try {
       zip = await JSZip.loadAsync(bytes);
@@ -73,41 +132,49 @@ export async function POST(req: Request) {
       );
     }
     // Unpacked with a ceiling: the sizes a zip declares can lie, and a
-    // tiny zip can unpack to gigabytes. library.json may be as big as an
-    // unzipped backup could have been sent; a cover as big as an upload.
+    // tiny zip can unpack to gigabytes.
     let text: Buffer | null;
     try {
-      text = await readZipEntryCapped(library, MAX_BYTES);
+      text = await readZipEntryCapped(library, LIBRARY_JSON_MAX_BYTES);
     } catch {
       return NextResponse.json({ error: "Not a readable zip file" }, { status: 400 });
     }
-    if (!text) {
-      return NextResponse.json(
-        { error: "library.json is too large (max 200 MB unpacked)" },
-        { status: 413 },
-      );
+    if (!text) return NextResponse.json({ error: JSON_TOO_LARGE }, { status: 413 });
+    const parsed = parseLibrary(text);
+    if ("error" in parsed) {
+      const error = parsed.status === 400 ? "library.json is not valid JSON" : parsed.error;
+      return NextResponse.json({ error }, { status: parsed.status });
     }
-    try {
-      payload = JSON.parse(text.toString("utf8"));
-    } catch {
-      return NextResponse.json({ error: "library.json is not valid JSON" }, { status: 400 });
-    }
+    payload = parsed.payload;
+    let budget = coverBudget(bytes.length);
     getCoverFile = async (filename) => {
       const entry = zip.file(`covers/${filename}`);
-      return entry ? await readZipEntryCapped(entry, MAX_COVER_BYTES) : null;
+      if (!entry || budget <= 0) return null;
+      // Set aside before reading, since books are restored ten at a time,
+      // and what the cover didn't use given back after.
+      const cap = Math.min(MAX_COVER_BYTES, budget);
+      budget -= cap;
+      let data: Buffer | null = null;
+      try {
+        data = await readZipEntryCapped(entry, cap);
+        return data;
+      } finally {
+        budget += cap - (data?.length ?? 0);
+      }
     };
   } else {
-    try {
-      payload = JSON.parse(new TextDecoder().decode(bytes));
-    } catch {
-      return NextResponse.json({ error: "Not a valid JSON file" }, { status: 400 });
+    const parsed = parseLibrary(bytes);
+    if ("error" in parsed) {
+      const error = parsed.status === 400 ? "Not a valid JSON file" : parsed.error;
+      return NextResponse.json({ error }, { status: parsed.status });
     }
+    payload = parsed.payload;
   }
 
-  const result = await importLibrary(session.user.id, payload, getCoverFile);
+  const result = await importLibrary(userId, payload, getCoverFile);
   if ("error" in result) {
     return NextResponse.json(result, { status: 400 });
   }
-  securityLog("backup-restored", { userId: session.user.id, ip: clientIp(req.headers) });
+  securityLog("backup-restored", { userId, ip: clientIp(req.headers) });
   return NextResponse.json(result);
 }

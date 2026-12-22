@@ -280,8 +280,11 @@ is no such copy, or the server keeps none.
 
 **`POST /api/import`** restores a backup into the account, as **Restore
 backup** does. Send the zip, or `library.json` on its own, as the request
-body (not as a form), up to 200 MB. Books already there are skipped, so
-sending the same backup twice is safe. The answer says what came in:
+body (not as a form), up to 200 MB ([BACKUP-FORMAT.md](BACKUP-FORMAT.md)
+lists the other limits). Books already there are skipped, so sending the
+same backup twice is safe. An account restores one backup at a time and
+ten an hour, and the server one zip at a time: past that the answer is
+`429` with `Retry-After`. The answer says what came in:
 
 ```json
 {

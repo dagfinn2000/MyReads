@@ -15,6 +15,7 @@ import { isbnVariants, normalizeIsbn } from "@/lib/isbn";
 import { CataloguesUnreachableError, getBookDetails, searchBooks, type BookMetadata } from "@/lib/metadata";
 import { idSchema } from "@/lib/reading-log-input";
 import { binBooks } from "@/lib/recently-deleted";
+import { busyMessage, takeRestoreTurn } from "@/lib/restore-limits";
 import { tagImportFor } from "@/lib/user-tags";
 import { isAllowedCoverUrl } from "@/lib/validation";
 import { CSV_LIMITS, csvBookToBackup, reviewKeys, sameWork, type CsvBook } from "@/lib/csv-import";
@@ -108,7 +109,16 @@ export async function importCsvBooks(input: unknown): Promise<CsvImportResult> {
     books: books.map((b) => csvBookToBackup(b, options, prefs)),
   };
   const ids: string[] = [];
-  const result = await importLibrary(userId, payload, undefined, { createdIds: ids });
+  // One import or restore at a time per account: two at once each looked
+  // for duplicates before the other wrote, so both added every book.
+  const turn = takeRestoreTurn(userId, { big: false });
+  if (typeof turn === "string") return { error: busyMessage(turn) };
+  let result: Awaited<ReturnType<typeof importLibrary>>;
+  try {
+    result = await importLibrary(userId, payload, undefined, { createdIds: ids });
+  } finally {
+    turn.release();
+  }
   if ("error" in result) return { error: "Those books couldn’t be read." };
 
   revalidatePath("/books");

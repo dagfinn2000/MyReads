@@ -32,6 +32,25 @@ export function coverFilePath(filename: string): string {
   return path.join(/* turbopackIgnore: true */ coversDir(), filename);
 }
 
+/**
+ * Whether `bytes` more can go in the covers folder and still leave the
+ * disk some room: 1 GB, or a twentieth of a disk smaller than 20 GB. The
+ * database usually shares the disk, and a full disk stops it. Asked before
+ * every file a reader's request writes there; true when the disk can't
+ * say (a file system without statfs).
+ */
+export async function roomForCover(bytes: number): Promise<boolean> {
+  try {
+    await fs.mkdir(coversDir(), { recursive: true });
+    const disk = await fs.statfs(coversDir());
+    const free = disk.bavail * disk.bsize;
+    const keep = Math.min(1024 ** 3, (disk.blocks * disk.bsize) / 20);
+    return free - bytes >= keep;
+  } catch {
+    return true;
+  }
+}
+
 /** Where a cover's smaller copies are kept: thumbs/ beside the covers. */
 function thumbPath(filename: string, width: number): string {
   return coverFilePath(path.join("thumbs", `${filename}.${width}.webp`));

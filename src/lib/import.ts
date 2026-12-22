@@ -11,7 +11,7 @@ import {
 } from "@/lib/challenges";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { coverFilePath, coversDir } from "@/lib/covers";
+import { coverFilePath, coversDir, roomForCover } from "@/lib/covers";
 import { sniffImageKind } from "@/lib/image-type";
 import { buildSearchText, foldForSearch } from "@/lib/utils";
 import { isAllowedCoverUrl, shelfNameSchema } from "@/lib/validation";
@@ -42,6 +42,7 @@ import { keepsFinishBy } from "@/lib/finish-by";
 import { parseStopReason } from "@/lib/stop-reasons";
 import { BACKUP_FORMAT, BACKUP_VERSION, readBackup } from "@/lib/backup-format";
 import { sameBookKeys } from "@/lib/csv-import";
+import { breather, firstOf, MAX_BACKUP_BOOKS, withinBudget } from "@/lib/restore-limits";
 
 /**
  * Restore of a MyReads backup: the `library.json` from a backup zip (with
@@ -62,13 +63,30 @@ import { sameBookKeys } from "@/lib/csv-import";
  * made since. Saved views and smart shelves merge by name like shelves.
  */
 
+/** The most of each list in one book a restore takes. A list longer than
+ *  any real book has is cut there before anything walks it: one book with
+ *  a million entries could otherwise hold the server for seconds and make
+ *  a single write too big for the database. */
+const SHELVES_PER_BOOK = 100;
+const AUTHORS_PER_BOOK = 50;
+const TAGS_PER_BOOK = 200;
+/** Moods, stickers, translators and narrators. */
+const SHORT_LIST_PER_BOOK = 200;
+const QUOTES_PER_BOOK = 5000;
+const NOTES_PER_BOOK = 5000;
+const READS_PER_BOOK = 1000;
+const PROGRESS_PER_BOOK = 10_000;
+const LOANS_PER_BOOK = 1000;
+/** New shelves one restore makes, and shelves its list may name. */
+const SHELVES_PER_RESTORE = 1000;
+
 /**
  * Shelf names, taken the way the shelf form takes them (trimmed, 1 to 50
  * characters) one by one, so a name that won't do is dropped on its own
  * rather than taking the book's other shelves with it.
  */
 const shelfNames = z
-  .array(z.unknown())
+  .preprocess(firstOf(SHELVES_PER_BOOK), z.array(z.unknown()))
   .catch([])
   .transform((names) =>
     names.flatMap((name) => {
@@ -176,7 +194,7 @@ function importedPeople(list: unknown[]): string[] {
 
 const importedBookSchema = z.object({
   title: z.string().trim().min(1).max(500),
-  authors: z.array(z.string().trim().max(200)).catch([]),
+  authors: z.preprocess(firstOf(AUTHORS_PER_BOOK), z.array(z.string().trim().max(200))).catch([]),
   isbn: z.string().trim().max(20).nullable().optional(),
   description: z.string().max(10000).nullable().optional(),
   // Same rule as the book form; a bad value drops the cover, not the book.
@@ -190,7 +208,7 @@ const importedBookSchema = z.object({
   // A tag too long to be one is left out alone: checked as a whole list,
   // one such tag cost the book every other tag it had.
   tags: z
-    .array(z.string())
+    .preprocess(firstOf(TAGS_PER_BOOK), z.array(z.string()))
     .catch([])
     .transform((tags) =>
       tags
@@ -199,17 +217,17 @@ const importedBookSchema = z.object({
     ),
   /** Additive: how the book feels, by mood key (lib/moods.ts), kept where
    *  the account has those moods once its settings are restored. */
-  moods: z.array(z.unknown()).max(200).catch([]),
+  moods: z.preprocess(firstOf(SHORT_LIST_PER_BOOK), z.array(z.unknown())).catch([]),
   /** Additive: the language it's read in and, for a translation, the one
    *  it was written in, tidied like the form's (lib/languages.ts). */
   language: z.string().max(200).nullable().optional().catch(null).transform((s) => tidyLanguage(s)),
   translatedFrom: z.string().max(200).nullable().optional().catch(null).transform((s) => tidyLanguage(s)),
   /** Additive: who translated it, and who reads an audiobook. */
-  translators: z.array(z.unknown()).max(200).catch([]).transform(importedPeople),
-  narrators: z.array(z.unknown()).max(200).catch([]).transform(importedPeople),
+  translators: z.preprocess(firstOf(SHORT_LIST_PER_BOOK), z.array(z.unknown())).catch([]).transform(importedPeople),
+  narrators: z.preprocess(firstOf(SHORT_LIST_PER_BOOK), z.array(z.unknown())).catch([]).transform(importedPeople),
   /** Additive: stickers pinned on the cover (lib/stickers.ts); unknown
    *  ones are dropped. */
-  stickers: z.array(z.unknown()).max(200).catch([]),
+  stickers: z.preprocess(firstOf(SHORT_LIST_PER_BOOK), z.array(z.unknown())).catch([]),
   format: z.enum(BookFormat).catch(BookFormat.PHYSICAL),
   ownership: z.enum(BookOwnership).catch(BookOwnership.OWNED),
   seriesName: z.string().trim().max(200).nullable().optional(),
@@ -243,11 +261,11 @@ const importedBookSchema = z.object({
    *  against the account's fields once its settings are restored. */
   fields: z.unknown().optional(),
   shelves: shelfNames,
-  quotes: z.array(importedQuoteSchema).catch([]),
+  quotes: z.preprocess(firstOf(QUOTES_PER_BOOK), z.array(importedQuoteSchema)).catch([]),
   // One by one, like shelf names: a note that won't do is dropped on its
   // own rather than taking the book's other notes with it.
   notes: z
-    .array(z.unknown())
+    .preprocess(firstOf(NOTES_PER_BOOK), z.array(z.unknown()))
     .catch([])
     .transform((notes) =>
       notes.flatMap((note) => {
@@ -257,7 +275,7 @@ const importedBookSchema = z.object({
     ),
   /** Additive, and one by one like notes. */
   characters: z
-    .array(z.unknown())
+    .preprocess(firstOf(CHARACTERS_PER_BOOK), z.array(z.unknown()))
     .catch([])
     .transform((people) =>
       people.slice(0, CHARACTERS_PER_BOOK).flatMap((person) => {
@@ -267,7 +285,7 @@ const importedBookSchema = z.object({
     ),
   /** Additive, and one by one like notes. */
   words: z
-    .array(z.unknown())
+    .preprocess(firstOf(WORDS_PER_BOOK), z.array(z.unknown()))
     .catch([])
     .transform((words) =>
       words.slice(0, WORDS_PER_BOOK).flatMap((word) => {
@@ -275,9 +293,9 @@ const importedBookSchema = z.object({
         return parsed.success ? [parsed.data] : [];
       }),
     ),
-  reads: z.array(importedReadSchema).catch([]),
-  progress: z.array(importedProgressSchema).catch([]),
-  loans: z.array(importedLoanSchema).catch([]),
+  reads: z.preprocess(firstOf(READS_PER_BOOK), z.array(importedReadSchema)).catch([]),
+  progress: z.preprocess(firstOf(PROGRESS_PER_BOOK), z.array(importedProgressSchema)).catch([]),
+  loans: z.preprocess(firstOf(LOANS_PER_BOOK), z.array(importedLoanSchema)).catch([]),
   createdAt: dateField,
 });
 
@@ -306,8 +324,7 @@ const challengeSchema = z.object({
 /** A list whose entries are checked one by one, dropping the bad ones. */
 function eachOf<T extends z.ZodType>(schema: T) {
   return z
-    .array(z.unknown())
-    .max(1000)
+    .preprocess(firstOf(1000), z.array(z.unknown()))
     .catch([])
     .transform((list) =>
       list.flatMap((item) => {
@@ -318,13 +335,21 @@ function eachOf<T extends z.ZodType>(schema: T) {
 }
 
 /** Shelf or saved-view names in a preference, as exported. */
-const nameList = z.array(z.string().max(100)).max(500).optional().catch([]);
+const nameList = z.preprocess(firstOf(500), z.array(z.string().max(100)).optional()).catch([]);
+
+/** A settings value as the backup has it, or none when it holds more than
+ *  any account's settings could: each is cleaned field by field after, and
+ *  some of that cleaning reads every entry of a list. */
+const settingsValue = z
+  .unknown()
+  .optional()
+  .transform((v) => (withinBudget(v) ? v : undefined));
 
 const exportPayloadSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
   version: z.literal(BACKUP_VERSION),
   shelves: z
-    .array(z.unknown())
+    .preprocess(firstOf(SHELVES_PER_RESTORE), z.array(z.unknown()))
     .catch([])
     .transform((list) =>
       list.flatMap((raw) => {
@@ -343,15 +368,15 @@ const exportPayloadSchema = z.object({
     .object({
       theme: z.string().max(100).nullable().catch(null),
       // Optional, or zod 4 drops the whole block when a backup lacks one.
-      libraryView: z.unknown().optional(),
-      preferences: z.unknown().optional(),
+      libraryView: settingsValue,
+      preferences: settingsValue,
       defaultViewName: z.string().max(SAVED_VIEW_NAME_MAX).nullable().catch(null),
       // Shelf and saved-view preferences, by name (see restoreSettings).
       shelfOrderNames: nameList,
       hiddenShelfNames: nameList,
       savedViewOrderNames: nameList,
       // Shelf views (lib/shelf-views.ts), checked in restoreSettings.
-      shelfViews: z.unknown().optional(),
+      shelfViews: settingsValue,
     })
     .nullable()
     .optional()
@@ -367,7 +392,9 @@ const exportPayloadSchema = z.object({
     }),
   ),
   savedViews: z
-    .array(
+    .preprocess(
+      firstOf(1000),
+      z.array(
       z.object({
         name: z.string().trim().min(1).max(SAVED_VIEW_NAME_MAX),
         query: z.string().max(4000),
@@ -375,9 +402,10 @@ const exportPayloadSchema = z.object({
          *  survive a move. Additive: older backups don't have it. */
         shelfName: z.string().trim().min(1).max(50).optional().catch(undefined),
       }),
+      ),
     )
     .catch([]),
-  books: z.array(z.unknown()),
+  books: z.array(z.unknown()).max(MAX_BACKUP_BOOKS),
 });
 
 export interface ImportSummary {
@@ -492,7 +520,7 @@ async function resolveCoverUrl(
   if (getCoverFile && SAFE_COVER_FILENAME.test(filename)) {
     try {
       const data = await getCoverFile(filename);
-      if (data && sniffImageKind(data)) {
+      if (data && sniffImageKind(data) && (await roomForCover(data.length))) {
         await fs.mkdir(coversDir(), { recursive: true });
         await fs.writeFile(target, data);
         return { url: coverUrl, restored: true };
@@ -512,6 +540,13 @@ export async function importLibrary(
    *  be undone (lib/actions/csv-import.ts). */
   opts: { createdIds?: string[] } = {},
 ): Promise<ImportSummary | { error: string }> {
+  // Before anything walks the list (readBackup does, for an older backup).
+  const rawBooks = (payload as { books?: unknown } | null)?.books;
+  if (Array.isArray(rawBooks) && rawBooks.length > MAX_BACKUP_BOOKS) {
+    return {
+      error: `This backup has more than ${MAX_BACKUP_BOOKS.toLocaleString("en")} books, more than one restore takes.`,
+    };
+  }
   const read = readBackup(payload);
   if ("error" in read) return read;
   const parsed = exportPayloadSchema.safeParse(read.payload);
@@ -519,6 +554,9 @@ export async function importLibrary(
     return { error: "Not a MyReads backup, or a damaged one." };
   }
   const data = parsed.data;
+  // Checking every book takes a while; the server answers everyone else
+  // in between.
+  const pause = breather();
 
   // Shelves: create the missing ones, map every name to an id.
   const existingShelves = await prisma.shelf.findMany({
@@ -530,12 +568,17 @@ export async function importLibrary(
   for (const s of existingShelves) {
     if (!shelfIdByName.has(shelfKey(s.name))) shelfIdByName.set(shelfKey(s.name), s.id);
   }
+  // The shelves to make, up to SHELVES_PER_RESTORE: a book on one past
+  // that comes back without it.
   const wantedShelves = new Map<string, string>();
   const want = (name: string) => {
-    if (!wantedShelves.has(shelfKey(name))) wantedShelves.set(shelfKey(name), name);
+    const key = shelfKey(name);
+    if (shelfIdByName.has(key) || wantedShelves.has(key)) return;
+    if (wantedShelves.size < SHELVES_PER_RESTORE) wantedShelves.set(key, name);
   };
   data.shelves.forEach((s) => want(s.name));
   for (const raw of data.books) {
+    await pause();
     shelfNames.parse((raw as { shelves?: unknown } | null)?.shelves).forEach(want);
   }
   // Missing shelves in one statement, then read back to learn their ids —
@@ -720,6 +763,7 @@ export async function importLibrary(
   const seen = new Set<string>();
   const accepted: { b: z.infer<typeof importedBookSchema>; isbn: string | null }[] = [];
   for (const raw of data.books) {
+    await pause();
     const parsedBook = importedBookSchema.safeParse(raw);
     if (!parsedBook.success) {
       booksInvalid++;

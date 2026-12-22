@@ -156,6 +156,7 @@ const globalForRateLimit = globalThis as unknown as {
   apiUseLimiter?: RateLimiter;
   resetAskLimiter?: RateLimiter;
   resetMailLimiter?: RateLimiter;
+  restoreLimiter?: RateLimiter;
 };
 
 /** Failed sign-in attempts: 10 per username (and 10 per IP) per 15 minutes.
@@ -219,3 +220,10 @@ export const resetAskLimiter = (globalForRateLimit.resetAskLimiter ??=
  *  per account, however many addresses ask. */
 export const resetMailLimiter = (globalForRateLimit.resetMailLimiter ??=
   new RateLimiter(3, 60 * 60_000));
+
+/** Restores through POST /api/import: 10 per account an hour, counting
+ *  every try. Each may write covers to the disk, and reading one takes a
+ *  moment of the server's only thread. */
+export const RESTORES_PER_HOUR = 10;
+export const restoreLimiter = (globalForRateLimit.restoreLimiter ??=
+  new RateLimiter(RESTORES_PER_HOUR, 60 * 60_000));
