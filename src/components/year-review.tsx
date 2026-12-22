@@ -11,6 +11,7 @@ import {
   Star,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { inStatsTurn } from "@/lib/stats-turns";
 import type { Preferences } from "@/lib/preferences";
 import { DAY_MS, dayKey } from "@/lib/dates";
 import { formatDate, formatDayKey, formatNumber } from "@/lib/display";
@@ -109,13 +110,7 @@ export interface FriendYear {
  * were read on which day. Its books lead to the friend's book pages, which
  * the same switch opens (lib/shelf-sharing.ts canSeeFriendBook).
  */
-export async function YearReview({
-  ownerId: userId,
-  year,
-  prefs,
-  friend = null,
-  share,
-}: {
+type YearReviewProps = {
   ownerId: string;
   year: number;
   /** The owner's counting rules and zone, shown the viewer's way (dates,
@@ -124,7 +119,15 @@ export async function YearReview({
   friend?: FriendYear | null;
   /** The reader's own year: the control that shares it with friends. */
   share?: React.ReactNode;
-}) {
+};
+
+export async function YearReview(props: YearReviewProps) {
+  // In the owner's Stats turn (lib/stats-turns.ts), counting and all: a
+  // friend's year reads the friend's whole library.
+  return inStatsTurn(props.ownerId, () => yearReview(props));
+}
+
+async function yearReview({ ownerId: userId, year, prefs, friend = null, share }: YearReviewProps) {
   const own = friend === null;
   const ratings = prefs.ratingStyle !== "off";
   const fmt = (n: number) => formatNumber(n, prefs);

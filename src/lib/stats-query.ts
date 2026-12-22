@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
+import { inStatsTurn } from "@/lib/stats-turns";
 import type { TimedEntry } from "@/lib/reading-habits";
 import type { BookDayPages, StatsInputs } from "@/lib/stats-count";
 
@@ -124,19 +125,46 @@ export function dayPageTotals(logDays: readonly BookDayPages[]): Map<string, num
   return totals;
 }
 
-/** Everything lib/stats-count.ts needs for one reader, scoped to them. */
-export async function loadStatsInputs(
-  userId: string,
-  timeZone: string,
-): Promise<StatsInputs<StatsBook>> {
+/** Everything lib/stats-count.ts needs for one reader, scoped to them,
+ *  loaded in the library's turn (lib/stats-turns.ts). */
+export function loadStatsInputs(userId: string, timeZone: string): Promise<StatsInputs<StatsBook>> {
+  return inStatsTurn(userId, () => loadAllStatsInputs(userId, timeZone));
+}
+
+/** Rows a library's load reads at once. Prisma turns a whole result into
+ *  objects in one stretch of the server's thread, half a second for 10,000
+ *  books, with every other reader's page waiting behind it; a page at a
+ *  time, they get in between. */
+export const STATS_LOAD_PAGE = 2_000;
+
+type Page = { take: number; skip?: number; cursor?: { id: string } };
+
+/** Every row `load` gives, read STATS_LOAD_PAGE at a time in id order or
+ *  after the order `load` sets (it must end on the id). */
+async function inPages<T extends { id: string }>(load: (page: Page) => Promise<T[]>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let after: string | undefined; ; ) {
+    const page = await load({ take: STATS_LOAD_PAGE, ...(after && { cursor: { id: after }, skip: 1 }) });
+    for (const row of page) rows.push(row);
+    if (page.length < STATS_LOAD_PAGE) return rows;
+    after = page[page.length - 1].id;
+  }
+}
+
+async function loadAllStatsInputs(userId: string, timeZone: string): Promise<StatsInputs<StatsBook>> {
   const [books, reads, logDays, lastLogs] = await Promise.all([
-    prisma.book.findMany({ where: { userId }, select: statsBookSelect }),
+    inPages((page) =>
+      prisma.book.findMany({ where: { userId }, select: statsBookSelect, orderBy: { id: "asc" }, ...page }),
+    ),
     // Archived passes from the read history: re-reads and pre-app reads.
-    prisma.read.findMany({
-      where: { book: { userId } },
-      select: { bookId: true, dateStarted: true, dateFinished: true, rating: true },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    }),
+    inPages((page) =>
+      prisma.read.findMany({
+        where: { book: { userId } },
+        select: { id: true, bookId: true, dateStarted: true, dateFinished: true, rating: true },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        ...page,
+      }),
+    ),
     bookDayPageTotalsForUser(userId, timeZone),
     prisma.progressEntry.groupBy({
       by: ["bookId"],
@@ -149,7 +177,7 @@ export async function loadStatsInputs(
   for (const row of lastLogs) {
     if (row._max.date) lastLogDates.set(row.bookId, row._max.date);
   }
-  return { books, reads, logDays, lastLogDates };
+  return { books, reads: reads.map(({ id: _id, ...read }) => read), logDays, lastLogDates };
 }
 
 /** Minutes read on one day in one book. */

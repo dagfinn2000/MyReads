@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { BookCheck, BookOpenText, FileText, LibraryBig, Star, Timer } from "lucide-react";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
+import { inStatsTurn } from "@/lib/stats-turns";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { dayKey, shiftDayKey } from "@/lib/dates";
 import { FORMAT_LABELS, formatDayKey, formatNumber, formatOneDecimal, formatShortDay } from "@/lib/display";
@@ -99,12 +100,16 @@ const TOP_GRID: Record<number, string> = {
   6: "lg:grid-cols-3 xl:grid-cols-6",
 };
 
-export default async function StatsPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+type StatsSearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function StatsPage({ searchParams }: { searchParams: StatsSearchParams }) {
   const { id: userId } = await signedInUser();
+  // The whole page in the library's Stats turn (lib/stats-turns.ts): the
+  // counting below costs more of the server's one thread than the load.
+  return inStatsTurn(userId, () => statsPage(userId, searchParams));
+}
+
+async function statsPage(userId: string, searchParams: StatsSearchParams) {
   const sp = await searchParams;
   const prefs = await getPreferences();
   const hidden = new Set(prefs.hiddenStats);

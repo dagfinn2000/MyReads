@@ -34,6 +34,19 @@ describe("markRereads", () => {
     const marked = markRereads([finish("a", "2026-03-01")], new Set(["a"]));
     expect(marked[0].isReread).toBe(true);
   });
+
+  it("marks two finishes on one day as first reads both, as before", () => {
+    const marked = markRereads([finish("a", "2026-03-01"), finish("a", "2026-03-01")], new Set());
+    expect(marked.map((f) => f.isReread)).toEqual([false, false]);
+  });
+
+  it("takes time in step with the finishes, however many one book has", () => {
+    const many = Array.from({ length: 20_000 }, (_, i) => finish("a", new Date(Date.UTC(2000, 0, 1 + i)).toISOString()));
+    const started = performance.now();
+    const marked = markRereads(many, new Set());
+    expect(performance.now() - started).toBeLessThan(100);
+    expect(marked.filter((f) => !f.isReread)).toHaveLength(1);
+  });
 });
 
 describe("goalProgress", () => {
