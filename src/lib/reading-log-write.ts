@@ -258,6 +258,7 @@ export async function moveFromReadingAs(
     select: {
       title: true,
       status: true,
+      statusKey: true,
       currentPage: true,
       pageCount: true,
       dateStarted: true,
@@ -362,6 +363,7 @@ export async function moveFromReadingAs(
       from: target.data,
       finishedAt: finishing ? next.dateFinished!.toISOString() : null,
       page: book.currentPage || null,
+      ...(book.statusKey && { statusKey: book.statusKey }),
     },
   };
 }
