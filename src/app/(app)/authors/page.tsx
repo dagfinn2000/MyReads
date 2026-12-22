@@ -21,27 +21,31 @@ import {
 import { cn } from "@/lib/utils";
 import { AuthorCard } from "@/components/author-card";
 import { SeriesArrival } from "@/components/series-arrival";
+import { PageLinks } from "@/components/page-links";
+import { onePage } from "@/lib/page-limits";
 import { Input } from "@/components/ui/input";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Authors · MyReads" };
 
 /** The page's address with these choices, leaving out the defaults. */
-function authorsHref(show: AuthorShow, sort: AuthorSort, q: string, all = false): string {
+function authorsHref(show: AuthorShow, sort: AuthorSort, q: string, page = 1): string {
   const params = new URLSearchParams();
   if (show !== "all") params.set("show", show);
   if (sort !== "most") params.set("sort", sort);
   if (q) params.set("q", q);
-  if (all) params.set("all", "1");
+  if (page > 1) params.set("page", String(page));
   const s = params.toString();
   return s ? `/authors?${s}` : "/authors";
 }
 
 /**
- * Every author in the library on one page: how many of their books are
- * read, what they were rated, and what of theirs is still waiting. The
- * most-read come first; tabs narrow it to authors with books waiting or
- * not read yet, and a search box finds one by name.
+ * Every author in the library, a page at a time: how many of their books
+ * are read, what they were rated, and what of theirs is still waiting.
+ * The most-read come first; tabs narrow it to authors with books waiting
+ * or not read yet, and a search box finds one by name. "Show all" drew
+ * every author's card at once, which a big library could stop the server
+ * with (lib/page-limits.ts).
  */
 export default async function AuthorsPage({
   searchParams,
@@ -53,7 +57,6 @@ export default async function AuthorsPage({
   const show = parseAuthorShow(sp.show);
   const sort = parseAuthorSort(sp.sort);
   const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q)?.trim().slice(0, 200) ?? "";
-  const showAll = sp.all === "1" || q !== "";
 
   const books = await prisma.book.findMany({
     where: { userId, NOT: { authors: { isEmpty: true } } },
@@ -88,7 +91,7 @@ export default async function AuthorsPage({
     sort,
     sortOpts,
   );
-  const shown = showAll ? matching : matching.slice(0, AUTHORS_PAGE_SIZE);
+  const { items: shown, page, pages } = onePage(matching, sp.page, AUTHORS_PAGE_SIZE);
   const sorts = AUTHOR_SORTS.filter((s) => s !== "rating" || prefs.ratingStyle !== "off");
 
   return (
@@ -179,17 +182,7 @@ export default async function AuthorsPage({
               <SeriesArrival />
             </div>
           )}
-          {shown.length < matching.length && (
-            <p className="text-center text-sm">
-              <Link
-                href={authorsHref(show, sort, q, true)}
-                prefetch={false}
-                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Show all {formatNumber(matching.length, prefs)} authors
-              </Link>
-            </p>
-          )}
+          <PageLinks page={page} pages={pages} href={(p) => authorsHref(show, sort, q, p)} prefs={prefs} />
         </>
       )}
     </div>

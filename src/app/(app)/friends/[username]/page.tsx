@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { READING_SHOWN } from "@/lib/page-limits";
 import { CalendarDays, ChevronRight, LibraryBig, Search, Sparkles } from "lucide-react";
 import { ShelfMark } from "@/components/shelf-mark";
 import { prisma } from "@/lib/prisma";
@@ -50,14 +51,17 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
   const [prefs, shelves] = await Promise.all([getPreferences(), sharedShelves(userId, friend)]);
   const href = (id: string) => friendHref.book(friend.username, id);
 
-  const [reading, finished, libraryCount, peeks, years] = await Promise.all([
+  const [reading, readingCount, finished, libraryCount, peeks, years] = await Promise.all([
+    // The newest READING_SHOWN of them (lib/page-limits.ts).
     friend.sharing.reading
       ? prisma.book.findMany({
           where: { userId: friend.id, status: ReadingStatus.READING },
           select: BOOK_SELECT,
-          orderBy: [{ dateStarted: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }],
+          orderBy: [{ dateStarted: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }, { id: "asc" }],
+          take: READING_SHOWN,
         })
       : [],
+    friend.sharing.reading ? prisma.book.count({ where: { userId: friend.id, status: ReadingStatus.READING } }) : 0,
     friend.sharing.reading
       ? prisma.book.findMany({
           where: { userId: friend.id, status: ReadingStatus.READ, dateFinished: { not: null } },
@@ -118,6 +122,11 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
                   </li>
                 ))}
               </FriendBookGrid>
+            )}
+            {readingCount > reading.length && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                And {formatNumber(readingCount - reading.length, prefs)} more.
+              </p>
             )}
           </CardContent>
         </Card>

@@ -3,6 +3,7 @@ import { calendarDay, dayKey } from "@/lib/dates";
 import type { CalendarEvent } from "@/lib/calendar-feed";
 import { guessLength, paceText, planAhead, stepSpan, usualPace, type Plan } from "@/lib/plan-ahead";
 import type { Preferences } from "@/lib/preferences";
+import { READING_SHOWN, recentlyReadIds } from "@/lib/page-limits";
 import { prisma } from "@/lib/prisma";
 import { bookDayPageTotalsForUser, dayPageTotals } from "@/lib/stats-query";
 import { UP_NEXT_SHOWN, upNextWithPicks } from "@/lib/up-next";
@@ -63,7 +64,10 @@ export async function loadPlan(
 ): Promise<LoadedPlan> {
   const today = dayKey(now, prefs.timeZone);
   const [reading, wantToRead, seriesBooks, logDays, finished] = await Promise.all([
-    prisma.book.findMany({ where: { userId, status: ReadingStatus.READING }, select: planSelect }),
+    // The ones read most recently, up to READING_SHOWN (lib/page-limits.ts).
+    recentlyReadIds(userId, READING_SHOWN).then(({ ids }) =>
+      prisma.book.findMany({ where: { userId, id: { in: ids } }, select: planSelect }),
+    ),
     prisma.book.findMany({
       where: { userId, status: ReadingStatus.WANT_TO_READ },
       select: { ...planSelect, timesRead: true, seriesName: true, seriesNumber: true, upNextRank: true },

@@ -106,8 +106,9 @@ Stats page counts them, with your **What counts** settings and time zone:
 | `year.goal` | This year's reading goal, or `null`. `unit` is `books`, `pages` or `days`. `pace` is `reached`, `ahead`, `on-schedule`, `behind` or `out-of-reach`, and `paceText` is the sentence Stats shows |
 
 **`GET /api/v1/reading`** lists the books you're reading, the one read
-most recently first, as on Now reading: `{ "books": [ … ] }`. Each book
-also has `lastRead`, the day of its latest log entry, or `null`.
+most recently first, as on Now reading: `{ "books": [ … ] }`, at most 100
+(`/api/v1/books?status=reading` pages through them all). Each book also
+has `lastRead`, the day of its latest log entry, or `null`.
 
 **`GET /api/v1/books`** lists the library, newest added first, a page at a
 time: `{ "books": [ … ], "total": 812, "limit": 50, "offset": 0 }`.
