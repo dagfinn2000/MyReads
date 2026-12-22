@@ -194,9 +194,10 @@ describe("the library's filters", () => {
     expect(await titles({ field: "bo:..2023-12-31" })).toEqual(["Cheap"]);
   });
 
-  it("ignores a filter that no longer fits a field", async () => {
-    expect(await titles({ field: "gone" })).toEqual(["Bare", "Cheap", "Dear"]);
-    expect(await titles({ field: "ed=Third" })).toEqual(["Bare", "Cheap", "Dear"]);
+  it("finds nothing for a filter whose field or choice is gone", async () => {
+    expect(await titles({ field: "gone" })).toEqual([]);
+    expect(await titles({ field: "gone!" })).toEqual([]);
+    expect(await titles({ field: "ed=Third" })).toEqual([]);
   });
 
   it("searches text and choice values", async () => {

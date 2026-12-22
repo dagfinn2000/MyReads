@@ -95,6 +95,28 @@ describe("sharing a shelf", () => {
     expect(titles).toEqual(["Short"]);
   });
 
+  it("shows nothing on a smart shelf whose field, or the choice it asks for, is gone", async () => {
+    const field = { id: "club", name: "Club", type: "choice", options: ["Yes", "Later"] };
+    const keep = (customFields: object[]) =>
+      prisma.user.update({ where: { id: ann.id }, data: { preferences: { customFields } } });
+    await keep([field]);
+    await book(ann, { title: "For the club", fields: { club: "Yes" } });
+    const secret = await book(ann, { title: "Nobody's business" });
+    const smart = await prisma.smartShelf.create({ data: { userId: ann.id, name: "Club", rules: "field=club%3DYes" } });
+    await setShelfSharing(smart.id, "FRIENDS");
+    const onIt = async () => {
+      const [shelf] = await sharedShelves(bob.id, ann);
+      return (await prisma.book.findMany({ where: shelf.where, select: { title: true } })).map((b) => b.title);
+    };
+    expect(await onIt()).toEqual(["For the club"]);
+
+    await keep([{ ...field, options: ["Later"] }]);
+    expect(await onIt()).toEqual([]);
+    await keep([]);
+    expect(await onIt()).toEqual([]);
+    expect(await canSeeFriendBook(bob.id, await seen(bob, ann), secret.id)).toBe(false);
+  });
+
   it("stops when the two stop being friends, and stays stopped if they're friends again", async () => {
     const shelf = await prisma.shelf.create({ data: { userId: ann.id, name: "For Bob" } });
     await setShelfSharing(shelf.id, "CHOSEN", [bob.id]);
