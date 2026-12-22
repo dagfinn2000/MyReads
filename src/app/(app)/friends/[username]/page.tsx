@@ -155,6 +155,7 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
                 <li key={shelf.id}>
                   <Link
                     href={friendHref.shelf(friend.username, shelf.id)}
+                    prefetch={false}
                     className="friend-link flex items-center gap-3 rounded-lg p-2 hover:bg-accent/60 focus-visible:bg-accent/60"
                   >
                     <span className="flex h-14 w-24 shrink-0 items-end" aria-hidden>
@@ -204,7 +205,7 @@ export default async function FriendPage({ params }: { params: Promise<{ usernam
               {years.map((year, i) => (
                 <li key={year}>
                   <Button asChild size="sm" variant={i === 0 ? "default" : "outline"}>
-                    <Link href={friendHref.year(friend.username, year)}>
+                    <Link href={friendHref.year(friend.username, year)} prefetch={false}>
                       {i === 0 && <CalendarDays data-slot="icon" />}
                       {year}
                     </Link>

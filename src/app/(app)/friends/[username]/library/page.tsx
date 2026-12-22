@@ -96,7 +96,7 @@ export default async function FriendLibraryPage({
         <span className="ml-auto flex items-center gap-1 text-sm" aria-label="Sort">
           {(Object.keys(SORTS) as Sort[]).map((key) => (
             <Button key={key} asChild size="sm" variant={key === sort ? "secondary" : "ghost"}>
-              <Link href={here(1, key)} aria-current={key === sort ? "true" : undefined}>
+              <Link href={here(1, key)} prefetch={false} aria-current={key === sort ? "true" : undefined}>
                 {SORTS[key].label}
               </Link>
             </Button>
@@ -118,7 +118,7 @@ export default async function FriendLibraryPage({
         <nav aria-label="Pages" className="flex items-center justify-center gap-3 text-sm">
           {page > 1 ? (
             <Button asChild variant="outline" size="sm">
-              <Link href={here(page - 1)}>Previous</Link>
+              <Link href={here(page - 1)} prefetch={false}>Previous</Link>
             </Button>
           ) : null}
           <span className="text-muted-foreground">
@@ -126,7 +126,7 @@ export default async function FriendLibraryPage({
           </span>
           {page < pages ? (
             <Button asChild variant="outline" size="sm">
-              <Link href={here(page + 1)}>Next</Link>
+              <Link href={here(page + 1)} prefetch={false}>Next</Link>
             </Button>
           ) : null}
         </nav>

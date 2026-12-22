@@ -61,6 +61,7 @@ export function BookMoods({ bookId, moods }: { bookId: string; moods: string[] }
         <Link
           key={m.key}
           href={moodHref(m.key)}
+          prefetch={false}
           title={`Books that feel ${m.name.toLowerCase()}`}
           className="rounded-4xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >

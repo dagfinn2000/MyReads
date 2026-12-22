@@ -184,6 +184,11 @@ What keeps the app quick, with the test that guards each where one can.
   `transition-all`, transitions held off while a theme changes, a 3D
   layer only for a cover that tilts, and moving backgrounds as Web
   Animations ([motion-css.test.ts](../src/lib/motion-css.test.ts)).
+- **A link in a list doesn't fetch its page ahead.** Next fetches the page
+  behind every link that comes into view, and each page here is made fresh:
+  opening a friend's library asked the server 59 times over, now 22. Give
+  a link that repeats down a page `prefetch={false}`; the top bar's few
+  links keep theirs.
 - **Pictures come at the size they are shown.** Covers come in smaller
   copies, chosen by the browser from the size of their box
   ([cover-src.ts](../src/lib/cover-src.ts)).

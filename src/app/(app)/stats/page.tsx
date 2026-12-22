@@ -652,6 +652,7 @@ export default async function StatsPage({
                   <Link
                     key={year}
                     href={`/stats/year/${year}`}
+                    prefetch={false}
                     className="-mx-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-accent/50"
                     title={`${year} in review`}
                   >
@@ -802,6 +803,7 @@ export default async function StatsPage({
                     <li key={r.name}>
                       <Link
                         href={recommendedHref(r.name)}
+                        prefetch={false}
                         className="-mx-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1 py-1 text-sm hover:bg-muted/60"
                       >
                         <span className="truncate font-medium">{r.name}</span>

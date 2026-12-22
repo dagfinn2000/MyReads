@@ -25,7 +25,7 @@ export function OnThisDayCard({ lines, quote }: OnThisDay) {
             {lines.map((line) => (
               <li key={`${line.kind}-${line.bookId}-${line.years}`}>
                 {yearsAgoToday(line.years)} you {line.kind}{" "}
-                <Link href={`/books/${line.bookId}`} className={bookLink}>
+                <Link href={`/books/${line.bookId}`} prefetch={false} className={bookLink}>
                   {fineText(line.title)}
                 </Link>
                 .
@@ -40,7 +40,7 @@ export function OnThisDayCard({ lines, quote }: OnThisDay) {
             </blockquote>
             <figcaption className="pl-3.5 text-xs text-muted-foreground">
               Saved from{" "}
-              <Link href={`/books/${quote.bookId}`} className={bookLink}>
+              <Link href={`/books/${quote.bookId}`} prefetch={false} className={bookLink}>
                 {fineText(quote.title)}
               </Link>{" "}
               {yearsAgoToday(quote.years).toLowerCase()}
