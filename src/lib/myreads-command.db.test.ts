@@ -21,6 +21,8 @@ let userId: string;
 let username: string;
 
 beforeEach(async () => {
+  // The setup code is made from AUTH_SECRET; CI has no .env.
+  process.env.AUTH_SECRET = "a-test-secret-that-is-long-enough-for-this";
   username = `cmd-${Date.now()}-${Math.round(Math.random() * 1e6)}`;
   const user = await prisma.user.create({
     data: { username, passwordHash: bcrypt.hashSync("an old password nobody remembers", 4), tokenVersion: 3 },
@@ -131,6 +133,23 @@ describe("main", () => {
     const wrong = terminal();
     expect(await main(["make-coffee"], wrong.out)).toBe(2);
     expect(wrong.errors()).toContain('"make-coffee" isn\'t a MyReads command.');
+  });
+
+  it("shows the setup code only while a new server needs it", async () => {
+    const t = terminal();
+    expect(await main(["setup-code"], t.out)).toBe(0);
+    // The test database has accounts.
+    expect(t.text()).toBe("This server has accounts already, so sign-up doesn't ask for the setup code.");
+
+    const secret = process.env.AUTH_SECRET;
+    delete process.env.AUTH_SECRET;
+    try {
+      const none = terminal();
+      expect(await main(["setup-code"], none.out)).toBe(1);
+      expect(none.errors()).toMatch(/AUTH_SECRET isn't set/);
+    } finally {
+      process.env.AUTH_SECRET = secret;
+    }
   });
 
   it("says its version", async () => {

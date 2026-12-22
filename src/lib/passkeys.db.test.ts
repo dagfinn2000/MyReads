@@ -37,6 +37,8 @@ const passwordHash = bcrypt.hashSync(PASSWORD, 4);
 
 beforeEach(async () => {
   delete process.env.AUTH_URL;
+  // Challenges are signed with a key from AUTH_SECRET; CI has no .env.
+  process.env.AUTH_SECRET = "a-test-secret-that-is-long-enough-for-this";
   const stamp = `${Date.now()}-${Math.random()}`;
   const [a, b] = await Promise.all([
     prisma.user.create({ data: { username: `pk-${stamp}`, passwordHash } }),
@@ -121,12 +123,14 @@ describe("passkeys", () => {
 
     const asked = await passkeyRegistrationOptions(PASSWORD);
     const challenge = "options" in asked ? asked.options!.challenge : "";
-    // Another account can't use this account's challenge.
+    // Another account can't use this account's challenge, nor use it up.
     currentUserId = otherId;
     expect((await addPasskey(makePasskey({ challenge }).response)).error).toMatch(/too long/);
     currentUserId = userId;
+    expect((await addPasskey(makePasskey({ challenge }).response)).error).toBeUndefined();
+    // Once.
     expect((await addPasskey(makePasskey({ challenge }).response)).error).toMatch(/too long/);
-    expect(await prisma.passkey.count({ where: { userId } })).toBe(0);
+    expect(await prisma.passkey.count({ where: { userId } })).toBe(1);
   });
 
   it("signs in with it once per challenge, keeping the counter and when it was used", async () => {

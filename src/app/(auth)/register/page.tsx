@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/current-user";
 import { usableInvite } from "@/lib/friends";
-import { hasAccounts, registrationMode, registrationOpen } from "@/lib/registration";
+import { announceSetupCode, hasAccounts, registrationMode, registrationOpen } from "@/lib/registration";
 import { searchParam } from "@/lib/utils";
 import { ssoConfig } from "@/lib/sso-rules";
 import { RegisterForm } from "@/components/register-form";
@@ -33,8 +33,12 @@ export default async function RegisterPage({
   // REGISTRATION says; an invite's account is made by the form, which
   // makes the two friends.
   const sso = ssoConfig();
+  // The first account asks for the setup code, which the log shows again.
+  const askCode = first && !invite && registrationMode() === "first";
+  if (askCode) await announceSetupCode();
   return (
     <RegisterForm
+      askSetupCode={askCode}
       sso={sso?.newAccounts && !invite ? { name: sso.name } : null}
       invite={invite ? { token: invite.id, inviter: invite.inviter } : null}
       inviteGone={!!token && !invite}

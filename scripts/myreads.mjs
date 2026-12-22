@@ -4,6 +4,7 @@
  *
  *   docker compose exec app myreads users
  *   docker compose exec app myreads reset-password <username>
+ *   docker compose exec app myreads setup-code
  *   docker compose exec app myreads version
  *
  * From source, `npm run myreads -- <command>` does the same.
@@ -15,7 +16,7 @@
  * Account page does) and writes a line to the security log
  * (lib/security-log.ts).
  */
-import { randomInt } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -37,6 +38,17 @@ export function temporaryPassword(pick = randomInt) {
     groups.push(group);
   }
   return groups.join("-");
+}
+
+/**
+ * The setup code a new server's first sign-up asks for: setupCode in
+ * src/lib/registration.ts, made the same way from AUTH_SECRET. Null
+ * without one.
+ */
+export function setupCode(secret = process.env.AUTH_SECRET) {
+  if (!secret) return null;
+  const hex = createHmac("sha256", secret).update("myreads-first-account").digest("hex").slice(0, 16);
+  return hex.match(/.{4}/g).join("-");
 }
 
 /** How an account can sign in, in words: "password, 2 passkeys". An
@@ -154,6 +166,8 @@ const HELP = `The MyReads server's own command.
   myreads users                      List every account on this server.
   myreads reset-password <username>  Give an account a new password, for
                                      someone who has forgotten theirs.
+  myreads setup-code                 Show the code a new server's first
+                                     sign-up asks for.
   myreads version                    Say which version this is.
 
 With Docker, put "docker compose exec app" in front, in the folder with
@@ -204,7 +218,7 @@ export async function main(args, out = console) {
     case "users": {
       const users = await withDatabase(listUsers);
       if (users.length === 0) {
-        out.log("No accounts yet. The first person to open MyReads makes one.");
+        out.log('No accounts yet. The first one needs the setup code: "myreads setup-code" shows it.');
         return 0;
       }
       const lines = table(users, [
@@ -215,6 +229,21 @@ export async function main(args, out = console) {
       ]);
       out.log(lines.join("\n"));
       out.log(`\n${users.length} ${users.length === 1 ? "account" : "accounts"}.`);
+      return 0;
+    }
+
+    case "setup-code": {
+      const code = setupCode();
+      if (!code) {
+        out.error("AUTH_SECRET isn't set here, so there's no setup code to show.");
+        return 1;
+      }
+      const any = await withDatabase((db) => db.user.findFirst({ select: { id: true } }));
+      out.log(
+        any
+          ? "This server has accounts already, so sign-up doesn't ask for the setup code."
+          : `The setup code for the first account is ${code}. Enter it on the sign-up page.`,
+      );
       return 0;
     }
 

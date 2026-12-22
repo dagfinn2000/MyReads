@@ -115,13 +115,16 @@ jobs:
         run: curl --fail --silent --show-error --output /dev/null http://localhost:3000/login
 
       # The sign-in page needs no database; making an account does, through
-      # the same Prisma client every page uses.
+      # the same Prisma client every page uses. A new server's first account
+      # needs the setup code the app prints in its log when it starts.
       - name: The app reaches its database
-        run: >-
-          curl --fail --silent --show-error --output /dev/null
-          -H 'Content-Type: application/json'
-          -d '{"username":"ci-check","password":"quiet shelves of autumn books"}'
-          http://localhost:3000/api/register
+        run: |
+          code=$(docker compose logs app | grep -o 'setup code: [0-9a-f-]*' | tail -n 1 | cut -d ' ' -f 3)
+          test -n "$code"
+          curl --fail --silent --show-error --output /dev/null \
+            -H 'Content-Type: application/json' \
+            -d "{\"username\":\"ci-check\",\"password\":\"quiet shelves of autumn books\",\"setupCode\":\"$code\"}" \
+            http://localhost:3000/api/register
 
       # The entrypoint runs this on every start but never stops for it, so
       # a script that can't load or reach the database only shows up here.

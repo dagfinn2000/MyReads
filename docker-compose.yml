@@ -30,8 +30,11 @@ services:
     image: ghcr.io/dagfinn2000/myreads:${MYREADS_VERSION:-3}
     build: .
     restart: unless-stopped
+    # On this machine only, unless APP_PORT says otherwise: with nothing in
+    # front, whoever connects could claim any address and get a fresh set
+    # of tries at passwords and sign-ups with each (see .env.example).
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_PORT:-127.0.0.1:3000}:3000"
     environment:
       # Assembled here from the POSTGRES_* values so there is exactly one
       # place to configure credentials. (The DATABASE_URL in .env is only
