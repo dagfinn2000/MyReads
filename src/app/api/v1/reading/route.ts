@@ -1,4 +1,4 @@
-import { recentlyReadIds } from "@/lib/page-limits";
+import { recentlyReadIds } from "@/lib/recently-read";
 import { prisma } from "@/lib/prisma";
 import { calendarDay } from "@/lib/dates";
 import { readerPrefs } from "@/lib/reading-log-write";

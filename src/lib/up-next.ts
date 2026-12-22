@@ -1,5 +1,6 @@
 import { ReadingStatus } from "@/lib/enums";
 import { isDoneInSeries, nextInSeries, seriesKey, type SeriesMember } from "@/lib/series";
+import { UP_NEXT_MAX } from "@/lib/page-limits";
 
 /** How many books Up next shows (the reader's own list can run longer). */
 export const UP_NEXT_SHOWN = 10;
@@ -54,7 +55,8 @@ export function upNext<T extends UpNextBook>(
  * Up next with the reader's own list: their picks first, in the order they
  * put them in (whatever the series say: a pick is a decision), then
  * suggestions from upNext() to fill the strip up to `limit`. Every pick is
- * shown even past the limit.
+ * shown even past the limit, up to UP_NEXT_MAX (lib/page-limits.ts): a list
+ * restored or made before there was one can be longer.
  */
 export function upNextWithPicks<T extends UpNextBook & { upNextRank: number | null; title: string }>(
   wantToRead: T[],
@@ -63,7 +65,8 @@ export function upNextWithPicks<T extends UpNextBook & { upNextRank: number | nu
 ): { picks: T[]; suggested: T[] } {
   const picks = wantToRead
     .filter((b) => b.upNextRank !== null)
-    .sort((a, b) => a.upNextRank! - b.upNextRank! || a.title.localeCompare(b.title));
+    .sort((a, b) => a.upNextRank! - b.upNextRank! || a.title.localeCompare(b.title))
+    .slice(0, UP_NEXT_MAX);
   const rest = wantToRead.filter((b) => b.upNextRank === null);
   return { picks, suggested: upNext(rest, seriesBooks, Math.max(limit - picks.length, 0)) };
 }

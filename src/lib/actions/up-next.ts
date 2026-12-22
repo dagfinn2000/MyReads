@@ -6,6 +6,7 @@ import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { readFirst } from "@/lib/plan-ahead";
+import { UP_NEXT_MAX } from "@/lib/page-limits";
 
 /**
  * The reader's own Up next list (Book.upNextRank): added to from a Want to
@@ -36,6 +37,8 @@ export async function addToUpNext(bookId: unknown): Promise<{ error?: string }> 
     return { error: "Only Want to Read books go on Up next" };
   }
   if (book.upNextRank === null) {
+    const onList = await prisma.book.count({ where: { userId, upNextRank: { not: null } } });
+    if (onList >= UP_NEXT_MAX) return { error: `Up next holds ${UP_NEXT_MAX} books. Take one off first.` };
     const last = await prisma.book.aggregate({ where: { userId }, _max: { upNextRank: true } });
     await prisma.book.update({
       where: { id: id.data },
@@ -64,7 +67,7 @@ export async function setUpNextOrder(bookIds: unknown): Promise<void> {
   const userId = await requireUserId();
   const parsed = orderSchema.safeParse(bookIds);
   if (!parsed.success) return;
-  const ids = [...new Set(parsed.data)];
+  const ids = [...new Set(parsed.data)].slice(0, UP_NEXT_MAX);
   await prisma.$transaction([
     prisma.book.updateMany({
       where: { userId, upNextRank: { not: null }, id: { notIn: ids } },

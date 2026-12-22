@@ -1,6 +1,3 @@
-import { ReadingStatus } from "@/lib/enums";
-import { prisma } from "@/lib/prisma";
-
 /**
  * How much of a list one page draws. A page is drawn in one go on the
  * server's only thread, so a page that drew every row let one big library
@@ -24,13 +21,17 @@ export const READING_LOG_SHOWN = 500;
 
 /** One book's journal on its page: the newest of each. */
 export const BOOK_PAGE_SHOWN = {
-  progress: 1000,
-  reads: 200,
-  quotes: 500,
-  notes: 500,
-  loans: 100,
-  asks: 100,
+  progress: 300,
+  reads: 100,
+  quotes: 200,
+  notes: 200,
+  loans: 50,
+  asks: 50,
 } as const;
+
+/** Books on the reader's own Up next list. Every one is drawn on Now
+ *  reading and planned on Plan ahead, so the list stops here. */
+export const UP_NEXT_MAX = 100;
 
 /** Series on one page of /series (Authors has AUTHORS_PAGE_SIZE). */
 export const SERIES_PAGE_SIZE = 60;
@@ -58,28 +59,4 @@ export function onePage<T>(
   const pages = Math.max(1, Math.ceil(list.length / size));
   const page = pageNumber(raw, pages);
   return { items: list.slice((page - 1) * size, page * size), page, pages };
-}
-
-/**
- * The ids of up to `limit` books being read, the one read most recently
- * first: its newest log entry, or when it was started, as Now reading
- * orders them. Asked of the database so a library with thousands of books
- * being read costs no more than one with a few. `total` is how many there
- * are in all.
- */
-export async function recentlyReadIds(userId: string, limit: number): Promise<{ ids: string[]; total: number }> {
-  const [rows, total] = await Promise.all([
-    prisma.$queryRaw<{ id: string }[]>`
-      SELECT b."id"
-      FROM "Book" b
-      LEFT JOIN LATERAL (
-        SELECT MAX(pe."date") AS last FROM "ProgressEntry" pe WHERE pe."bookId" = b."id"
-      ) p ON true
-      WHERE b."userId" = ${userId} AND b."status" = ${ReadingStatus.READING}::"ReadingStatus"
-      ORDER BY COALESCE(p.last, b."dateStarted") DESC NULLS LAST, b."title" ASC, b."id" ASC
-      LIMIT ${limit}
-    `,
-    prisma.book.count({ where: { userId, status: ReadingStatus.READING } }),
-  ]);
-  return { ids: rows.map((r) => r.id), total };
 }

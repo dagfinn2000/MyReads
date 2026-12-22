@@ -44,7 +44,8 @@ import { OnThisDayCard } from "@/components/on-this-day-card";
 import { OverdueNotice } from "@/components/overdue-notice";
 import { UpNextEditor } from "@/components/up-next-editor";
 import { UpNextPile } from "@/components/up-next-pile";
-import { READING_LOG_SHOWN, READING_SHOWN, recentlyReadIds, UP_NEXT_EDITOR_SHOWN } from "@/lib/page-limits";
+import { READING_LOG_SHOWN, READING_SHOWN, UP_NEXT_EDITOR_SHOWN } from "@/lib/page-limits";
+import { recentlyReadIds } from "@/lib/recently-read";
 import { Button } from "@/components/ui/button";
 import { ArrangeButton, ArrangeCards } from "@/components/arrange-cards";
 import {

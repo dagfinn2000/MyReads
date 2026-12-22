@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { ReadingStatus } from "@/lib/enums";
-import { recentlyReadIds } from "@/lib/page-limits";
+import { recentlyReadIds } from "@/lib/recently-read";
 import { friendsReadingNow } from "@/lib/friends";
 
 /**
