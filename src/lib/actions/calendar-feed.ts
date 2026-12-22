@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { calendarPath, makeCalendarKey } from "@/lib/calendar-feed";
+import { confirmOwnerById } from "@/lib/password-check";
 import { securityLog } from "@/lib/security-log";
 
 /**
@@ -14,9 +15,13 @@ import { securityLog } from "@/lib/security-log";
  */
 
 /** A new link, replacing any the reader had. Its address is only ever
- *  given here: the page shows it once. */
-export async function makeCalendarLink(): Promise<{ path: string }> {
+ *  given here: the page shows it once. With the password, as an API key
+ *  asks for: the link lists books and days to whoever has it, with no
+ *  sign-in, so a borrowed session mustn't be able to make one. */
+export async function makeCalendarLink(password: unknown): Promise<{ path?: string; error?: string }> {
   const userId = await requireUserId();
+  const verified = await confirmOwnerById(userId, password);
+  if ("error" in verified) return verified;
   const { key, start, hash } = await makeCalendarKey();
   await prisma.calendarFeed.upsert({
     where: { userId },

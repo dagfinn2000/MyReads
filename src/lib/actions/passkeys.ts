@@ -8,7 +8,7 @@ import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { actionIp } from "@/lib/action-ip";
-import { confirmOwner } from "@/lib/password-check";
+import { confirmOwner, confirmOwnerById } from "@/lib/password-check";
 import { limitAddress } from "@/lib/ip-address";
 import { clientIp, loginLimiter, passkeyAskLimiter } from "@/lib/rate-limit";
 import { MAX_PASSKEYS, expectedSite, issueChallenge, passkeyName, takeChallenge } from "@/lib/passkeys";
@@ -129,14 +129,18 @@ export async function renamePasskey(id: unknown, name: unknown): Promise<{ error
   return count ? {} : { error: "That passkey is gone." };
 }
 
-/** Removes one of the account's passkeys: it no longer signs in here. */
-export async function removePasskey(id: unknown): Promise<void> {
+/** Removes one of the account's passkeys: it no longer signs in here.
+ *  With the password, as adding one asks for. */
+export async function removePasskey(id: unknown, password: unknown): Promise<{ error?: string }> {
   const userId = await requireUserId();
   const pid = idSchema.safeParse(id);
-  if (!pid.success) return;
+  if (!pid.success) return {};
+  const verified = await confirmOwnerById(userId, password);
+  if ("error" in verified) return verified;
   const { count } = await prisma.passkey.deleteMany({ where: { id: pid.data, userId } });
   if (count) securityLog("passkey-removed", { userId, ip: await actionIp() });
   revalidatePath("/account");
+  return {};
 }
 
 /** What a browser needs to sign in with a passkey (no account yet). */

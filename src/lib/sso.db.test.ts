@@ -165,12 +165,15 @@ describe("linking on the Account page", () => {
 
   it("unlinks an account with a password, but not one that would be locked out", async () => {
     await resolveSsoSignIn({ config, subject: `sub-a${stamp}`, profile: profile("a"), linkUserId: userId });
-    expect(await unlinkSso()).toEqual({});
+    // With the password, as linking asks for.
+    expect(await unlinkSso("")).toEqual({ error: "Enter your password first." });
+    expect(await prisma.ssoIdentity.count({ where: { userId } })).toBe(1);
+    expect(await unlinkSso(PASSWORD)).toEqual({});
     expect(await prisma.ssoIdentity.count({ where: { userId } })).toBe(0);
 
     await resolveSsoSignIn({ config, subject: `sub-a${stamp}`, profile: profile("a"), linkUserId: userId });
     await prisma.user.update({ where: { id: userId }, data: { passwordHash: "" } });
-    expect((await unlinkSso()).error).toMatch(/no password yet/);
+    expect((await unlinkSso(PASSWORD)).error).toMatch(/no password yet/);
     expect(await prisma.ssoIdentity.count({ where: { userId } })).toBe(1);
   });
 });

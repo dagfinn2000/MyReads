@@ -791,7 +791,10 @@ shared with anyone who isn't your friend.
 - **Your own CSS.** Look > Your own CSS adds your own styles to every
   page except the Account page. Each page says which part of the app it
   is (`data-section` on the `html` element), so a rule can aim at one
-  part. Add `?css=off` to any address to see a page without it.
+  part. Add `?css=off` to any address to see a page without it. Pictures
+  and fonts in it must be on this server (an address that starts with
+  `/`) or `data:`: anything from another server is taken out, since a rule
+  can send what is on the page along with the request for a picture.
 
 ![Library in a dark theme](library-dark.png)
 

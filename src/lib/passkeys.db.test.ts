@@ -159,14 +159,19 @@ describe("passkeys", () => {
     const id = made.response.id;
     currentUserId = otherId;
     expect(await renamePasskey(id, "Mine now")).toEqual({ error: "That passkey is gone." });
-    await removePasskey(id);
+    await removePasskey(id, PASSWORD);
     expect(await prisma.passkey.count({ where: { id } })).toBe(1);
 
     currentUserId = userId;
     expect(await renamePasskey(id, "   ")).toEqual({ error: "Give it a name" });
     expect(await renamePasskey(id, "Phone")).toEqual({});
     expect((await prisma.passkey.findUniqueOrThrow({ where: { id } })).name).toBe("Phone");
-    await removePasskey(id);
+    // Removing one asks for the password, as adding one does: a session
+    // alone can't cut the owner off.
+    expect(await removePasskey(id, "")).toEqual({ error: "Enter your password first." });
+    expect(await removePasskey(id, "not my password at all")).toEqual({ error: "Current password is incorrect" });
+    expect(await prisma.passkey.count({ where: { id } })).toBe(1);
+    expect(await removePasskey(id, PASSWORD)).toEqual({});
     expect(await passkeySignIn(answer(made, userId), siteHeaders)).toBeNull();
   });
 

@@ -215,8 +215,10 @@ export function LoginForm({ sso = null }: { sso?: { name: string } | null }) {
             className="auth-row mb-4 rounded-md border bg-muted/50 p-3 text-sm text-muted-foreground"
             style={{ "--i": 1 } as React.CSSProperties}
           >
-            Password changed. Sign in again — this also signed you out
-            anywhere else you were logged in.
+            Password changed. Sign in again: this also signed you out everywhere
+            else, and turned off reminders on every device, your calendar link,
+            API keys, open invites and the monthly email. Turn back on what you
+            need, and look over who can see your library on the Friends page.
           </p>
         )}
         <form onSubmit={handleSubmit} className="grid gap-4" aria-busy={busy}>

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/actions/helpers";
 import { actionIp } from "@/lib/action-ip";
-import { confirmOwner } from "@/lib/password-check";
+import { confirmOwner, PASSWORD_FIRST } from "@/lib/password-check";
 import { securityLog } from "@/lib/security-log";
 import { issuerKey } from "@/lib/sso";
 import { hasPassword, LINK_COOKIE, linkProof, ssoConfig } from "@/lib/sso-rules";
@@ -52,18 +52,21 @@ export async function startSsoLink(password: unknown): Promise<{ error: string }
   return { ok: true };
 }
 
-/** Unlinks the provider. An account with no password of its own would
- *  then have no way in, so it has to set one first. */
-export async function unlinkSso(): Promise<{ error?: string }> {
+/** Unlinks the provider, with the password, as linking asks for. An
+ *  account with no password of its own would then have no way in, so it
+ *  has to set one first. */
+export async function unlinkSso(password: unknown): Promise<{ error?: string }> {
   const config = ssoConfig();
   const userId = await requireUserId();
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { username: true, passwordHash: true },
+    select: { id: true, username: true, passwordHash: true },
   });
   if (!hasPassword(user)) {
     return { error: "This account has no password yet. Set one first, or you couldn't sign in." };
   }
+  const verified = await confirmOwner(user, password, PASSWORD_FIRST);
+  if ("error" in verified) return verified;
   const removed = await prisma.ssoIdentity.deleteMany({
     where: { userId, ...(config ? { issuer: issuerKey(config.issuer) } : {}) },
   });

@@ -10,6 +10,8 @@ import { DAY_MS } from "@/lib/dates";
 import { idSchema } from "@/lib/reading-log-input";
 import { DEFAULT_SHARING, SHARING_KEYS, type SharingKey } from "@/lib/sharing";
 import { requireUserId } from "@/lib/actions/helpers";
+import { actionIp } from "@/lib/action-ip";
+import { securityLog } from "@/lib/security-log";
 import type { ActionState } from "@/lib/actions/helpers";
 
 /**
@@ -93,7 +95,7 @@ export async function acceptFriendRequest(requestId: string): Promise<void> {
   const userId = await requireUserId();
   const id = idSchema.safeParse(requestId);
   if (!id.success) return;
-  await prisma.friendship.updateMany({
+  const { count } = await prisma.friendship.updateMany({
     where: {
       id: id.data,
       acceptedAt: null,
@@ -103,6 +105,7 @@ export async function acceptFriendRequest(requestId: string): Promise<void> {
     },
     data: { acceptedAt: new Date() },
   });
+  if (count) securityLog("friend-added", { userId, ip: await actionIp(), method: "request" });
   refresh();
 }
 
@@ -177,6 +180,7 @@ export async function createInvite(): Promise<{ token?: string; error?: string }
   await prisma.invite.create({
     data: { id: token, userId, expiresAt: new Date(now.getTime() + INVITE_DAYS * DAY_MS) },
   });
+  securityLog("invite-created", { userId, ip: await actionIp() });
   revalidatePath("/friends");
   return { token };
 }
@@ -215,6 +219,7 @@ export async function acceptInvite(token: string): Promise<{ error?: string }> {
     return true;
   });
   if (!used) return { error: "That invite link has been used, cancelled or has expired." };
+  securityLog("friend-added", { userId, ip: await actionIp(), method: "invite link" });
   refresh();
   return {};
 }
@@ -242,5 +247,6 @@ export async function setSharing(key: SharingKey, on: boolean): Promise<void> {
       || CASE WHEN jsonb_typeof("sharing") = 'object' THEN "sharing" ELSE '{}'::jsonb END
       || ${JSON.stringify({ [key]: on })}::jsonb
     WHERE "id" = ${userId}`;
+  securityLog("sharing-changed", { userId, ip: await actionIp(), method: `${key} ${on ? "on" : "off"}` });
   revalidatePath("/friends");
 }

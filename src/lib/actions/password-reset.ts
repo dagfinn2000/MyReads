@@ -8,7 +8,7 @@ import { actionIp } from "@/lib/action-ip";
 import { isEmailAddress } from "@/lib/email-address";
 import { MailError, mailConfig, mailErrorText, sendMail } from "@/lib/mail";
 import { expectedSite } from "@/lib/passkeys";
-import { BUSY, confirmOwner } from "@/lib/password-check";
+import { BUSY, confirmOwner, confirmOwnerById } from "@/lib/password-check";
 import { hashPassword, PasswordWorkBusy } from "@/lib/password-work";
 import { passwordProblem } from "@/lib/password-rules";
 import {
@@ -24,6 +24,7 @@ import {
 } from "@/lib/password-reset";
 import { limitAddress } from "@/lib/ip-address";
 import { loginLimiter, resetAskLimiter, resetMailLimiter } from "@/lib/rate-limit";
+import { secureAccount, securedText } from "@/lib/secure-account";
 import { securityLog } from "@/lib/security-log";
 import { passwordSchema } from "@/lib/validation";
 
@@ -97,10 +98,15 @@ export async function askPasswordReset(identifier: unknown): Promise<{ error?: s
 
 /**
  * Sets the new password chosen from an emailed link. Every session of the
- * account ends, as with any password change, and the link stops working
- * (it was signed over the old password).
+ * account ends, as with any password change, with what a session alone
+ * could set up (lib/secure-account.ts), and the link stops working (it was
+ * signed over the old password).
  */
-export async function resetPasswordWithLink(token: unknown, password: unknown): Promise<{ error?: string }> {
+export async function resetPasswordWithLink(
+  token: unknown,
+  password: unknown,
+  removePasskeys: unknown = false,
+): Promise<{ error?: string }> {
   const id = resetTokenUser(token);
   const user = id
     ? await prisma.user.findUnique({
@@ -123,14 +129,21 @@ export async function resetPasswordWithLink(token: unknown, password: unknown): 
   }
   // Only if nothing changed since the check: two tabs with the same link
   // can't both set one.
-  const { count } = await prisma.user.updateMany({
-    where: { id: user.id, passwordHash: user.passwordHash, tokenVersion: user.tokenVersion },
-    data: { passwordHash, tokenVersion: { increment: 1 } },
+  // What a session alone could have set up goes with the old password
+  // (lib/secure-account.ts).
+  const secured = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.user.updateMany({
+      where: { id: user.id, passwordHash: user.passwordHash, tokenVersion: user.tokenVersion },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
+    });
+    return count === 0 ? null : secureAccount(tx, user.id, { passkeys: removePasskeys === true });
   });
-  if (count === 0) return { error: LINK_GONE };
+  if (!secured) return { error: LINK_GONE };
   // Proved it's theirs: earlier wrong guesses don't keep the name locked.
   loginLimiter.clear(`login:u:${user.username}`);
-  securityLog("password-reset", { userId: user.id, username: user.username, ip: await actionIp(), method: "email link" });
+  const ip = await actionIp();
+  securityLog("password-reset", { userId: user.id, username: user.username, ip, method: "email link" });
+  securityLog("account-secured", { userId: user.id, username: user.username, ip, removed: securedText(secured) });
   return {};
 }
 
@@ -188,9 +201,12 @@ export async function confirmRecoveryEmail(token: unknown): Promise<{ error?: st
   return {};
 }
 
-/** Stops password resets by email for this account. */
-export async function removeRecoveryEmail(): Promise<void> {
+/** Stops password resets by email for this account. With the password,
+ *  as giving the address asks for. */
+export async function removeRecoveryEmail(password: unknown): Promise<{ error?: string }> {
   const userId = await requireUserId();
+  const verified = await confirmOwnerById(userId, password);
+  if ("error" in verified) return verified;
   const { count } = await prisma.user.updateMany({
     where: { id: userId, recoveryEmail: { not: null } },
     // Links sent to it, to confirm it again or to reset the password, stop
@@ -199,4 +215,5 @@ export async function removeRecoveryEmail(): Promise<void> {
   });
   if (count) securityLog("recovery-email-removed", { userId, ip: await actionIp() });
   revalidatePath("/account");
+  return {};
 }

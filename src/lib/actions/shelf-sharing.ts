@@ -12,6 +12,8 @@ import { CATALOGUE_SELECT } from "@/lib/book-copy";
 import { requireUserId } from "@/lib/actions/helpers";
 import { tidyRecommender } from "@/lib/recommended";
 import { knownRecommenders } from "@/lib/recommended-query";
+import { actionIp } from "@/lib/action-ip";
+import { securityLog } from "@/lib/security-log";
 
 /**
  * Sharing shelves with friends, and taking a friend's book into one's own
@@ -52,6 +54,7 @@ export async function setShelfSharing(
     prisma.shelfShare.deleteMany({ where: key }),
     prisma.shelfShare.createMany({ data: picked.map((friendId) => ({ ...key, friendId })) }),
   ]);
+  securityLog("sharing-changed", { userId, ip: await actionIp(), method: `shelf ${settled.toLowerCase()}` });
 
   revalidatePath("/friends");
   revalidatePath("/books");

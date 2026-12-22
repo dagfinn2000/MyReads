@@ -14,7 +14,8 @@ import { createPasskey, passkeyErrorText, usePasskeySupport } from "@/lib/passke
 import { formatDate } from "@/lib/display";
 import type { Preferences } from "@/lib/preferences";
 import { currentEndpoint } from "@/lib/push-subscription";
-import { reportSaveFailure, saveError, saved } from "@/lib/save-failure";
+import { reportSaveFailure, saved } from "@/lib/save-failure";
+import { OwnerConfirm } from "@/components/owner-confirm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -105,11 +106,11 @@ export function PasskeySettings({
     router.refresh();
   }
 
-  async function remove(p: PasskeyRow) {
+  async function remove(p: PasskeyRow, password: string) {
     setBusy(true);
-    const failed = await saveError(removePasskey(p.id));
+    const res = await saved(removePasskey(p.id, password));
     setBusy(false);
-    if (failed) return setNote({ text: failed, error: true });
+    if (res.error) return setNote({ text: res.error, error: true });
     setRemoving(null);
     setNote({ text: `Removed “${p.name}”. You can delete it from that device or password manager too.` });
     router.refresh();
@@ -171,15 +172,18 @@ export function PasskeySettings({
               )}
               {editing !== p.id &&
                 (removing === p.id ? (
-                  <span className="flex flex-wrap items-center gap-1">
-                    <span className="text-sm text-muted-foreground">Remove it?</span>
-                    <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => remove(p)}>
-                      Remove
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setRemoving(null)}>
-                      Cancel
-                    </Button>
-                  </span>
+                  <OwnerConfirm
+                    question={`Remove “${p.name}”? It won’t sign in here any more.`}
+                    action="Remove"
+                    busy={busy}
+                    noPassword={noPassword}
+                    what="remove a passkey"
+                    onConfirm={(password) => void remove(p, password)}
+                    onCancel={() => {
+                      setRemoving(null);
+                      setNote(null);
+                    }}
+                  />
                 ) : (
                   <span className="flex gap-1">
                     <Button

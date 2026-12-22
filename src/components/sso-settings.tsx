@@ -9,6 +9,7 @@ import type { Preferences } from "@/lib/preferences";
 import { startSsoLink, unlinkSso } from "@/lib/actions/sso";
 import { saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
+import { OwnerConfirm } from "@/components/owner-confirm";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -38,6 +39,7 @@ export function SsoSettings({
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(notice);
+  const [unlinking, setUnlinking] = useState(false);
 
   async function link() {
     setBusy(true);
@@ -54,13 +56,14 @@ export function SsoSettings({
     await signIn("oidc", { redirectTo: "/account?linked=1#single-sign-on" });
   }
 
-  async function unlink() {
+  async function unlink(password: string) {
     setBusy(true);
     setNote(null);
-    const res = await saved(unlinkSso());
+    const res = await saved(unlinkSso(password));
     setBusy(false);
     if (res.error) setNote({ text: res.error, error: true });
     else {
+      setUnlinking(false);
       setNote({ text: `Unlinked. You can remove MyReads from your ${name} account too.`, error: false });
       router.refresh();
     }
@@ -75,9 +78,30 @@ export function SsoSettings({
             {identity.label ? ` as ${identity.label}` : ""}. Linked {formatDate(new Date(identity.createdAt), prefs)}
             {identity.lastUsedAt ? `, last used ${formatDate(new Date(identity.lastUsedAt), prefs)}` : ""}.
           </p>
-          {hasPassword ? (
+          {hasPassword && unlinking ? (
+            <OwnerConfirm
+              question={`Unlink ${name}? You’ll sign in with your password or a passkey.`}
+              action="Unlink"
+              busy={busy}
+              noPassword={null}
+              what={`unlink ${name}`}
+              onConfirm={(password) => void unlink(password)}
+              onCancel={() => {
+                setUnlinking(false);
+                setNote(null);
+              }}
+            />
+          ) : hasPassword ? (
             <div>
-              <Button type="button" variant="outline" disabled={busy} onClick={unlink}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setUnlinking(true);
+                  setNote(null);
+                }}
+              >
                 <Unlink data-slot="icon" />
                 Unlink {name}
               </Button>
