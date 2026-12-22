@@ -274,6 +274,10 @@ account's latest backup there.
 Goodreads library export, the same file as **Download CSV** on the
 Account page's Backup card. It doesn't count as a backup.
 
+Both files are made as they are read, and an account gets one of each at
+a time: asking again while the last is still being read answers `429`
+with `Retry-After`.
+
 **`GET /api/backups/<name>`** downloads one of the server's nightly
 copies of this account, where `<name>` is `myreads-backup-YYYY-MM-DD.zip`.
 The Account page's Backup card lists the ones there are. `404` when there
@@ -306,7 +310,8 @@ on where it stopped.
 **`GET /api/notes/markdown`** downloads a zip with a Markdown file for
 every book that has notes or quotes, as `myreads-notes-YYYY-MM-DD.zip`.
 **`GET /api/notes/markdown?book=<id>`** downloads one book's as a single
-`.md` file; `404` if the book isn't this account's.
+`.md` file; `404` if the book isn't this account's. One zip at a time,
+as the backup: `429` while the last is still being read.
 
 ## Covers
 

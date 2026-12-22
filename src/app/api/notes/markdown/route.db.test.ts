@@ -133,4 +133,20 @@ describe("GET /api/notes/markdown", () => {
     expect(bodies.join()).not.toContain("someone else's");
     for (const f of files) expect(f.name).toMatch(/^MyReads notes\/[^/]+\.md$/);
   });
+
+  it("writes every book's own notes when they take several pages to read", async () => {
+    for (let i = 0; i < 230; i++) {
+      await book(`Book ${String(i).padStart(3, "0")}`, userId, [`note of book ${i}`], i % 3 === 0 ? [`quote of book ${i}`] : []);
+    }
+    const zip = await JSZip.loadAsync(await (await get()).arrayBuffer());
+    const files = Object.values(zip.files).filter((f) => !f.dir);
+    expect(files).toHaveLength(230);
+    for (const f of files) {
+      const i = Number(f.name.match(/Book (\d{3})/)![1]);
+      const text = await f.async("string");
+      expect(text).toContain(`note of book ${i}`);
+      expect(text.includes(`quote of book ${i}`)).toBe(i % 3 === 0);
+      expect(text).not.toMatch(new RegExp(`note of book (?!${i}\\b)\\d+`));
+    }
+  });
 });

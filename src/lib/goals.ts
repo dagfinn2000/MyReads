@@ -27,17 +27,19 @@ export function markRereads<T extends { bookId: string; dateFinished: Date }>(
   finishes: T[],
   undatedReadBookIds: ReadonlySet<string>,
 ): (T & { isReread: boolean })[] {
-  const byBook = new Map<string, Date[]>();
+  // Each book's first dated finish: a finish after it is a re-read. (Each
+  // finish once compared with every other of its book cost a book with
+  // 3,000 passes 9 million comparisons on every Stats load.)
+  const first = new Map<string, number>();
   for (const f of finishes) {
-    const list = byBook.get(f.bookId) ?? [];
-    list.push(f.dateFinished);
-    byBook.set(f.bookId, list);
+    const t = f.dateFinished.getTime();
+    const was = first.get(f.bookId);
+    if (!Number.isNaN(t) && (was === undefined || t < was)) first.set(f.bookId, t);
   }
   return finishes.map((f) => ({
     ...f,
     isReread:
-      undatedReadBookIds.has(f.bookId) ||
-      (byBook.get(f.bookId) ?? []).some((d) => d < f.dateFinished),
+      undatedReadBookIds.has(f.bookId) || (first.get(f.bookId) ?? Infinity) < f.dateFinished.getTime(),
   }));
 }
 

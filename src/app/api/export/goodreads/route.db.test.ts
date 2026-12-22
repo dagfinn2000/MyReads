@@ -143,4 +143,44 @@ describe("GET /api/export/goodreads", () => {
     expect(text.trim().split("\n")).toHaveLength(1);
     expect(text.startsWith("Book Id,Title,Author,")).toBe(true);
   });
+
+  it("writes every book, a page at a time, oldest added first", async () => {
+    const start = Date.UTC(2020, 0, 1);
+    await prisma.book.createMany({
+      data: Array.from({ length: 450 }, (_, i) => ({
+        userId,
+        title: `Book ${String(i).padStart(3, "0")}`,
+        authors: ["Someone"],
+        status: ReadingStatus.READ,
+        createdAt: new Date(start + Math.floor(i / 2) * 60_000),
+      })),
+    });
+    const text = await (await GET(new Request("http://localhost/api/export/goodreads"))).text();
+    const { books } = readExport(text);
+    expect(books).toHaveLength(450);
+    expect(books.map((b) => b.title)).toEqual(Array.from({ length: 450 }, (_, i) => `Book ${String(i).padStart(3, "0")}`));
+  });
+
+  it("makes one file at a time for a reader", async () => {
+    await prisma.book.create({ data: { userId, title: "One", authors: [] } });
+    const first = await GET(new Request("http://localhost/api/export/goodreads"));
+    expect(first.status).toBe(200);
+    // While the first is still being read, a second is refused.
+    const second = await GET(new Request("http://localhost/api/export/goodreads"));
+    expect(second.status).toBe(429);
+    // Another reader's isn't held up.
+    currentUserId = otherId;
+    const theirs = await GET(new Request("http://localhost/api/export/goodreads"));
+    expect(theirs.status).toBe(200);
+    await theirs.text();
+    currentUserId = userId;
+    expect(await first.text()).toContain("One");
+    const third = await GET(new Request("http://localhost/api/export/goodreads"));
+    expect(third.status).toBe(200);
+    await third.body?.cancel();
+    // A download given up part-way gives the turn back too.
+    const fourth = await GET(new Request("http://localhost/api/export/goodreads"));
+    expect(fourth.status).toBe(200);
+    await fourth.text();
+  });
 });

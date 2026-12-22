@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { noSessionResponse } from "@/lib/database-health";
 import { buildBackupZip, recordBackupDownload } from "@/lib/backup-zip";
+import { downloadBusyResponse, endsWith, startDownload } from "@/lib/one-download";
 import { loadedAsSubresource, refusedResponse } from "@/lib/request-site";
+import { pulledZip } from "@/lib/zip-download";
 
 /**
  * GET /api/export — downloads the signed-in user's entire library as a zip
@@ -26,80 +28,21 @@ export async function GET(req: Request) {
   }
   const userId = session.user.id;
 
-  const { stream: zipStream, fileName } = await buildBackupZip(userId);
+  // One backup at a time for a reader (lib/one-download.ts).
+  const done = startDownload(userId, "backup");
+  if (!done) return downloadBusyResponse();
 
-  // Pulled, not pushed: each chunk pauses the zip until the client reads
-  // again, so nothing is generated ahead of it. That keeps memory bounded
-  // on a slow connection, and it means the end of the zip is only reached
-  // once the client has actually read everything before it.
-  let cancelled = false;
-  let ended = false;
-  // The pull waiting on the next chunk, if any. The stream only pulls when
-  // a read is waiting and nothing is queued.
-  let waiting: (() => void) | null = null;
-  const wake = () => {
-    const resolve = waiting;
-    waiting = null;
-    resolve?.();
-  };
-
-  // The client has read the last chunk and asked for more: remember when,
-  // then end the stream. The client may have gone away while the date was
-  // being written, in which case the stream is already closed.
-  const finish = async (controller: ReadableStreamDefaultController<Uint8Array>) => {
-    await recordBackupDownload(userId);
-    if (cancelled) return;
-    try {
-      controller.close();
-    } catch {
-      // already closed
-    }
-  };
-
-  const body = new ReadableStream<Uint8Array>(
-    {
-      start(controller) {
-        zipStream
-          .on("data", (chunk: Uint8Array) => {
-            zipStream.pause();
-            if (cancelled) return;
-            controller.enqueue(chunk);
-            wake();
-          })
-          .on("error", (err: Error) => {
-            if (cancelled) return;
-            cancelled = true; // a broken zip is no backup
-            controller.error(err);
-            wake();
-          })
-          .on("end", () => {
-            ended = true;
-            if (cancelled || !waiting) return;
-            // A read is already waiting on an empty queue, so the client
-            // has had every chunk.
-            const resolve = waiting;
-            waiting = null;
-            void finish(controller).finally(resolve);
-          });
-      },
-      pull(controller) {
-        if (cancelled) return;
-        if (ended) return finish(controller);
-        return new Promise<void>((resolve) => {
-          waiting = resolve;
-          zipStream.resume();
-        });
-      },
-      cancel() {
-        // Client went away mid-download — stop generating.
-        cancelled = true;
-        zipStream.pause();
-        wake();
-      },
-    },
-    // Nothing is read ahead of the client.
-    { highWaterMark: 0 },
-  );
+  let body: ReadableStream<Uint8Array>;
+  let fileName: string;
+  try {
+    const made = await buildBackupZip(userId);
+    fileName = made.fileName;
+    // Once the client has read every byte, the download counts.
+    body = endsWith(pulledZip(made.stream, () => recordBackupDownload(userId)), done);
+  } catch (err) {
+    done();
+    throw err;
+  }
 
   return new NextResponse(body, {
     headers: {
