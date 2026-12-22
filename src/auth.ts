@@ -15,7 +15,7 @@ import { isSignedOut, recordSignOut } from "@/lib/session-ids";
 import { newSessionClaims, sessionId, sessionOutlived } from "@/lib/session-limit";
 import { securityLog } from "@/lib/security-log";
 import { resolveSsoSignIn } from "@/lib/sso";
-import { LINK_COOKIE, linkProofUser, type SsoConfig, ssoConfig } from "@/lib/sso-rules";
+import { LINK_COOKIE, linkProofUser, providerSignedInAt, type SsoConfig, ssoConfig } from "@/lib/sso-rules";
 
 const credentialsSchema = z.object({
   // Longer than any account's name or password could be (usernames are at
@@ -64,6 +64,16 @@ function ssoProvider(config: SsoConfig): OIDCConfig<Record<string, unknown>> {
 }
 
 const sso = ssoConfig();
+
+/** Takes away a link to single sign-on started in this browser. */
+async function forgetLinkProof(): Promise<void> {
+  try {
+    const jar = await cookies();
+    if (jar.has(LINK_COOKIE)) jar.delete(LINK_COOKIE);
+  } catch {
+    // Not in a request (tests): nothing to take away.
+  }
+}
 
 /**
  * Full Auth.js setup (Node runtime): the edge-safe base config plus the
@@ -218,7 +228,12 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
      * the Account page for a link, saying why (lib/sso-rules.ts).
      */
     async signIn({ user, account, profile }) {
-      if (account?.provider !== "oidc") return true;
+      if (account?.provider !== "oidc") {
+        // A link started in this browser can't be finished by whoever
+        // signs in next (lib/sso-rules.ts).
+        await forgetLinkProof();
+        return true;
+      }
       const ip = clientIp(await headers());
       const subject = typeof profile?.sub === "string" ? profile.sub : null;
       if (!sso || !subject) {
@@ -226,6 +241,8 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         return "/login?sso=failed";
       }
       const jar = await cookies();
+      // Only the sign-in the Link button started still has the proof: any
+      // other started since took it away (api/auth/[...nextauth]/route.ts).
       const linkUserId = linkProofUser(jar.get(LINK_COOKIE)?.value);
       if (jar.has(LINK_COOKIE)) jar.delete(LINK_COOKIE);
 
@@ -249,8 +266,16 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       if (outcome.linked) securityLog("sso-linked", { userId: id, username, ip });
       securityLog("sign-in", { userId: id, username, ip, method: "single sign-on" });
       // The cookie holds the MyReads account, and nothing else from the
-      // provider (no email address or picture).
-      Object.assign(user, { id, name: username, tokenVersion, email: null, image: null });
+      // provider (no email address or picture), with when the reader last
+      // signed in there, for the changes only the owner may make.
+      Object.assign(user, {
+        id,
+        name: username,
+        tokenVersion,
+        email: null,
+        image: null,
+        provenAt: providerSignedInAt(account.id_token),
+      });
       return true;
     },
     /**
@@ -273,11 +298,16 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
      * however often the cookie was renewed. A cookie made before these
      * existed has neither and is sent to sign in once more.
      */
-    async jwt({ token, user, trigger, session }) {
+    async jwt({ token, user, account, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.tokenVersion = user.tokenVersion ?? 0;
         Object.assign(token, newSessionClaims());
+        // A password or passkey was just checked; a single sign-on is as
+        // fresh as the provider's own sign-in, which may be days old.
+        const proven = account?.provider === "oidc" ? user.provenAt : token.signedInAt;
+        if (typeof proven === "number") token.provenAt = proven;
+        else delete token.provenAt;
         return token;
       }
 

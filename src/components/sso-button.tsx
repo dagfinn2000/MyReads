@@ -4,6 +4,7 @@ import { useState } from "react";
 import { getProviders, signIn } from "next-auth/react";
 import { LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SIGN_IN_AGAIN_PARAMS } from "@/lib/sso-again";
 
 /**
  * "Sign in with Authentik" (or whatever OIDC_NAME says): off to the
@@ -19,6 +20,7 @@ export function SsoButton({
   style,
   onError,
   disabled,
+  again = false,
 }: {
   name: string;
   /** Where to land once signed in: a path on this server. */
@@ -28,6 +30,9 @@ export function SsoButton({
   style?: React.CSSProperties;
   onError?: (text: string) => void;
   disabled?: boolean;
+  /** "Sign in again": the provider must ask, whatever session it has
+   *  (lib/sso-again.ts). */
+  again?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
 
@@ -44,7 +49,7 @@ export function SsoButton({
       return;
     }
     // Leaves the page for the provider's own sign-in.
-    await signIn("oidc", { redirectTo });
+    await signIn("oidc", { redirectTo }, again ? SIGN_IN_AGAIN_PARAMS : undefined);
   }
 
   return (

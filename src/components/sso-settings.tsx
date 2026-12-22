@@ -53,7 +53,7 @@ export function SsoSettings({
       return;
     }
     // Leaves the page for the provider, which sends the reader back here.
-    await signIn("oidc", { redirectTo: "/account?linked=1#single-sign-on" });
+    await signIn("oidc", { redirectTo: res.redirectTo });
   }
 
   async function unlink(password: string) {

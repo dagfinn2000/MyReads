@@ -10,7 +10,7 @@ import type { SsoConfig } from "@/lib/sso-rules";
  * its owner (lib/password-check.ts).
  */
 
-let session: { user: { id: string }; signedInAt?: number } | null = null;
+let session: { user: { id: string }; provenAt?: number } | null = null;
 vi.mock("@/auth", () => ({
   auth: async () => session,
   signOut: async () => undefined,
@@ -32,7 +32,7 @@ const { resolveSsoSignIn, issuerKey } = await import("@/lib/sso");
 const { startSsoLink, unlinkSso } = await import("@/lib/actions/sso");
 const { confirmOwner, SIGN_IN_AGAIN } = await import("@/lib/password-check");
 const { changePassword, deleteAccount } = await import("@/lib/actions/account");
-const { LINK_COOKIE, linkProofUser } = await import("@/lib/sso-rules");
+const { LINK_COOKIE, linkFlowIn, linkProofParts, linkProofUser } = await import("@/lib/sso-rules");
 const { loginLimiter } = await import("@/lib/rate-limit");
 
 const ISSUER = "https://auth.example.org/application/o/myreads/";
@@ -57,7 +57,7 @@ beforeEach(async () => {
   const user = await prisma.user.create({ data: { username, passwordHash } });
   userId = user.id;
   made.push(userId);
-  session = { user: { id: userId }, signedInAt: Math.floor(Date.now() / 1000) - 3600 };
+  session = { user: { id: userId }, provenAt: Math.floor(Date.now() / 1000) - 3600 };
   jar.clear();
   loginLimiter.clear(`login:u:${username}`);
 });
@@ -151,8 +151,11 @@ describe("linking on the Account page", () => {
     expect(await startSsoLink("")).toEqual({ error: "Enter your password first." });
     expect(await startSsoLink("wrong password here")).toEqual({ error: "Current password is incorrect" });
     expect(jar.has(LINK_COOKIE)).toBe(false);
-    expect(await startSsoLink(PASSWORD)).toEqual({ ok: true });
+    const started = await startSsoLink(PASSWORD);
+    expect(started).toEqual({ ok: true, redirectTo: expect.stringMatching(/^\/account\?linked=[A-Za-z0-9_-]{22}#single-sign-on$/) });
     expect(linkProofUser(jar.get(LINK_COOKIE))).toBe(userId);
+    // The proof is for the sign-in that comes back to that address only.
+    expect(linkProofParts(jar.get(LINK_COOKIE))?.flow).toBe(linkFlowIn("redirectTo" in started ? started.redirectTo : ""));
   });
 
   it("isn't offered without single sign-on, or twice", async () => {
@@ -186,7 +189,7 @@ describe("an account with no password", () => {
   it("proves it's the owner by a sign-in in the last ten minutes", async () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(await confirmOwner(user, "anything", "missing")).toEqual({ error: SIGN_IN_AGAIN });
-    session!.signedInAt = Math.floor(Date.now() / 1000) - 60;
+    session!.provenAt = Math.floor(Date.now() / 1000) - 60;
     expect(await confirmOwner(user, null, "missing")).toEqual({ ok: true });
   });
 
@@ -196,7 +199,7 @@ describe("an account with no password", () => {
     expect(await changePassword({}, form)).toEqual({ error: SIGN_IN_AGAIN });
     expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).passwordHash).toBe("");
 
-    session!.signedInAt = Math.floor(Date.now() / 1000) - 60;
+    session!.provenAt = Math.floor(Date.now() / 1000) - 60;
     await changePassword({}, form);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(await bcrypt.compare("quiet autumn shelves of paper", user.passwordHash)).toBe(true);
@@ -204,7 +207,7 @@ describe("an account with no password", () => {
   });
 
   it("still keeps a first password to the rules", async () => {
-    session!.signedInAt = Math.floor(Date.now() / 1000) - 60;
+    session!.provenAt = Math.floor(Date.now() / 1000) - 60;
     const form = new FormData();
     form.set("newPassword", "short");
     expect((await changePassword({}, form)).error).toMatch(/at least 15/);
@@ -214,14 +217,14 @@ describe("an account with no password", () => {
     const form = new FormData();
     expect(await deleteAccount({}, form)).toEqual({ error: SIGN_IN_AGAIN });
     expect(await prisma.user.count({ where: { id: userId } })).toBe(1);
-    session!.signedInAt = Math.floor(Date.now() / 1000) - 60;
+    session!.provenAt = Math.floor(Date.now() / 1000) - 60;
     await deleteAccount({}, form);
     expect(await prisma.user.count({ where: { id: userId } })).toBe(0);
   });
 
   it("an account with a password still has to type it, however recent the sign-in", async () => {
     await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
-    session!.signedInAt = Math.floor(Date.now() / 1000);
+    session!.provenAt = Math.floor(Date.now() / 1000);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(await confirmOwner(user, "", "Enter it")).toEqual({ error: "Enter it" });
     expect(await confirmOwner(user, PASSWORD, "Enter it")).toEqual({ ok: true });
