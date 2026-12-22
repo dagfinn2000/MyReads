@@ -271,7 +271,7 @@ const NowReadingRow = memo(function NowReadingRow({
         <div className="grid min-w-0 grid-cols-1 content-start gap-2">
           <div className="min-w-0">
             <h2 data-focus-inside="" className="truncate font-heading text-base font-medium">
-              <Link href={`/books/${book.id}`} className="hover:underline">
+              <Link href={`/books/${book.id}`} prefetch={false} className="hover:underline">
                 {fineText(book.title)}
               </Link>
             </h2>

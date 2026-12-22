@@ -151,7 +151,7 @@ export default async function FriendsPage({
                     <span className="min-w-40 flex-1">
                       <span className="font-medium">{ask.requester.username}</span>{" "}
                       <span className="text-muted-foreground">would like to borrow</span>{" "}
-                      <Link href={`/books/${ask.book.id}`} className="font-medium underline-offset-2 hover:underline">
+                      <Link href={`/books/${ask.book.id}`} prefetch={false} className="font-medium underline-offset-2 hover:underline">
                         {fineText(ask.book.title)}
                       </Link>
                       {out && (
@@ -193,6 +193,7 @@ export default async function FriendsPage({
                   <li key={friend.id}>
                     <Link
                       href={`/friends/${encodeURIComponent(friend.username)}`}
+                      prefetch={false}
                       className="friend-link flex items-center gap-3 rounded-lg p-2 hover:bg-accent/60 focus-visible:bg-accent/60"
                     >
                       <FriendAvatar username={friend.username} />
@@ -380,7 +381,7 @@ function LoanRow({
 }) {
   return (
     <li className="flex items-center gap-3">
-      <Link href={href} className="group flex min-w-0 flex-1 items-center gap-3">
+      <Link href={href} prefetch={false} className="group flex min-w-0 flex-1 items-center gap-3">
         <BookCover book={book} className="cover-shadow aspect-[2/3] w-9 shrink-0" />
         <span className="grid min-w-0 text-sm">
           <span className="truncate font-medium group-hover:underline">{fineText(book.title)}</span>

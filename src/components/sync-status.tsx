@@ -139,7 +139,7 @@ function ItemList({ title, items }: { title: string; items: OutboxItem[] }) {
           return (
             <li key={item.id} className="flex items-start gap-2">
               <span className="min-w-0 flex-1">
-                <Link href={`/books/${item.bookId}`} className="font-medium hover:underline">
+                <Link href={`/books/${item.bookId}`} prefetch={false} className="font-medium hover:underline">
                   {item.title}
                 </Link>
                 <span className="text-muted-foreground">

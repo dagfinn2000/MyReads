@@ -178,7 +178,7 @@ export function WhosWhoCard({
               {earlier.map(({ book: b, characters: people }) => (
                 <section key={b.id} className="grid gap-1">
                   <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                    <Link href={`/books/${b.id}#whos-who`} className="hover:text-foreground hover:underline">
+                    <Link href={`/books/${b.id}#whos-who`} prefetch={false} className="hover:text-foreground hover:underline">
                       {b.seriesNumber != null ? `Book ${b.seriesNumber} · ` : ""}
                       {b.title}
                     </Link>

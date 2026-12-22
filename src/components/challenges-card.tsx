@@ -91,7 +91,7 @@ export function ChallengesCard({
             </div>
             <p className="text-sm text-muted-foreground">
               {c.paceText}{" "}
-              <Link href={c.href} className="underline underline-offset-2 hover:text-foreground">
+              <Link href={c.href} prefetch={false} className="underline underline-offset-2 hover:text-foreground">
                 See the books
               </Link>
             </p>
@@ -122,7 +122,7 @@ export function ChallengesCard({
             {past.map((c) => (
               <div key={c.id} className="flex items-center gap-3 text-sm">
                 <span className="w-12 text-muted-foreground">{c.year}</span>
-                <Link href={c.href} className="min-w-0 truncate hover:underline">
+                <Link href={c.href} prefetch={false} className="min-w-0 truncate hover:underline">
                   {c.name}
                 </Link>
                 <span className="tabular-nums text-muted-foreground">

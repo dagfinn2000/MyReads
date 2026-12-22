@@ -215,6 +215,7 @@ function Aspects({
                     <span>Best:</span>
                     <Link
                       href={`/books/${a.best.id}`}
+                      prefetch={false}
                       className="truncate font-medium text-foreground hover:underline"
                     >
                       {fineText(a.best.title)}

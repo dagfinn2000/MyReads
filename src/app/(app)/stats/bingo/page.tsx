@@ -52,6 +52,7 @@ export default async function BingoPage({
               <Link
                 key={y}
                 href={`/stats/bingo?year=${y}`}
+                prefetch={false}
                 aria-current={y === year ? "page" : undefined}
                 className={cn(
                   "rounded-full px-2.5 py-0.5 text-sm tabular-nums",

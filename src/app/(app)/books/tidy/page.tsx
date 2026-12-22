@@ -230,6 +230,7 @@ export default async function TidyPage() {
                     <>
                       <Link
                         href={`/books/${b.id}`}
+                        prefetch={false}
                         className="rounded-md px-2 py-1 text-sm font-medium underline-offset-4 hover:underline"
                       >
                         Add the date
@@ -300,6 +301,7 @@ function MissingList({
               <>
                 <Link
                   href={`/books/${b.id}/edit`}
+                  prefetch={false}
                   className="rounded-md px-2 py-1 text-sm font-medium underline-offset-4 hover:underline"
                 >
                   Edit
