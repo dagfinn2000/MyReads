@@ -21,6 +21,8 @@ let userId: string;
 let username: string;
 
 beforeEach(async () => {
+  // The setup code is made from AUTH_SECRET; CI has no .env.
+  process.env.AUTH_SECRET = "a-test-secret-that-is-long-enough-for-this";
   username = `cmd-${Date.now()}-${Math.round(Math.random() * 1e6)}`;
   const user = await prisma.user.create({
     data: { username, passwordHash: bcrypt.hashSync("an old password nobody remembers", 4), tokenVersion: 3 },

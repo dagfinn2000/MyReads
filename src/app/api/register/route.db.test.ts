@@ -40,6 +40,8 @@ const name = (n = "") => {
 beforeEach(() => {
   delete process.env.DISABLE_REGISTRATION;
   process.env.REGISTRATION = "open";
+  // The setup code is made from AUTH_SECRET; CI has no .env.
+  process.env.AUTH_SECRET = "a-test-secret-that-is-long-enough-for-this";
   stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   ip = `198.51.100.${stamp}`;
 });

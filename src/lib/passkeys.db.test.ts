@@ -37,6 +37,8 @@ const passwordHash = bcrypt.hashSync(PASSWORD, 4);
 
 beforeEach(async () => {
   delete process.env.AUTH_URL;
+  // Challenges are signed with a key from AUTH_SECRET; CI has no .env.
+  process.env.AUTH_SECRET = "a-test-secret-that-is-long-enough-for-this";
   const stamp = `${Date.now()}-${Math.random()}`;
   const [a, b] = await Promise.all([
     prisma.user.create({ data: { username: `pk-${stamp}`, passwordHash } }),
