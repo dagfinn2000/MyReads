@@ -126,9 +126,17 @@ const between = (rand: () => number, lo: number, hi: number) => lo + rand() * (h
 const fixed = (n: number, digits = 2) => n.toFixed(digits);
 const style = (vars: Record<string, string | number>) => vars as React.CSSProperties;
 
+/** `make`, kept from its first use: the scenes below are worked out when one
+ *  is first drawn. Most pages have none, and working all five out as the
+ *  page starts held a phone up for nothing. */
+function once<T>(make: () => T): () => T {
+  let made: T | undefined;
+  return () => (made ??= make());
+}
+
 /** The nearer raindrops: each its own length, speed and place in its fall
  *  (--p, from 0 at the top of the window to 1 below the bottom). */
-const RAIN = (() => {
+const rainDrops = once(() => {
   const rand = seeded(7);
   return scatter(rand, 90).map(({ x }) =>
     style({
@@ -139,10 +147,10 @@ const RAIN = (() => {
       "--p": fixed(rand(), 3),
     }),
   );
-})();
+});
 
 /** The nearer snowflakes, falling and swaying each at their own pace. */
-const SNOW = (() => {
+const snowFlakes = once(() => {
   const rand = seeded(19);
   return scatter(rand, 42).map(({ x }) =>
     style({
@@ -156,11 +164,11 @@ const SNOW = (() => {
       "--sp": fixed(rand(), 3),
     }),
   );
-})();
+});
 
 /** The brighter stars, which twinkle, each on its own beat; a few of them
  *  glint. --o is how bright each one is while nothing may move. */
-const STARS = (() => {
+const brightStars = once(() => {
   const rand = seeded(31);
   return scatter(rand, 52).map(({ x, y }, i) => ({
     glint: i % 7 === 3,
@@ -173,14 +181,14 @@ const STARS = (() => {
       "--p": fixed(rand(), 3),
     }),
   }));
-})();
+});
 
 /** Wildwood's fireflies, low among the trees for the most part. Each one
  *  wanders on its own slow loop, side to side (--wx over --sx) and up and
  *  down (--wy over --sy) at paces that never meet, so its path doesn't
  *  repeat, and flashes on its own beat (--t). The far ones are smaller and
  *  dimmer. --o is how bright each glows while nothing may move. */
-const FIREFLIES = (() => {
+const fireflies = once(() => {
   const rand = seeded(43);
   return scatter(rand, 36).map(({ x, y }) => {
     const near = rand() < 0.5;
@@ -199,11 +207,11 @@ const FIREFLIES = (() => {
       "--py": fixed(rand(), 3),
     });
   });
-})();
+});
 
 /** Birchwood's leaves, now and then one coming down, rocking from side to
  *  side as it falls: a few, each its own size, colour and pace. */
-const LEAVES = (() => {
+const fallingLeaves = once(() => {
   const rand = seeded(59);
   const colours = ["#9cc46a", "#c9d16a", "#e2c25a", "#b8cf74", "#d8a94c"];
   return scatter(rand, 15).map(({ x }) =>
@@ -219,7 +227,7 @@ const LEAVES = (() => {
       "--sp": fixed(rand(), 3),
     }),
   );
-})();
+});
 
 export function BackgroundScene({
   background,
@@ -274,7 +282,7 @@ export function BackgroundScene({
     case "fireflies":
       scene = (
         <b className="bg-many">
-          {FIREFLIES.map((s, i) => (
+          {fireflies().map((s, i) => (
             <i key={i} className="bg-firefly" style={s} />
           ))}
         </b>
@@ -283,7 +291,7 @@ export function BackgroundScene({
     case "leaves":
       scene = (
         <b className="bg-many">
-          {LEAVES.map((s, i) => (
+          {fallingLeaves().map((s, i) => (
             <i key={i} className="bg-falling-leaf" style={s} />
           ))}
         </b>
@@ -346,7 +354,7 @@ function Rain({ amount }: { amount: WeatherAmount }) {
       {amount !== "light" && <i className="bg-rain-far-a" />}
       {amount === "heavy" && <i className="bg-rain-far-b" />}
       <b className="bg-many bg-rain-near">
-        {RAIN.map((s, i) => SHARE[amount](i) && <i key={i} className="bg-raindrop" style={s} />)}
+        {rainDrops().map((s, i) => SHARE[amount](i) && <i key={i} className="bg-raindrop" style={s} />)}
       </b>
     </>
   );
@@ -363,7 +371,7 @@ function Snow({ amount }: { amount: WeatherAmount }) {
         </b>
       ))}
       <b className="bg-many bg-snow-near">
-        {SNOW.map((s, i) => SHARE[amount](i) && <i key={i} className="bg-flake" style={s} />)}
+        {snowFlakes().map((s, i) => SHARE[amount](i) && <i key={i} className="bg-flake" style={s} />)}
       </b>
     </>
   );
@@ -414,7 +422,7 @@ function Stars() {
     <>
       <i className="bg-starfield" />
       <b className="bg-many bg-bright-stars">
-        {STARS.map((s, i) => (
+        {brightStars().map((s, i) => (
           <i key={i} className={s.glint ? "bg-glint" : "bg-twinkle"} style={s.style} />
         ))}
       </b>

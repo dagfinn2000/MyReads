@@ -1179,11 +1179,18 @@ export const DEFAULT_PREFERENCES: Preferences = {
   avatarPet: "none",
 };
 
-/** True for a time zone this runtime knows ("Europe/Oslo", "UTC"). */
+let lastValidZone = "";
+
+/** True for a time zone this runtime knows ("Europe/Oslo", "UTC"). Asking
+ *  is slow, and the same zone is asked about over and over (the reader's,
+ *  on every page and every minute), so the last good one is remembered:
+ *  only the one, as a zone can be anything someone sends. */
 export function isValidTimeZone(tz: string): boolean {
   if (!tz || tz.length > 64) return false;
+  if (tz === lastValidZone) return true;
   try {
     new Intl.DateTimeFormat("en", { timeZone: tz });
+    lastValidZone = tz;
     return true;
   } catch {
     return false;

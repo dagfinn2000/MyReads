@@ -73,7 +73,8 @@ export function QuickFindButton({ className }: { className?: string }) {
       button.style.display = "";
       if (bar.scrollWidth > bar.clientWidth + 1) button.style.display = "none";
     };
-    fit();
+    // The observer's first call, before the page is next painted, is the
+    // first measure: asking here would lay the whole page out on the spot.
     // Not the button's own group, whose size this changes.
     const sizes = new ResizeObserver(fit);
     sizes.observe(bar);

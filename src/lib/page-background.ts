@@ -16,12 +16,13 @@ export function subscribeBackground(onChange: () => void): () => void {
   return () => observer.disconnect();
 }
 
-/** Runs `update` now, then once a minute, and at once when the tab comes
- *  back into view after hours away; returns a stop. Once a minute is
+/** Runs `update` now (unless `now` is false, for a page that already shows
+ *  this minute), then once a minute, and at once when the tab comes back
+ *  into view after hours away; returns a stop. Once a minute is
  *  plenty for the sky and the daylight, which change over the better part
  *  of an hour. */
-export function everyMinute(update: () => void): () => void {
-  update();
+export function everyMinute(update: () => void, now = true): () => void {
+  if (now) update();
   const timer = setInterval(update, 60_000);
   const onShow = () => {
     if (document.visibilityState === "visible") update();
