@@ -5,6 +5,7 @@ import { CHAPTER_MAX, tidyChapter } from "@/lib/book-notes";
 import { parseStopReason } from "@/lib/stop-reasons";
 import { DAY_MS } from "@/lib/dates";
 import { passwordProblem } from "@/lib/password-rules";
+import { PASSWORD_MAX_BYTES, passwordBytes } from "@/lib/password-length";
 import { LANGUAGE_MAX, peopleList } from "@/lib/languages";
 import { RECOMMENDER_MAX } from "@/lib/recommended";
 import { CHARACTER_NAME_MAX, CHARACTER_NOTE_MAX } from "@/lib/whos-who";
@@ -24,14 +25,7 @@ export function isAllowedCoverUrl(s: string): boolean {
   return s === "" || /^\/api\/covers\/[^/\\]+$/.test(s) || /^https?:\/\//i.test(s);
 }
 
-/** bcrypt reads only a password's first 72 bytes and ignores the rest. */
-export const PASSWORD_MAX_BYTES = 72;
-
-/** A password's length as bcrypt counts it: UTF-8 bytes, so "æ", "ø" and
- *  "å" take two and most emoji four. */
-export function passwordBytes(password: string): number {
-  return new TextEncoder().encode(password).length;
-}
+export { PASSWORD_MAX_BYTES, passwordBytes } from "@/lib/password-length";
 
 /** Shared by registration and the change-password form: at least 15
  *  characters and not a common or easily guessed one (lib/password-rules.ts),
