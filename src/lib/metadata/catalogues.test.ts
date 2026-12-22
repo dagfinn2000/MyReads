@@ -10,6 +10,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * the cover picker gives every catalogue a fair share.
  */
 
+// The catalogues' own names pass the guard without asking DNS; an address
+// on the server's own network still meets the real guard.
+vi.mock("@/lib/net-guard", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/net-guard")>();
+  const { isIP } = await import("node:net");
+  return {
+    ...real,
+    checkUrlAllowed: async (url: string) =>
+      isIP(new URL(url).hostname.replace(/^\[|\]$/g, "")) ? real.checkUrlAllowed(url) : { ok: true },
+  };
+});
+
 // Straight through: the database-backed cache is tested on its own.
 vi.mock("@/lib/metadata/cache", () => ({
   cachedLookup: (_source: string, _query: string, fetcher: () => Promise<unknown>) => fetcher().catch(() => null),
@@ -20,7 +32,7 @@ const { searchGoogleBooks, getGoogleBooksDetails } = await import("@/lib/metadat
 const { searchNb, getNbCoverByIsbn } = await import("@/lib/metadata/nb");
 const { getCoverCandidates } = await import("@/lib/metadata");
 
-type Answer = { status?: number; json?: unknown } | Error;
+type Answer = { status?: number; json?: unknown; headers?: Record<string, string> } | Error;
 let routes: (url: URL, init?: RequestInit) => Answer;
 const asked: { url: URL; init?: RequestInit }[] = [];
 
@@ -35,7 +47,7 @@ beforeEach(() => {
       asked.push({ url, init });
       const a = routes(url, init);
       if (a instanceof Error) throw a;
-      return new Response(a.json === undefined ? null : JSON.stringify(a.json), { status: a.status ?? 200 });
+      return new Response(a.json === undefined ? null : JSON.stringify(a.json), { status: a.status ?? 200, headers: a.headers });
     }),
   );
 });
@@ -364,5 +376,53 @@ describe("the cover picker", () => {
     expect(covers.every((c) => c.source !== "nb")).toBe(true);
     expect(new Set(covers.map((c) => c.url)).size).toBe(covers.length);
     expect(covers.length).toBeGreaterThan(0);
+  });
+});
+
+describe("what a catalogue may answer", () => {
+  it("follows a catalogue's redirect, but not into the server's own network", async () => {
+    routes = (url) =>
+      url.pathname === "/isbn/9780441013593.json"
+        ? { status: 302, headers: { Location: "/books/OL1M.json" } }
+        : url.pathname === "/books/OL1M.json"
+          ? { json: { number_of_pages: 412 } }
+          : { status: 404 };
+    expect((await getOpenLibraryEdition("9780441013593"))?.pageCount).toBe(412);
+
+    asked.length = 0;
+    routes = (url) =>
+      url.hostname === "openlibrary.org"
+        ? { status: 302, headers: { Location: "http://127.0.0.1:2375/containers/json" } }
+        : { json: [{ Id: "secret" }] };
+    await expect(searchOpenLibrary("dune")).rejects.toThrow(/unavailable/);
+    expect(asked.map((a) => a.url.hostname)).toEqual(["openlibrary.org"]);
+  });
+
+  it("keeps only as many books as were asked for, and a sensible number of authors", async () => {
+    const many = Array.from({ length: 20_000 }, (_, i) => ({ key: `/works/OL${i}W`, title: `Book ${i}` }));
+    routes = () => ({ json: { docs: many } });
+    expect(await searchOpenLibrary("dune", 6)).toHaveLength(6);
+
+    routes = () => ({ json: { docs: [{ title: "Crowded", author_name: Array.from({ length: 5000 }, (_, i) => `A${i}`) }] } });
+    expect((await searchOpenLibrary("crowded"))[0].authors).toHaveLength(20);
+
+    routes = () => ({ json: { _embedded: { items: Array.from({ length: 5000 }, () => ({ metadata: { title: "T" } })) } } });
+    expect(await searchNb("t", 10)).toHaveLength(10);
+
+    process.env.GOOGLE_BOOKS_API_KEY = "k";
+    routes = () => ({ json: { items: Array.from({ length: 5000 }, () => ({ volumeInfo: { title: "T" } })) } });
+    expect(await searchGoogleBooks("t", 10)).toHaveLength(10);
+  });
+
+  it("reads an answer that isn't the shape it should be as no books, not a crash", async () => {
+    routes = () => ({ json: { docs: "lots" } });
+    expect(await searchOpenLibrary("dune")).toEqual([]);
+    routes = () => ({ json: { docs: [{ title: "Odd", author_name: "Frank Herbert" }] } });
+    expect((await searchOpenLibrary("odd"))[0].authors).toEqual([]);
+  });
+
+  it("counts an answer over the ceiling as the catalogue being down", async () => {
+    routes = () => ({ json: { docs: [{ title: "x".repeat(3 * 1024 * 1024) }] } });
+    await expect(searchOpenLibrary("dune")).rejects.toThrow(/unavailable/);
   });
 });

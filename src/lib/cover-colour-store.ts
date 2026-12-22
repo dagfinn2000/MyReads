@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { coverFilePath } from "@/lib/covers";
 import { spineColour } from "@/lib/spine-colour";
+import { PICTURE_LIMITS } from "@/lib/picture-size";
 
 /**
  * The main colour of each cached cover, for the sort by cover colour
@@ -21,7 +22,7 @@ const AT_ONCE = 6;
 export async function readCoverColour(file: string): Promise<string> {
   try {
     const { default: sharp } = await import("sharp");
-    const { data } = await sharp(await fs.readFile(coverFilePath(file)))
+    const { data } = await sharp(await fs.readFile(coverFilePath(file)), PICTURE_LIMITS)
       .resize(24, 36, { fit: "fill" })
       .ensureAlpha()
       .raw()

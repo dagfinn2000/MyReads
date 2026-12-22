@@ -23,6 +23,7 @@ import { prisma } from "@/lib/prisma";
 import type { ServerJob } from "@/lib/server-jobs";
 import { buildPasses } from "@/lib/stats-count";
 import { dayMinuteTotals, loadStatsInputs, minutesByDayForUser } from "@/lib/stats-query";
+import { PICTURE_LIMITS } from "@/lib/picture-size";
 
 /**
  * The monthly email's work on the server: gathering a reader's month,
@@ -136,7 +137,7 @@ async function coverPictures(books: EmailBook[]): Promise<Map<string, InlineImag
     if (!url?.startsWith("/api/covers/")) continue;
     const file = path.basename(url.split("?")[0]);
     try {
-      const content = await sharp(await fs.readFile(coverFilePath(file)))
+      const content = await sharp(await fs.readFile(coverFilePath(file)), PICTURE_LIMITS)
         .resize({ width: COVER_WIDTH, height: COVER_HEIGHT, fit: "cover" })
         .flatten({ background: "#ffffff" })
         .jpeg({ quality: 80, mozjpeg: true })

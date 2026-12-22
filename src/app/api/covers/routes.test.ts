@@ -173,6 +173,18 @@ describe("POST /api/covers/upload", () => {
     expect(await fs.readdir(process.env.COVERS_DIR!)).toEqual(["book-abc.png"]);
   });
 
+  // Pixels, not bytes, are what a picture costs to make smaller copies of.
+  it("refuses a picture of more than 32 megapixels, however small the file, and takes a phone photo", async () => {
+    const flat = async (width: number, height: number) =>
+      new Uint8Array(await sharp({ create: { width, height, channels: 3, background: "#884422" } }).png().toBuffer());
+    const res = await upload(new Blob([await flat(16000, 16000)]));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/too big \(over 32 megapixels\)/);
+    expect(await fs.readdir(process.env.COVERS_DIR!)).toEqual(["book-abc.png"]);
+
+    expect((await upload(new Blob([await flat(5712, 4284)]))).status).toBe(200); // 24 MP
+  });
+
   it("takes 60 an hour from one account", async () => {
     for (let i = 0; i < 60; i++) uploadLimiter.hit(`upload:${currentUserId}`);
     const res = await upload(new Blob([png]));

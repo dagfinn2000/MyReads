@@ -166,7 +166,7 @@ export async function scanAddBook(
     },
     select: { id: true, title: true, authors: true, coverUrl: true },
   });
-  localizeCoverAfterResponse(created.id, created.coverUrl);
+  localizeCoverAfterResponse(created.id, created.coverUrl, userId);
 
   return answer({
     kind: "added",

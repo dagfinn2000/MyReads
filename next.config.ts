@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@prisma/adapter-pg", "bcryptjs", "undici"],
   // No "X-Powered-By: Next.js" on every response.
   poweredByHeader: false,
+  // Next's image optimizer (/_next/image) is off: MyReads makes its own
+  // smaller copies of covers (lib/covers.ts), held to its own pixel limit
+  // (lib/picture-size.ts), and uses no next/image. Left on, it resized any
+  // picture the server serves, at any of its sizes, for anyone who asked,
+  // with sharp's own ceiling of 268 megapixels, and kept every copy on disk.
+  images: { unoptimized: true },
   // The Docker build sets MYREADS_SKIP_TYPE_CHECK=1 to leave out the type
   // check, which is over half of `next build`'s time and changes nothing
   // in what is built. CI type-checks every change before it reaches main,

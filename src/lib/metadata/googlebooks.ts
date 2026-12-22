@@ -1,3 +1,4 @@
+import { fetchCatalogueJson, firstOf } from "@/lib/guarded-fetch";
 import { cachedLookup } from "./cache";
 import type { BookDetails, BookMetadata } from "./types";
 import { languageFromCode } from "@/lib/languages";
@@ -37,9 +38,10 @@ async function gbQuery(q: string, limit: number): Promise<GbResponse | null> {
   url.searchParams.set("maxResults", String(limit));
   url.searchParams.set("key", process.env.GOOGLE_BOOKS_API_KEY!);
 
-  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) return null;
-  return (await res.json()) as GbResponse;
+  // Through the network guard, with a ceiling on its size, and only as many
+  // volumes as were asked for (lib/guarded-fetch.ts).
+  const answer = (await fetchCatalogueJson(url)) as GbResponse | null;
+  return answer && { items: firstOf<GbVolume>(answer.items, limit) };
 }
 
 function volumeIsbn(v: GbVolume): string | null {
@@ -61,7 +63,7 @@ function toMetadata(v: GbVolume): BookMetadata | null {
   if (!info?.title) return null;
   return {
     title: info.title,
-    authors: info.authors ?? [],
+    authors: firstOf<string>(info.authors, 20),
     isbn: volumeIsbn(v),
     coverUrl: httpsify(info.imageLinks?.thumbnail ?? info.imageLinks?.smallThumbnail),
     description: info.description ?? null,
@@ -87,7 +89,7 @@ export async function searchGoogleBooks(
   );
   // null: failed and nothing cached (see searchOpenLibrary).
   if (data === null) throw new Error("Google Books unavailable");
-  return (data.items ?? [])
+  return firstOf<GbVolume>(data.items, limit)
     .map(toMetadata)
     .filter((m): m is BookMetadata => m !== null);
 }
@@ -118,7 +120,7 @@ export async function getGoogleBooksDetails(params: {
   const data = await cachedLookup<GbResponse>("gb-volume", q, () =>
     gbQuery(q, 1),
   );
-  const info = data?.items?.[0]?.volumeInfo;
+  const info = firstOf<GbVolume>(data?.items, 1)[0]?.volumeInfo;
   if (!info) return null;
 
   return {

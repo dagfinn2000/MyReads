@@ -1,3 +1,4 @@
+import { fetchCatalogueJson, firstOf } from "@/lib/guarded-fetch";
 import { cachedLookup } from "./cache";
 import type { BookMetadata } from "./types";
 
@@ -13,8 +14,6 @@ import type { BookMetadata } from "./types";
  * Cover images for in-copyright books are only served as small thumbnails
  * (~200px high) — larger IIIF sizes return 403.
  */
-const UA = "myreads/1.0 (self-hosted personal library)";
-
 interface NbItem {
   metadata?: {
     title?: string;
@@ -40,12 +39,10 @@ async function nbQuery(q: string, size: number): Promise<NbResponse | null> {
   url.searchParams.set("filter", "mediatype:bøker");
   url.searchParams.set("size", String(size));
 
-  const res = await fetch(url, {
-    headers: { "User-Agent": UA },
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!res.ok) return null;
-  return (await res.json()) as NbResponse;
+  // Through the network guard, with a ceiling on its size, and only as many
+  // items as were asked for (lib/guarded-fetch.ts).
+  const answer = (await fetchCatalogueJson(url)) as NbResponse | null;
+  return answer && { _embedded: { items: firstOf<NbItem>(answer._embedded?.items, size) } };
 }
 
 /** nb.no lists creators as "Nesbø, Jo"; flip to the "Jo Nesbø" everything
@@ -62,7 +59,7 @@ function toMetadata(item: NbItem): BookMetadata | null {
   if (!md?.title) return null;
   return {
     title: md.title,
-    authors: (md.creators ?? []).map(flipName),
+    authors: firstOf<string>(md.creators, 20).filter((c) => typeof c === "string").map(flipName),
     isbn: md.identifiers?.isbn13?.[0] ?? md.identifiers?.isbn10?.[0] ?? null,
     coverUrl: item._links?.thumbnail_large?.href ?? null,
     description: null,
@@ -86,7 +83,7 @@ export async function searchNb(
   );
   // null: failed and nothing cached (see searchOpenLibrary).
   if (data === null) throw new Error("nb.no unavailable");
-  return (data._embedded?.items ?? [])
+  return firstOf<NbItem>(data._embedded?.items, limit)
     .map(toMetadata)
     .filter((m): m is BookMetadata => m !== null);
 }
@@ -100,5 +97,5 @@ export async function getNbCoverByIsbn(isbn: string): Promise<string | null> {
   const data = await cachedLookup<NbResponse>("nb-isbn", isbn, () =>
     nbQuery(`isbn:${isbn}`, 1),
   );
-  return data?._embedded?.items?.[0]?._links?.thumbnail_large?.href ?? null;
+  return firstOf<NbItem>(data?._embedded?.items, 1)[0]?._links?.thumbnail_large?.href ?? null;
 }

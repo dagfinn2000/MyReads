@@ -145,7 +145,9 @@ a book to use them on, and Stats says what will fill in as you read.
 - Choose a cover from the search results, paste an image link, or upload
   a photo. Covers from all sources are shown, with exact matches for your
   edition first.
-- Covers are saved on your own server.
+- Covers are saved on your own server. An uploaded photo can be up to
+  10 MB and 32 megapixels, which takes a photo from any phone's usual
+  camera.
 
 ![Cover picker](cover-picker.png)
 

@@ -232,7 +232,7 @@ made in the app instead (on the Account page).
 | --- | --- | --- |
 | `READING_REMINDERS` | `on` | `off` stops the server sending reading reminders. |
 | `VAPID_SUBJECT` | the project page | A `mailto:` or `https:` address push services can contact about your reminders. |
-| `COVER_FETCH_ALLOW_PRIVATE` | `false` | `true` lets MyReads fetch cover images from your own network. Leave it off unless you host covers there. |
+| `COVER_FETCH_ALLOW_PRIVATE` | `false` | `true` lets MyReads fetch cover images from your own network (and follow a catalogue's redirect there). Leave it off unless you host covers there. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `myreads` | The database's user and name. Set before the first start. |
 | `MYREADS_VERSION` | `3` | Which ready-made image to run: see [Updating](#updating). |
 

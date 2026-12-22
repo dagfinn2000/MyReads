@@ -3,8 +3,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { readBodyCapped } from "@/lib/capped-read";
 import { COVER_WIDTHS } from "@/lib/cover-src";
+import { guardedFetch } from "@/lib/guarded-fetch";
 import { sniffImageKind } from "@/lib/image-type";
-import { checkUrlAllowed, guardedDispatcher, type GuardedInit } from "@/lib/net-guard";
+import { PICTURE_LIMITS, pictureTooBig } from "@/lib/picture-size";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -73,7 +74,7 @@ export async function coverThumbnail(filename: string, width: number): Promise<B
   }
   try {
     const { default: sharp } = await import("sharp");
-    const buf = await sharp(await fs.readFile(coverFilePath(filename)))
+    const buf = await sharp(await fs.readFile(coverFilePath(filename)), PICTURE_LIMITS)
       .resize({ width, withoutEnlargement: true })
       .webp({ quality: 78 })
       .toBuffer();
@@ -108,92 +109,68 @@ const IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp
  *  KB; anything past this is a mistake or an attempt to exhaust memory. */
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
-/** Redirect hops to follow. Open Library covers redirect to archive.org, so
- *  some redirection is required; an unbounded chain is not. */
-const MAX_REDIRECTS = 3;
-
-/**
- * Fetches `url`, following redirects one hop at a time and re-checking every
- * destination against the SSRF guard. `redirect: "follow"` would let a public
- * URL bounce the request to 169.254.169.254 or a LAN host, so each hop has to
- * be validated on its own — checking only the URL the user typed is not
- * enough.
- */
-async function guardedFetch(url: string): Promise<Response | null> {
-  let target = url;
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const allowed = await checkUrlAllowed(target);
-    if (!allowed.ok) return null;
-
-    const init: GuardedInit = {
-      redirect: "manual",
-      signal: AbortSignal.timeout(15_000),
-      headers: { "User-Agent": "myreads/1.0 (self-hosted personal library)" },
-      // Connects only to an address the guard allows, whatever DNS says
-      // between the check above and the connection.
-      dispatcher: guardedDispatcher(),
-    };
-    const res = await fetch(target, init);
-
-    if (res.status >= 300 && res.status < 400) {
-      const location = res.headers.get("location");
-      await res.body?.cancel().catch(() => {});
-      if (!location) return null;
-      target = new URL(location, target).toString();
-      continue;
-    }
-    return res;
-  }
-  return null; // too many redirects
+/** What a cover download came to: the cached copy's address, or null
+ *  with whether it was because the other server took too long. */
+export interface CoverDownload {
+  url: string | null;
+  timedOut: boolean;
 }
 
 /**
- * Downloads `remoteUrl` into the cover cache and returns the app-relative
- * URL it will be served from, or null if anything failed (bad status, not an
- * image, timeout, blocked address, oversized). Failure is non-fatal by
- * design — the caller keeps the remote URL as-is.
+ * Downloads `remoteUrl` into the cover cache. The address it will be served
+ * from comes back as `url`; null if anything failed (bad status, not an
+ * image, timeout, blocked address, oversized), which is non-fatal by
+ * design: the caller keeps the remote URL as-is. `timedOut` says the other
+ * server took longer than 15 seconds, all of it counted (lib/cover-localize.ts
+ * doesn't ask such a server again for a while).
  *
  * The filename embeds a content hash so a changed cover gets a *new* URL —
  * required for correctness, because /api/covers serves with
  * `Cache-Control: immutable` and browsers never refetch a cached URL.
  */
-export async function cacheCoverImage(
-  remoteUrl: string,
-  bookId: string,
-): Promise<string | null> {
+export async function downloadCover(remoteUrl: string, bookId: string): Promise<CoverDownload> {
+  const failed = { url: null, timedOut: false };
   try {
-    const res = await guardedFetch(remoteUrl);
+    const res = await guardedFetch(remoteUrl, { timeoutMs: 15_000 });
     if (!res || !res.ok) {
       await res?.body?.cancel().catch(() => {});
-      return null;
+      return failed;
     }
 
     const mime = (res.headers.get("content-type") ?? "").split(";")[0].trim();
     if (!IMAGE_MIMES.has(mime)) {
       await res.body?.cancel().catch(() => {});
-      return null;
+      return failed;
     }
 
     const buf = await readBodyCapped(res, MAX_COVER_BYTES);
-    if (!buf) return null;
+    if (!buf) return failed;
     // Open Library serves a tiny placeholder for missing covers; skip those.
-    if (buf.length < 500) return null;
+    if (buf.length < 500) return failed;
     // The bytes decide what was downloaded, as for an upload: the other
     // server's Content-Type is only its word, so anything that isn't
     // really an image stays out of the cache, and an image labelled as
     // another kind is kept under its own.
     const kind = sniffImageKind(buf);
-    if (!kind) return null;
+    if (!kind) return failed;
+    // Nor a picture too big to make smaller copies of (lib/picture-size.ts):
+    // it would be sent whole every time instead.
+    if (await pictureTooBig(buf)) return failed;
+    // Nor when the disk is nearly full: the book keeps the other address.
+    if (!(await roomForCover(buf.length))) return failed;
 
-    const dir = coversDir();
-    await fs.mkdir(dir, { recursive: true });
     const hash = crypto.createHash("sha1").update(buf).digest("hex").slice(0, 8);
     const filename = `${bookId}-${hash}.${kind}`;
     await fs.writeFile(coverFilePath(filename), buf);
-    return `/api/covers/${filename}`;
-  } catch {
-    return null;
+    return { url: `/api/covers/${filename}`, timedOut: false };
+  } catch (err) {
+    return { url: null, timedOut: err instanceof Error && err.name === "TimeoutError" };
   }
+}
+
+/** downloadCover's address alone. */
+export async function cacheCoverImage(remoteUrl: string, bookId: string): Promise<string | null> {
+  return (await downloadCover(remoteUrl, bookId)).url;
 }
 
 /**
