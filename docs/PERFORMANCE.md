@@ -189,6 +189,9 @@ What keeps the app quick, with the test that guards each where one can.
   opening a friend's library asked the server 59 times over, now 22. Give
   a link that repeats down a page `prefetch={false}`; the top bar's few
   links keep theirs.
+- **A page's start is for the page.** What only some readers need is worked
+  out when they need it: the scatter of a moving background when that
+  background is drawn, the daylight a minute after the server sent it.
 - **Pictures come at the size they are shown.** Covers come in smaller
   copies, chosen by the browser from the size of their box
   ([cover-src.ts](../src/lib/cover-src.ts)).
