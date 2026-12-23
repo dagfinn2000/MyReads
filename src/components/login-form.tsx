@@ -6,7 +6,7 @@ import Link from "next/link";
 import { getProviders, signIn } from "next-auth/react";
 import { KeyRound } from "lucide-react";
 import { shakeNo } from "@/lib/motion";
-import { isConnectionError } from "@/lib/outbox";
+import { isConnectionError, isStalePage } from "@/lib/outbox";
 import { returnPath } from "@/lib/return-path";
 import { passkeySignInOptions } from "@/lib/actions/passkeys";
 import { getPasskey, passkeyAutofill, passkeyErrorText, usePasskeySupport } from "@/lib/passkey-client";
@@ -172,6 +172,10 @@ export function LoginForm({ sso = null }: { sso?: { name: string } | null }) {
       if (response) await finishPasskey(response);
       else setBusy(false);
     } catch (e) {
+      if (isStalePage(e)) {
+        failed("MyReads was updated since this page opened. Reload the page and try again.", false);
+        return;
+      }
       // Asking the server for a challenge can fail on the way, too.
       if (!(e instanceof DOMException) && isConnectionError(e)) {
         failed("MyReads can’t be reached right now. Check your connection and try again.", false);

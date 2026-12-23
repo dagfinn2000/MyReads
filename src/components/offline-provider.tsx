@@ -52,7 +52,7 @@ export interface OfflineState {
   userId: string;
   /** What the browser says about the connection. */
   online: boolean;
-  /** How the last send went. */
+  /** How the last send went; "idle" when nothing waits. */
   state: SendState;
   /** This account's items on the device, oldest first. */
   items: OutboxItem[];
@@ -300,9 +300,14 @@ export function OfflineProvider({
     return () => document.removeEventListener("visibilitychange", onHide);
   }, [swVersion]);
 
+  // How the last send went only matters while something waits. Another tab
+  // may have sent what this one couldn't, or it was undone: without this,
+  // a tab that found the server restarting said "Can't reach MyReads" for
+  // as long as it stayed open.
+  const shownState: SendState = waiting === 0 ? "idle" : state;
   const value = useMemo<OfflineState>(
-    () => ({ userId, online, state, items, held, savedAt, sendNow: () => void send() }),
-    [userId, online, state, items, held, savedAt, send],
+    () => ({ userId, online, state: shownState, items, held, savedAt, sendNow: () => void send() }),
+    [userId, online, shownState, items, held, savedAt, send],
   );
   return <OfflineContext.Provider value={value}>{children}</OfflineContext.Provider>;
 }
