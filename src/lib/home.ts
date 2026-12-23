@@ -33,11 +33,6 @@ const SIZE_CLASSES: Record<HomeSize, string> = {
   full: "sm:col-span-2 lg:col-span-6",
 };
 
-/** The classes that give a card its width in HOME_GRID. */
-export function homeSizeClass(size: string): string {
-  return SIZE_CLASSES[(HOME_SIZES as readonly string[]).includes(size) ? (size as HomeSize) : "full"];
-}
-
 /** The sizes as Arrange offers them, each with its share of the page. */
 export const HOME_SIZE_OPTIONS = HOME_SIZES.map((value) => ({
   value,

@@ -27,20 +27,6 @@ export const LOG_PAGES_HREF = `/reading${LOG_HASH}`;
 /** How long g waits for its second key, in milliseconds. */
 export const PREFIX_MS = 1500;
 
-/** g and then this key goes to that top-bar link, when the reader has it in
- *  their bar: the usual keys (the reader can change them). Add book has n
- *  of its own. */
-export const GO_KEYS: Record<GoItem, string> = {
-  library: DEFAULT_SHORTCUT_KEYS["go:library"],
-  reading: DEFAULT_SHORTCUT_KEYS["go:reading"],
-  check: DEFAULT_SHORTCUT_KEYS["go:check"],
-  quotes: DEFAULT_SHORTCUT_KEYS["go:quotes"],
-  stats: DEFAULT_SHORTCUT_KEYS["go:stats"],
-  room: DEFAULT_SHORTCUT_KEYS["go:room"],
-  series: DEFAULT_SHORTCUT_KEYS["go:series"],
-  authors: DEFAULT_SHORTCUT_KEYS["go:authors"],
-};
-
 export type ShortcutAction =
   | { type: "help" }
   | { type: "find" }

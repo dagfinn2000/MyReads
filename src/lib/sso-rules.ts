@@ -42,12 +42,6 @@ export function ssoConfig(env: Record<string, string | undefined> = process.env)
   return { issuer, clientId, clientSecret, name, newAccounts };
 }
 
-/** The same issuer however the provider and the setting write it: a
- *  trailing slash is the only difference allowed. */
-export function sameIssuer(a: string, b: string): boolean {
-  return a.replace(/\/+$/, "") === b.replace(/\/+$/, "");
-}
-
 /** What MyReads usernames may be (lib/validation.ts registerSchema). */
 const USERNAME = /^[a-z0-9._-]{3,32}$/;
 

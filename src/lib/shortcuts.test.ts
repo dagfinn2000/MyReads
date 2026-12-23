@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PREFERENCES, NAV_ITEMS, parsePreferences } from "@/lib/preferences";
 import { topBarLinks } from "@/lib/nav";
-import { resolveShortcutKeys } from "@/lib/shortcut-keys";
+import { DEFAULT_SHORTCUT_KEYS, SHORTCUT_IDS, resolveShortcutKeys } from "@/lib/shortcut-keys";
 import {
-  GO_KEYS,
   PREFIX_MS,
   bookIdFromPath,
   readShortcut,
@@ -223,7 +222,7 @@ describe("shortcutGroups", () => {
   });
 
   it("gives every link but Add book its own letter", () => {
-    const letters = Object.values(GO_KEYS);
+    const letters = SHORTCUT_IDS.filter((id) => id.startsWith("go:")).map((id) => DEFAULT_SHORTCUT_KEYS[id]);
     expect(new Set(letters).size).toBe(letters.length);
     expect(letters).not.toContain("g");
     expect(letters).not.toContain("n");

@@ -516,14 +516,6 @@ function workOutTokens(t: OwnThemeLook): OwnThemeTokens {
     "--chart-3": chart[2],
     "--chart-4": chart[3],
     "--chart-5": chart[4],
-    "--sidebar": card,
-    "--sidebar-foreground": foreground,
-    "--sidebar-primary": primary,
-    "--sidebar-primary-foreground": onPrimary,
-    "--sidebar-accent": hover,
-    "--sidebar-accent-foreground": foreground,
-    "--sidebar-border": border,
-    "--sidebar-ring": ring,
   };
   if (more.headings) {
     tokens["--own-heading"] = readable(more.headings, [page, card, popover, ...behind], level === "off" ? 1 : quiet);

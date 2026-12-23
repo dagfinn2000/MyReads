@@ -22,7 +22,6 @@ import {
   canAdd,
   planImport,
   readSharedThemes,
-  readThemeShareCode,
   themeFile,
   themeFileName,
   themeShareCode,
@@ -30,6 +29,9 @@ import {
   wordList,
   type SharedTheme,
 } from "./theme-sharing";
+
+/** The first theme in some text. */
+const readThemeShareCode = (text: string) => readSharedThemes(text).found[0]?.theme ?? null;
 
 const theme = (over: Partial<OwnTheme> = {}): OwnTheme => ({
   id: "own-abcd1234",

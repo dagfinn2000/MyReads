@@ -3,7 +3,8 @@ import { BookFormat, BookOwnership, ReadingStatus } from "@/lib/enums";
 import {
   csvField,
   EXCLUSIVE_SHELVES,
-  goodreadsCsv,
+  goodreadsCsvHeader,
+  goodreadsCsvLine,
   goodreadsRow,
   GOODREADS_COLUMNS,
   isbnPair,
@@ -26,6 +27,10 @@ import {
   type CsvImportOptions,
 } from "@/lib/csv-import";
 import type { CustomStatus } from "@/lib/statuses";
+
+/** The whole file, as /api/export/goodreads writes it line by line. */
+const goodreadsCsv = (books: readonly ExportBook[], prefs: ExportPrefs) =>
+  goodreadsCsvHeader() + books.map((b) => goodreadsCsvLine(b, prefs)).join("");
 
 /** A Goodreads export's header line, as its export writes it today. */
 const GR_HEADER =
@@ -69,7 +74,7 @@ function reimport(books: ExportBook[], options = OPTIONS) {
   return { ...read, backups: read.books.map((b) => csvBookToBackup(b, options, ACCOUNT)) };
 }
 
-describe("goodreadsCsv", () => {
+describe("the Goodreads file", () => {
   it("has a Goodreads export's header, column for column", () => {
     expect(goodreadsCsv([], PREFS)).toBe(GR_HEADER + "\n");
     expect(GOODREADS_COLUMNS.join(",")).toBe(GR_HEADER);

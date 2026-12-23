@@ -9,7 +9,6 @@ import {
   linkProofUser,
   newLinkFlow,
   providerSignedInAt,
-  sameIssuer,
   signedInRecently,
   ssoConfig,
   ssoRefusalText,
@@ -47,13 +46,6 @@ describe("ssoConfig", () => {
       expect(ssoConfig({ ...NEEDED, OIDC_NEW_ACCOUNTS: off })?.newAccounts).toBe(false);
     }
     expect(ssoConfig({ ...NEEDED, OIDC_NEW_ACCOUNTS: "on" })?.newAccounts).toBe(true);
-  });
-});
-
-describe("sameIssuer", () => {
-  it("allows only a trailing slash to differ", () => {
-    expect(sameIssuer("https://a.example/o/x/", "https://a.example/o/x")).toBe(true);
-    expect(sameIssuer("https://a.example/o/x", "https://a.example/o/y")).toBe(false);
   });
 });
 

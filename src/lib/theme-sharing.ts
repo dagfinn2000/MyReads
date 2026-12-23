@@ -513,11 +513,6 @@ export function readSharedThemes(text: string, source: string | null = null): Th
   return done();
 }
 
-/** The first theme in some text, for the studio's Paste a code. */
-export function readThemeShareCode(text: string): SharedTheme | null {
-  return readSharedThemes(text).found[0]?.theme ?? null;
-}
-
 /* ── Adding them ────────────────────────────────────────────────────────── */
 
 /** A theme read, as it would be added beside the reader's own. */

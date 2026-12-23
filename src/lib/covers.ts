@@ -169,11 +169,6 @@ export async function downloadCover(remoteUrl: string, bookId: string): Promise<
   }
 }
 
-/** downloadCover's address alone. */
-export async function cacheCoverImage(remoteUrl: string, bookId: string): Promise<string | null> {
-  return (await downloadCover(remoteUrl, bookId)).url;
-}
-
 /**
  * The pictures readers have as the photo behind their pages (Preferences ›
  * Background, preferences.wallpaper), which are uploaded into the cover

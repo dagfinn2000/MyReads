@@ -17,11 +17,6 @@ interface FaceFiles {
 
 const BY_ID: Record<string, FaceFiles | undefined> = FILES;
 
-/** Whether a face's files are in public/fonts. */
-export function hasFontFiles(id: string): boolean {
-  return BY_ID[id] !== undefined;
-}
-
 /** The picked faces that come in public/fonts: their rules, one face once,
  *  and the files to preload. `more` are faces the reader's own themes use
  *  (lib/own-themes.ts): their rules come too, but nothing is preloaded for

@@ -18,7 +18,9 @@ vi.mock("@/auth", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 const actions = await import("@/lib/actions/friends");
-const { friendsOf, friendRequests, friendsBadge, areFriends, usableInvite } = await import("@/lib/friends");
+const { friendsOf, friendRequests, friendsBadge, usableInvite } = await import("@/lib/friends");
+
+const areFriends = async (a: string, b: string) => (await friendsOf(a)).some((f) => f.id === b);
 
 let ann: { id: string; username: string };
 let bob: { id: string; username: string };

@@ -1,5 +1,4 @@
 import {
-  DEFAULT_LIBRARY_VIEW,
   cleanLibraryViewPatch,
   parseLibraryView,
   type LibraryView,
@@ -27,12 +26,6 @@ export type ShelfViews = Record<string, ShelfView>;
 
 /** More than anyone has shelves for; it only stops a runaway client. */
 export const MAX_SHELF_VIEWS = 200;
-
-/** What a shelf's own view keeps: all of a view but 3D covers, which the
- *  whole app draws (on <html>) and so stay the account's. */
-export const SHELF_VIEW_KEYS = (Object.keys(DEFAULT_LIBRARY_VIEW) as (keyof LibraryView)[]).filter(
-  (k) => k !== "cover3d",
-);
 
 const SCOPE = new RegExp(
   `^(status:(${Object.values(ReadingStatus).join("|")})(:[a-z0-9]{1,16})?|shelf:[A-Za-z0-9_-]{1,64})$`,

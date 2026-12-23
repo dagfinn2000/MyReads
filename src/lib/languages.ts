@@ -149,18 +149,6 @@ export function joinNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/**
- * The line under a translated book's authors: "Translated from Japanese by
- * Jay Rubin", "Translated from Japanese", "Translated by Jay Rubin". Null
- * for a book that isn't a translation.
- */
-export function translationLine(b: Pick<BookLanguage, "translatedFrom" | "translators">): string | null {
-  if (!isTranslated(b)) return null;
-  const from = b.translatedFrom ? ` from ${b.translatedFrom}` : "";
-  const by = b.translators.length > 0 ? ` by ${joinNames(b.translators)}` : "";
-  return `Translated${from}${by}`;
-}
-
 /** The library's `translated` filter: "yes" for every translation, or a
  *  language's name for the books translated from it. */
 export const TRANSLATED_ANY = "yes";
