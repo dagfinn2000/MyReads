@@ -1,5 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
-import { isConnectionError } from "@/lib/outbox";
+import { isConnectionError, isStalePage } from "@/lib/outbox";
 
 /**
  * What a save that didn't go through says, and the helpers that keep such a
@@ -31,24 +31,20 @@ export function isDatabaseUnavailable(err: unknown): boolean {
   return typeof err === "object" && err !== null && (err as { digest?: unknown }).digest === DATABASE_UNAVAILABLE;
 }
 
-/** The page was made by an older build, whose actions the server no longer has. */
-function isStalePage(err: unknown): boolean {
-  return err instanceof Error && /Server Action unavailable|Failed to find Server Action/i.test(err.message);
-}
-
-/** What to tell the reader about a save that failed with `err`. */
+/** What to tell the reader about a save that failed with `err`. It stays
+ *  on the page, so it says what happened, not how things are now. */
 export function saveFailedText(err: unknown): string {
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     return "You’re offline, so that wasn’t saved. Try again once you’re back online.";
   }
   if (isDatabaseUnavailable(err)) {
-    return "MyReads can’t reach its database right now, so that wasn’t saved. Try again in a moment.";
+    return "MyReads couldn’t reach its database, so that wasn’t saved. Try again in a moment.";
   }
   if (isStalePage(err)) {
     return "MyReads was updated since this page opened, so that wasn’t saved. Reload the page and try again.";
   }
   if (isConnectionError(err)) {
-    return "MyReads can’t be reached right now, so that wasn’t saved. Try again in a moment.";
+    return "MyReads couldn’t be reached, so that wasn’t saved. Try again in a moment.";
   }
   return "Something went wrong on the server, so that wasn’t saved. Try again in a moment.";
 }
@@ -101,12 +97,29 @@ export async function saveError(save: Promise<unknown>): Promise<string | null> 
 // --- The save-failed notice (components/save-failed-notice.tsx) -----------
 
 type Listener = () => void;
-let current: { text: string; at: number } | null = null;
+
+export interface SaveFailure {
+  text: string;
+  at: number;
+  /** The server or its database didn't answer, which passes: the notice
+   *  changes once they do (lib/use-server-back.ts). */
+  passes: boolean;
+}
+
+/** Whether `err` came of a server, or a database, that may answer again soon. */
+function mayPass(err: unknown): boolean {
+  return isDatabaseUnavailable(err) || (isConnectionError(err) && !isStalePage(err));
+}
+
+/** What the notice says once MyReads answers again. */
+export const SAVE_AGAIN = "MyReads can be reached again, but your last change wasn’t saved. Make it once more.";
+
+let current: SaveFailure | null = null;
 const listeners = new Set<Listener>();
 
 /** Says, in the notice at the foot of the page, that a save failed. */
 export function reportSaveFailure(err: unknown): void {
-  current = { text: saveFailedText(err), at: Date.now() };
+  current = { text: saveFailedText(err), at: Date.now(), passes: mayPass(err) };
   for (const l of listeners) l();
 }
 
@@ -120,7 +133,7 @@ export function subscribeSaveFailure(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
-export function currentSaveFailure(): { text: string; at: number } | null {
+export function currentSaveFailure(): SaveFailure | null {
   return current;
 }
 

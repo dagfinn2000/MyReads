@@ -2,9 +2,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CloudOff, DatabaseZap, TriangleAlert } from "lucide-react";
-import { isConnectionError, subscribeOnline } from "@/lib/outbox";
+import { CloudCheck, CloudOff, DatabaseZap, RefreshCw, TriangleAlert } from "lucide-react";
+import { isConnectionError, isStalePage, subscribeOnline } from "@/lib/outbox";
 import { isDatabaseUnavailable } from "@/lib/save-failure";
+import { useServerBack } from "@/lib/use-server-back";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -12,9 +13,14 @@ import { Button } from "@/components/ui/button";
  * for everything else under the root layout (app/error.tsx): the sign-in
  * pages, and the app's own frame failing before its pages could.
  *
- * Three kinds, each with what the reader can do about it:
+ * Four kinds, each with what the reader can do about it:
  * - No connection (offline, or nothing answered): nothing was saved; the
- *   pages that log reading still work.
+ *   pages that log reading still work. It asks until MyReads answers and
+ *   then says so. One that answers at once wasn't the trouble (a mistake
+ *   in a page's code looks the same as a lost connection), so that gets
+ *   the last kind's words.
+ * - The server was updated since the page opened, so the page can't talk to
+ *   it any more: only a reload helps.
  * - The database isn't answering: the server says so with its error's
  *   digest (lib/database-health.ts); for a failure that doesn't say, the
  *   page asks /api/health. Nothing is lost, and it usually comes back.
@@ -41,14 +47,15 @@ export function PageError({
   }, [error]);
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const toldDatabase = isDatabaseUnavailable(error);
-  // A page from before a server update finds its actions gone: that's no
-  // lost connection, so it gets the usual message (and Try again).
-  const connection = !online || (isConnectionError(error) && !/Server Action unavailable/i.test(error.message));
+  const stale = isStalePage(error);
+  const lost = !online || (isConnectionError(error) && !stale);
+  const server = useServerBack(lost ? error : null);
+  const connection = lost && !(online && server === "answers");
 
   // An error that didn't say why: if the database is what's missing, say so.
   const [askedDatabase, setAskedDatabase] = useState<{ error: Error; down: boolean } | null>(null);
   useEffect(() => {
-    if (toldDatabase || connection) return;
+    if (toldDatabase || connection || stale) return;
     let cancelled = false;
     fetch("/api/health", { cache: "no-store" })
       .then((res) => !cancelled && setAskedDatabase({ error, down: res.status === 503 }))
@@ -56,8 +63,20 @@ export function PageError({
     return () => {
       cancelled = true;
     };
-  }, [error, toldDatabase, connection]);
+  }, [error, toldDatabase, connection, stale]);
   const databaseDown = toldDatabase || (askedDatabase?.error === error && askedDatabase.down);
+
+  if (connection && online && server === "back") {
+    return (
+      <ErrorPanel
+        icon={<CloudCheck className="size-10 text-muted-foreground/40" />}
+        title="MyReads can be reached again."
+        text="It couldn’t be a moment ago, so what you did last wasn’t saved."
+      >
+        <Button onClick={reset}>Carry on</Button>
+      </ErrorPanel>
+    );
+  }
 
   if (connection) {
     return (
@@ -71,6 +90,18 @@ export function PageError({
           {/* A full load, which the saved copy answers. */}
           <a href="/reading">Now reading</a>
         </Button>
+      </ErrorPanel>
+    );
+  }
+
+  if (stale) {
+    return (
+      <ErrorPanel
+        icon={<RefreshCw className="size-10 text-muted-foreground/40" />}
+        title="MyReads was updated."
+        text="This page is from before the update, so what you did last wasn’t saved. Reload it and try again."
+      >
+        <Button onClick={() => window.location.reload()}>Reload</Button>
       </ErrorPanel>
     );
   }

@@ -3,6 +3,7 @@ import { clientIdSchema } from "@/lib/reading-log-input";
 import {
   SEND_LIMIT,
   isConnectionError,
+  isStalePage,
   newClientId,
   parseOutbox,
   pendingPage,
@@ -125,11 +126,24 @@ describe("savedWhen", () => {
   });
 });
 
+describe("isStalePage", () => {
+  it("knows a page from before an update, by the error's name or its words", () => {
+    expect(isStalePage(Object.assign(new Error("reworded"), { name: "UnrecognizedActionError" }))).toBe(true);
+    expect(isStalePage(new Error('Server Action "603b" was not found on the server.'))).toBe(true);
+    expect(isStalePage(new Error("Server Action unavailable."))).toBe(true);
+    expect(isStalePage(new TypeError("Failed to fetch"))).toBe(false);
+    expect(isStalePage(null)).toBe(false);
+  });
+});
+
 describe("isConnectionError", () => {
   it("is a log worth keeping when the network or the server's stand-in answered", () => {
     expect(isConnectionError(new TypeError("Failed to fetch"))).toBe(true);
     expect(isConnectionError(new Error("An unexpected response was received from the server."))).toBe(true);
     expect(isConnectionError(new Error("Server Action unavailable."))).toBe(true);
+    expect(
+      isConnectionError(new Error('Server Action "603b" was not found on the server. \nRead more: https://nextjs.org/')),
+    ).toBe(true);
     expect(isConnectionError(new Error("Not authenticated"))).toBe(false);
     expect(isConnectionError("nope")).toBe(false);
   });

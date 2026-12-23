@@ -223,21 +223,31 @@ export function subscribeOnline(onChange: () => void): () => void {
 }
 
 /**
+ * The page was made by an older build, whose actions the server no longer
+ * has. Next.js names the error in the browser; its words have changed
+ * between versions, and the server's own are matched as well.
+ */
+export function isStalePage(err: unknown): boolean {
+  return (
+    err instanceof Error &&
+    (err.name === "UnrecognizedActionError" ||
+      /Server Action unavailable|Failed to find Server Action|Server Action .* was not found on the server/i.test(err.message))
+  );
+}
+
+/**
  * True for a server action that didn't reach MyReads' code, so what it
  * carried is worth keeping and sending through the outbox instead: the
  * network failed (a TypeError); something else answered in MyReads' place,
  * such as a proxy in front of a server that's down ("An unexpected
  * response was received from the server"); or the server was updated
- * since the page opened, so the page's actions are gone ("Server Action
- * unavailable"), which the outbox's route doesn't mind.
+ * since the page opened, so the page's actions are gone (isStalePage),
+ * which the outbox's route doesn't mind.
  */
 export function isConnectionError(err: unknown): boolean {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
-  if (err instanceof TypeError) return true;
-  return (
-    err instanceof Error &&
-    /unexpected response was received from the server|^Server Action unavailable/i.test(err.message)
-  );
+  if (err instanceof TypeError || isStalePage(err)) return true;
+  return err instanceof Error && /unexpected response was received from the server/i.test(err.message);
 }
 
 /** When a page was saved: "today at 14:05", "yesterday at 21:30",
