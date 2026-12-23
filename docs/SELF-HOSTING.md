@@ -404,7 +404,7 @@ starts. Read the "Before you update" part of the
 | Value | What you get |
 | --- | --- |
 | `3` (the default) | The newest 3.x release. Its notes say if there's anything to do first, such as 3.1's check of `AUTH_SECRET`. |
-| `3.2.1` | Exactly that version, until you change it. |
+| `3.2.2` | Exactly that version, until you change it. |
 | `edge` | The newest code, before it's released, to try things early. |
 | `3.2.2@sha256:…` | Exactly that image, which can't be swapped for another under the same name. `docker buildx imagetools inspect ghcr.io/dagfinn2000/myreads:3.2.2` shows the digest. |
 

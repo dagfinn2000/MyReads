@@ -41,7 +41,7 @@ services:
     # The ready-made image, for PCs and servers and for ARM boards such as
     # the Raspberry Pi (.github/workflows/image.yml). MYREADS_VERSION in
     # .env picks which: 3 (the newest 3.x release), an exact version such
-    # as 3.2.1, or edge (main, before it's released). When it can't be
+    # as 3.2.2, or edge (main, before it's released). When it can't be
     # downloaded, or with `docker compose up --build`, Compose builds it
     # from the code in this folder instead, under the same name. A digest
     # after the version (3.2.2@sha256:…) pins the exact image.
