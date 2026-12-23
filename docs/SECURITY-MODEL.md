@@ -119,6 +119,7 @@ written reason.
 | A friend can lend a reader 50 books they didn't ask for at most, and the reader can remove any lent to them. Unfriending unlinks every loan between the two. | `src/lib/friend-loans.ts`, `src/lib/actions/loans.ts`, `src/lib/actions/friends.ts` |
 | In Docker the server connects to Postgres as a plain role that can only read and change MyReads' rows, with a password made from the superuser's that tells nothing about it; only the migrations and `myreads` use the superuser Postgres's image makes. SQL slipped into a request couldn't read the database machine's files, run programs there or change the tables. | `scripts/app-database-role.mjs`, `docker-entrypoint.sh` |
 | Both containers run with `no-new-privileges`, no Linux capabilities (Postgres keeps the five it needs to hand its folders to its own user) and a read-only file system: MyReads writes only to its volumes and two in-memory folders. The database address is made from the `POSTGRES_*` values with the password encoded. | `docker-compose.yml`, `scripts/database-url.mjs` |
+| On https the session cookie is named `__Host-`, as Auth.js's CSRF cookie already was, so a browser keeps it for this one host only: a page on another host under the same domain can't set one to sign a reader in as someone else, or toss one to sign them out. | `src/lib/session-cookie.ts`, `src/auth.ts`, `src/proxy.ts` |
 | Each security fix comes with a test that fails without it. | `*.test.ts` |
 
 CI runs lint, the type check, the unit and database tests, a Docker

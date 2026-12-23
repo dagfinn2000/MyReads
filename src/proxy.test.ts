@@ -22,9 +22,8 @@ const visit = (path: string, cookie?: string) =>
   );
 
 /** A session cookie as Auth.js makes one, with these claims. */
-async function sessionCookie(claims: Record<string, unknown>): Promise<string> {
+async function sessionCookie(claims: Record<string, unknown>, name = "authjs.session-token"): Promise<string> {
   const { encode } = await import("@auth/core/jwt");
-  const name = "authjs.session-token";
   const value = await encode({ token: { id: "u1", sub: "u1", ...claims }, secret: process.env.AUTH_SECRET!, salt: name });
   return `${name}=${value}`;
 }
@@ -60,6 +59,23 @@ describe("proxy", () => {
       {} as NextFetchEvent,
     );
     expect(forged.headers.get("x-middleware-request-x-return-path")).toBe("/books");
+  });
+
+  it("takes the session cookie only under its __Host- name on https", async () => {
+    const overHttps = async (cookie: string) =>
+      proxy(
+        new NextRequest("http://localhost:3000/books", { headers: { cookie, "x-forwarded-proto": "https" } }),
+        {} as NextFetchEvent,
+      );
+    const claims = { sid: "s1", signedInAt: secondsAgo(1) };
+    const locked = await overHttps(await sessionCookie(claims, "__Host-authjs.session-token"));
+    expect(locked.headers.get("x-middleware-next")).toBe("1");
+    // One a sibling host could set, with a Domain, isn't read at all.
+    for (const name of ["__Secure-authjs.session-token", "authjs.session-token"]) {
+      const page = await overHttps(await sessionCookie(claims, name));
+      expect(page.status).toBe(307);
+      expect(new URL(page.headers.get("location")!).pathname).toBe("/login");
+    }
   });
 
   it("still sends a signed-out visitor to /login", async () => {
