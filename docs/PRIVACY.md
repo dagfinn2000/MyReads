@@ -21,11 +21,12 @@ engines not to list the server or its sign-in page (`robots.txt` and a
 | API keys you make: a fingerprint of each (never the key), its name, and when it was last used | To check a key when a script or app uses it | Database |
 | Your books, shelves, ratings, reviews, notes, quotes, moods, reading history, goals, challenges, loans and settings | It's your library | Database, and in backups |
 | Cover photos and photos behind your pages that you upload, and that they're yours | To show them, to you and to friends who may see that book | The `covers` folder, and the database |
-| Your email address, only if you turn on the monthly email | To send it | Database (your settings) |
+| Your email address, only if you give one for the monthly email | To send it | Database (your settings), and in backups |
 | An email address for password resets, only if you give one, and the address of the server you confirmed it from | To send a link when you forget your password | Database |
+| A calendar link, only if you make one: a fingerprint of it (never the link), and when it was last used | To know whose calendar to show | Database |
 | A place for the weather, only if you turn on Weather outside, rounded to about 10 km | To ask what the weather is | Database (your settings) |
 | Each browser that takes reading reminders: its push address and a name like "Firefox on Linux" | To send the reminder | Database |
-| Your friends, what you share with them, and invite links you've made | For sharing | Database |
+| Your friends, what you share with them, looks you've shared, and invite links you've made | For sharing | Database |
 | Sign-ins, failed sign-ins and account changes, with your username and the address you came from | To notice and trace a break-in | The server's log |
 | The addresses that recently got a password wrong | To slow down guessing | The server's memory, only for 15 minutes to an hour |
 
@@ -36,6 +37,11 @@ engines not to list the server or its sign-in page (`robots.txt` and a
   A photo you uploaded is shown to you, and to a friend only on a book of
   yours they may see; the photo behind your pages to nobody else. A friend
   who takes or borrows the book gets a copy of the photo of their own.
+- **Everyone on the server** sees a look you share with Everyone on this
+  server, with your username as who made it.
+- **Anyone with your calendar link**, if you make one, sees the books and
+  days in it without signing in. Make a new link, or change your
+  password, and the old one stops working.
 - **Whoever runs the server** can read everything on it, as with any
   self-hosted app.
 - **Book catalogues.** When you search for a book or scan a barcode, the
@@ -52,8 +58,23 @@ engines not to list the server or its sign-in page (`robots.txt` and a
 - **Push services**, only with reading reminders on: the server sends an
   encrypted reminder through your browser's own service (Google's,
   Mozilla's or Apple's), which can't read it.
-- **Your server's mail service**, only with the monthly email on: it
-  carries the email to your address.
+- **Your server's mail service**, only if you give an email address: it
+  carries the monthly email, the links that confirm an address, and
+  password resets.
+- **Your identity provider**, only with single sign-on: it knows when you
+  sign in to MyReads through it, and nothing of what's in your library.
+
+## What's kept in your browser
+
+- A cookie that keeps you signed in, for at most 30 days.
+- The pages you opened lately, so they open without a connection. Signing
+  out removes them.
+- Reading you logged offline, until it's sent, and a reading timer that's
+  running.
+- What you chose for that device alone, such as a theme or text size, and
+  the last changes to your look, so you can undo them.
+
+There are no cookies for ads or tracking.
 
 ## How long it's kept
 

@@ -15,7 +15,7 @@ what was fixed, and you're credited if you'd like to be.
 ## Supported versions
 
 Security fixes go into the newest release of MyReads 3.x. Run
-`git pull` and `docker compose up -d --build` to update
+`git pull` and `docker compose up -d --pull always` to update
 ([Updating](docs/SELF-HOSTING.md#updating)).
 
 | Version | Gets security fixes |
@@ -30,4 +30,5 @@ Security fixes go into the newest release of MyReads 3.x. Run
   defends against, the rules the code keeps, the risks it accepts, and a
   checklist for running a server safely.
 - [What MyReads keeps about you](docs/PRIVACY.md).
+- [Every other page of the docs](docs/README.md).
 - [If you think your server was broken into](docs/SELF-HOSTING.md#if-you-think-your-server-was-broken-into).

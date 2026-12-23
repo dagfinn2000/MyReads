@@ -2,9 +2,10 @@
 
 MyReads 3.0 lets readers on the same server share with each other, brings
 your books over from Goodreads or StoryGraph, and puts the settings in
-order. This is a short tour; every detail is in
+order. The versions after it are [at the end](#since-30).
+This is a short tour; every detail is in
 [FEATURES.md](FEATURES.md). If you run the server, read
-[Upgrading to 3.0](UPGRADING.md) before you update.
+[Upgrading](UPGRADING.md) before you update.
 
 - [Friends](#friends)
 - [What friends can see](#what-friends-can-see)
@@ -14,6 +15,7 @@ order. This is a short tour; every detail is in
 - [Bring your books from Goodreads or StoryGraph](#bring-your-books-from-goodreads-or-storygraph)
 - [Settings in groups](#settings-in-groups)
 - [Backups](#backups)
+- [Since 3.0](#since-30)
 
 ## Friends
 
@@ -49,7 +51,7 @@ server sees anything.
 | My whole library | Off | Every book you have, to browse and search |
 | My ratings | On | Your stars, on any of your books they can see |
 | My reviews | Off | What you wrote about a book, the same way |
-| My year in review | Off | Each year's Year in review: the books you finished, the numbers, the reading calendar and the story (from 3.0.1) |
+| My year in review | Off | Each year's Year in review: the books you finished, the numbers, the reading calendar and the story (from 3.1) |
 
 ## Share a shelf
 
@@ -133,6 +135,39 @@ you left them until you pick one.
   [BACKUP-FORMAT.md](BACKUP-FORMAT.md), and the addresses that stay the
   same through 3.x in [API.md](API.md).
 
-If you run the server: invite links work even with
-`DISABLE_REGISTRATION=true`. To allow no new accounts at all, set
-`DISABLE_INVITES=true` too ([Running your server](SELF-HOSTING.md)).
+If you run the server: invite links work even when sign-up is closed. To
+allow no new accounts at all, set `REGISTRATION=closed` and
+`DISABLE_INVITES=true` ([Running your server](SELF-HOSTING.md#all-settings)).
+
+## Since 3.0
+
+The [release notes](https://github.com/dagfinn2000/MyReads/releases) have
+everything. These are the big things, with where to read more.
+
+**3.1**
+
+- [Move to Goodreads or StoryGraph](FEATURES.md#move-to-goodreads-or-storygraph)
+  with a CSV file of your library.
+- A fuller [Year in review](FEATURES.md#year-in-review), which friends can
+  see if you let them.
+- About a hundred more [fonts](FEATURES.md#text-and-fonts), your own words
+  in handwriting, and new [touches on the covers](FEATURES.md#how-the-library-looks).
+- For whoever runs the server: ready-made images, the Raspberry Pi's too,
+  [single sign-on](SELF-HOSTING.md#single-sign-on),
+  [password resets by email](SELF-HOSTING.md#forgotten-passwords) and
+  [API keys](API.md#reading-data-with-an-api-key).
+
+**3.2**
+
+- [Themes of your own](FEATURES.md#your-own-themes), made in the theme
+  studio and shared as a code, a link or a file.
+- [Looks](FEATURES.md#looks), which change everything about how MyReads
+  looks in one go, and [undo](FEATURES.md#look-history) for every change.
+- [Now reading as your home page](FEATURES.md#make-now-reading-your-home-page),
+  and a look of its own for each shelf.
+- [Plan ahead](FEATURES.md#plan-ahead), with a link for your calendar
+  app, and [Reading bingo](FEATURES.md#reading-bingo).
+- Who's who and Words on [a book's page](FEATURES.md#notes-and-quotes),
+  [languages and translators](FEATURES.md#languages-and-translations), and
+  [who recommended a book](FEATURES.md#who-recommended-it).
+- Two security tests' worth of fixes, in 3.2.1 and 3.2.2.

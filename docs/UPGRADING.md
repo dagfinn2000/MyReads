@@ -1,8 +1,44 @@
-# Upgrading to MyReads 3.0
+# Upgrading MyReads
+
+What to do before you update, version by version. To update, run this in
+the MyReads folder:
+
+```bash
+git pull
+docker compose up -d --pull always
+```
+
+- [From one 3.x to the next](#from-one-3x-to-the-next)
+- [From 2.x to 3.0](#from-2x-to-30)
+
+## From one 3.x to the next
+
+The database is upgraded by itself when the app starts, from any 3.x to
+any later one. Find the version you run, and read every row below it. The
+[release notes](https://github.com/dagfinn2000/MyReads/releases) have the
+rest.
+
+| Updating to | What to know first |
+| --- | --- |
+| 3.1 | **Check `AUTH_SECRET`** in `.env`: MyReads no longer starts with the example value, or one shorter than 32 characters or easy to guess. `openssl rand -base64 32` makes a good one. |
+| | **Sign-up closes** once the server has an account. Others join with an invite link, or set `REGISTRATION=open` to keep sign-up open. |
+| | Everyone signs in once more. |
+| 3.2 | If something in front of MyReads asks for a login of its own, [let some addresses through](SELF-HOSTING.md#good-to-know), so calendar links work. |
+| 3.2.1 | A script that signs people up through `/api/register` must send `Content-Type: application/json`. |
+| 3.2.2 | **MyReads is published on its own machine only**, unless `.env` says otherwise. If you open it from other devices with no proxy in front, set `APP_PORT=3000` and `TRUSTED_PROXY_HOPS=0` first, or they can't connect. With a proxy on another machine, set only `APP_PORT=3000`. |
+| | Everyone who uses MyReads over https signs in once more. |
+| | Changing or resetting a password now also deletes the account's API keys, calendar link and open invites, and turns off its reminders and monthly email. |
+| | A new address for the monthly email has to be confirmed from its inbox. Addresses already in use count as confirmed. |
+
+If you wrote your own `docker-compose.yml`, compare it with
+[the one here](../docker-compose.yml) after a `git pull`.
+
+## From 2.x to 3.0
 
 MyReads 3.0 clears out things 2.x kept only for older versions. Most of it
 you won't notice, but the database can only be upgraded from **2.5**.
-Read this before you update a server that runs 2.x. What 3.0 brings for
+Read this before you update a server that runs 2.x, and then the table
+above: you get those changes at the same time. What 3.0 brings for
 readers (friends, shared shelves, lending, the Goodreads import) is in
 [What's new in 3.0](WHATS-NEW-3.0.md).
 
@@ -12,7 +48,7 @@ readers (friends, shared shelves, lending, the Goodreads import) is in
 - [If the app won't start](#if-the-app-wont-start)
 - [Going back to 2.5](#going-back-to-25)
 
-## Before you start
+### Before you start
 
 1. **Download a backup.** On the Account page, press **Download backup**.
    Every reader on the server should do this.
@@ -31,25 +67,25 @@ readers (friends, shared shelves, lending, the Goodreads import) is in
    docker compose logs -f app   # wait for "starting server", then Ctrl+C
    ```
 
-## Upgrade
+### Upgrade
 
 ```bash
 cd MyReads
 git checkout main
 git pull
-docker compose up -d --build
+docker compose up -d --pull always
 ```
 
-On its first start, 3.0 recognises a 2.5 database and says so in its log:
+On its first start, MyReads 3 recognises a 2.5 database and says so in its log:
 
 ```
 [myreads] database from MyReads 2.5 recognised: its 2.x migrations now count as the 3.0 baseline
 ```
 
-Then it applies anything new in 3.0 and starts. Without Docker, run
+Then it applies anything newer and starts. Without Docker, run
 `npm run db:migrate` after `git pull`, as before.
 
-## What changes
+### What changes
 
 **The database's history starts again.** 2.x made the database in 38
 steps (migrations), one for each change since the first version. 3.0 makes
@@ -88,7 +124,7 @@ browser that hasn't opened MyReads since may stop showing reminders: open
 MyReads there and turn them on again on the Account page, under
 Reading > Reading reminders.
 
-## If the app won't start
+### If the app won't start
 
 `docker compose logs app` says why.
 
@@ -103,7 +139,7 @@ migrations, for example by hand or with `prisma db push`, so 3.0 can't
 tell what they hold. Start with a new, empty database and restore your
 backup into it on the Account page.
 
-## Going back to 2.5
+### Going back to 2.5
 
 The safe way back is the backup you downloaded before upgrading: start
 2.5.0 with a new, empty database and restore that backup into it on the
