@@ -5,11 +5,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-const { cacheCoverImage, downloadCover, coverThumbnail } = await import("./covers");
+const { downloadCover, coverThumbnail } = await import("./covers");
+const cacheCoverImage = async (url: string, bookId: string) => (await downloadCover(url, bookId)).url;
 const { default: sharp } = await import("sharp");
 
 /**
- * Downloading a cover into the cache (cacheCoverImage): the bytes decide
+ * Downloading a cover into the cache (downloadCover): the bytes decide
  * what it is, whatever the other server's Content-Type says. The address is
  * a public literal, so the SSRF guard passes it without asking DNS.
  */
@@ -25,7 +26,7 @@ function serve(body: Buffer, type: string) {
   );
 }
 
-describe("cacheCoverImage", () => {
+describe("downloadCover", () => {
   let dir: string;
   beforeAll(async () => {
     dir = await fs.mkdtemp(path.join(os.tmpdir(), "covers-"));

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
-import { friendPair, looksLikeInvite, otherInPair } from "@/lib/friends-rules";
+import { looksLikeInvite, otherInPair } from "@/lib/friends-rules";
 import { parseSharing, type Sharing } from "@/lib/sharing";
 import { borrowAskCount } from "@/lib/friend-loans";
 import { FRIENDS_LIST_SHOWN } from "@/lib/page-limits";
@@ -13,8 +13,7 @@ import { FRIENDS_LIST_SHOWN } from "@/lib/page-limits";
  * a request still waiting on the reader who didn't ask.
  *
  * Every page or action that shows one reader something of another's goes
- * through friendOf or areFriends here first: being on the same server is
- * never enough.
+ * through friendOf here first: being on the same server is never enough.
  */
 
 /** A friend as the pages show them. */
@@ -57,16 +56,6 @@ export const friendsOf = cache(async (userId: string): Promise<Friend[]> => {
 export async function friendByName(userId: string, username: string): Promise<Friend | null> {
   const friends = await friendsOf(userId);
   return friends.find((f) => f.username === username.toLowerCase()) ?? null;
-}
-
-/** Whether two readers are friends (a waiting request isn't). */
-export async function areFriends(a: string, b: string): Promise<boolean> {
-  if (a === b) return false;
-  const row = await prisma.friendship.findUnique({
-    where: { userAId_userBId: friendPair(a, b) },
-    select: { acceptedAt: true },
-  });
-  return !!row?.acceptedAt;
 }
 
 /** Requests waiting: the ones others sent this reader, and the ones this

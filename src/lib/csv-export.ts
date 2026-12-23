@@ -258,9 +258,3 @@ export function goodreadsCsvLine(book: ExportBook, prefs: ExportPrefs): string {
   const row = goodreadsRow(book, prefs);
   return GOODREADS_COLUMNS.map((c) => csvField(row[c])).join(",") + "\n";
 }
-
-/** The whole file: a header line, then a line a book, in the given order.
- *  /api/export/goodreads writes the same lines a page of books at a time. */
-export function goodreadsCsv(books: readonly ExportBook[], prefs: ExportPrefs): string {
-  return goodreadsCsvHeader() + books.map((book) => goodreadsCsvLine(book, prefs)).join("");
-}

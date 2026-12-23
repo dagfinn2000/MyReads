@@ -476,7 +476,7 @@ export function defaultStatusFor(shelf: string): ReadingStatus {
 }
 
 /** What the app calls its own shelves, for the review step. */
-export function shelfLabel(source: CsvSource, shelf: string): string {
+export function shelfLabel(shelf: string): string {
   const known: Record<string, string> = {
     read: "Read",
     "currently-reading": "Currently reading",
@@ -597,8 +597,8 @@ export function defaultShelvesAs(source: CsvSource): CsvImportOptions["shelvesAs
 /** The status menu value a shelf of the file starts on: one of the
  *  reader's own statuses with the same name ("Paused", "On hold"), or
  *  defaultStatusFor's. */
-export function initialStatusChoice(source: CsvSource, shelf: string, prefs: Pick<StatusPrefs, "customStatuses">): string {
-  const name = sameKey(shelfLabel(source, shelf));
+export function initialStatusChoice(shelf: string, prefs: Pick<StatusPrefs, "customStatuses">): string {
+  const name = sameKey(shelfLabel(shelf));
   const own = prefs.customStatuses.find((c) => sameKey(c.name) === name);
   return own ? statusChoice(own.base, own.key) : defaultStatusFor(shelf);
 }

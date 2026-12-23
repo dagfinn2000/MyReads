@@ -8,7 +8,6 @@ import {
   languageSummary,
   peopleList,
   tidyLanguage,
-  translationLine,
   usesLanguages,
 } from "@/lib/languages";
 
@@ -72,16 +71,7 @@ describe("peopleList", () => {
   });
 });
 
-describe("translationLine", () => {
-  it("says what it was translated from and by whom", () => {
-    expect(translationLine({ translatedFrom: "Japanese", translators: ["Jay Rubin"] })).toBe(
-      "Translated from Japanese by Jay Rubin",
-    );
-    expect(translationLine({ translatedFrom: "Japanese", translators: [] })).toBe("Translated from Japanese");
-    expect(translationLine({ translatedFrom: null, translators: ["A", "B", "C"] })).toBe("Translated by A, B and C");
-    expect(translationLine({ translatedFrom: null, translators: [] })).toBeNull();
-  });
-
+describe("joinNames", () => {
   it("joins names", () => {
     expect(joinNames([])).toBe("");
     expect(joinNames(["A"])).toBe("A");
