@@ -19,6 +19,7 @@
 import { createHmac, randomInt } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { databaseUrl } from "./database-url.mjs";
 
 /** Letters and digits that can't be mistaken for one another when read
  *  out or copied by hand: no 0/o, 1/l/i. */
@@ -186,7 +187,7 @@ async function withDatabase(work) {
   const { PrismaPg } = await import("@prisma/adapter-pg");
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5_000 }),
+    adapter: new PrismaPg({ connectionString: databaseUrl(), connectionTimeoutMillis: 5_000 }),
   });
   try {
     return await work(db);

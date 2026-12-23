@@ -2,8 +2,25 @@ name: myreads
 
 services:
   db:
-    image: postgres:16-alpine
+    # POSTGRES_IMAGE in .env can pin it by digest (postgres:16-alpine@sha256:…).
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
     restart: unless-stopped
+    # Postgres's image starts as root only to hand its folders to the
+    # postgres user: that much and no more.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    read_only: true
+    tmpfs:
+      - /var/run/postgresql
+      - /tmp:mode=1777
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-myreads}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -26,20 +43,38 @@ services:
     # .env picks which: 3 (the newest 3.x release), an exact version such
     # as 3.2.1, or edge (main, before it's released). When it can't be
     # downloaded, or with `docker compose up --build`, Compose builds it
-    # from the code in this folder instead, under the same name.
+    # from the code in this folder instead, under the same name. A digest
+    # after the version (3.2.2@sha256:…) pins the exact image.
     image: ghcr.io/dagfinn2000/myreads:${MYREADS_VERSION:-3}
     build: .
     restart: unless-stopped
+    # It runs as its own user, never gains more, needs none of the
+    # kernel's special powers, and writes only to its volumes and /tmp.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+      - /app/.next/cache:uid=1001,gid=1001,mode=0700
     # On this machine only, unless APP_PORT says otherwise: with nothing in
     # front, whoever connects could claim any address and get a fresh set
     # of tries at passwords and sign-ups with each (see .env.example).
     ports:
       - "${APP_PORT:-127.0.0.1:3000}:3000"
     environment:
-      # Assembled here from the POSTGRES_* values so there is exactly one
-      # place to configure credentials. (The DATABASE_URL in .env is only
-      # for running the app / prisma CLI outside Docker.)
-      DATABASE_URL: postgresql://${POSTGRES_USER:-myreads}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-myreads}
+      # The POSTGRES_* values, so there is exactly one place to configure
+      # credentials: the app makes its database address from them, with
+      # the password encoded (scripts/database-url.mjs). The server itself
+      # then runs as a plain role (scripts/app-database-role.mjs). The
+      # DATABASE_URL in .env is only for running the app or the prisma CLI
+      # outside Docker, so it isn't passed on.
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-myreads}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-myreads}
+      DATABASE_APP_ROLE: ${DATABASE_APP_ROLE:-on}
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env}
       AUTH_TRUST_HOST: "true"
       # The address readers open, when a proxy changes it; see .env.example.
