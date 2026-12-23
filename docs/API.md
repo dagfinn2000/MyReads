@@ -14,6 +14,7 @@ app's own pages and may change in any release.
 - [Notes as Markdown](#notes-as-markdown)
 - [Covers](#covers)
 - [Email links](#email-links)
+- [Reading calendar](#reading-calendar)
 - [Everything else](#everything-else)
 
 ## What stays the same
@@ -63,9 +64,9 @@ curl -H "Authorization: Bearer mr_…" https://books.example.org/api/v1/stats
 ```
 
 - A key acts for the account that made it, until you delete it on the
-  Account page. Deleting it stops it at once. Signing out, changing the
-  password or signing out everywhere else leaves keys working, so delete
-  any key you think someone else has.
+  Account page. Deleting it stops it at once. Changing or resetting the
+  password deletes every key the account has, so make new ones after.
+  Signing out, or signing out everywhere else, leaves keys working.
 - `/api/v1` takes keys only, not the session cookie, and a key opens
   nothing outside `/api/v1`.
 - One key can make 120 requests a minute. After 20 wrong keys in 15
@@ -332,11 +333,13 @@ working.
 ahead, as iCalendar (`text/calendar`). It needs no session: the key in the
 address is the password, so only the link itself gets in. A key that isn't
 one, or one replaced by a new link or turned off, is a plain `404`.
+Changing or resetting the password turns the link off too. After 20 wrong
+keys in 15 minutes, an address gets `429`.
 
 ## Everything else
 
 These are for the app's own pages and service worker, and can change in
 any release: `/api/auth/…`, `/api/register`, `/api/metadata/…`,
 `/api/library/check`, `/api/quick-find`, `/api/reading/sync`,
-`/api/offline/assets`, `/api/push/renew`, `/api/covers/upload` and
-`/api/email/monthly`.
+`/api/offline/assets`, `/api/push/renew`, `/api/covers/upload`,
+`/api/words/flashcards` and `/api/email/monthly`.

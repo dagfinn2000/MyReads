@@ -54,7 +54,7 @@ palette for themes, and the person icon for the Account page.
 Click any book to open **its page**: details, your reading, notes and
 quotes, loans, shelves and more like it.
 
-![A book's page: details, the rest of the series, shelves and your own reading](book-page.png)
+![A book's page: details, the rest of the series, shelves, your own reading, notes and quotes, who's who and words](book-page.png)
 
 ## Adding books
 
@@ -237,14 +237,15 @@ is already in your library.
   goal. By default none comes on a day you've already read.
 - Turn them on in each browser you want them in, under Reading >
   Reading reminders, which lists them all with a Test button. They stop
-  in a browser when you sign out of it.
+  in a browser when you sign out of it, and in all of them when you
+  change your password.
 - They need MyReads opened over https. On an iPhone or iPad, add MyReads
   to the Home Screen first.
 
 ### Up next
 
-- Add Want to Read books to your own **Up next** list, from their page or
-  from Now reading, and put them in order.
+- Add Want to Read books to your own **Up next** list, up to 100, from
+  their page or from Now reading, and put them in order.
 - On Now reading, your list comes first, then suggestions: the next book
   of a series you're reading, then the books you added last.
 - Starting or finishing a book takes it off the list.
@@ -264,8 +265,11 @@ is already in your library.
 - **In your calendar** makes a private link for Apple Calendar, Google
   Calendar, Outlook or any calendar app. It holds your Finish by days, the
   days borrowed books go back, the days books you lent are due back, and,
-  if you like, the plan. The link is shown once. If someone else gets
-  hold of it, **Make a new link** and the old one stops working.
+  if you like, the plan. Making it asks for your password, and the link
+  is shown once. If someone else gets hold of it, **Make a new link** and
+  the old one stops working. So does changing your password.
+
+![Plan ahead: every book on the list as a strip of days, then when each one starts and ends, with a card to make a calendar link](plan-ahead.png)
 
 ### On this day
 
@@ -591,6 +595,8 @@ Look at all time, this year, the last 12 months or the last 30 days.
   another of the 33, and **Deal a new card** starts afresh.
 - The Stats page shows this year's card small; **Open your card** shows it
   big, with every year you've finished books in.
+
+![A reading bingo card with 14 of 25 squares filled by the covers of the books that fit them](bingo.png)
 
 ### Year in review
 
@@ -1093,7 +1099,7 @@ one go:
 | | Your own CSS | Styles of your own |
 | Motion and sound | Motion | Every animation, one by one |
 | | Sound | Sounds, volume, and each sound on its own |
-| Reading | Logging and goals | How you log reading, ebooks and audiobooks, your pace, the daily goal |
+| Reading | Logging and goals | The quick buttons beside the page box, whether ebooks and audiobooks go by page, percent or time, which days your pace is worked out from, the daily goal |
 | | Ratings | The rating style, and whether to rate plot, characters and writing too |
 | | Reading reminders | When reminders come, and the browsers they come to |
 | | Monthly email | Whether you get it, the address, and months with no reading |
@@ -1104,15 +1110,15 @@ one go:
 | | Book fields | Fields of your own on every book |
 | | Moods | Which moods are offered, and moods of your own |
 | | Saved views | Rename and reorder your saved library views |
-| | Pick for me | What Pick for me leaves out |
+| | Pick for me | Whether it picks only books you have, and only the next book of a series |
 | | Lending | How long you usually lend books for, and overdue reminders |
-| Pages | Pages and navigation | Which page opens first, the top bar's links and their order, keyboard shortcuts |
+| Pages | Pages and navigation | Which page opens first, a saved view for the library to open on, the top bar's links and their order, keyboard shortcuts |
 | | Now reading page | Which cards Now reading shows, how wide each is, and in what order |
-| | Book page | Which cards a book's page shows and in what order, long descriptions, your own "Find it at" links |
-| | Stats page | Which cards show and in what order, what counts in your stats, and whether big numbers write themselves in |
+| | Book page | Which cards a book's page shows and in what order, long descriptions in full or cut short, whether the Shelves card lists every shelf, your own "Find it at" links |
+| | Stats page | Which cards show and in what order, the period Stats opens on, how the reading calendar is shaded, what counts in your stats, and whether big numbers write themselves in |
 | | Reading room | The room, your avatar, and the candle |
 | Dates and sorting | Dates and numbers | Date and number formats, time zone, first day of the week |
-| | Sorting | How titles and authors sort, with Norwegian, Danish, Swedish and German alphabets |
+| | Sorting | How authors sort, whether titles skip "The", "A" and "An", and whose alphabet: English, Norwegian, Danish, Swedish or German |
 | Account | | Your password, passkeys, single sign-on, signing out other devices, API keys, backups, a CSV file for Goodreads or StoryGraph, and deleting your account |
 
 ## Keyboard shortcuts
@@ -1153,6 +1159,10 @@ sign in on has them.
 
 ## Signing in
 
+- **The first account** on a new server asks for a setup code, which the
+  server prints in its log
+  ([Running your server](SELF-HOSTING.md#install)). Everyone after that
+  joins with an invite link, unless the server lets anyone sign up.
 - **Passwords** are at least 15 characters, as NIST's guidance for
   passwords asks; a few words you'll remember make a good one. There are
   no rules about digits or symbols, but a password on a list of common or
@@ -1172,18 +1182,24 @@ sign in on has them.
   (or whatever the server calls its identity provider) on the sign-in
   page. If you had an account before, link it first, on the Account page
   under Signing in, with your password. An account that single sign-on
-  made has no password until you set one; changing it, adding a passkey
-  or deleting the account then asks you to have signed in in the last ten
-  minutes instead.
+  made has no password until you set one. Where MyReads would ask for it
+  (to add a passkey, say, or delete the account), it asks you to have
+  signed in within the last ten minutes instead.
 - **Forgot your password?** on the sign-in page emails you a link to
   choose a new one, when the server can send email and you've given an
   address on the Account page, under Signing in > Password reset by
   email. You confirm that address from its inbox first. Otherwise
   whoever runs the server can give you a new password.
+- **Change password**, on the Account page, signs you out everywhere. In
+  case someone else had been in your account, it also turns off reading
+  reminders in every browser and the monthly email, and deletes your
+  calendar link, API keys and open invite links, so set up again the ones
+  you use. Tick **Remove my passkeys too** if someone may have known your
+  password. Your friends, and what they can see, stay as they are. A
+  password reset does the same.
 - **Sign out everywhere else** signs out every other browser and phone,
-  and stops their reading reminders, and keeps this one. Changing your
-  password signs out everywhere; remove a browser under Reading reminders
-  to stop those there too.
+  stops their reading reminders, and keeps this one signed in. API keys
+  and your calendar link keep working.
 - **Sign out** ends that session on the server too, so a copy of its
   cookie stops working. A browser stays signed in for at most 30 days
   after you sign in on it, however often you use it.
@@ -1198,7 +1214,8 @@ sign in on has them.
   own scripts. Give a key a name, and tick **It can log reading too** if
   it should log pages as well. Making one asks for your password.
 - A key is shown once, so copy it when it's made. Each one lists when it
-  was made and last used, and deleting it stops it at once.
+  was made and last used, and deleting it stops it at once. Changing your
+  password deletes them all.
 - What a key can ask for, with examples for Homepage and Home Assistant,
   is in [the API](API.md#reading-data-with-an-api-key).
 

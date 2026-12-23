@@ -58,6 +58,7 @@ reader's browser ──https──▶ reverse proxy ──▶ MyReads app ──
                                                 ├──▶ book catalogues (Open Library, nb.no, Google Books)
                                                 ├──▶ cover image hosts
                                                 ├──▶ browsers' push services (reminders)
+                                                ├──▶ your identity provider (single sign-on)
                                                 └──▶ your mail server (monthly email, password resets)
 ```
 
@@ -79,8 +80,10 @@ reader's browser ──https──▶ reverse proxy ──▶ MyReads app ──
   read up to 2 MB (counted after unzipping) and cut to the books asked for,
   a cover up to 5 MB and 32 megapixels, and cover downloads take turns, so
   a server that answers slowly holds up only a few of them.
-- **App to database.** One database user, one database. Every query about
-  a reader's things names that reader.
+- **App to database.** One database, which the server reads and writes as a
+  plain role with no other powers; only the migrations and `myreads` use
+  the database's owner. Every query about a reader's things names that
+  reader.
 
 ## Rules the code keeps
 

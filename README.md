@@ -48,10 +48,11 @@ choose to.
 Left out on purpose: anyone outside your server, and recommendations of
 books you don't have.
 
-**Read more:** what's new in 3.0 in
-[docs/WHATS-NEW-3.0.md](docs/WHATS-NEW-3.0.md), every feature, page by
-page, in [docs/FEATURES.md](docs/FEATURES.md), and every theme in
-[docs/THEMES.md](docs/THEMES.md).
+**Read more:** every feature, page by page, in
+[docs/FEATURES.md](docs/FEATURES.md), every theme in
+[docs/THEMES.md](docs/THEMES.md), and what's new since 2.x in
+[docs/WHATS-NEW-3.0.md](docs/WHATS-NEW-3.0.md).
+[All the docs](docs/README.md) are listed by what you want to do.
 
 <details>
 <summary>More screenshots: book page, Now reading, stats, year in review, reading room, themes, theme studio</summary>
@@ -143,7 +144,8 @@ Raspberry Pi (4 or 5, with a 64-bit system).
   then. The server's nightly copies sit on the same disk as your library.
 - **Update** with `git pull` and `docker compose up -d --pull always`.
   What changed is on the [Releases](https://github.com/dagfinn2000/MyReads/releases)
-  page. Coming from 2.x? Read [Upgrading to 3.0](docs/UPGRADING.md) first.
+  page, and [Upgrading](docs/UPGRADING.md) lists what each version asks
+  you to do first. Read it before updating from 2.x.
 
 **[Running your server](docs/SELF-HOSTING.md)** has the rest: every
 setting, email, backups, moving to another server, and what to do when

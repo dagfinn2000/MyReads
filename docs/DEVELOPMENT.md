@@ -46,14 +46,15 @@ find module '.prisma/client/default'".
 | `npm run dev` | Start the dev server |
 | `npm run build` | Generate the Prisma client and make a production build |
 | `npm run lint` | Run ESLint |
-| `npm test` | Unit tests (no database needed) |
+| `npm test` | Unit tests (no database needed); `npm run test:watch` runs them again as you type |
 | `npm run test:db:docker` | Database tests against a throwaway Postgres container |
-| `npm run test:db` | Database tests against the database in `DATABASE_URL` |
+| `npm run test:db` | Database tests against the database in `DATABASE_URL`. Give it one of its own, with `npm run db:migrate` run on it first: the tests write to it |
 | `npm run db:generate` | Make the database client from `prisma/schema.prisma` |
 | `npm run db:migrate` | Apply database migrations |
 | `npm run db:studio` | Browse the database in Prisma Studio |
 | `npm run db:prune` | Delete expired search-cache rows (also runs on every container start) |
 | `npm run covers:prune` | Report cover files no book uses; add `-- --yes` to delete them |
+| `npm run myreads -- users` | The server's own command: `users`, `reset-password <name>`, `setup-code` or `version` |
 | `npm run perf` | Time page loads and taps on an emulated slow phone ([PERFORMANCE.md](PERFORMANCE.md)) |
 
 ## Tests
@@ -78,10 +79,16 @@ the one feature whose failure loses data you can't get back.
 CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs on every
 pull request and every push to `main`. One job runs lint, the type check,
 both test suites and a production build. A second builds the Docker image,
-starts it with Docker Compose, and checks that the sign-in page answers
-and the app reaches its database. The image build leaves out Next's type
+starts it with Docker Compose, and checks that the sign-in page answers,
+the app reaches its database as a plain role, and both containers are
+locked down. The image build leaves out Next's type
 check, since the first job has done it; build it with
 `--build-arg MYREADS_SKIP_TYPE_CHECK=0` to check there too.
+
+Security checks run beside it
+([security.yml](../.github/workflows/security.yml)): CodeQL, `npm audit`
+of what ships, and a look at the packages a pull request adds. They run
+every Monday too, so a new advisory is noticed when nothing changes.
 
 The ready-made image ([.github/workflows/image.yml](../.github/workflows/image.yml))
 is built on a runner of each kind, `linux/amd64` and `linux/arm64`, and
@@ -131,14 +138,18 @@ Each doc has one reader in mind:
 
 | Doc | For | Update it when |
 | --- | --- | --- |
+| [The docs index](README.md) | Someone looking for the right page | A doc is added, or changes what it covers |
 | [README](../README.md) | Someone deciding whether to install MyReads | Its short overview no longer fits |
 | [FEATURES.md](FEATURES.md) | Someone using the app | A change adds or changes something a reader can see |
-| [WHATS-NEW-3.0.md](WHATS-NEW-3.0.md) | Someone coming from 2.x | Something it shows looks or works differently (it's a tour, not a list: new features go in FEATURES.md) |
+| [WHATS-NEW-3.0.md](WHATS-NEW-3.0.md) | Someone coming from 2.x | Something it shows looks or works differently, or a release brings something big (it's a tour, not a list: every feature goes in FEATURES.md) |
 | [THEMES.md](THEMES.md) | Someone choosing a theme | A theme is added, changed or retired |
 | [SELF-HOSTING.md](SELF-HOSTING.md) | Whoever runs the server | A setting, the install or the Docker setup changes |
-| [UPGRADING.md](UPGRADING.md) | Whoever runs a 2.x server | 3.0 drops or changes something a 2.x server relied on |
+| [UPGRADING.md](UPGRADING.md) | Whoever updates a server | A release needs something done first, or changes a default: add a row to its table |
 | [BACKUP-FORMAT.md](BACKUP-FORMAT.md) | Someone reading or writing a backup with a tool | A field is added to `library.json` (and to [backup-format.ts](../src/lib/backup-format.ts)'s versions when one is removed or changes meaning) |
 | [API.md](API.md) | Someone calling the server from a script | A stable address changes, or one becomes stable |
+| [SECURITY-MODEL.md](SECURITY-MODEL.md) | Whoever runs a server, and anyone changing the code | A rule the code keeps, a limit, or a risk it accepts changes |
+| [PRIVACY.md](PRIVACY.md) | The people who use a server | Something new is stored, sent elsewhere or shown to someone else |
+| [SECURITY.md](../SECURITY.md) | Someone who found a security problem | How to report one, or which versions get fixes, changes |
 | DEVELOPMENT.md (this page) | Someone changing the code | How the code works changes |
 | [PERFORMANCE.md](PERFORMANCE.md) | Someone making the app faster | Speed is measured again, or a speed rule is added |
 
@@ -150,21 +161,25 @@ live in `docs/`, next to FEATURES.md. A new setting in `.env` goes in
 
 ## Publishing a release
 
-1. Set the new `version` in `package.json` and `package-lock.json`.
+1. Set the new `version` in `package.json` and `package-lock.json`, and
+   in the examples that name an exact version in `.env.example`,
+   `docker-compose.yml` and SELF-HOSTING.md.
 2. Write the notes from what changed since the last tag (for example
-   `git log v2.4.0..main`): "Before you upgrade" first, for anything a
-   reader has to know or do, then New, and under Fixed only bugs that the
+   `git log v3.2.0..main`): "Before you update" first, for anything a
+   reader has to know or do (it goes in [UPGRADING.md](UPGRADING.md)
+   too), then New, and under Fixed only bugs that the
    last release had.
 3. Publish it from the Releases page on GitHub, or run the Release
    workflow ([release.yml](../.github/workflows/release.yml)) with the
    tag, a title and the notes. The workflow checks that `package.json`
-   has the same version, builds and publishes the Docker image for that
+   has the same version and that CI passed for the commit (wait for it
+   after a merge), builds and publishes the Docker image for that
    version, then tags the commit and publishes the release.
    Its form in the Actions tab takes one line only, so send multi-line
    notes from the command line:
 
    ```bash
-   gh workflow run release.yml -f tag=v2.2.0 -f title="v2.2.0: …" -f notes="$(cat notes.md)"
+   gh workflow run release.yml -f tag=v3.2.0 -f title="v3.2.0: …" -f notes="$(cat notes.md)"
    ```
 
 ## Tech stack
@@ -176,26 +191,31 @@ live in `docs/`, next to FEATURES.md. A new setting in `.env` goes in
   ([prisma.ts](../src/lib/prisma.ts)). The `prisma` command-line tool gets
   `DATABASE_URL` from [prisma.config.ts](../prisma.config.ts), which reads
   `.env` when there is one.
-- [Auth.js v5](https://authjs.dev/): username and password, JWT sessions,
-  passwords hashed with bcrypt
+- [Auth.js v5](https://authjs.dev/): username and password, single
+  sign-on, JWT sessions, passwords hashed with bcrypt. Passkeys are our
+  own code on `node:crypto` ([webauthn.ts](../src/lib/webauthn.ts))
 - [Tailwind CSS v4](https://tailwindcss.com/) and [shadcn/ui](https://ui.shadcn.com/)
 - [Zod](https://zod.dev/) for validation and [Vitest](https://vitest.dev/) for tests
-- [Nodemailer](https://nodemailer.com/) to send the monthly email
+- [Nodemailer](https://nodemailer.com/) to send the monthly
+  email and password resets
 
 ## Project layout
 
 ```
 src/
 ├─ app/
-│  ├─ (auth)/          login and register pages
-│  ├─ (app)/           pages behind login: books (the library), books/new,
-│  │                   books/[id], books/[id]/edit, books/check, reading
-│  │                   (Now reading), quotes, series, authors, room (the
-│  │                   reading room), stats, stats/year/[year], account
-│  └─ api/             what the browser calls directly: sign-in and
-│                      registration, catalogue search and covers, the
-│                      library check, cover upload and serving, backups,
-│                      and a browser's new address for reading reminders
+│  ├─ (auth)/          login, register, and the pages emailed links open
+│  ├─ (app)/           pages behind login: books (the library, with new,
+│  │                   import, check, tidy, deleted and each book's own
+│  │                   page), reading (Now reading, and plan), quotes (and
+│  │                   words), series, authors, stats (with bingo and
+│  │                   year/[year]), room (the reading room), friends,
+│  │                   account
+│  ├─ offline/         what shows for a page that isn't saved
+│  └─ api/             what is called directly: by the browser (sign-in,
+│                      catalogue search, covers, backups, downloads,
+│                      offline logs), and by scripts and calendar apps
+│                      (v1, calendar, health)
 ├─ components/         UI components; shadcn/ui primitives are in
 │                      components/ui, and the reading room's files are
 │                      listed below
@@ -208,7 +228,7 @@ src/
 │  ├─ metadata/        Open Library, Google Books and nb.no clients, plus
 │  │                   the database cache
 │  ├─ prisma.ts        the database client
-│  ├─ preferences.ts   the Preferences settings and their defaults
+│  ├─ preferences.ts   the Account page's settings and their defaults
 │  ├─ validation.ts    Zod schemas shared by actions and API routes
 │  ├─ dates.ts         which calendar day a date falls on, by time zone
 │  ├─ enums.ts         the database's enums, safe to import in the browser
@@ -286,7 +306,7 @@ How books, settings and dates are stored.
   names the reader's own status built on it, if any, so stats, goals and
   every query keep counting by the four
   ([statuses.ts](../src/lib/statuses.ts)). Own fields are defined in
-  Preferences and a book's values are one JSON column, `Book.fields`,
+  the settings and a book's values are one JSON column, `Book.fields`,
   checked against the fields as they stand
   ([book-fields.ts](../src/lib/book-fields.ts)). Their text and choices
   are copied into `fieldSearchText` so the library search finds them.
@@ -331,9 +351,28 @@ How books, settings and dates are stored.
   `scripts/upgrade-database.mjs` has recognised a 2.5 database). The first
   start creates the tables, later starts apply anything new, and an
   up-to-date database is left alone.
+- **The server can't change the tables.** In Docker it then connects as a
+  plain role ([app-database-role.mjs](../scripts/app-database-role.mjs))
+  that can only read and change rows, so code that runs in a request must
+  never need `CREATE`, `ALTER` or `TRUNCATE`. The container's file system
+  is read-only too: write only to the volumes, `/tmp` and Next's cache.
 
 ### Security
 
+[SECURITY-MODEL.md](SECURITY-MODEL.md#rules-the-code-keeps) lists every
+rule the code keeps and the file that keeps it. Read it before changing
+anything a visitor can reach. The ones that catch new code most often:
+
+- **A list with a limit counts under a lock.** Count and add inside
+  `lockList` ([list-lock.ts](../src/lib/list-lock.ts)), or a burst of
+  requests gets past the limit.
+- **An uploaded photo belongs to whoever uploaded it.** Anything that
+  copies a book for another reader copies its photo with `coverForCopy`
+  ([cover-uploads.ts](../src/lib/cover-uploads.ts)).
+- **A new way in ends with the password.** Anything that keeps working
+  without a session (a key, a link, a device) is taken away in
+  [secure-account.ts](../src/lib/secure-account.ts) when the password
+  changes, and in `scripts/myreads.mjs`, which does the same for a reset.
 - **Pages run only the scripts the server marked.** Every page is sent with
   a Content-Security-Policy ([csp.ts](../src/lib/csp.ts)) that lets scripts
   run from the app's own files and from inline scripts carrying that
@@ -356,7 +395,7 @@ How a theme is made. [THEMES.md](THEMES.md) lists them all.
   style, book page backdrop and animation setting as `data-*` attributes,
   and
   [globals.css](../src/app/globals.css) does the rest, so server and client
-  components never pass them down. Preferences sets the attribute at once
+  components never pass them down. The settings form sets the attribute at once
   as well as saving, so a change shows without waiting for the server.
 - **A colour theme is one CSS block and one line.** Each theme is a
   `[data-theme="…"]` block of colours in
@@ -705,7 +744,7 @@ What keeps the app quick on a slow phone. [PERFORMANCE.md](PERFORMANCE.md) has t
     few base colours per part (`--s-*`), and the shades and the night
     version are worked out from them, so a colour picked in Decorate
     repaints any style.
-  - The decoration and where furniture stands are Preferences
+  - The decoration and where furniture stands are settings
     (`roomStyle`, `roomLayout` and the rest). A moved piece is saved as a
     floor and a place among the pieces there, so it survives a different
     screen width. If it no longer fits, it goes where it would go by

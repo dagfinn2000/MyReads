@@ -72,8 +72,16 @@ MyReads runs as two containers: the app, and a PostgreSQL database.
    make your account and add your first book.
 
    MyReads answers only on that machine until a proxy is in front (below).
-   To open it from other devices before then, add `APP_PORT=3000` and
-   `TRUSTED_PROXY_HOPS=0` to `.env` and run `docker compose up -d`.
+   To open it from other devices before then, add both of these to `.env`
+   and run `docker compose up -d`:
+
+   ```bash
+   APP_PORT=3000
+   TRUSTED_PROXY_HOPS=0
+   ```
+
+   Then open `http://` followed by the machine's own address and `:3000`,
+   such as `http://192.168.1.20:3000`.
 
 To see whether it's ready, run `docker compose ps`: the app says
 `healthy` once it answers.
@@ -158,7 +166,9 @@ otherwise, so with the proxy on the same machine, MyReads itself can only
 be reached through it. If your `.env` has `APP_PORT=3000` from an older
 example, change it to `APP_PORT=127.0.0.1:3000` and run
 `docker compose up -d`. With a proxy on another machine, publish on the
-address that machine reaches, and let only it through a firewall.
+address that machine reaches, such as `APP_PORT=192.168.1.20:3000`, and
+let only the proxy through a firewall. Docker opens its ports past `ufw`,
+so check from a third machine that the port really is closed.
 
 MyReads counts wrong passwords and sign-ups by the address the proxy
 reports. Someone who reaches port 3000 directly can report any address
@@ -189,6 +199,13 @@ caching to those headers (nginx's default, and Caddy's), and never set
   claims and counts everyone together, so a stranger's wrong passwords
   can make others wait up to 15 minutes too. A proxy with https is
   better.
+- **A login page in front of everything?** If your proxy asks for a login
+  of its own (Authelia or Authentik in front of every app, say), let
+  these through without it, as nobody is there to sign in:
+  `/api/calendar/` for calendar apps, `/api/v1/` for dashboards and
+  scripts, `/api/health` for monitors and `/api/email/unsubscribe` for
+  the monthly email. MyReads checks each one's own key, and `/api/health`
+  tells nothing but whether it's up.
 - **The address changes on the way?** If the proxy sends MyReads a
   different address from the one you open, set `AUTH_URL` to the one you
   open, such as `https://books.example.com`. Passkeys and the links in
@@ -381,9 +398,46 @@ download one from in [API.md](API.md#backups).
 ### Moving to another server
 
 Install MyReads on the new server, register (with the setup code from
-its log), and use **Restore backup**
-on the Account page with a zip from the old one. Each reader does the
-same with their own backup.
+its log), and use **Restore backup** on the Account page with a zip from
+the old one. Each reader does the same with their own backup. Accounts,
+friends, passkeys and API keys aren't in a backup, so they're made again.
+
+### Moving everything at once
+
+To bring every account along, with its password, friends and all, copy
+the database and the covers instead. Both servers need the same version
+of MyReads, or the new one a newer 3.x.
+
+1. **On the old server**, in the folder with `docker-compose.yml`, stop
+   the app and save both to files:
+
+   ```bash
+   docker compose stop app
+   docker compose exec -T db pg_dump -U myreads -Fc myreads > myreads.dump
+   docker run --rm -v myreads_covers:/covers -v "$PWD":/out alpine \
+     tar -czf /out/covers.tgz -C /covers .
+   ```
+
+2. **On the new server**, get the code as in [Install](#install), but
+   don't start MyReads yet. Copy `.env`, `myreads.dump` and `covers.tgz`
+   from the old server into the folder.
+3. Load them into the new, empty server, then start it:
+
+   ```bash
+   docker compose create
+   docker compose up -d --wait db
+   docker compose exec -T db pg_restore -U myreads -d myreads \
+     --no-owner --no-privileges < myreads.dump
+   docker run --rm -v myreads_covers:/covers -v "$PWD":/in alpine \
+     tar -xzf /in/covers.tgz -C /covers
+   docker compose up -d
+   ```
+
+If you changed `POSTGRES_USER` or `POSTGRES_DB`, use yours in place of
+`myreads` after `-U`, after `-d` and after `-Fc`. Keep the same address
+if you can: passkeys only work on the address they were made on. The two
+files hold every library on the server, so delete them once the new
+server works. The old server's nightly copies stay there.
 
 ## Updating
 
@@ -396,8 +450,9 @@ docker compose up -d --pull always
 `git pull` brings the newest `docker-compose.yml` and docs, and `--pull
 always` downloads the newest MyReads and PostgreSQL 16, then restarts
 whatever changed. Database changes are applied by themselves when the app
-starts. Read the "Before you update" part of the
-[release notes](https://github.com/dagfinn2000/MyReads/releases) first.
+starts. Read first what each version asks of you, in
+[Upgrading](UPGRADING.md) or under "Before you update" in the
+[release notes](https://github.com/dagfinn2000/MyReads/releases).
 
 **Which version.** `MYREADS_VERSION` in `.env` picks the image:
 
@@ -423,7 +478,7 @@ workflow that built it, from this repository's code.
 `gh attestation verify oci://ghcr.io/dagfinn2000/myreads:3 --repo
 dagfinn2000/MyReads`.
 
-**From 2.x to 3.0**, read [Upgrading to 3.0](UPGRADING.md) first: the
+**From 2.x to 3.0**, read [Upgrading](UPGRADING.md#from-2x-to-30) first: the
 database can only be upgraded from 2.5.
 
 ## Where your data is
@@ -557,6 +612,22 @@ docker compose logs -f app   # what it's doing (Ctrl+C to stop watching)
 **`docker compose up` stops with "Set POSTGRES_PASSWORD in .env" or "Set
 AUTH_SECRET in .env".** The value is missing from `.env`, or `.env` isn't
 in the folder you ran the command in.
+
+**Other devices say "Unable to connect", though it works on the server
+itself.** MyReads is published only on the machine it runs on unless
+`.env` says otherwise, which is new in 3.2.2. With no proxy in front, put
+`APP_PORT=3000` and `TRUSTED_PROXY_HOPS=0` in `.env`. With a proxy on
+another machine, set only `APP_PORT`
+([Keep the side door closed](#keep-the-side-door-closed)). Then run
+`docker compose up -d`. Your library is untouched. `docker compose ps`
+shows where it's published: `127.0.0.1:3000` is this machine only,
+`0.0.0.0:3000` is every device.
+
+**Making the first account asks for a setup code.** It's in the server's
+log, and this shows it too: `docker compose exec app myreads setup-code`.
+
+**Everyone has to sign in again after an update.** That's expected with
+3.1 and, over https, with 3.2.2. Otherwise `AUTH_SECRET` has changed.
 
 **The app keeps restarting, and its log says "AUTH_SECRET is still the
 example value" (or "is N characters long", or "is a simple pattern").**
