@@ -23,6 +23,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { databaseUrl } from "./database-url.mjs";
 
 /** Every migration MyReads 2.x had, in order. 2.5.0 has all of them. */
 export const LEGACY_MIGRATIONS = [
@@ -154,7 +155,7 @@ async function main() {
   const { PrismaPg } = await import("@prisma/adapter-pg");
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5_000 }),
+    adapter: new PrismaPg({ connectionString: databaseUrl(), connectionTimeoutMillis: 5_000 }),
   });
   try {
     const found = await upgradeDatabase(db, new URL("../prisma/migrations/", import.meta.url));

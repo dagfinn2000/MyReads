@@ -256,7 +256,9 @@ made in the app instead (on the Account page).
 | `VAPID_SUBJECT` | the project page | A `mailto:` or `https:` address push services can contact about your reminders. |
 | `COVER_FETCH_ALLOW_PRIVATE` | `false` | `true` lets MyReads fetch cover images from your own network (and follow a catalogue's redirect there). Leave it off unless you host covers there. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `myreads` | The database's user and name. Set before the first start. |
+| `DATABASE_APP_ROLE` | `on` | The server connects as a plain role, `<database>_app`, that can only read and change MyReads' rows; the migrations and `myreads` use `POSTGRES_USER`, a superuser in Postgres's image. It's made on the first start, with a password worked out from `POSTGRES_PASSWORD`, so there's nothing to set. `off` runs the server as `POSTGRES_USER` too. |
 | `MYREADS_VERSION` | `3` | Which ready-made image to run: see [Updating](#updating). |
+| `POSTGRES_IMAGE` | `postgres:16-alpine` | Postgres's image, to pin it by digest (`postgres:16-alpine@sha256:…`). |
 
 Reading reminders need no setup: the server makes its own key the first
 time and keeps it in the database.
@@ -404,6 +406,7 @@ starts. Read the "Before you update" part of the
 | `3` (the default) | The newest 3.x release. Its notes say if there's anything to do first, such as 3.1's check of `AUTH_SECRET`. |
 | `3.2.1` | Exactly that version, until you change it. |
 | `edge` | The newest code, before it's released, to try things early. |
+| `3.2.2@sha256:…` | Exactly that image, which can't be swapped for another under the same name. `docker buildx imagetools inspect ghcr.io/dagfinn2000/myreads:3.2.2` shows the digest. |
 
 A new major version (4) is never downloaded by itself, since it may ask
 you to do something first; its release notes say what.
@@ -576,6 +579,9 @@ changed that too):
 ```bash
 docker compose exec db psql -U myreads -c "ALTER USER myreads PASSWORD 'the-new-password'"
 ```
+
+The server's own role (`DATABASE_APP_ROLE`) follows by itself on the next
+start, so it never needs this.
 
 **Pages say "MyReads can't reach its database".** MyReads is running, but
 the database isn't answering. `docker compose ps` shows whether `db` is up,
