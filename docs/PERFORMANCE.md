@@ -105,7 +105,8 @@ What keeps the app quick, with the test that guards each where one can.
   every prop of the client components in it once more. Covers drawn on the
   server and handed over with their six addresses each made most of the
   Authors page; it now sends what each cover is of, and the browser puts
-  the addresses together (1,914 to 1,254 KB, before compression).
+  the addresses together (1,914 to 1,254 KB, before compression). Series
+  does the same.
 - **Opening a menu, list or dialog restyles nothing but itself.** Radix
   stops the page behind an open layer scrolling and taking the pointer,
   through a custom property and `pointer-events: none` on `<body>`. Both
@@ -201,6 +202,16 @@ What keeps the app quick, with the test that guards each where one can.
   whose change is the very same (`sameChanges`,
   [bulk.ts](../src/lib/bulk.ts)): marking 1,000 as read takes 0.07 s rather
   than 0.7 s.
+- **Ask the database for the sum, not the rows.** What only needs how much
+  was read each day (the daily goal, the streak, Plan ahead's pace, the
+  reminder) asks `pagesByDayForUser`
+  ([stats-query.ts](../src/lib/stats-query.ts)), not the log by book.
+  Reading bingo asks in full only for the books of its year. A tag is
+  renamed or deleted in one `UPDATE`, however many books carry it.
+- **Lists in a map grow in place.** `map.set(key, [...list, item])` copies
+  the list for every item, so 5,000 books in one group were twelve million
+  copies. Use `addTo` ([utils.ts](../src/lib/utils.ts)), and work out a
+  sort's keys once a book, not at each comparison.
 - **Pictures come at the size they are shown.** Covers come in smaller
   copies, chosen by the browser from the size of their box
   ([cover-src.ts](../src/lib/cover-src.ts)).

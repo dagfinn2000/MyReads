@@ -8,10 +8,9 @@ import { formatDuration, pageToUnit, unitFor, type UnitBook } from "@/lib/progre
 import { reminderDue, reminderMessage, type ReminderMessage } from "@/lib/reminders";
 import type { ServerJob } from "@/lib/server-jobs";
 import {
-  bookDayPageTotalsForUser,
   dayMinuteTotals,
-  dayPageTotals,
   minutesByDayForUser,
+  pagesByDayForUser,
 } from "@/lib/stats-query";
 import { generateVapidKeys, sendPush, type PushOutcome, type VapidKeys } from "@/lib/web-push";
 
@@ -137,7 +136,7 @@ export async function buildReminder(
   if (goal) {
     const byDay =
       goal.unit === "pages"
-        ? dayPageTotals(await bookDayPageTotalsForUser(userId, timeZone))
+        ? await pagesByDayForUser(userId, timeZone)
         : dayMinuteTotals(await minutesByDayForUser(userId, timeZone));
     const { left } = dailyGoalStatus(byDay, goal, day);
     if (left > 0) goalLeft = `${left} ${goalUnitWord(goal.unit, left)}`;

@@ -6,6 +6,7 @@ import { Layers, Search, Shuffle, X } from "lucide-react";
 import { findWords, shuffled, wordLetter, type LibraryWord } from "@/lib/words";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { addTo } from "@/lib/utils";
 
 /**
  * The Words page's list: every saved word A to Z under its letter, with a
@@ -19,7 +20,7 @@ export function WordsList({ words }: { words: LibraryWord[] }) {
   const letters = new Map<string, LibraryWord[]>();
   for (const w of found) {
     const l = wordLetter(w.word);
-    letters.set(l, [...(letters.get(l) ?? []), w]);
+    addTo(letters, l, w);
   }
 
   if (deck) {

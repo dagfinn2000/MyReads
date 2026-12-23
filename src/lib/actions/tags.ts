@@ -86,18 +86,20 @@ export async function renameTag(
 
   const count = await prisma.$transaction(
     async (tx) => {
-      const books = await tx.book.findMany({
-        where: { userId, tags: { has: source } },
-        select: { id: true, tags: true },
-      });
-      for (const b of books) {
-        await tx.book.update({
-          where: { id: b.id },
-          data: { tags: [...new Set(b.tags.map((t) => (t === source ? target : t)))] },
-        });
-      }
+      // In one write however many books carry it. A tag the book now has
+      // twice stays where it came first.
+      const renamed = await tx.$executeRaw`
+        UPDATE "Book"
+        SET "tags" = ARRAY(
+              SELECT t
+              FROM unnest(array_replace("tags", ${source}, ${target})) WITH ORDINALITY AS u(t, i)
+              GROUP BY t
+              ORDER BY MIN(i)
+            ),
+            "updatedAt" = now() AT TIME ZONE 'UTC'
+        WHERE "userId" = ${userId} AND ${source} = ANY("tags")`;
       await renameTagInFilters(tx, userId, source, target);
-      return books.length;
+      return renamed;
     },
     { timeout: 60_000 },
   );
@@ -123,24 +125,15 @@ export async function deleteTag(
   const neverImport =
     deleteOptions.parse(options)?.neverImport === true && normalizeRuleTag(tag) !== null;
 
-  const books = await prisma.book.findMany({
-    where: { userId, tags: { has: tag } },
-    select: { id: true, tags: true },
-  });
-
-  await prisma.$transaction(
-    books.map((b) =>
-      prisma.book.update({
-        where: { id: b.id },
-        data: { tags: b.tags.filter((t) => t !== tag) },
-      }),
-    ),
-  );
+  const count = await prisma.$executeRaw`
+    UPDATE "Book"
+    SET "tags" = array_remove("tags", ${tag}), "updatedAt" = now() AT TIME ZONE 'UTC'
+    WHERE "userId" = ${userId} AND ${tag} = ANY("tags")`;
   if (neverImport) await editTagRules(userId, (rules) => withSkipRule(rules, tag));
 
   revalidatePath("/books");
   revalidatePath("/stats");
-  return { count: books.length, ...(neverImport && { ruleSaved: true }) };
+  return { count, ...(neverImport && { ruleSaved: true }) };
 }
 
 const ruleSchema = z

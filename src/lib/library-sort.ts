@@ -13,6 +13,7 @@ import { nextInSeries, seriesKey, type SeriesMember } from "@/lib/series";
 import { statusName, type StatusNames } from "@/lib/statuses";
 import type { Mood } from "@/lib/moods";
 import { FOUND_ON_YOUR_OWN } from "@/lib/recommended";
+import { addTo } from "@/lib/utils";
 
 /** The fields the sorts read; the page's Prisma select satisfies this
  *  structurally. */
@@ -98,12 +99,19 @@ const ARTICLES: Record<string, string[]> = {
   de: ["der", "die", "das", "ein", "eine"],
 };
 
+/** Each alphabet's articles, English ones included, put together once: a
+ *  sort asks for every book. Only the alphabets above are kept. */
+const ARTICLE_SETS = new Map(
+  Object.keys(ARTICLES).map((alphabet) => [alphabet, new Set([...ARTICLES.en, ...ARTICLES[alphabet]])]),
+);
+const articlesOf = (alphabet: string) => ARTICLE_SETS.get(alphabet) ?? ARTICLE_SETS.get("en")!;
+
 /** A title as the shelf files it: "The Hobbit" → "Hobbit". A lone article
  *  ("It", "A") is a whole title and stays. */
 export function titleSortKey(title: string, opts: SortOptions = {}): string {
   const trimmed = title.trim();
   if (!opts.ignoreArticles) return trimmed;
-  const articles = new Set([...ARTICLES.en, ...(ARTICLES[opts.alphabet ?? ""] ?? [])]);
+  const articles = articlesOf(opts.alphabet ?? "");
   const match = /^(\S+)\s+(.+)$/.exec(trimmed);
   if (match && articles.has(match[1].toLowerCase())) return match[2];
   return trimmed;
@@ -139,23 +147,25 @@ export function publishedYear(s: string | null | undefined): number | null {
   return m ? Number(m[0]) : null;
 }
 
+/** What shelf order within one author compares: the series' name (or the
+ *  title of a book in none), the number in it, and the title. */
+function shelfKeys(b: SortableBook, opts: SortOptions) {
+  return {
+    block: titleSortKey(b.seriesName ?? b.title, opts),
+    number: b.seriesNumber ?? Infinity,
+    title: titleSortKey(b.title, opts),
+  };
+}
+
 /** Shelf order within one author: series entries stay together (a series
  *  sorts as a block by its name, standalones slot in by title), ordered by
  *  series number inside the block — Mistborn #1 right before Mistborn #2. */
 function seriesShelfOrder(
-  a: SortableBook,
-  b: SortableBook,
-  opts: SortOptions,
+  a: ReturnType<typeof shelfKeys>,
+  b: ReturnType<typeof shelfKeys>,
   compare: (a: string, b: string) => number,
 ): number {
-  return (
-    compare(
-      titleSortKey(a.seriesName ?? a.title, opts),
-      titleSortKey(b.seriesName ?? b.title, opts),
-    ) ||
-    (a.seriesNumber ?? Infinity) - (b.seriesNumber ?? Infinity) ||
-    compare(titleSortKey(a.title, opts), titleSortKey(b.title, opts))
-  );
+  return compare(a.block, b.block) || a.number - b.number || compare(a.title, b.title);
 }
 
 /** Each sort's value for one book; null is "no value", which always sorts
@@ -197,10 +207,11 @@ export function sortBooks<T extends SortableBook>(
   // Author sort: `dir` flips the author order only; within an author, books
   // keep shelf order (series grouped, in series order) in both directions.
   if (sort === "author") {
+    const shelf = new Map(books.map((b) => [b, shelfKeys(b, opts)]));
     return [...books].sort(
       (a, b) =>
         nullsLast(author.get(a)!, author.get(b)!, (x, y) => mul * compare(x, y)) ||
-        seriesShelfOrder(a, b, opts, compare),
+        seriesShelfOrder(shelf.get(a)!, shelf.get(b)!, compare),
     );
   }
 
@@ -277,7 +288,7 @@ export function groupBooks<T extends GroupableBook>(
     const noAuthor: T[] = [];
     for (const b of books) {
       const name = b.authors[0];
-      if (name) map.set(name, [...(map.get(name) ?? []), b]);
+      if (name) addTo(map, name, b);
       else noAuthor.push(b);
     }
     // Same surname-first order as the author sort, so the two views agree,
@@ -334,7 +345,7 @@ export function groupBooks<T extends GroupableBook>(
       else if (!b.dateFinished) undated.push(b);
       else {
         const year = calendarDay(b.dateFinished, opts.timeZone).slice(0, 4);
-        years.set(year, [...(years.get(year) ?? []), b]);
+        addTo(years, year, b);
       }
     }
     const sections: BookGroup<T>[] = [...years.entries()]
@@ -379,7 +390,7 @@ export function groupBooks<T extends GroupableBook>(
     const untagged: T[] = [];
     for (const b of books) {
       if (b.tags.length === 0) untagged.push(b);
-      for (const t of new Set(b.tags)) map.set(t, [...(map.get(t) ?? []), b]);
+      for (const t of new Set(b.tags)) addTo(map, t, b);
     }
     const sections: BookGroup<T>[] = [...map.entries()]
       .sort((a, b) => compare(a[0], b[0]))
@@ -413,7 +424,7 @@ export function groupBooks<T extends GroupableBook>(
     const none: T[] = [];
     for (const b of books) {
       if (!b.language) none.push(b);
-      else byLanguage.set(b.language, [...(byLanguage.get(b.language) ?? []), b]);
+      else addTo(byLanguage, b.language, b);
     }
     const sections: BookGroup<T>[] = [...byLanguage]
       .sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b, "en"))
@@ -429,7 +440,7 @@ export function groupBooks<T extends GroupableBook>(
     const none: T[] = [];
     for (const b of books) {
       if (!b.recommendedBy) none.push(b);
-      else byRecommender.set(b.recommendedBy, [...(byRecommender.get(b.recommendedBy) ?? []), b]);
+      else addTo(byRecommender, b.recommendedBy, b);
     }
     const sections: BookGroup<T>[] = [...byRecommender]
       .sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b, "en"))

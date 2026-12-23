@@ -399,6 +399,23 @@ describe("tag management", () => {
     }
   });
 
+  it("keeps each book's other tags in their order, and leaves books without the tag alone", async () => {
+    const both = await makeBook({ tags: ["a", "scifi", "b", "fantasy", "c"] });
+    const last = await makeBook({ tags: ["fantasy", "b", "scifi"] });
+    const without = await makeBook({ tags: ["b", "a"] });
+    const theirs = await makeBook({ tags: ["scifi"] }, otherUserId);
+    const before = Date.now();
+    expect(await renameTag("scifi", "fantasy")).toEqual({ count: 2 });
+
+    const of = async (id: string) => prisma.book.findUniqueOrThrow({ where: { id } });
+    expect((await of(both.id)).tags).toEqual(["a", "fantasy", "b", "c"]);
+    expect((await of(last.id)).tags).toEqual(["fantasy", "b"]);
+    expect((await of(theirs.id)).tags).toEqual(["scifi"]);
+    // Changed now, by UTC as every date is kept, and only where a tag changed.
+    expect(Math.abs((await of(both.id)).updatedAt.getTime() - before)).toBeLessThan(60_000);
+    expect((await of(without.id)).updatedAt).toEqual(without.updatedAt);
+  });
+
   it("takes smart shelves, saved views and challenges along with a rename", async () => {
     await makeBook({ tags: ["private"] });
     await prisma.smartShelf.createMany({

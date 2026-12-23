@@ -17,6 +17,7 @@ import {
   dayMinuteTotals,
   dayPageTotals,
   minutesByDayForUser,
+  pagesByDayForUser,
 } from "@/lib/stats-query";
 import { UP_NEXT_SHOWN, upNext, upNextWithPicks } from "@/lib/up-next";
 import { friendsOf, friendsReadingNow } from "@/lib/friends";
@@ -86,6 +87,13 @@ export default async function NowReadingPage() {
   const wantsDays = shown.has("streak") || shown.has("year");
   const year = Number(todayKey.slice(0, 4));
 
+  // Pages by day, across every book: from the log by book when the year's
+  // card loads that anyway.
+  const pagesByDay = () =>
+    shown.has("year")
+      ? bookDayPageTotalsForUser(userId, prefs.timeZone).then(dayPageTotals)
+      : pagesByDayForUser(userId, prefs.timeZone);
+
   const [
     { books: reading, total: readingTotal },
     wantToRead,
@@ -133,14 +141,14 @@ export default async function NowReadingPage() {
     goal === null || !shown.has("goal")
       ? null
       : goal.unit === "pages"
-        ? bookDayPageTotalsForUser(userId, prefs.timeZone).then(dayPageTotals)
+        ? pagesByDay()
         : minutesByDayForUser(userId, prefs.timeZone).then((rows) => dayMinuteTotals(rows)),
     shown.has("onThisDay") ? onThisDayCandidates(userId, todayKey) : null,
     overdueReminder(userId, prefs),
     // Reading days, for the streak and a days goal: pages and timed
     // minutes, every book.
     wantsDays
-      ? Promise.all([bookDayPageTotalsForUser(userId, prefs.timeZone), minutesByDayForUser(userId, prefs.timeZone)])
+      ? Promise.all([pagesByDay(), minutesByDayForUser(userId, prefs.timeZone)])
       : null,
     shown.has("year")
       ? Promise.all([
@@ -165,7 +173,7 @@ export default async function NowReadingPage() {
   const readingDays = days
     ? [
         ...new Set([
-          ...days[0].filter((d) => d.pages > 0).map((d) => d.day),
+          ...days[0].keys(),
           ...days[1].filter((m) => m.minutes > 0).map((m) => m.day),
         ]),
       ]
@@ -215,7 +223,8 @@ export default async function NowReadingPage() {
   // rest of Want to Read, newest first.
   const unpicked = wantToRead.filter((b) => b.upNextRank === null);
   const suggestedFirst = upNext(unpicked, seriesBooks, unpicked.length);
-  const others = [...suggestedFirst, ...unpicked.filter((b) => !suggestedFirst.includes(b))];
+  const suggestedSet = new Set(suggestedFirst);
+  const others = [...suggestedFirst, ...unpicked.filter((b) => !suggestedSet.has(b))];
   const editorItem = ({ id, title, authors, coverUrl }: (typeof wantToRead)[number]) => ({
     id,
     title,

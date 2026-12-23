@@ -5,6 +5,7 @@ import {
   bookDayPageTotalsForUser,
   dayMinuteTotals,
   dayPageTotals,
+  pagesByDayForUser,
   loadStatsInputs,
   minutesByDayForUser,
   STATS_LOAD_PAGE,
@@ -128,6 +129,10 @@ describe("bookDayPageTotalsForUser", () => {
       const summed = dayPageTotals(await bookDayPageTotalsForUser(USER, zone));
       const calendar = dailyPageTotals(entries, zone);
       expect(Object.fromEntries([...summed].sort()), zone).toEqual(
+        Object.fromEntries([...calendar].sort()),
+      );
+      // And the same summed in the database.
+      expect(Object.fromEntries([...(await pagesByDayForUser(USER, zone))].sort()), zone).toEqual(
         Object.fromEntries([...calendar].sort()),
       );
     }

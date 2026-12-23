@@ -125,6 +125,40 @@ export function dayPageTotals(logDays: readonly BookDayPages[]): Map<string, num
   return totals;
 }
 
+/**
+ * dayPageTotals of the whole log, summed in the database: a row for each
+ * day read rather than one for each book and day (15,500 of them for 5,000
+ * books). For what only asks how much was read when: the daily goal, the
+ * streak, Plan ahead's pace, the reminder. A page that loads the log by
+ * book anyway sums that instead. Kept for the one page being drawn, so
+ * don't change it.
+ */
+export const pagesByDayForUser = cache(async function (
+  userId: string,
+  timeZone: string,
+): Promise<ReadonlyMap<string, number>> {
+  const rows = await prisma.$queryRaw<{ day: string; pages: number }[]>`
+    SELECT to_char("day", 'YYYY-MM-DD') AS day, pages
+    FROM (
+      SELECT ((t."date" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})::date AS "day", SUM(t.delta)::int AS pages
+      FROM (
+        SELECT
+          pe."date",
+          pe."page" - LAG(pe."page") OVER (
+            PARTITION BY pe."bookId"
+            ORDER BY pe."date" ASC, pe."page" ASC
+          ) AS delta
+        FROM "ProgressEntry" pe
+        JOIN "Book" b ON b."id" = pe."bookId"
+        WHERE b."userId" = ${userId}
+      ) t
+      WHERE t.delta > 0
+      GROUP BY 1
+    ) d
+  `;
+  return new Map(rows.map((r) => [r.day, r.pages]));
+});
+
 /** Everything lib/stats-count.ts needs for one reader, scoped to them,
  *  loaded in the library's turn (lib/stats-turns.ts). */
 export function loadStatsInputs(userId: string, timeZone: string): Promise<StatsInputs<StatsBook>> {
