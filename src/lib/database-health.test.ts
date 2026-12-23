@@ -59,6 +59,9 @@ describe("authOrUnavailable", () => {
     state.cookies = [{ name: "__Secure-authjs.session-token.0" }, { name: "__Secure-authjs.session-token.1" }];
     state.databaseUp = false;
     await expect(authOrUnavailable()).rejects.toMatchObject({ digest: DATABASE_UNAVAILABLE });
+    // Its name on https now (lib/session-cookie.ts).
+    state.cookies = [{ name: "__Host-authjs.session-token" }];
+    await expect(authOrUnavailable()).rejects.toMatchObject({ digest: DATABASE_UNAVAILABLE });
   });
 
   it("isn't fooled by other cookies", async () => {

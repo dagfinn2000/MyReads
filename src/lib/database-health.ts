@@ -43,8 +43,8 @@ export async function databaseAnswers(): Promise<boolean> {
   }
 }
 
-/** Auth.js's session cookie, under either of its names, whole or in chunks. */
-const SESSION_COOKIE = /^(__Secure-)?authjs\.session-token(\.\d+)?$/;
+/** Auth.js's session cookie, under any of its names (lib/session-cookie.ts), whole or in chunks. */
+const SESSION_COOKIE = /^(__Secure-|__Host-)?authjs\.session-token(\.\d+)?$/;
 
 async function hasSessionCookie(): Promise<boolean> {
   try {

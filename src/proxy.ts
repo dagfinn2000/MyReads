@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
+import { onHttps, sessionCookieConfig } from "@/lib/session-cookie";
 import { makeNonce, pagePolicy } from "@/lib/csp";
 import { isFileByName, looksLikeStrayFile } from "@/lib/stray-file";
 
@@ -20,7 +21,11 @@ import { isFileByName, looksLikeStrayFile } from "@/lib/stray-file";
  * request, and the check it would duplicate already happens where the data
  * is actually read.
  */
-const authProxy = NextAuth(authConfig).auth as unknown as (
+// The same session cookie as auth.ts takes (lib/session-cookie.ts).
+const authProxy = NextAuth((req) => ({
+  ...authConfig,
+  ...sessionCookieConfig(req ? onHttps(req.headers, req.url) : false),
+})).auth as unknown as (
   req: NextRequest,
   ev: NextFetchEvent,
 ) => Promise<Response>;

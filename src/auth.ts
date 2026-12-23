@@ -1,4 +1,4 @@
-import NextAuth, { CredentialsSignin } from "next-auth";
+import NextAuth, { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import type { OIDCConfig } from "next-auth/providers";
 import { cookies, headers } from "next/headers";
@@ -14,6 +14,7 @@ import { keptVersion } from "@/lib/session-keep";
 import { isSignedOut, recordSignOut } from "@/lib/session-ids";
 import { newSessionClaims, sessionId, sessionOutlived } from "@/lib/session-limit";
 import { securityLog } from "@/lib/security-log";
+import { onHttps, sessionCookieConfig } from "@/lib/session-cookie";
 import { resolveSsoSignIn } from "@/lib/sso";
 import { LINK_COOKIE, linkProofUser, providerSignedInAt, type SsoConfig, ssoConfig } from "@/lib/sso-rules";
 
@@ -80,7 +81,7 @@ async function forgetLinkProof(): Promise<void> {
  * Credentials provider that checks username/password against the database,
  * passkeys, and single sign-on when it's set up.
  */
-export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
+const config: NextAuthConfig = {
   ...authConfig,
   providers: [
     Credentials({
@@ -348,4 +349,15 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       return token;
     },
   },
+};
+
+/**
+ * Set up for each request, for its session cookie: `__Host-` on https
+ * (lib/session-cookie.ts). A page, a server action or a route that calls
+ * auth() with nothing gets here with no request, and the request's
+ * headers say instead.
+ */
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth(async (req) => {
+  const https = req ? onHttps(req.headers, req.url) : onHttps(await headers());
+  return { ...config, ...sessionCookieConfig(https) };
 });

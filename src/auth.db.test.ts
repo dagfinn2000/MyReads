@@ -48,6 +48,8 @@ const state = vi.hoisted(() => ({
   /** The signed-in browser's token; null once it's signed out. */
   token: null as Token | null,
   signOuts: [] as unknown[],
+  /** Settles once the config auth.ts sets up for a request is in hand. */
+  ready: null as unknown as Promise<void>,
 }));
 
 vi.mock("next-auth", () => {
@@ -56,8 +58,12 @@ vi.mock("next-auth", () => {
   }
   return {
     CredentialsSignin,
-    default: (config: Config) => {
-      state.config = config;
+    // auth.ts sets up for each request (its session cookie's name,
+    // lib/session-cookie.ts); a page's auth() asks with no request.
+    default: (config: Config | ((req: undefined) => Promise<Config>)) => {
+      state.ready = Promise.resolve(typeof config === "function" ? config(undefined) : config).then((c) => {
+        state.config = c;
+      });
       return {
         handlers: {},
         signIn: async () => undefined,
@@ -86,6 +92,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
 await import("@/auth");
+await state.ready;
 const { authConfig } = await import("@/auth.config");
 const { loginLimiter } = await import("@/lib/rate-limit");
 const { limitAddress } = await import("@/lib/ip-address");
