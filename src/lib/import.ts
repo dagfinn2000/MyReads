@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { coverFilePath, coversDir, roomForCover } from "@/lib/covers";
+import { saveUpload, uploadedBy } from "@/lib/cover-uploads";
 import { sniffImageKind } from "@/lib/image-type";
 import { buildSearchText, foldForSearch } from "@/lib/utils";
 import { isAllowedCoverUrl, shelfNameSchema } from "@/lib/validation";
@@ -496,40 +497,87 @@ export type CoverFileReader = (filename: string) => Promise<Uint8Array | null>;
  *  an image, the same check /api/covers/upload makes. */
 const SAFE_COVER_FILENAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(jpg|png|gif|webp)$/;
 
+type ResolvedCover = { url: string | null; restored: boolean };
+
 /**
  * A local cover path from the export is kept if the file already exists on
  * this instance, or can be written back from the backup; otherwise cleared.
  * Returns the resolved URL and whether a file was restored from the backup.
+ *
+ * An uploaded photo ("upload-…") is kept only if it's the reader's own
+ * (lib/cover-uploads.ts): naming another reader's in a backup made by hand
+ * mustn't make it theirs to see. One from the zip is written back as a new
+ * photo of theirs, under a new name. Each photo once per restore, however
+ * many books have it.
  */
-async function resolveCoverUrl(
-  coverUrl: string | null | undefined,
+function coverResolver(userId: string, getCoverFile: CoverFileReader | undefined) {
+  const done = new Map<string, Promise<ResolvedCover>>();
+  return async (coverUrl: string | null | undefined): Promise<ResolvedCover> => {
+    if (!coverUrl) return { url: null, restored: false };
+    if (!coverUrl.startsWith("/api/covers/")) return { url: coverUrl, restored: false }; // remote URL — keep
+    const filename = path.basename(coverUrl);
+    const first = !done.has(filename);
+    if (first) done.set(filename, resolveCoverFile(userId, coverUrl, filename, getCoverFile));
+    const resolved = await done.get(filename)!;
+    // Only the first book to name it counts as a cover restored.
+    return first ? resolved : { url: resolved.url, restored: false };
+  };
+}
+
+async function resolveCoverFile(
+  userId: string,
+  coverUrl: string,
+  filename: string,
   getCoverFile: CoverFileReader | undefined,
-): Promise<{ url: string | null; restored: boolean }> {
-  if (!coverUrl) return { url: null, restored: false };
-  if (!coverUrl.startsWith("/api/covers/")) return { url: coverUrl, restored: false }; // remote URL — keep
-
-  const filename = path.basename(coverUrl);
+): Promise<ResolvedCover> {
   const target = coverFilePath(filename);
-  try {
-    await fs.access(target);
-    return { url: coverUrl, restored: false }; // same instance — file survived
-  } catch {
-    // fall through to the backup
+  const fromZip = async () => {
+    if (!getCoverFile || !SAFE_COVER_FILENAME.test(filename)) return null;
+    const data = await getCoverFile(filename).catch(() => null);
+    const kind = data && sniffImageKind(data);
+    return data && kind && (await roomForCover(data.length)) ? { data, kind } : null;
+  };
+
+  if (filename.startsWith("upload-")) {
+    // Same instance: the photo survived, and is theirs. Otherwise one from
+    // the zip is written under a new name, never over the one named.
+    const theirs = (await uploadedBy(userId, [filename])).has(filename);
+    if (theirs && (await fs.access(target).then(() => true, () => false))) return { url: coverUrl, restored: false };
+    try {
+      const picture = await fromZip();
+      if (picture) return { url: await saveUpload(prisma, userId, picture.data, picture.kind), restored: true };
+    } catch {
+      // disk error — treat as missing
+    }
+    return { url: null, restored: false };
   }
 
-  if (getCoverFile && SAFE_COVER_FILENAME.test(filename)) {
-    try {
-      const data = await getCoverFile(filename);
-      if (data && sniffImageKind(data) && (await roomForCover(data.length))) {
-        await fs.mkdir(coversDir(), { recursive: true });
-        await fs.writeFile(target, data);
-        return { url: coverUrl, restored: true };
-      }
-    } catch {
-      // unreadable zip entry / disk error — treat as missing
-    }
+  // Any other cover is written back only where nothing is: made and
+  // claimed in one step, so a file that appears meanwhile is never
+  // written over.
+  let file: fs.FileHandle;
+  try {
+    await fs.mkdir(coversDir(), { recursive: true });
+    file = await fs.open(target, "wx");
+  } catch (err) {
+    // Same instance: the file survived.
+    if ((err as NodeJS.ErrnoException).code === "EEXIST") return { url: coverUrl, restored: false };
+    return { url: null, restored: false };
   }
-  return { url: null, restored: false };
+  let written = false;
+  try {
+    const picture = await fromZip();
+    if (picture) {
+      await file.writeFile(picture.data);
+      written = true;
+    }
+  } catch {
+    // unreadable zip entry / disk error — treat as missing
+  } finally {
+    await file.close();
+    if (!written) await fs.unlink(target).catch(() => {});
+  }
+  return written ? { url: coverUrl, restored: true } : { url: null, restored: false };
 }
 
 export async function importLibrary(
@@ -782,6 +830,7 @@ export async function importLibrary(
   }
 
   let booksCreated = 0;
+  const resolveCover = coverResolver(userId, getCoverFile);
   let coversRestored = 0;
   let quotesRestored = 0;
   let notesRestored = 0;
@@ -793,7 +842,7 @@ export async function importLibrary(
   // Pass 2 — write, with bounded concurrency. Each book is one nested create,
   // so a book and its quotes/reads/progress can never land half-written.
   const createOne = async ({ b, isbn }: (typeof accepted)[number]) => {
-    const cover = await resolveCoverUrl(b.coverUrl, getCoverFile);
+    const cover = await resolveCover(b.coverUrl);
 
     // Read history. Older exports have no `reads` — materialize the history
     // that timesRead implies as undated past reads (the finished pass itself
@@ -1067,11 +1116,9 @@ async function restoreSettings(
   // instance still has the file, written back from the zip if not, and
   // dropped (with Background back to plain) if neither.
   if (backupPrefs.wallpaper?.url && "wallpaper" in prefAdds) {
-    const photo = await resolveCoverUrl(backupPrefs.wallpaper.url, getCoverFile);
-    if (!photo.url) {
-      prefAdds.wallpaper = { ...backupPrefs.wallpaper, url: "" };
-      if (prefAdds.background === "photo") prefAdds.background = DEFAULT_PREFERENCES.background;
-    }
+    const photo = await coverResolver(userId, getCoverFile)(backupPrefs.wallpaper.url);
+    prefAdds.wallpaper = { ...backupPrefs.wallpaper, url: photo.url ?? "" };
+    if (!photo.url && prefAdds.background === "photo") prefAdds.background = DEFAULT_PREFERENCES.background;
   }
 
   const [shelves, smartShelves, views] = await Promise.all([

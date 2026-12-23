@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -363,6 +364,42 @@ describe("deleting an account", () => {
       expect(await exists(coverFilePath(shared))).toBe(true);
     } finally {
       for (const name of [own, binned, shared]) await fs.rm(coverFilePath(name), { force: true });
+    }
+  });
+
+  it("removes every photo it uploaded, one never kept on a book too", async () => {
+    const a = await makeUser("sb-a", "secret");
+    const b = await makeUser("sb-b");
+    const left = `upload-${crypto.randomUUID()}.png`; // a form left unsaved
+    const named = `upload-${crypto.randomUUID()}.png`; // another account names it
+    const theirs = `upload-${crypto.randomUUID()}.png`;
+    const both = `upload-${crypto.randomUUID()}.png`; // shared before uploads were kept
+    await fs.mkdir(coversDir(), { recursive: true });
+    for (const name of [left, named, theirs, both]) await fs.writeFile(coverFilePath(name), PNG);
+    await prisma.coverUpload.createMany({
+      data: [
+        { filename: left, userId: a },
+        { filename: named, userId: a },
+        { filename: theirs, userId: b },
+        { filename: both, userId: a },
+        { filename: both, userId: b },
+      ],
+    });
+    await prisma.book.create({ data: { userId: b, title: "Copy", searchText: "copy", coverUrl: `/api/covers/${named}` } });
+
+    try {
+      currentUserId = a;
+      const form = new FormData();
+      form.set("password", "secret");
+      await deleteAccount({}, form);
+
+      expect(await exists(coverFilePath(left))).toBe(false);
+      expect(await exists(coverFilePath(named))).toBe(false);
+      expect(await exists(coverFilePath(theirs))).toBe(true);
+      expect(await exists(coverFilePath(both))).toBe(true);
+      expect(await prisma.coverUpload.count({ where: { filename: { in: [left, named] } } })).toBe(0);
+    } finally {
+      for (const name of [left, named, theirs, both]) await fs.rm(coverFilePath(name), { force: true });
     }
   });
 });

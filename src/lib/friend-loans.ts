@@ -4,7 +4,9 @@ import { FRIENDS_LIST_SHOWN } from "@/lib/page-limits";
 import { prisma } from "@/lib/prisma";
 import { CATALOGUE_SELECT, type CatalogueBook } from "@/lib/book-copy";
 import { lockBook } from "@/lib/book-lock";
+import { coverForCopy } from "@/lib/cover-uploads";
 import { isbnWhere } from "@/lib/isbn";
+import { lockList } from "@/lib/list-lock";
 import { sameTitleWhere } from "@/lib/library-match";
 import { buildSearchText, foldForSearch } from "@/lib/utils";
 
@@ -24,6 +26,29 @@ import { buildSearchText, foldForSearch } from "@/lib/utils";
 /** Most books a reader can be asking to borrow at once. */
 export const BORROW_ASKS_MAX = 20;
 
+/** Most books one reader can have out with one friend at once that the
+ *  friend didn't ask for: each puts a book in the friend's library. */
+export const LENT_UNASKED_MAX = 50;
+
+/** Whether `lenderId` may lend `friendId` another book they didn't ask
+ *  for, counted under a lock on the two's loans (lib/list-lock.ts). */
+export async function roomToLend(tx: Tx, lenderId: string, friendId: string): Promise<boolean> {
+  await lockList(tx, "loans-to", `${lenderId}:${friendId}`);
+  const out = await tx.loan.count({ where: { borrowerId: friendId, returnedAt: null, book: { userId: lenderId } } });
+  return out < LENT_UNASKED_MAX;
+}
+
+/** Text that reorders what's around it (embeddings, overrides, isolates):
+ *  in a book put in someone else's library, it could make a title read as
+ *  something else, or turn the words beside it round. */
+const DIRECTION_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
+
+function withoutDirectionControls<T>(value: T): T {
+  if (typeof value === "string") return value.replace(DIRECTION_CONTROLS, "") as T;
+  if (Array.isArray(value)) return value.map((v) => withoutDirectionControls(v)) as T;
+  return value;
+}
+
 /** The book statuses a "Finish by" day means anything for (lib/finish-by.ts). */
 const FINISHING = [ReadingStatus.WANT_TO_READ, ReadingStatus.READING];
 
@@ -33,10 +58,13 @@ export type LentBook = Prisma.BookGetPayload<{ select: typeof LENT_BOOK_SELECT }
 
 type Tx = Prisma.TransactionClient;
 
-/** Only the catalogue details of a book read with more. */
+/** Only the catalogue details of a book read with more, without
+ *  direction controls. */
 function catalogueOf(book: CatalogueBook): CatalogueBook {
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(CATALOGUE_SELECT)) out[key] = book[key as keyof CatalogueBook];
+  for (const key of Object.keys(CATALOGUE_SELECT)) {
+    out[key] = withoutDirectionControls(book[key as keyof CatalogueBook]);
+  }
   return out as CatalogueBook;
 }
 
@@ -100,15 +128,22 @@ async function borrowedCopy(
     return theirs.id;
   }
 
+  const catalogue = catalogueOf(book);
   const created = await tx.book.create({
     data: {
-      ...catalogueOf(book),
+      ...catalogue,
+      // A photo of the lender's becomes the friend's own (lib/cover-uploads.ts).
+      coverUrl: await coverForCopy(tx, friendId, catalogue.coverUrl),
       userId: friendId,
       status: ReadingStatus.WANT_TO_READ,
       ownership: BookOwnership.BORROWED,
       borrowedFrom: lender,
       finishBy: dueAt,
-      searchText: buildSearchText(book.title, book.authors, book.seriesName),
+      searchText: buildSearchText(
+        withoutDirectionControls(book.title),
+        withoutDirectionControls(book.authors),
+        withoutDirectionControls(book.seriesName),
+      ),
     },
     select: { id: true },
   });

@@ -12,6 +12,7 @@ import {
   type WhereContext,
 } from "@/lib/library-filters";
 import type { Preferences } from "@/lib/preferences";
+import { smartRulesQuery } from "@/lib/smart-shelves";
 import { foldForSearch, searchWords } from "@/lib/utils";
 import { parseFieldFilter, resolveFieldFilter, type BookField } from "@/lib/book-fields";
 
@@ -57,13 +58,17 @@ export async function resolveBookWhere(
  * library address's filters (smartRulesQuery), so they mean exactly what
  * the library shows for them. A shelf they name is always one of the
  * reader's own: saving refuses a smart shelf there, and one that slipped
- * in matches nothing rather than leading on to further rules.
+ * in matches nothing rather than leading on to further rules. Rules that
+ * filter nothing any more (a filter renamed since they were saved, say)
+ * match nothing too: they'd be the whole library, which a friend the
+ * shelf is shared with must never see.
  */
-export function smartShelfWhere(
+export async function smartShelfWhere(
   userId: string,
   rules: string,
   prefs: WherePrefs,
 ): Promise<Prisma.BookWhereInput> {
+  if (!smartRulesQuery(rules)) return { userId, id: { in: [] } };
   return filtersWhere(userId, parseFilters(Object.fromEntries(new URLSearchParams(rules))), prefs);
 }
 

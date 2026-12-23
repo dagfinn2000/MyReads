@@ -93,6 +93,7 @@ export async function coverThumbnail(filename: string, width: number): Promise<B
 /** Deletes a cached cover, its smaller copies and its colour. */
 async function unlinkCover(filename: string) {
   await prisma.coverColour.deleteMany({ where: { file: filename } }).catch(() => {});
+  await prisma.coverUpload.deleteMany({ where: { filename } }).catch(() => {});
   await Promise.all(
     [coverFilePath(filename), ...COVER_WIDTHS.map((w) => thumbPath(filename, w))].map((p) =>
       fs.unlink(p).catch(() => {
@@ -212,6 +213,28 @@ export async function deleteCachedCover(coverUrl: string | null | undefined) {
     return; // can't tell — keep the file
   }
   await unlinkCover(filename);
+}
+
+/**
+ * Removes photos a reader uploaded (lib/cover-uploads.ts), once their
+ * account and its CoverUpload rows are gone: whoever else's book names
+ * one, since nobody else may be shown it (lib/cover-access.ts). Only a
+ * photo another reader has too (one shared before uploads were kept)
+ * stays, for them.
+ */
+export async function deleteUploads(filenames: string[]) {
+  const names = filenames.filter((f) => f.startsWith("upload-")).map((f) => path.basename(f));
+  if (names.length === 0) return;
+  let kept: Set<string>;
+  try {
+    const rows = await prisma.coverUpload.findMany({ where: { filename: { in: names } }, select: { filename: true } });
+    kept = new Set(rows.map((r) => r.filename));
+  } catch {
+    return; // can't tell — keep them all
+  }
+  for (const name of names) {
+    if (!kept.has(name)) await unlinkCover(name);
+  }
 }
 
 /**

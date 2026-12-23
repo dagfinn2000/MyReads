@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { BookOwnership, ReadingStatus, ShelfSharing } from "@/lib/enums";
+import { coverForCopy } from "@/lib/cover-uploads";
 import { prisma } from "@/lib/prisma";
 import { friendByName, friendIds } from "@/lib/friends";
 import { findBookByIsbn, findBookByTitle } from "@/lib/library-match";
@@ -90,6 +91,8 @@ export async function addFriendBook(
   const created = await prisma.book.create({
     data: {
       ...book,
+      // A photo of the friend's becomes the reader's own (lib/cover-uploads.ts).
+      coverUrl: await coverForCopy(prisma, userId, book.coverUrl),
       userId,
       status: ReadingStatus.WANT_TO_READ,
       ownership: BookOwnership.WISHLIST,

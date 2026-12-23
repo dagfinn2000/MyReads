@@ -20,7 +20,7 @@ engines not to list the server or its sign-in page (`robots.txt` and a
 | With single sign-on: your identity provider's id for you, and your email address or username there | To know it's you when you sign in that way | Database |
 | API keys you make: a fingerprint of each (never the key), its name, and when it was last used | To check a key when a script or app uses it | Database |
 | Your books, shelves, ratings, reviews, notes, quotes, moods, reading history, goals, challenges, loans and settings | It's your library | Database, and in backups |
-| Cover photos you upload | To show them | The `covers` folder |
+| Cover photos and photos behind your pages that you upload, and that they're yours | To show them, to you and to friends who may see that book | The `covers` folder, and the database |
 | Your email address, only if you turn on the monthly email | To send it | Database (your settings) |
 | An email address for password resets, only if you give one, and the address of the server you confirmed it from | To send a link when you forget your password | Database |
 | A place for the weather, only if you turn on Weather outside, rounded to about 10 km | To ask what the weather is | Database (your settings) |
@@ -33,6 +33,9 @@ engines not to list the server or its sign-in page (`robots.txt` and a
 
 - **Your friends** on the same server see what you share with them under
   Friends › What friends can see, and the shelves you share. Nothing else.
+  A photo you uploaded is shown to you, and to a friend only on a book of
+  yours they may see; the photo behind your pages to nobody else. A friend
+  who takes or borrows the book gets a copy of the photo of their own.
 - **Whoever runs the server** can read everything on it, as with any
   self-hosted app.
 - **Book catalogues.** When you search for a book or scan a barcode, the
@@ -67,9 +70,13 @@ engines not to list the server or its sign-in page (`robots.txt` and a
 - **A session you sign out of** is remembered for up to 30 days, so a
   copy of its cookie can't be used.
 - **Delete account**, on the Account page, removes your library,
-  covers, settings, passkeys, API keys, friends and the server's backups
-  of it at once. Lines in the security log stay until the log rotates
-  out. A backup you downloaded yourself is yours to delete.
+  covers, every photo you uploaded (one you never kept on a book too),
+  settings, passkeys, API keys, friends and the server's backups of it at
+  once. A friend's list of books they lent keeps the name you had on a
+  book they lent you, the way it keeps a name they typed for someone
+  without an account: it's their record of who had their book. Lines in
+  the security log stay until the log rotates out. A backup you
+  downloaded yourself is yours to delete.
 
 ## Taking it with you
 

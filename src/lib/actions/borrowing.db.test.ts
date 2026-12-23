@@ -18,12 +18,12 @@ vi.mock("@/auth", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ set: () => {} }) }));
 
-const { lendBook, setLoanDue, returnLoan } = await import("@/lib/actions/loans");
+const { lendBook, setLoanDue, returnLoan, letGoOfLoan } = await import("@/lib/actions/loans");
 const { askToBorrow, cancelBorrowAsk, lendToAsker, turnDownBorrowAsk } = await import("@/lib/actions/borrowing");
 const { removeFriend } = await import("@/lib/actions/friends");
 const { friendsBadge, friendByName } = await import("@/lib/friends");
 const { canSeeFriendBook } = await import("@/lib/shelf-sharing");
-const { BORROW_ASKS_MAX, lendingWithFriends } = await import("@/lib/friend-loans");
+const { BORROW_ASKS_MAX, LENT_UNASKED_MAX, lendingWithFriends } = await import("@/lib/friend-loans");
 const { binBooks, restoreBooks } = await import("@/lib/recently-deleted");
 
 type U = { id: string; username: string };
@@ -162,14 +162,59 @@ describe("lending to a friend", () => {
     expect(bobs.lentToMe.map((l) => [l.book.title, l.book.user.username])).toEqual([["Dune", ann.username]]);
   });
 
-  it("keeps the loan when the friendship or the borrower goes", async () => {
+  it("keeps the loan by name, letting go of the borrower's account, when the friendship or the borrower goes", async () => {
     const dune = await book(ann);
     await lend(dune.id, { friendId: bob.id });
+    const copy = (await openLoan(dune.id)).borrowerBookId;
     await removeFriend(bob.id);
-    expect((await openLoan(dune.id)).borrowerId).toBe(bob.id);
-
-    await prisma.user.delete({ where: { id: bob.id } });
     expect(await openLoan(dune.id)).toMatchObject({ borrower: bob.username, borrowerId: null, borrowerBookId: null });
+    // Off the former friend's list; their copy is theirs to keep or delete.
+    expect((await lendingWithFriends(bob.id)).lentToMe).toHaveLength(0);
+    expect(await prisma.book.count({ where: { id: copy! } })).toBe(1);
+
+    const emma = await book(ann, { title: "Emma" });
+    await befriend(ann, cat);
+    await lend(emma.id, { friendId: cat.id });
+    await prisma.user.delete({ where: { id: cat.id } });
+    expect(await openLoan(emma.id)).toMatchObject({ borrower: cat.username, borrowerId: null, borrowerBookId: null });
+  });
+
+  it("lets the borrower take a loan off their list, and only theirs", async () => {
+    const dune = await book(ann);
+    await lend(dune.id, { friendId: bob.id });
+    const loan = await openLoan(dune.id);
+    as(cat);
+    await letGoOfLoan(loan.id);
+    as(ann);
+    await letGoOfLoan(loan.id);
+    expect((await openLoan(dune.id)).borrowerId).toBe(bob.id);
+    as(bob);
+    await letGoOfLoan(loan.id);
+    expect(await openLoan(dune.id)).toMatchObject({ borrower: bob.username, borrowerId: null, borrowerBookId: null });
+    expect((await lendingWithFriends(bob.id)).lentToMe).toHaveLength(0);
+    // The lender still knows who has it.
+    expect((await openLoan(dune.id)).returnedAt).toBeNull();
+  });
+
+  it("lends at most fifty books a friend didn't ask for", async () => {
+    await prisma.book.createMany({
+      data: Array.from({ length: LENT_UNASKED_MAX + 1 }, (_, i) => ({ userId: ann.id, title: `Book ${i}`, authors: ["A"] })),
+    });
+    const books = await prisma.book.findMany({ where: { userId: ann.id }, select: { id: true }, orderBy: { title: "asc" } });
+    const answers = await Promise.all(books.map((b) => lend(b.id, { friendId: bob.id })));
+    expect(answers.filter((a) => a.success)).toHaveLength(LENT_UNASKED_MAX);
+    expect(answers.find((a) => a.error)?.error).toMatch(/50 books out with .* already/);
+    // Lent to someone not on the server, it's only a note.
+    const last = books.find((_, i) => !answers[i].success)!;
+    expect(await lend(last.id, { borrower: "Kim" })).toEqual({ success: true });
+  });
+
+  it("keeps text that turns words round out of the copy in their library", async () => {
+    const trick = await book(ann, { title: "\u202Efdp.exe\u202C Notes", authors: ["\u2067Ann\u2069"], seriesName: "\u202BX" });
+    await lend(trick.id, { friendId: bob.id });
+    const copy = await copyOf((await openLoan(trick.id)).borrowerBookId);
+    expect(copy).toMatchObject({ title: "fdp.exe Notes", authors: ["Ann"], seriesName: "X" });
+    expect(copy.searchText).not.toMatch(/[\u202A-\u202E\u2066-\u2069]/);
   });
 
   it("restores a deleted book's loan with the links that are still there", async () => {

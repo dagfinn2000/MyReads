@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import type { Prisma } from "@prisma/client";
 import JSZip from "jszip";
 import { prisma } from "@/lib/prisma";
+import { viewableUploads } from "@/lib/cover-access";
 import { coverFilePath } from "@/lib/covers";
 import { parsePreferences } from "@/lib/preferences";
 import { ownThemeRefs } from "@/lib/own-themes";
@@ -253,9 +254,13 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
       ...(prefs.wallpaper.url ? [path.basename(prefs.wallpaper.url)] : []),
     ]),
   ];
+  // An uploaded photo only if the reader may see it (lib/cover-access.ts):
+  // naming someone else's on a book of your own doesn't fetch it here.
+  const photos = await viewableUploads(userId, coverNames);
   const present = await Promise.all(coverNames.map((filename) => isReadableFile(coverFilePath(filename))));
   coverNames.forEach((filename, i) => {
     if (!present[i]) return; // cover cache miss — skip
+    if (filename.startsWith("upload-") && !photos.has(filename)) return;
     // Covers are already-compressed images; deflating again wastes CPU.
     zip.file(`covers/${filename}`, readWhenAsked(coverFilePath(filename)), { compression: "STORE" });
   });
