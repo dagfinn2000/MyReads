@@ -530,32 +530,54 @@ async function resolveCoverFile(
   filename: string,
   getCoverFile: CoverFileReader | undefined,
 ): Promise<ResolvedCover> {
-  const photo = filename.startsWith("upload-");
   const target = coverFilePath(filename);
-  const here = await fs.access(target).then(
-    () => true,
-    () => false,
-  );
-  // Same instance: the file survived (and, for a photo, is theirs).
-  if (here && (!photo || (await uploadedBy(userId, [filename])).has(filename))) {
-    return { url: coverUrl, restored: false };
+  const fromZip = async () => {
+    if (!getCoverFile || !SAFE_COVER_FILENAME.test(filename)) return null;
+    const data = await getCoverFile(filename).catch(() => null);
+    const kind = data && sniffImageKind(data);
+    return data && kind && (await roomForCover(data.length)) ? { data, kind } : null;
+  };
+
+  if (filename.startsWith("upload-")) {
+    // Same instance: the photo survived, and is theirs. Otherwise one from
+    // the zip is written under a new name, never over the one named.
+    const theirs = (await uploadedBy(userId, [filename])).has(filename);
+    if (theirs && (await fs.access(target).then(() => true, () => false))) return { url: coverUrl, restored: false };
+    try {
+      const picture = await fromZip();
+      if (picture) return { url: await saveUpload(prisma, userId, picture.data, picture.kind), restored: true };
+    } catch {
+      // disk error — treat as missing
+    }
+    return { url: null, restored: false };
   }
 
-  if (getCoverFile && SAFE_COVER_FILENAME.test(filename)) {
-    try {
-      const data = await getCoverFile(filename);
-      const kind = data && sniffImageKind(data);
-      if (data && kind && (await roomForCover(data.length))) {
-        if (photo) return { url: await saveUpload(prisma, userId, data, kind), restored: true };
-        await fs.mkdir(coversDir(), { recursive: true });
-        await fs.writeFile(target, data);
-        return { url: coverUrl, restored: true };
-      }
-    } catch {
-      // unreadable zip entry / disk error — treat as missing
-    }
+  // Any other cover is written back only where nothing is: made and
+  // claimed in one step, so a file that appears meanwhile is never
+  // written over.
+  let file: fs.FileHandle;
+  try {
+    await fs.mkdir(coversDir(), { recursive: true });
+    file = await fs.open(target, "wx");
+  } catch (err) {
+    // Same instance: the file survived.
+    if ((err as NodeJS.ErrnoException).code === "EEXIST") return { url: coverUrl, restored: false };
+    return { url: null, restored: false };
   }
-  return { url: null, restored: false };
+  let written = false;
+  try {
+    const picture = await fromZip();
+    if (picture) {
+      await file.writeFile(picture.data);
+      written = true;
+    }
+  } catch {
+    // unreadable zip entry / disk error — treat as missing
+  } finally {
+    await file.close();
+    if (!written) await fs.unlink(target).catch(() => {});
+  }
+  return written ? { url: coverUrl, restored: true } : { url: null, restored: false };
 }
 
 export async function importLibrary(
