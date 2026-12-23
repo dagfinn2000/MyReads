@@ -28,7 +28,7 @@ export function SignInAgain({
         sign-in in the last ten minutes.
       </p>
       <div>
-        <SsoButton name={name} label="Sign in again with" redirectTo={back} onError={setError} />
+        <SsoButton name={name} label="Sign in again with" redirectTo={back} onError={setError} again />
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>

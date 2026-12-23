@@ -39,6 +39,10 @@ export function OwnCssForm({
           <code>[data-section=&quot;stats&quot;] h1 &#123; … &#125;</code> styles only the
           Stats page’s titles.
         </p>
+        <p>
+          Pictures and fonts must be on this server, at an address that starts with <code>/</code>, or{" "}
+          <code>data:</code>. Any from another server are taken out, and so is <code>@import</code>.
+        </p>
       </div>
       <Textarea
         value={draft}

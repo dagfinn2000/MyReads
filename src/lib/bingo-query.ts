@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { ReadingStatus } from "@/lib/enums";
 import { calendarDay } from "@/lib/dates";
 import type { BingoEntry } from "@/lib/bingo";
@@ -48,13 +49,36 @@ function finishesOf(
   return list.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
 }
 
-export async function bingoEntries(userId: string, year: number, timeZone: string): Promise<BingoEntry[]> {
-  const finishedWhere = {
-    userId,
-    OR: [{ status: ReadingStatus.READ }, { reads: { some: {} } }],
-  };
+/** Every book finished at some time, with when and by whom: what tells a
+ *  new author, the usual language and the years there are. Of thousands of
+ *  books only the card's year is asked for in full (bingoEntries). Kept
+ *  for the one page being drawn. */
+const passesOf = cache(async function (userId: string, timeZone: string) {
   const books = await prisma.book.findMany({
-    where: finishedWhere,
+    where: { userId, OR: [{ status: ReadingStatus.READ }, { reads: { some: {} } }] },
+    select: {
+      id: true,
+      authors: true,
+      language: true,
+      status: true,
+      timesRead: true,
+      dateStarted: true,
+      dateFinished: true,
+      rating: true,
+      reads: { select: { dateStarted: true, dateFinished: true, rating: true } },
+    },
+  });
+  return books.map((book) => ({ book, finishes: finishesOf(book, timeZone) }));
+});
+
+export async function bingoEntries(userId: string, year: number, timeZone: string): Promise<BingoEntry[]> {
+  const passes = await passesOf(userId, timeZone);
+  const prefix = `${year}-`;
+  const inFull = await prisma.book.findMany({
+    where: {
+      userId,
+      id: { in: passes.filter((p) => p.finishes.some((f) => f.day.startsWith(prefix))).map((p) => p.book.id) },
+    },
     select: {
       id: true,
       title: true,
@@ -73,18 +97,10 @@ export async function bingoEntries(userId: string, year: number, timeZone: strin
       moods: true,
       publishedDate: true,
       createdAt: true,
-      status: true,
-      timesRead: true,
-      dateStarted: true,
-      dateFinished: true,
-      rating: true,
-      reads: { select: { dateStarted: true, dateFinished: true, rating: true } },
       _count: { select: { quotes: true, notes: true, words: true, loans: true } },
     },
   });
-
-  const prefix = `${year}-`;
-  const passes = books.map((book) => ({ book, finishes: finishesOf(book, timeZone) }));
+  const byId = new Map(inFull.map((b) => [b.id, b]));
 
   // The first day each author had a book finished, and how many of their
   // books were finished in the year.
@@ -119,7 +135,9 @@ export async function bingoEntries(userId: string, year: number, timeZone: strin
   }
 
   const entries: BingoEntry[] = [];
-  for (const { book, finishes } of passes) {
+  for (const { book: { id }, finishes } of passes) {
+    const book = byId.get(id);
+    if (!book) continue;
     finishes.forEach((f, i) => {
       if (!f.day.startsWith(prefix)) return;
       const authors = book.authors.map(fold);
@@ -145,19 +163,9 @@ export async function bingoEntries(userId: string, year: number, timeZone: strin
 /** The years a card can be looked at for: every year with a dated finish,
  *  and this one, newest first. */
 export async function bingoYears(userId: string, thisYear: number, timeZone: string): Promise<number[]> {
-  const [books, reads] = await Promise.all([
-    prisma.book.findMany({
-      where: { userId, status: ReadingStatus.READ, dateFinished: { not: null } },
-      select: { dateFinished: true },
-    }),
-    prisma.read.findMany({
-      where: { book: { userId }, dateFinished: { not: null } },
-      select: { dateFinished: true },
-    }),
-  ]);
   const years = new Set<number>([thisYear]);
-  for (const { dateFinished } of [...books, ...reads]) {
-    years.add(Number(calendarDay(dateFinished!, timeZone).slice(0, 4)));
+  for (const { finishes } of await passesOf(userId, timeZone)) {
+    for (const { day } of finishes) if (day !== LONG_AGO) years.add(Number(day.slice(0, 4)));
   }
   return [...years].sort((a, b) => b - a);
 }

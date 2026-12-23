@@ -6,9 +6,10 @@ import { z } from "zod";
 import { signOut, unstable_update } from "@/auth";
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { requireUserId } from "@/lib/actions/helpers";
 import { actionIp } from "@/lib/action-ip";
-import { confirmOwner } from "@/lib/password-check";
+import { confirmOwner, confirmOwnerById } from "@/lib/password-check";
 import { limitAddress } from "@/lib/ip-address";
 import { clientIp, loginLimiter, passkeyAskLimiter } from "@/lib/rate-limit";
 import { MAX_PASSKEYS, expectedSite, issueChallenge, passkeyName, takeChallenge } from "@/lib/passkeys";
@@ -88,23 +89,30 @@ export async function addPasskey(raw: unknown): Promise<{ error?: string; name?:
     if (!takeChallenge(made.challenge, "register", userId)) {
       return { error: "That took too long. Try adding it again." };
     }
-    if ((await prisma.passkey.count({ where: { userId } })) >= MAX_PASSKEYS) {
-      return { error: `An account can have ${MAX_PASSKEYS} passkeys.` };
-    }
-    const taken = await prisma.passkey.findUnique({ where: { id: made.id }, select: { userId: true } });
-    if (taken) return { error: taken.userId === userId ? "That passkey is already here." : NOT_HERE };
     const name = passkeyName(made.aaguid, h.get("user-agent"));
-    await prisma.passkey.create({
-      data: {
-        id: made.id,
-        userId,
-        publicKey: made.publicKey,
-        algorithm: made.algorithm,
-        signCount: made.signCount,
-        transports: parsed.data.transports ?? [],
-        name,
-      },
+    // Counted and kept under a lock on the account's passkeys
+    // (lib/list-lock.ts).
+    const refused = await prisma.$transaction(async (tx) => {
+      await lockList(tx, "passkeys", userId);
+      if ((await tx.passkey.count({ where: { userId } })) >= MAX_PASSKEYS) {
+        return `An account can have ${MAX_PASSKEYS} passkeys.`;
+      }
+      const taken = await tx.passkey.findUnique({ where: { id: made.id }, select: { userId: true } });
+      if (taken) return taken.userId === userId ? "That passkey is already here." : NOT_HERE;
+      await tx.passkey.create({
+        data: {
+          id: made.id,
+          userId,
+          publicKey: made.publicKey,
+          algorithm: made.algorithm,
+          signCount: made.signCount,
+          transports: parsed.data.transports ?? [],
+          name,
+        },
+      });
+      return null;
     });
+    if (refused) return { error: refused };
     securityLog("passkey-added", { userId, ip: clientIp(h) });
     revalidatePath("/account");
     return { name };
@@ -129,14 +137,18 @@ export async function renamePasskey(id: unknown, name: unknown): Promise<{ error
   return count ? {} : { error: "That passkey is gone." };
 }
 
-/** Removes one of the account's passkeys: it no longer signs in here. */
-export async function removePasskey(id: unknown): Promise<void> {
+/** Removes one of the account's passkeys: it no longer signs in here.
+ *  With the password, as adding one asks for. */
+export async function removePasskey(id: unknown, password: unknown): Promise<{ error?: string }> {
   const userId = await requireUserId();
   const pid = idSchema.safeParse(id);
-  if (!pid.success) return;
+  if (!pid.success) return {};
+  const verified = await confirmOwnerById(userId, password);
+  if ("error" in verified) return verified;
   const { count } = await prisma.passkey.deleteMany({ where: { id: pid.data, userId } });
   if (count) securityLog("passkey-removed", { userId, ip: await actionIp() });
   revalidatePath("/account");
+  return {};
 }
 
 /** What a browser needs to sign in with a passkey (no account yet). */
@@ -149,8 +161,9 @@ export async function passkeySignInOptions() {
   if (loginLimiter.blocked(`login:ip:${limitAddress(ip)}`)) {
     return { error: "Too many failed attempts — wait a few minutes and try again." } as const;
   }
-  // Asking costs the server a challenge kept for five minutes, so asks are
-  // counted too: a flood from one address can't push out everyone else's.
+  // Asks are counted too. A challenge costs the server nothing while it
+  // waits (lib/passkeys.ts), so a flood can't push out anyone else's, but
+  // one address still can't ask without end.
   const askKey = `passkey-ask:${limitAddress(ip)}`;
   if (passkeyAskLimiter.blocked(askKey)) {
     return { error: "Too many tries — wait a minute and try again." } as const;

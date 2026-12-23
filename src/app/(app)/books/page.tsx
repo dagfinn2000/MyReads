@@ -18,7 +18,7 @@ import { orderByIds } from "@/lib/library-order";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getPreferences, signedInUser } from "@/lib/current-user";
 import { calendarDay } from "@/lib/dates";
-import { searchParam } from "@/lib/utils";
+import { addTo, searchParam } from "@/lib/utils";
 import {
   groupBooks,
   seriesHeading,
@@ -329,11 +329,11 @@ export default async function BooksPage({
   ]);
   for (const s of memberships) {
     for (const b of s.books) {
-      shelvesOf.set(b.id, [...(shelvesOf.get(b.id) ?? []), { id: s.id, name: s.name }]);
+      addTo(shelvesOf, b.id, { id: s.id, name: s.name });
     }
   }
   for (const [bookId, list] of smartMembers) {
-    shelvesOf.set(bookId, [...(shelvesOf.get(bookId) ?? []), ...list]);
+    for (const shelf of list) addTo(shelvesOf, bookId, shelf);
   }
 
   // Sort and group the whole filtered set — the shelf-filing rules need every
@@ -430,7 +430,7 @@ export default async function BooksPage({
     const bySeries = new Map<string, typeof members>();
     for (const m of members) {
       const key = seriesKey(m.seriesName!);
-      bySeries.set(key, [...(bySeries.get(key) ?? []), m]);
+      addTo(bySeries, key, m);
     }
     for (const g of sliced.groups) {
       const series = g.key === "series:none" ? undefined : bySeries.get(seriesKey(g.title));

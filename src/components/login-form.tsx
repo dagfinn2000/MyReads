@@ -6,7 +6,7 @@ import Link from "next/link";
 import { getProviders, signIn } from "next-auth/react";
 import { KeyRound } from "lucide-react";
 import { shakeNo } from "@/lib/motion";
-import { isConnectionError } from "@/lib/outbox";
+import { isConnectionError, isStalePage } from "@/lib/outbox";
 import { returnPath } from "@/lib/return-path";
 import { passkeySignInOptions } from "@/lib/actions/passkeys";
 import { getPasskey, passkeyAutofill, passkeyErrorText, usePasskeySupport } from "@/lib/passkey-client";
@@ -172,6 +172,10 @@ export function LoginForm({ sso = null }: { sso?: { name: string } | null }) {
       if (response) await finishPasskey(response);
       else setBusy(false);
     } catch (e) {
+      if (isStalePage(e)) {
+        failed("MyReads was updated since this page opened. Reload the page and try again.", false);
+        return;
+      }
       // Asking the server for a challenge can fail on the way, too.
       if (!(e instanceof DOMException) && isConnectionError(e)) {
         failed("MyReads can’t be reached right now. Check your connection and try again.", false);
@@ -215,8 +219,10 @@ export function LoginForm({ sso = null }: { sso?: { name: string } | null }) {
             className="auth-row mb-4 rounded-md border bg-muted/50 p-3 text-sm text-muted-foreground"
             style={{ "--i": 1 } as React.CSSProperties}
           >
-            Password changed. Sign in again — this also signed you out
-            anywhere else you were logged in.
+            Password changed. Sign in again: this also signed you out everywhere
+            else, and turned off reminders on every device, your calendar link,
+            API keys, open invites and the monthly email. Turn back on what you
+            need, and look over who can see your library on the Friends page.
           </p>
         )}
         <form onSubmit={handleSubmit} className="grid gap-4" aria-busy={busy}>

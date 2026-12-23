@@ -59,9 +59,21 @@ MyReads runs as two containers: the app, and a PostgreSQL database.
    The first start downloads MyReads, ready-made for your kind of
    machine, and sets up the database by itself.
 
-4. Open <http://localhost:3000> (or `http://<the server's address>:3000`).
-   A new server opens on making its first account: make yours, and add
-   your first book.
+4. Open <http://localhost:3000> on the machine MyReads runs on. A new
+   server opens on making its first account, and asks for a setup code
+   first, so a stranger who finds the server before you can't make it.
+   MyReads prints the code in its log when it starts:
+
+   ```bash
+   docker compose logs app | grep "setup code"
+   ```
+
+   (`docker compose exec app myreads setup-code` shows it too.) Then
+   make your account and add your first book.
+
+   MyReads answers only on that machine until a proxy is in front (below).
+   To open it from other devices before then, add `APP_PORT=3000` and
+   `TRUSTED_PROXY_HOPS=0` to `.env` and run `docker compose up -d`.
 
 To see whether it's ready, run `docker compose ps`: the app says
 `healthy` once it answers.
@@ -139,19 +151,29 @@ Without `client_max_body_size`, nginx refuses uploads over 1 MB, which
 stops most backups from being restored and most phone photos from being
 uploaded as covers.
 
-### Then close the side door
+### Keep the side door closed
 
-When the proxy runs on the same machine, add this to `.env` and run
-`docker compose up -d`, so MyReads itself can only be reached through
-the proxy:
-
-```
-APP_PORT=127.0.0.1:3000
-```
+MyReads is published on `127.0.0.1:3000` unless `APP_PORT` says
+otherwise, so with the proxy on the same machine, MyReads itself can only
+be reached through it. If your `.env` has `APP_PORT=3000` from an older
+example, change it to `APP_PORT=127.0.0.1:3000` and run
+`docker compose up -d`. With a proxy on another machine, publish on the
+address that machine reaches, and let only it through a firewall.
 
 MyReads counts wrong passwords and sign-ups by the address the proxy
 reports. Someone who reaches port 3000 directly can report any address
 they like, and get a fresh set of tries with each.
+
+### Never cache by file name
+
+A proxy that keeps a copy of whatever ends in `.css` or `.js`, whatever
+the response says about caching, would keep a reader's own page there
+too, and hand it, signed in, to the next person who asks for the same
+address. MyReads answers `404` for any address that looks like a file and
+isn't one of its own, sends its own files without a session cookie, and
+marks every page `private, no-store`. Leave
+caching to those headers (nginx's default, and Caddy's), and never set
+`proxy_ignore_headers` on the way to MyReads.
 
 ### Good to know
 
@@ -195,7 +217,7 @@ made in the app instead (on the Account page).
 | --- | --- | --- |
 | `REGISTRATION` | `first` | Who can sign up without an invite link: `first` (only the first account), `open` (anyone) or `closed` (nobody). `DISABLE_REGISTRATION=true`, the older setting, means `closed`. |
 | `DISABLE_INVITES` | `false` | `true` turns off invite links, so with registration closed no one new can join. |
-| `APP_PORT` | `3000` | The port MyReads is on. `127.0.0.1:3000` keeps it to this machine. |
+| `APP_PORT` | `127.0.0.1:3000` | Where MyReads is published: this machine only, for a proxy in front. `3000` opens it to other devices; set `TRUSTED_PROXY_HOPS=0` with it when nothing sits in front. |
 | `GOOGLE_BOOKS_API_KEY` | none | Adds Google Books to search, which often has better descriptions and page counts. |
 | `BACKUP_HOUR` | `3` | The hour (UTC) the server saves each night's backups. |
 | `BACKUP_KEEP` | `7` | How many nightly backups to keep for each account. |
@@ -224,7 +246,7 @@ made in the app instead (on the Account page).
 | `OIDC_ISSUER` | none | Your identity provider's issuer address. Without it, single sign-on is off. |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | none | The client you made for MyReads at the provider. |
 | `OIDC_NAME` | `single sign-on` | What the button says after "Sign in with", such as `Authentik`. |
-| `OIDC_NEW_ACCOUNTS` | `on` | `off` lets only accounts linked on the Account page sign in this way. |
+| `OIDC_NEW_ACCOUNTS` | `on` | `off` lets only accounts linked on the Account page sign in this way. When on, one address can make ten accounts an hour this way, as with sign-up. |
 
 **Rarely needed**
 
@@ -232,9 +254,11 @@ made in the app instead (on the Account page).
 | --- | --- | --- |
 | `READING_REMINDERS` | `on` | `off` stops the server sending reading reminders. |
 | `VAPID_SUBJECT` | the project page | A `mailto:` or `https:` address push services can contact about your reminders. |
-| `COVER_FETCH_ALLOW_PRIVATE` | `false` | `true` lets MyReads fetch cover images from your own network. Leave it off unless you host covers there. |
+| `COVER_FETCH_ALLOW_PRIVATE` | `false` | `true` lets MyReads fetch cover images from your own network (and follow a catalogue's redirect there). Leave it off unless you host covers there. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `myreads` | The database's user and name. Set before the first start. |
+| `DATABASE_APP_ROLE` | `on` | The server connects as a plain role, `<database>_app`, that can only read and change MyReads' rows; the migrations and `myreads` use `POSTGRES_USER`, a superuser in Postgres's image. It's made on the first start, with a password worked out from `POSTGRES_PASSWORD`, so there's nothing to set. `off` runs the server as `POSTGRES_USER` too. |
 | `MYREADS_VERSION` | `3` | Which ready-made image to run: see [Updating](#updating). |
+| `POSTGRES_IMAGE` | `postgres:16-alpine` | Postgres's image, to pin it by digest (`postgres:16-alpine@sha256:…`). |
 
 Reading reminders need no setup: the server makes its own key the first
 time and keeps it in the database.
@@ -310,8 +334,15 @@ the names match and nothing is linked, the sign-in page says to sign in
 with the password and link it.
 
 **Accounts single sign-on made** have no password. Their owners can set
-one on the Account page, after signing in within the last ten minutes,
-and the same goes for adding a passkey or deleting the account.
+one on the Account page, after signing in at the provider within the
+last ten minutes, and the same goes for adding a passkey, making an API
+key or calendar link, or deleting the account. **Sign in again** asks the
+provider to ask for the password there and then (`prompt=login`,
+`max_age=0`), and MyReads goes by the time the provider says the reader
+signed in (`auth_time` in the ID token), not by when it was told: a
+provider still signed in from yesterday doesn't count. Authentik,
+Authelia, Keycloak and most others send it; with one that doesn't, these
+accounts can't make those changes until given a password.
 `myreads reset-password` ([Forgotten passwords](#forgotten-passwords))
 gives one a password too.
 
@@ -349,7 +380,8 @@ download one from in [API.md](API.md#backups).
 
 ### Moving to another server
 
-Install MyReads on the new server, register, and use **Restore backup**
+Install MyReads on the new server, register (with the setup code from
+its log), and use **Restore backup**
 on the Account page with a zip from the old one. Each reader does the
 same with their own backup.
 
@@ -374,6 +406,7 @@ starts. Read the "Before you update" part of the
 | `3` (the default) | The newest 3.x release. Its notes say if there's anything to do first, such as 3.1's check of `AUTH_SECRET`. |
 | `3.2.1` | Exactly that version, until you change it. |
 | `edge` | The newest code, before it's released, to try things early. |
+| `3.2.2@sha256:…` | Exactly that image, which can't be swapped for another under the same name. `docker buildx imagetools inspect ghcr.io/dagfinn2000/myreads:3.2.2` shows the digest. |
 
 A new major version (4) is never downloaded by itself, since it may ask
 you to do something first; its release notes say what.
@@ -465,12 +498,16 @@ MyReads writes a line to its log for every sign-in, failed sign-in,
 sign-out and sign-up, and for every change to how an account is
 protected: a new password, a password reset by you or by an emailed
 link, a passkey added or removed, single sign-on linked or unlinked, an
-address for resets confirmed or removed, an API key made or deleted,
-"Sign out everywhere else", a backup restored, an account deleted. An
-asked-for reset link and an API key that isn't the server's get a line
-too. Each says when, which
-account and from which address. Passwords, API keys, email addresses and
-session cookies are never written.
+address for resets confirmed or removed, an API key or calendar link
+made or deleted, "Sign out everywhere else", a backup restored, an
+account deleted. So does everything that lets something else see into a
+library: reminders turned on in a browser, a new friend, an invite link
+made, a sharing switch or a shared shelf, an address for the monthly
+email, Your own CSS saved. A password change or reset writes what it
+turned off with it (`account-secured`). An asked-for reset link and an
+API key that isn't the server's get a line too. Each says when, which
+account and from which address. Passwords, API keys, email addresses,
+CSS and session cookies are never written.
 
 ```bash
 docker compose logs app | grep '"security"'                 # everything
@@ -489,9 +526,15 @@ For example after the security log shows sign-ins you don't recognise:
 1. **Sign everyone out.** Make a new secret with `openssl rand -base64
    32`, put it in `.env` as `AUTH_SECRET`, and run `docker compose up -d`.
    Every session ends at once.
-2. **Have every reader change their password**, and remove passkeys they
-   don't recognise (Account › Signing in). Change `POSTGRES_PASSWORD` too
-   if `.env` may have been read ([how](#when-something-goes-wrong)).
+2. **Have every reader change their password**, with **Remove my
+   passkeys too** ticked if someone may have known it (they add theirs
+   again after). A new password, or one you give with `myreads
+   reset-password`, also turns off what a session alone could have set
+   up to keep seeing in: reminders on every browser, the calendar link,
+   API keys, open invite links and the monthly email. Each reader then
+   looks over their friends and what they share (Friends) and Your own
+   CSS (Account › Look), which stay. Change `POSTGRES_PASSWORD` too if
+   `.env` may have been read ([how](#when-something-goes-wrong)).
 3. **Read the log** to see what happened and since when:
    `docker compose logs app | grep '"security"'`
    ([the security log](#who-signed-in-the-security-log)).
@@ -536,6 +579,9 @@ changed that too):
 ```bash
 docker compose exec db psql -U myreads -c "ALTER USER myreads PASSWORD 'the-new-password'"
 ```
+
+The server's own role (`DATABASE_APP_ROLE`) follows by itself on the next
+start, so it never needs this.
 
 **Pages say "MyReads can't reach its database".** MyReads is running, but
 the database isn't answering. `docker compose ps` shows whether `db` is up,

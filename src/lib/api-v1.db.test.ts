@@ -100,11 +100,15 @@ describe("making and deleting keys", () => {
     const other = await prisma.user.create({ data: { username: `${username}x`, passwordHash } });
     made.push(other.id);
     session = { user: { id: other.id } };
-    await deleteApiKey(row.id);
+    await deleteApiKey(row.id, PASSWORD);
     expect((await me.GET(call("/api/v1/me", key))).status).toBe(200);
 
+    // Its owner's session alone isn't enough either: deleting asks for the
+    // password, as making one does.
     session = { user: { id: userId } };
-    await deleteApiKey(row.id);
+    expect(await deleteApiKey(row.id, "")).toEqual({ error: "Enter your password first." });
+    expect((await me.GET(call("/api/v1/me", key))).status).toBe(200);
+    expect(await deleteApiKey(row.id, PASSWORD)).toEqual({});
     const res = await me.GET(call("/api/v1/me", key));
     expect(res.status).toBe(401);
   });

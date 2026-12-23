@@ -99,8 +99,10 @@ jobs:
 
     # The server refuses a known or short AUTH_SECRET (lib/auth-secret.ts),
     # so the check makes a real one, as the setup steps tell an operator to.
+    # The database password has the characters that broke an address
+    # pasted together by hand (scripts/database-url.mjs).
     env:
-      POSTGRES_PASSWORD: ci
+      POSTGRES_PASSWORD: "ci@pass word/with#odd:chars?%"
 
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -115,13 +117,16 @@ jobs:
         run: curl --fail --silent --show-error --output /dev/null http://localhost:3000/login
 
       # The sign-in page needs no database; making an account does, through
-      # the same Prisma client every page uses.
+      # the same Prisma client every page uses. A new server's first account
+      # needs the setup code the app prints in its log when it starts.
       - name: The app reaches its database
-        run: >-
-          curl --fail --silent --show-error --output /dev/null
-          -H 'Content-Type: application/json'
-          -d '{"username":"ci-check","password":"quiet shelves of autumn books"}'
-          http://localhost:3000/api/register
+        run: |
+          code=$(docker compose logs app | grep -o 'setup code: [0-9a-f-]*' | tail -n 1 | cut -d ' ' -f 3)
+          test -n "$code"
+          curl --fail --silent --show-error --output /dev/null \
+            -H 'Content-Type: application/json' \
+            -d "{\"username\":\"ci-check\",\"password\":\"quiet shelves of autumn books\",\"setupCode\":\"$code\"}" \
+            http://localhost:3000/api/register
 
       # The entrypoint runs this on every start but never stops for it, so
       # a script that can't load or reach the database only shows up here.
@@ -138,13 +143,33 @@ jobs:
           docker compose exec -T app myreads reset-password ci-check | grep -qE '^    [a-z2-9]{4}(-[a-z2-9]{4}){4}$'
           docker compose logs app | grep -q '"event":"password-reset"'
 
+      # Not the superuser Postgres's image makes POSTGRES_USER
+      # (scripts/app-database-role.mjs).
+      - name: The server connects to its database as a plain role
+        run: |
+          docker compose logs app | grep -q 'the server connects as myreads_app'
+          # /api/health asks the database, so the server has a connection
+          # open for a while after.
+          curl --fail --silent --show-error --output /dev/null http://localhost:3000/api/health
+          roles=$(docker compose exec -T db psql -U myreads -d myreads -tAc \
+            "SELECT DISTINCT a.usename || ':' || r.rolsuper FROM pg_stat_activity a JOIN pg_roles r ON r.rolname = a.usename WHERE a.datname = 'myreads' AND a.pid <> pg_backend_pid()")
+          echo "$roles"
+          test "$roles" = "myreads_app:false"
+
+      - name: Both containers are locked down
+        run: |
+          for c in $(docker compose ps -q); do
+            docker inspect "$c" --format '{{.Name}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}}'
+            test "$(docker inspect "$c" --format '{{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}}')" = "true [ALL] [no-new-privileges:true]"
+          done
+
       - name: The server can't change its own code
         run: |
           if docker compose exec -T app sh -c 'touch /app/server.js' 2>/dev/null; then
             echo "::error::The app's user can write to its own code."
             exit 1
           fi
-          docker compose exec -T app sh -c 'for d in /app/data/covers /app/data/backups /app/.next/cache; do touch "$d/.write-check" && rm "$d/.write-check" || exit 1; done'
+          docker compose exec -T app sh -c 'for d in /app/data/covers /app/data/backups /app/.next/cache /tmp; do touch "$d/.write-check" && rm "$d/.write-check" || exit 1; done'
 
       # Someone who skips "paste the output of openssl rand" keeps the
       # example from .env.example, which would let anyone sign in as anyone.

@@ -23,7 +23,10 @@ const dbDown = Object.assign(new Error("An error occurred in the Server Componen
   digest: DATABASE_UNAVAILABLE,
 });
 const dropped = new TypeError("Failed to fetch");
-const stale = new Error('Server Action "7f3a" was not found on the server.\nFailed to find Server Action');
+// As Next 16.5 words it in the browser (its server says "Server Action unavailable.").
+const stale = new Error(
+  'Server Action "7f3a" was not found on the server. \nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action',
+);
 const serverError = Object.assign(new Error("An error occurred in the Server Components render."), {
   digest: "1234567890",
 });
@@ -44,8 +47,8 @@ afterEach(() => {
 
 describe("saveFailedText", () => {
   it("names the reason", () => {
-    expect(saveFailedText(dbDown)).toMatch(/can.t reach its database/);
-    expect(saveFailedText(dropped)).toMatch(/can.t be reached right now/);
+    expect(saveFailedText(dbDown)).toMatch(/couldn.t reach its database/);
+    expect(saveFailedText(dropped)).toMatch(/couldn.t be reached/);
     expect(saveFailedText(stale)).toMatch(/updated since this page opened.*Reload/);
     expect(saveFailedText(serverError)).toMatch(/went wrong on the server/);
     expect(saveFailedText("anything")).toMatch(/went wrong on the server/);
@@ -82,7 +85,7 @@ describe("keepOnFailure", () => {
     const action = keepOnFailure(async (_s: { error?: string }, _p: FormData) => {
       throw dropped;
     });
-    expect(await action({}, new FormData())).toEqual({ error: expect.stringMatching(/can.t be reached/) });
+    expect(await action({}, new FormData())).toEqual({ error: expect.stringMatching(/couldn.t be reached/) });
   });
 
   it("lets a redirect through", async () => {
@@ -128,7 +131,7 @@ describe("saving and the notice", () => {
     const stop = subscribeSaveFailure(heard);
     expect(await saving(Promise.reject(dropped))).toBe(false);
     expect(heard).toHaveBeenCalledTimes(1);
-    expect(currentSaveFailure()?.text).toMatch(/can.t be reached/);
+    expect(currentSaveFailure()?.text).toMatch(/couldn.t be reached/);
     dismissSaveFailure();
     expect(currentSaveFailure()).toBeNull();
     expect(heard).toHaveBeenCalledTimes(2);
@@ -141,5 +144,14 @@ describe("saving and the notice", () => {
     const err = redirection();
     await expect(saving(Promise.reject(err))).rejects.toBe(err);
     expect(currentSaveFailure()).toBeNull();
+  });
+});
+
+describe("a failure that passes", () => {
+  it("is one where the server or its database didn't answer", async () => {
+    for (const [err, passes] of [[dropped, true], [dbDown, true], [stale, false], [serverError, false]] as const) {
+      await saving(Promise.reject(err));
+      expect(currentSaveFailure()?.passes).toBe(passes);
+    }
   });
 });

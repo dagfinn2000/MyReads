@@ -22,9 +22,8 @@ const visit = (path: string, cookie?: string) =>
   );
 
 /** A session cookie as Auth.js makes one, with these claims. */
-async function sessionCookie(claims: Record<string, unknown>): Promise<string> {
+async function sessionCookie(claims: Record<string, unknown>, name = "authjs.session-token"): Promise<string> {
   const { encode } = await import("@auth/core/jwt");
-  const name = "authjs.session-token";
   const value = await encode({ token: { id: "u1", sub: "u1", ...claims }, secret: process.env.AUTH_SECRET!, salt: name });
   return `${name}=${value}`;
 }
@@ -62,6 +61,23 @@ describe("proxy", () => {
     expect(forged.headers.get("x-middleware-request-x-return-path")).toBe("/books");
   });
 
+  it("takes the session cookie only under its __Host- name on https", async () => {
+    const overHttps = async (cookie: string) =>
+      proxy(
+        new NextRequest("http://localhost:3000/books", { headers: { cookie, "x-forwarded-proto": "https" } }),
+        {} as NextFetchEvent,
+      );
+    const claims = { sid: "s1", signedInAt: secondsAgo(1) };
+    const locked = await overHttps(await sessionCookie(claims, "__Host-authjs.session-token"));
+    expect(locked.headers.get("x-middleware-next")).toBe("1");
+    // One a sibling host could set, with a Domain, isn't read at all.
+    for (const name of ["__Secure-authjs.session-token", "authjs.session-token"]) {
+      const page = await overHttps(await sessionCookie(claims, name));
+      expect(page.status).toBe(307);
+      expect(new URL(page.headers.get("location")!).pathname).toBe("/login");
+    }
+  });
+
   it("still sends a signed-out visitor to /login", async () => {
     const page = await visit("/books");
     expect(page.status).toBe(307);
@@ -95,7 +111,9 @@ describe("proxy", () => {
     expect(runs("/fonts/all.css")).toBe(false);
     expect(runs("/themes/golden-gate.svg")).toBe(false);
     expect(runs("/books")).toBe(true);
-    expect(runs("/textures/paper.png")).toBe(true);
+    // Nor the background textures, which went out with a renewed session
+    // cookie that a proxy caching by extension could keep.
+    expect(runs("/textures/paper.png")).toBe(false);
   });
 
   it("lets search engines read robots.txt, which asks them to stay away", () => {
@@ -116,5 +134,37 @@ describe("proxy", () => {
     const runs = (path: string) => config.matcher.some((m) => new RegExp(`^${m}$`).test(path));
     expect(runs("/api/calendar/cal_abc.ics")).toBe(false);
     expect(runs("/api/calendars")).toBe(true);
+  });
+});
+
+// A proxy in front that caches by extension would keep a page answered at
+// /books/x.css, with its renewed session cookie, for the next person.
+describe("addresses that look like files", () => {
+  it("answers 404, with no cookie and nothing kept, for a page or route with a file's name", async () => {
+    const cookie = await sessionCookie({ sid: "s1", signedInAt: secondsAgo(1) });
+    for (const path of ["/books/x.css", "/books.json", "/stats/year/2026.js", "/api/export.css", "/books/x%2Ecss", "/books/x;.png", "/x.CSS"]) {
+      const res = await visit(path, cookie);
+      expect(res.status, path).toBe(404);
+      expect(res.headers.get("cache-control"), path).toBe("no-store");
+      expect(res.headers.getSetCookie(), path).toEqual([]);
+    }
+  });
+
+  it("sends a cover or a backup without the renewed session cookie a page gets", async () => {
+    const cookie = await sessionCookie({ sid: "s1", signedInAt: secondsAgo(1) });
+    const page = await visit("/books", cookie);
+    expect(page.headers.getSetCookie().some((c) => c.startsWith("authjs.session-token="))).toBe(true);
+    for (const path of ["/api/covers/book-1234abcd.png", "/api/backups/myreads-backup-2026-12-01.zip"]) {
+      const res = await visit(path, cookie);
+      expect(res.headers.get("x-middleware-next"), path).toBe("1");
+      expect(res.headers.getSetCookie(), path).toEqual([]);
+    }
+  });
+
+  it("lets through the files MyReads does serve, and pages", async () => {
+    const { looksLikeStrayFile } = await import("@/lib/stray-file");
+    for (const path of ["/api/covers/abc-1234.jpg", "/api/backups/myreads-backup-2026-12-01.zip", "/textures/glint.svg", "/_next/static/chunks/main.js", "/books/cm1abc", "/friends/ann", "/authors/J.%20R.%20R.%20Tolkien", "/books/"]) {
+      expect(looksLikeStrayFile(path), path).toBe(false);
+    }
   });
 });

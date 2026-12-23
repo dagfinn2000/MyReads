@@ -22,6 +22,8 @@ vi.mock("@/auth", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
 const { POST } = await import("@/app/api/import/route");
+const { takeRestoreTurn } = await import("@/lib/restore-limits");
+type RestoreTurn = { release: () => void };
 
 let userId: string;
 let dir: string;
@@ -134,6 +136,98 @@ describe("POST /api/import", () => {
       expect((await res.json()).error).toMatch(message);
     }
     expect(await prisma.book.count({ where: { userId } })).toBe(0);
+  });
+
+  it("restores one backup at a time for an account, and one big one on the server", async () => {
+    const body = JSON.stringify(library([book("The Word for World Is Forest")]));
+    const running = takeRestoreTurn(userId, { big: false }) as RestoreTurn;
+    try {
+      const res = await restore(body);
+      expect(res.status).toBe(429);
+      expect((await res.json()).error).toMatch(/already running for this account/);
+    } finally {
+      running.release();
+    }
+    const elsewhere = takeRestoreTurn("someone-else", { big: true }) as RestoreTurn;
+    try {
+      const res = await restore(body);
+      expect(res.status).toBe(429);
+      expect((await res.json()).error).toMatch(/another backup/);
+    } finally {
+      elsewhere.release();
+    }
+    expect(await prisma.book.count({ where: { userId } })).toBe(0);
+    expect((await restore(body)).status).toBe(200);
+    expect(await prisma.book.count({ where: { userId } })).toBe(1);
+  });
+
+  it("takes ten restores an hour from one account", async () => {
+    const body = JSON.stringify(library([]));
+    for (let i = 0; i < 10; i++) expect((await restore(body)).status).toBe(200);
+    const res = await restore(body);
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toMatch(/Too many restores/);
+  });
+
+  it("refuses library.json holding more values than a backup can, before reading it", async () => {
+    const crowded = `{"format":"myreads-export","version":2,"books":[${"{},".repeat(4_100_000)}{}]}`;
+    const cases: [BodyInit, RegExp][] = [
+      [crowded, /holds more than a backup can/],
+      [await zipOf({ "library.json": crowded }), /holds more than a backup can/],
+    ];
+    for (const [body, message] of cases) {
+      const res = await restore(body);
+      expect(res.status).toBe(413);
+      expect((await res.json()).error).toMatch(message);
+    }
+    expect(await prisma.book.count({ where: { userId } })).toBe(0);
+  });
+
+  it("refuses a zip of more files than a backup has, before opening it", async () => {
+    const zip = await zipOf({ "library.json": JSON.stringify(library([book("Searoad")])) });
+    const header = [0x50, 0x4b, 0x01, 0x02];
+    const crowded = new Uint8Array([...zip, ...Array.from({ length: 50_101 }, () => header).flat()]);
+    const res = await restore(crowded);
+    expect(res.status).toBe(413);
+    expect((await res.json()).error).toMatch(/more files than a backup can/);
+    expect(await prisma.book.count({ where: { userId } })).toBe(0);
+  });
+
+  it("writes no more covers than the zip that brought them could hold", async () => {
+    // A cover of zeros passes as a GIF and shrinks a thousandfold in a zip.
+    const zeros = new Uint8Array(1024 * 1024);
+    zeros.set(new TextEncoder().encode("GIF89a"));
+    const zip = new JSZip();
+    const books = [];
+    for (let i = 0; i < 20; i++) {
+      zip.file(`covers/z${i}.gif`, zeros);
+      books.push(book(`Book ${i}`, { coverUrl: `/api/covers/z${i}.gif` }));
+    }
+    zip.file("library.json", JSON.stringify(library(books)));
+    const body = new Uint8Array(await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" }));
+    expect(body.length).toBeLessThan(200 * 1024);
+    const res = await restore(body);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ booksCreated: 20, coversRestored: 0 });
+    expect(await fs.readdir(dir)).toEqual([]);
+  });
+
+  it("writes no cover when the disk is nearly full, and keeps the book", async () => {
+    const statfs = vi.spyOn(fs, "statfs").mockResolvedValue({
+      type: 0, bsize: 4096, blocks: 10_000_000, bfree: 1000, bavail: 1000, files: 0, ffree: 0,
+    } as Awaited<ReturnType<typeof fs.statfs>>);
+    try {
+      const zip = await zipOf({
+        "library.json": JSON.stringify(library([book("Malafrena", { coverUrl: "/api/covers/m.png" })])),
+        "covers/m.png": PNG,
+      });
+      const res = await restore(zip);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ booksCreated: 1, coversRestored: 0 });
+      expect(await fs.readdir(dir)).toEqual([]);
+    } finally {
+      statfs.mockRestore();
+    }
   });
 
   it("needs a session", async () => {

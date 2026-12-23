@@ -5,8 +5,10 @@ import {
   bookDayPageTotalsForUser,
   dayMinuteTotals,
   dayPageTotals,
+  pagesByDayForUser,
   loadStatsInputs,
   minutesByDayForUser,
+  STATS_LOAD_PAGE,
   timedEntriesForUser,
 } from "@/lib/stats-query";
 
@@ -129,6 +131,10 @@ describe("bookDayPageTotalsForUser", () => {
       expect(Object.fromEntries([...summed].sort()), zone).toEqual(
         Object.fromEntries([...calendar].sort()),
       );
+      // And the same summed in the database.
+      expect(Object.fromEntries([...(await pagesByDayForUser(USER, zone))].sort()), zone).toEqual(
+        Object.fromEntries([...calendar].sort()),
+      );
     }
   });
 
@@ -177,6 +183,35 @@ describe("loadStatsInputs", () => {
       { bookId: "sq-a", dateStarted: null, dateFinished: at("2025-05-01T00:00:00Z"), rating: null },
     ]);
     expect(inputs.logDays.some((r) => r.bookId === "sq-other")).toBe(false);
+  });
+
+  it("loads a library bigger than a page whole, its reads oldest first", async () => {
+    const big = "stats-query-big";
+    await prisma.user.deleteMany({ where: { id: big } });
+    await prisma.user.create({ data: { id: big, username: big, passwordHash: "x" } });
+    try {
+      const count = STATS_LOAD_PAGE * 2 + 3;
+      await prisma.book.createMany({
+        data: Array.from({ length: count }, (_, i) => ({ id: `sq-big-${i}`, userId: big, title: `B${i}`, authors: [] })),
+      });
+      const start = Date.UTC(2020, 0, 1);
+      await prisma.read.createMany({
+        data: Array.from({ length: count }, (_, i) => ({
+          bookId: `sq-big-${count - 1 - i}`,
+          dateFinished: new Date(start + i * 86_400_000),
+          createdAt: new Date(start + i * 1000),
+        })),
+      });
+      const inputs = await loadStatsInputs(big, "UTC");
+      expect(new Set(inputs.books.map((b) => b.id)).size).toBe(count);
+      expect(inputs.reads).toHaveLength(count);
+      expect(inputs.reads.map((r) => r.dateFinished!.getTime())).toEqual(
+        Array.from({ length: count }, (_, i) => start + i * 86_400_000),
+      );
+      expect(Object.keys(inputs.reads[0]).sort()).toEqual(["bookId", "dateFinished", "dateStarted", "rating"]);
+    } finally {
+      await prisma.user.deleteMany({ where: { id: big } });
+    }
   });
 
   it("dates stopped books by their latest log entry, and only those", async () => {

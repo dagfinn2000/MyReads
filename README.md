@@ -117,8 +117,15 @@ Compose.
    docker compose up -d
    ```
 
-4. Open <http://localhost:3000>, register an account, and add your first
-   book.
+4. Open <http://localhost:3000> on the same computer. MyReads asks for a
+   setup code before the first account, so nobody else can make it
+   first. Get it with `docker compose logs app | grep "setup code"`.
+   Then make your account and add your first book.
+
+MyReads only answers on the computer it runs on until you
+[put a proxy in front](docs/SELF-HOSTING.md#https-for-your-phone). To try
+it from other devices first, set `APP_PORT=3000` and
+`TRUSTED_PROXY_HOPS=0` in `.env` and run `docker compose up -d` again.
 
 The first start downloads MyReads, made for PCs, servers and the
 Raspberry Pi (4 or 5, with a 64-bit system).

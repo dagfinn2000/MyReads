@@ -5,7 +5,6 @@ import {
   BINGO_SQUARES,
   FREE_INDEX,
   bingoCells,
-  bingoSquare,
   bingoSummary,
   cardFor,
   dealCard,
@@ -52,7 +51,7 @@ const entry = (id: string, over: Partial<BingoEntry["book"]> = {}, more: Partial
   ...more,
 });
 
-const fits = (key: string, e: BingoEntry, year = 2026) => bingoSquare(key)!.fits(e, year);
+const fits = (key: string, e: BingoEntry, year = 2026) => BINGO_SQUARES.find((s) => s.key === key)!.fits(e, year);
 
 describe("the squares", () => {
   it("have keys of their own, and enough for a card and some to spare", () => {

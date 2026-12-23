@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { registerLimiter } from "@/lib/rate-limit";
 import { POST } from "@/app/api/register/route";
+import { setupCode } from "@/lib/registration";
 
 /**
  * POST /api/register makes an account: names are stored in lower case so
@@ -39,6 +40,8 @@ const name = (n = "") => {
 beforeEach(() => {
   delete process.env.DISABLE_REGISTRATION;
   process.env.REGISTRATION = "open";
+  // The setup code is made from AUTH_SECRET; CI has no .env.
+  process.env.AUTH_SECRET = "a-test-secret-that-is-long-enough-for-this";
   stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   ip = `198.51.100.${stamp}`;
 });
@@ -169,6 +172,31 @@ describe("POST /api/register", () => {
     expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
   });
 
+  it("asks a new server's first sign-up for the setup code from the log, and counts wrong ones", async () => {
+    // A server with no accounts: both looks before the form find none.
+    delete process.env.REGISTRATION;
+    vi.spyOn(prisma.user, "findFirst").mockResolvedValue(null);
+    const n = name();
+    for (const given of [undefined, "", "0000-0000-0000-0000", `${setupCode()!}0`, 42]) {
+      const res = await register({ username: n, password: "a long enough password", setupCode: given });
+      expect(res.status, String(given)).toBe(403);
+      expect((await res.json()).error).toMatch(/setup code isn’t right.*docker compose logs app/);
+    }
+    expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
+    // Capitals and spaces for dashes don't matter.
+    const typed = setupCode()!.toUpperCase().replace(/-/g, " ");
+    const res = await register({ username: n, password: "a long enough password", setupCode: typed });
+    expect(res.status).toBe(201);
+    expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(1);
+    // Each wrong code spent one of the address's ten tries.
+    for (let i = 0; i < 4; i++) await register({ username: n, password: "a long enough password" });
+    expect((await register({ username: n, password: "a long enough password" })).status).toBe(429);
+  });
+
+  it("asks for no setup code once there is an account, nor with REGISTRATION=open", async () => {
+    expect((await register({ username: name("o"), password: "a long enough password" })).status).toBe(201);
+  });
+
   it("lets one address try ten names an hour, taken or not, but not malformed requests", async () => {
     // Malformed requests make nothing, so they cost nothing.
     for (let i = 0; i < 12; i++) expect((await register({ username: "x" })).status).toBe(400);
@@ -237,6 +265,19 @@ describe("POST /api/register with an invite link", () => {
     const token = await invite();
     expect((await register({ username: n, password: "a long enough password", invite: token })).status).toBe(410);
     expect(await prisma.user.count({ where: { username: n.toLowerCase() } })).toBe(0);
+  });
+
+  it("counts made-up invite links against the address, and logs only ten a minute", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const answers = [];
+    for (let i = 0; i < 40; i++) {
+      answers.push((await register({ username: name(`m${i}`), password: "a long enough password", invite: `made-up-${i}` })).status);
+    }
+    expect(answers.filter((s) => s === 410).length).toBeLessThanOrEqual(10);
+    expect(answers.slice(-10).every((s) => s === 429)).toBe(true);
+    const lines = warn.mock.calls.map((c) => JSON.parse(String(c[0]))).filter((l) => l.ip === ip);
+    expect(lines.filter((l) => l.reason === "invite gone").length).toBeLessThanOrEqual(10);
+    expect(lines.filter((l) => l.reason === "too many").length).toBeLessThanOrEqual(10);
   });
 
   it("leaves the link unused when the name is taken", async () => {

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { BookOwnership, ReadingStatus, ShelfSharing } from "@/lib/enums";
+import { coverForCopy } from "@/lib/cover-uploads";
 import { prisma } from "@/lib/prisma";
 import { friendByName, friendIds } from "@/lib/friends";
 import { findBookByIsbn, findBookByTitle } from "@/lib/library-match";
@@ -12,6 +13,8 @@ import { CATALOGUE_SELECT } from "@/lib/book-copy";
 import { requireUserId } from "@/lib/actions/helpers";
 import { tidyRecommender } from "@/lib/recommended";
 import { knownRecommenders } from "@/lib/recommended-query";
+import { actionIp } from "@/lib/action-ip";
+import { securityLog } from "@/lib/security-log";
 
 /**
  * Sharing shelves with friends, and taking a friend's book into one's own
@@ -52,6 +55,7 @@ export async function setShelfSharing(
     prisma.shelfShare.deleteMany({ where: key }),
     prisma.shelfShare.createMany({ data: picked.map((friendId) => ({ ...key, friendId })) }),
   ]);
+  securityLog("sharing-changed", { userId, ip: await actionIp(), method: `shelf ${settled.toLowerCase()}` });
 
   revalidatePath("/friends");
   revalidatePath("/books");
@@ -87,6 +91,8 @@ export async function addFriendBook(
   const created = await prisma.book.create({
     data: {
       ...book,
+      // A photo of the friend's becomes the reader's own (lib/cover-uploads.ts).
+      coverUrl: await coverForCopy(prisma, userId, book.coverUrl),
       userId,
       status: ReadingStatus.WANT_TO_READ,
       ownership: BookOwnership.WISHLIST,

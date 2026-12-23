@@ -4,11 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, MailPlus } from "lucide-react";
 import { removeRecoveryEmail, startRecoveryEmail } from "@/lib/actions/password-reset";
-import { saveError, saved } from "@/lib/save-failure";
+import { saved } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SignInAgain } from "@/components/sign-in-again";
+import { OwnerConfirm } from "@/components/owner-confirm";
 
 type Note = { text: string; error?: boolean } | null;
 
@@ -34,6 +35,7 @@ export function RecoveryEmailSettings({
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
+  const [removing, setRemoving] = useState(false);
 
   async function send() {
     setBusy(true);
@@ -46,11 +48,12 @@ export function RecoveryEmailSettings({
     setNote({ text: `We sent a link to ${to.trim()}. Open it to finish: it works for a day.` });
   }
 
-  async function remove() {
+  async function remove(password: string) {
     setBusy(true);
-    const failed = await saveError(removeRecoveryEmail());
+    const res = await saved(removeRecoveryEmail(password));
     setBusy(false);
-    if (failed) return setNote({ text: failed, error: true });
+    if (res.error) return setNote({ text: res.error, error: true });
+    setRemoving(false);
     setNote({ text: "Removed. “Forgot your password?” won’t email you any more." });
     router.refresh();
   }
@@ -72,10 +75,33 @@ export function RecoveryEmailSettings({
             <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(true)}>
               Change
             </Button>
-            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={remove}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setRemoving(true);
+                setNote(null);
+              }}
+            >
               Remove
             </Button>
           </span>
+          {removing && (
+            <OwnerConfirm
+              question="Remove it? “Forgot your password?” won’t be able to email you."
+              action="Remove"
+              busy={busy}
+              noPassword={noPassword}
+              what="remove the address for password resets"
+              onConfirm={(password) => void remove(password)}
+              onCancel={() => {
+                setRemoving(false);
+                setNote(null);
+              }}
+            />
+          )}
         </div>
       )}
 

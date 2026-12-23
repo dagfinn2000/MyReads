@@ -892,6 +892,10 @@ export type Preferences = {
   monthlyEmail: boolean;
   /** Where it goes; "" until an address is given. */
   emailAddress: string;
+  /** The address its reader showed is theirs, by a link sent to it
+   *  (lib/monthly-email-confirm.ts): the email goes only when it's this
+   *  one. Written by the server, never by the form. */
+  emailConfirmed: string;
   /** None for a month with no reading at all. */
   monthlyEmailSkipQuiet: boolean;
   /** Where the reader had MyReads open when they last set the email up
@@ -1114,6 +1118,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   reminderSkipIfRead: true,
   monthlyEmail: false,
   emailAddress: "",
+  emailConfirmed: "",
   monthlyEmailSkipQuiet: true,
   emailSite: "",
   bookPageCards: [...BOOK_PAGE_CARDS],
@@ -1540,6 +1545,7 @@ export function parsePreferences(raw: unknown): Preferences {
     reminderSkipIfRead: bool(obj.reminderSkipIfRead, d.reminderSkipIfRead),
     monthlyEmail: bool(obj.monthlyEmail, d.monthlyEmail),
     emailAddress: parseEmailAddress(obj.emailAddress),
+    emailConfirmed: parseEmailAddress(obj.emailConfirmed),
     monthlyEmailSkipQuiet: bool(obj.monthlyEmailSkipQuiet, d.monthlyEmailSkipQuiet),
     emailSite: parseSiteOrigin(obj.emailSite),
     bookPageCards: parseBookPageCards(obj.bookPageCards),

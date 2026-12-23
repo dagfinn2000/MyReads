@@ -13,14 +13,16 @@ import {
 import { cn } from "@/lib/utils";
 import { SeriesArrival } from "@/components/series-arrival";
 import { SeriesCard } from "@/components/series-card";
+import { PageLinks } from "@/components/page-links";
+import { onePage, SERIES_PAGE_SIZE } from "@/lib/page-limits";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Series · MyReads" };
 
 /**
- * Every series in the library on one page: how far through each one you
- * are, the numbers you have no book for, and what to read next. Series
- * under way come first, the one read most recently at the top.
+ * Every series in the library, a page at a time: how far through each one
+ * you are, the numbers you have no book for, and what to read next.
+ * Series under way come first, the one read most recently at the top.
  */
 export default async function SeriesPage({
   searchParams,
@@ -53,6 +55,15 @@ export default async function SeriesPage({
   const shown = showSeries(all, show, (a, b) =>
     collator.compare(titleSortKey(a, sortOpts), titleSortKey(b, sortOpts)),
   );
+  // A page at a time (lib/page-limits.ts): each card draws its books.
+  const { items: onPage, page, pages } = onePage(shown, sp.page, SERIES_PAGE_SIZE);
+  const pageHref = (p: number) => {
+    const params = new URLSearchParams();
+    if (show !== "all") params.set("show", show);
+    if (p > 1) params.set("page", String(p));
+    const query = params.toString();
+    return query ? `/series?${query}` : "/series";
+  };
   const counts = Object.fromEntries(
     SERIES_SHOW.map((s) => [s, s === "all" ? all.length : all.filter((e) => e.state === s).length]),
   );
@@ -96,7 +107,7 @@ export default async function SeriesPage({
             <p className="text-sm text-muted-foreground">No series here.</p>
           ) : (
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-              {shown.map((s) => (
+              {onPage.map((s) => (
                 <div key={s.key} className="card-skip card-skip-series">
                   <SeriesCard series={s} prefs={prefs} />
                 </div>
@@ -104,6 +115,7 @@ export default async function SeriesPage({
               <SeriesArrival />
             </div>
           )}
+          <PageLinks page={page} pages={pages} href={pageHref} prefs={prefs} />
         </>
       )}
     </div>

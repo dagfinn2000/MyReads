@@ -119,7 +119,7 @@ export async function fillFromCatalogue(bookId: string): Promise<FillResult> {
     ? (await prisma.book.updateMany({ where: { id: id.data, userId, pageCount: null }, data: { pageCount: pages } }))
         .count > 0
     : false;
-  if (coverSet) localizeCoverAfterResponse(id.data, cover);
+  if (coverSet) localizeCoverAfterResponse(id.data, cover, userId);
   if (!coverSet && !pagesSet) return { kind: "nothing" };
   return { kind: "filled", cover: coverSet, pages: pagesSet };
 }

@@ -173,10 +173,6 @@ export const BINGO_SQUARES: readonly BingoSquareDef[] = [
 
 const BY_KEY = new Map(BINGO_SQUARES.map((s) => [s.key, s]));
 
-export function bingoSquare(key: string): BingoSquareDef | undefined {
-  return BY_KEY.get(key);
-}
-
 /** A small seeded random (mulberry32), so a year's card is the same on
  *  every visit and every server. */
 function seeded(seed: number): () => number {

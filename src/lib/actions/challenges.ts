@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { requireUserId } from "@/lib/actions/helpers";
 import {
   CHALLENGE_NAME_MAX,
@@ -90,7 +91,7 @@ export async function createChallenge(
   // Counted and added under a lock on the account, so requests sent all at
   // once can't each see room under the cap.
   const added = await prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`challenges:${userId}`}))`;
+    await lockList(tx, "challenges", userId);
     if ((await tx.challenge.count({ where: { userId } })) >= MAX_CHALLENGES) return false;
     await tx.challenge.create({
       data: { userId, name, target: fields.data.target, year: fields.data.year, query },

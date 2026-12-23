@@ -1,9 +1,10 @@
 import crypto from "node:crypto";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
-import { friendPair, looksLikeInvite, otherInPair } from "@/lib/friends-rules";
+import { looksLikeInvite, otherInPair } from "@/lib/friends-rules";
 import { parseSharing, type Sharing } from "@/lib/sharing";
 import { borrowAskCount } from "@/lib/friend-loans";
+import { FRIENDS_LIST_SHOWN } from "@/lib/page-limits";
 
 /**
  * Friends: readers on the same server who agreed to see a little of each
@@ -12,8 +13,7 @@ import { borrowAskCount } from "@/lib/friend-loans";
  * a request still waiting on the reader who didn't ask.
  *
  * Every page or action that shows one reader something of another's goes
- * through friendOf or areFriends here first: being on the same server is
- * never enough.
+ * through friendOf here first: being on the same server is never enough.
  */
 
 /** A friend as the pages show them. */
@@ -58,32 +58,24 @@ export async function friendByName(userId: string, username: string): Promise<Fr
   return friends.find((f) => f.username === username.toLowerCase()) ?? null;
 }
 
-/** Whether two readers are friends (a waiting request isn't). */
-export async function areFriends(a: string, b: string): Promise<boolean> {
-  if (a === b) return false;
-  const row = await prisma.friendship.findUnique({
-    where: { userAId_userBId: friendPair(a, b) },
-    select: { acceptedAt: true },
-  });
-  return !!row?.acceptedAt;
-}
-
 /** Requests waiting: the ones others sent this reader, and the ones this
  *  reader sent that haven't been answered, oldest first. */
 export async function friendRequests(userId: string) {
-  const rows = await prisma.friendship.findMany({
-    where: { ...rowsOf(userId), acceptedAt: null },
-    select: { id: true, userAId: true, userBId: true, requestedById: true, createdAt: true, userA: PERSON, userB: PERSON },
-    orderBy: { createdAt: "asc" },
-  });
-  const asked = (row: (typeof rows)[number]) => {
+  // The first FRIENDS_LIST_SHOWN each way (lib/page-limits.ts): anyone on
+  // the server can send one.
+  const waiting = (requestedById: string | { not: string }) =>
+    prisma.friendship.findMany({
+      where: { ...rowsOf(userId), acceptedAt: null, requestedById },
+      select: { id: true, userAId: true, userBId: true, requestedById: true, createdAt: true, userA: PERSON, userB: PERSON },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: FRIENDS_LIST_SHOWN,
+    });
+  const [incoming, outgoing] = await Promise.all([waiting({ not: userId }), waiting(userId)]);
+  const asked = (row: (typeof incoming)[number]) => {
     const other = row.userAId === userId ? row.userB : row.userA;
     return { id: row.id, username: other.username, createdAt: row.createdAt };
   };
-  return {
-    incoming: rows.filter((r) => r.requestedById !== userId).map(asked),
-    outgoing: rows.filter((r) => r.requestedById === userId).map(asked),
-  };
+  return { incoming: incoming.map(asked), outgoing: outgoing.map(asked) };
 }
 
 /**
@@ -133,4 +125,38 @@ export async function usableInvite(token: unknown): Promise<{ id: string; userId
   });
   if (!invite || invite.expiresAt <= new Date()) return null;
   return { id: invite.id, userId: invite.userId, inviter: invite.user.username };
+}
+
+/**
+ * What friends are reading, for Now reading and the Friends page: the
+ * first `perFriend` books each is reading, newest start first, and how many
+ * each is reading in all. Asked of the database per friend, so a friend
+ * with thousands of books "being read" costs no more than one with a few.
+ */
+export async function friendsReadingNow(friendIds: string[], perFriend: number) {
+  if (friendIds.length === 0) return { books: [], counts: new Map<string, number>() };
+  const [rows, grouped] = await Promise.all([
+    prisma.$queryRaw<{ id: string }[]>`
+      SELECT t."id" FROM (
+        SELECT b."id", ROW_NUMBER() OVER (
+          PARTITION BY b."userId"
+          ORDER BY b."dateStarted" DESC NULLS LAST, b."updatedAt" DESC, b."id" ASC
+        ) AS n
+        FROM "Book" b
+        WHERE b."userId" = ANY(${friendIds}::text[]) AND b."status" = 'READING'::"ReadingStatus"
+      ) t
+      WHERE t.n <= ${perFriend}
+    `,
+    prisma.book.groupBy({
+      by: ["userId"],
+      where: { userId: { in: friendIds }, status: "READING" },
+      _count: { _all: true },
+    }),
+  ]);
+  const books = await prisma.book.findMany({
+    where: { id: { in: rows.map((r) => r.id) } },
+    select: { id: true, userId: true, title: true, authors: true, coverUrl: true, pageCount: true, currentPage: true },
+    orderBy: [{ dateStarted: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }, { id: "asc" }],
+  });
+  return { books, counts: new Map(grouped.map((g) => [g.userId, g._count._all])) };
 }

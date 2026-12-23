@@ -1,6 +1,7 @@
 import { BookOwnership, ReadingStatus } from "@/lib/enums";
 import { hash } from "@/lib/cover-art";
 import type { RoomOrnaments } from "@/lib/room-styles";
+import { addTo } from "@/lib/utils";
 
 /**
  * The reading room (components/reading-room.tsx): the library drawn as a
@@ -587,8 +588,8 @@ export function planHouse(
     if (p.room && !rooms.includes(p.room)) continue;
     pinned.add(p.kind);
     const pin = { kind: p.kind, slot: p.slot };
-    if (p.room) pinsByRoom.set(p.room, [...(pinsByRoom.get(p.room) ?? []), pin]);
-    else pinsByFloor.set(p.floor, [...(pinsByFloor.get(p.floor) ?? []), pin]);
+    if (p.room) addTo(pinsByRoom, p.room, pin);
+    else addTo(pinsByFloor, p.floor, pin);
   }
   for (const pins of [...pinsByFloor.values(), ...pinsByRoom.values()]) pins.sort((a, b) => a.slot - b.slot);
   // As many floors as the house would have by itself: moving the hearth

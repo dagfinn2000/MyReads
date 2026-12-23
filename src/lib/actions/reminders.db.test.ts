@@ -255,6 +255,27 @@ describe("the reminder timer", () => {
     expect(again.sent).toEqual([]);
   });
 
+  it("doesn't let one reader's slow browsers hold up everyone else's", async () => {
+    // Ten browsers whose push service takes its time, and other readers.
+    for (let i = 0; i < 10; i++) await withDevice();
+    const others: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const other = await makeUser({ timeZone: "Europe/Oslo" });
+      others.push(await withDevice(other));
+    }
+    const sent: string[] = [];
+    const t0 = Date.now();
+    await sendDueReminders(due, async (device) => {
+      if (!others.includes(device.endpoint)) await new Promise((r) => setTimeout(r, 300));
+      sent.push(device.endpoint);
+      return "sent";
+    });
+    // One after another, that was three seconds before anyone else had theirs.
+    expect(Date.now() - t0).toBeLessThan(1500);
+    expect(sent.slice(0, 3).sort()).toEqual([...others].sort());
+    expect(sent).toHaveLength(13);
+  });
+
   it("sends nothing to an account with no browser, or on a day not chosen", async () => {
     const r = recorder();
     await sendDueReminders(due, r.send);

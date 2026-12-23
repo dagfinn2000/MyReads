@@ -28,6 +28,8 @@ type Payload = Record<string, unknown>;
 
 const isObject = (v: unknown): v is Payload => typeof v === "object" && v !== null && !Array.isArray(v);
 const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+/** Goals a backup may list: lib/import.ts takes the first 1000. */
+const goalsOf = (v: unknown): unknown[] => listOf(v).slice(0, 1000);
 
 /**
  * `library.json` from a backup of any version, read as the current one, or
@@ -59,9 +61,9 @@ function fromVersion1(v1: Payload): Payload {
     ...rest,
     version: 2,
     goals: [
-      ...listOf(readingGoals).map(yearGoal("BOOKS")),
-      ...listOf(pageGoals).map(yearGoal("PAGES")),
-      ...listOf(moreGoals),
+      ...goalsOf(readingGoals).map(yearGoal("BOOKS")),
+      ...goalsOf(pageGoals).map(yearGoal("PAGES")),
+      ...goalsOf(moreGoals),
     ],
     books: listOf(v1.books).map(bookFromVersion1),
   };

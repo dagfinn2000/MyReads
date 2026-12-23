@@ -125,9 +125,11 @@ describe("giving an address for resets", () => {
     expect((await actions.confirmRecoveryEmail(token)).error).toMatch(/run out/);
   });
 
-  it("can be removed", async () => {
+  it("can be removed, with the password", async () => {
     await confirmedAddress();
-    await actions.removeRecoveryEmail();
+    expect(await actions.removeRecoveryEmail("")).toEqual({ error: "Enter your password first." });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).recoveryEmail).not.toBeNull();
+    expect(await actions.removeRecoveryEmail(PASSWORD)).toEqual({});
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(user.recoveryEmail).toBeNull();
     await ask(username);
@@ -141,7 +143,7 @@ describe("giving an address for resets", () => {
     expect((await actions.confirmRecoveryEmail(token)).error).toMatch(/already used/);
 
     // Someone reading an inbox the reader gave up on finds the old email.
-    await actions.removeRecoveryEmail();
+    await actions.removeRecoveryEmail(PASSWORD);
     expect(await confirmLinkClaim(token)).toBeNull();
     expect((await actions.confirmRecoveryEmail(token)).error).toMatch(/already used/);
     expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).recoveryEmail).toBeNull();
@@ -223,7 +225,7 @@ describe("choosing the new password from the link", () => {
   it("no longer works from an inbox the reader has removed", async () => {
     const token = await linkToken();
     session = { user: { id: userId } };
-    await actions.removeRecoveryEmail();
+    await actions.removeRecoveryEmail(PASSWORD);
     session = null;
     expect(await resetLinkAccount(token)).toBeNull();
     expect((await actions.resetPasswordWithLink(token, NEW_PASSWORD)).error).toMatch(/run out/);
@@ -250,6 +252,37 @@ describe("choosing the new password from the link", () => {
 
     expect(await resetLinkAccount(token)).toBeNull();
     expect((await actions.resetPasswordWithLink(token, "yet another long password")).error).toMatch(/run out/);
+  });
+
+  it("turns off what a session alone could have set up, and passkeys when asked", async () => {
+    const plant = async (tag: string) => {
+      await prisma.pushDevice.create({ data: { userId, endpoint: `https://push.example/${userId}${tag}`, p256dh: "x", auth: "x", label: "x" } });
+      await prisma.apiKey.create({ data: { userId, name: "Homepage", start: "mr_x", hash: `key-${userId}${tag}` } });
+      await prisma.calendarFeed.create({ data: { userId, start: "cal_x", hash: `cal-${userId}${tag}` } });
+      await prisma.invite.create({ data: { id: `inv-${userId}${tag}`, userId, expiresAt: new Date(Date.now() + 86_400_000) } });
+      await prisma.passkey.create({ data: { id: `pk-${userId}${tag}`, userId, publicKey: Buffer.from("x"), algorithm: -7, name: "Phone" } });
+    };
+    const left = async () => ({
+      push: await prisma.pushDevice.count({ where: { userId } }),
+      keys: await prisma.apiKey.count({ where: { userId } }),
+      calendar: await prisma.calendarFeed.count({ where: { userId } }),
+      invites: await prisma.invite.count({ where: { userId } }),
+      passkeys: await prisma.passkey.count({ where: { userId } }),
+    });
+    await plant("a");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(await actions.resetPasswordWithLink(await linkToken(), NEW_PASSWORD)).toEqual({});
+    const line = log.mock.calls.map((c) => String(c[0])).find((l) => l.includes('"event":"account-secured"'));
+    log.mockRestore();
+    expect(line).toContain('"removed":"1 push device, calendar link, 1 API key, 1 invite"');
+    expect(await left()).toEqual({ push: 0, keys: 0, calendar: 0, invites: 0, passkeys: 1 });
+
+    // The address stays, so another link can be asked for.
+    await plant("b");
+    await ask(username);
+    const again = lastLink().searchParams.get("token")!;
+    expect(await actions.resetPasswordWithLink(again, "yet another long password", true)).toEqual({});
+    expect(await left()).toEqual({ push: 0, keys: 0, calendar: 0, invites: 0, passkeys: 0 });
   });
 
   it("keeps the password rules", async () => {

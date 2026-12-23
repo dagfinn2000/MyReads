@@ -83,3 +83,12 @@ export function searchTerms(q: string): string[] {
 export function searchParam(v: string | string[] | undefined): string {
   return typeof v === "string" ? v.replace(/\0/g, "") : "";
 }
+
+/** Adds to the list a map keeps under `key`, starting it when there's none.
+ *  The list grows in place: copying it for every item ("[...list, item]")
+ *  makes a tag on 2,000 books two million copies. */
+export function addTo<K, V>(map: Map<K, V[]>, key: K, item: V): void {
+  const list = map.get(key);
+  if (list) list.push(item);
+  else map.set(key, [item]);
+}

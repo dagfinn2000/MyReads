@@ -248,12 +248,13 @@ export function goodreadsRow(book: ExportBook, prefs: ExportPrefs): Record<Colum
   };
 }
 
-/** The whole file: a header line, then a line a book, in the given order. */
-export function goodreadsCsv(books: readonly ExportBook[], prefs: ExportPrefs): string {
-  const lines = [GOODREADS_COLUMNS.map(csvField).join(",")];
-  for (const book of books) {
-    const row = goodreadsRow(book, prefs);
-    lines.push(GOODREADS_COLUMNS.map((c) => csvField(row[c])).join(","));
-  }
-  return lines.join("\n") + "\n";
+/** The file's first line, the columns' names, with its line break. */
+export function goodreadsCsvHeader(): string {
+  return GOODREADS_COLUMNS.map(csvField).join(",") + "\n";
+}
+
+/** One book's line, with its line break. */
+export function goodreadsCsvLine(book: ExportBook, prefs: ExportPrefs): string {
+  const row = goodreadsRow(book, prefs);
+  return GOODREADS_COLUMNS.map((c) => csvField(row[c])).join(",") + "\n";
 }

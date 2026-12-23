@@ -8,10 +8,9 @@ import { formatDuration, pageToUnit, unitFor, type UnitBook } from "@/lib/progre
 import { reminderDue, reminderMessage, type ReminderMessage } from "@/lib/reminders";
 import type { ServerJob } from "@/lib/server-jobs";
 import {
-  bookDayPageTotalsForUser,
   dayMinuteTotals,
-  dayPageTotals,
   minutesByDayForUser,
+  pagesByDayForUser,
 } from "@/lib/stats-query";
 import { generateVapidKeys, sendPush, type PushOutcome, type VapidKeys } from "@/lib/web-push";
 
@@ -137,7 +136,7 @@ export async function buildReminder(
   if (goal) {
     const byDay =
       goal.unit === "pages"
-        ? dayPageTotals(await bookDayPageTotalsForUser(userId, timeZone))
+        ? await pagesByDayForUser(userId, timeZone)
         : dayMinuteTotals(await minutesByDayForUser(userId, timeZone));
     const { left } = dailyGoalStatus(byDay, goal, day);
     if (left > 0) goalLeft = `${left} ${goalUnitWord(goal.unit, left)}`;
@@ -160,6 +159,13 @@ async function readOn(userId: string, day: string, timeZone: string, now: Date):
 
 type Send = (device: PushTarget, message: ReminderMessage) => Promise<PushOutcome>;
 
+/** Readers reminded at once. A push service that doesn't answer holds a
+ *  send for up to 15 seconds (web-push.ts): one after another, a reader
+ *  with ten such browsers held everyone after them for two and a half
+ *  minutes. Now each reader's browsers are sent to together, and eight
+ *  readers at a time. */
+export const REMINDING_AT_ONCE = 8;
+
 /**
  * One look: every account with a browser to remind whose time has come
  * gets its reminder on each of them. The day is claimed before anything is
@@ -174,7 +180,7 @@ export async function sendDueReminders(now: Date, send: Send = pushTo): Promise<
     select: { id: true, preferences: true, lastReminderDay: true },
   });
   let sent = 0;
-  for (const user of users) {
+  const remind = async (user: (typeof users)[number]) => {
     try {
       const prefs = parsePreferences(user.preferences);
       const zone = prefs.timeZone || serverTimeZone();
@@ -184,32 +190,40 @@ export async function sendDueReminders(now: Date, send: Send = pushTo): Promise<
         now,
         zone,
       );
-      if (!day) continue;
+      if (!day) return;
       const claimed = await prisma.user.updateMany({
         where: { id: user.id, OR: [{ lastReminderDay: null }, { lastReminderDay: { not: day } }] },
         data: { lastReminderDay: day },
       });
-      if (claimed.count === 0) continue;
-      if (prefs.reminderSkipIfRead && (await readOn(user.id, day, zone, now))) continue;
+      if (claimed.count === 0) return;
+      if (prefs.reminderSkipIfRead && (await readOn(user.id, day, zone, now))) return;
 
       const message = await buildReminder(user.id, prefs, day, zone);
       const devices = await prisma.pushDevice.findMany({
         where: { userId: user.id },
         select: { id: true, endpoint: true, p256dh: true, auth: true },
       });
-      for (const device of devices) {
-        const outcome = await send(device, message).catch((err: unknown) => {
-          console.warn("[myreads] reading reminder not sent:", err);
-          return "failed" as const;
-        });
-        if (outcome === "sent") sent++;
-        if (outcome === "gone") await prisma.pushDevice.deleteMany({ where: { id: device.id } });
-      }
+      await Promise.all(
+        devices.map(async (device) => {
+          const outcome = await send(device, message).catch((err: unknown) => {
+            console.warn("[myreads] reading reminder not sent:", err);
+            return "failed" as const;
+          });
+          if (outcome === "sent") sent++;
+          if (outcome === "gone") await prisma.pushDevice.deleteMany({ where: { id: device.id } });
+        }),
+      );
     } catch (err) {
       // One account's trouble mustn't keep the rest from their reminders.
       console.error("[myreads] reading reminder failed:", err);
     }
-  }
+  };
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(REMINDING_AT_ONCE, users.length) }, async () => {
+      while (next < users.length) await remind(users[next++]);
+    }),
+  );
   return { sent };
 }
 

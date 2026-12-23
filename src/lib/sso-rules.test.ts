@@ -2,9 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   hasPassword,
   identityLabel,
+  linkedPath,
+  linkFlowIn,
   linkProof,
+  linkProofParts,
   linkProofUser,
-  sameIssuer,
+  newLinkFlow,
+  providerSignedInAt,
   signedInRecently,
   ssoConfig,
   ssoRefusalText,
@@ -45,13 +49,6 @@ describe("ssoConfig", () => {
   });
 });
 
-describe("sameIssuer", () => {
-  it("allows only a trailing slash to differ", () => {
-    expect(sameIssuer("https://a.example/o/x/", "https://a.example/o/x")).toBe(true);
-    expect(sameIssuer("https://a.example/o/x", "https://a.example/o/y")).toBe(false);
-  });
-});
-
 describe("usernameFromProfile", () => {
   it("takes the provider's username first", () => {
     expect(usernameFromProfile({ preferred_username: "Dagny", email: "d@example.org" })).toBe("dagny");
@@ -88,16 +85,20 @@ describe("link proofs", () => {
     process.env.AUTH_SECRET = before;
   });
 
-  it("names the account it was made for, for five minutes", () => {
+  const FLOW = "AAAAAAAAAAAAAAAAAAAAAA";
+
+  it("names the account and flow it was made for, for five minutes", () => {
     const now = Date.UTC(2026, 11, 18, 12);
-    const proof = linkProof("user-1", now)!;
+    const proof = linkProof("user-1", FLOW, now)!;
     expect(linkProofUser(proof, now + 60_000)).toBe("user-1");
+    expect(linkProofParts(proof, now + 60_000)).toEqual({ userId: "user-1", flow: FLOW });
     expect(linkProofUser(proof, now + 5 * 60_000 + 1)).toBeNull();
   });
 
   it("can't be forged, changed or made with another secret", () => {
-    const proof = linkProof("user-1")!;
+    const proof = linkProof("user-1", FLOW)!;
     expect(linkProofUser(proof.replace("user-1", "user-2"))).toBeNull();
+    expect(linkProofUser(proof.replace(FLOW, "BBBBBBBBBBBBBBBBBBBBBB"))).toBeNull();
     expect(linkProofUser(proof.slice(0, -2) + "xx")).toBeNull();
     expect(linkProofUser("user-1.99999999999999.abc")).toBeNull();
     expect(linkProofUser(undefined)).toBeNull();
@@ -105,9 +106,45 @@ describe("link proofs", () => {
     expect(linkProofUser(proof)).toBeNull();
   });
 
-  it("can't be made without a secret", () => {
+  it("can't be made without a secret, or with a flow that isn't one", () => {
+    expect(linkProof("user-1", "short")).toBeNull();
+    expect(linkProof("user-1", "has.a.dot.in.it.000000")).toBeNull();
     delete process.env.AUTH_SECRET;
-    expect(linkProof("user-1")).toBeNull();
+    expect(linkProof("user-1", FLOW)).toBeNull();
+  });
+
+  it("makes a new random flow each time", () => {
+    const a = newLinkFlow();
+    expect(a).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(newLinkFlow()).not.toBe(a);
+  });
+
+  it("finds the flow only in where the Link button's sign-in comes back to", () => {
+    expect(linkFlowIn(linkedPath(FLOW))).toBe(FLOW);
+    expect(linkFlowIn(`http://books.test${linkedPath(FLOW)}`)).toBe(FLOW);
+    expect(linkFlowIn("/account?linked=1#single-sign-on")).toBeNull();
+    expect(linkFlowIn("/")).toBeNull();
+    expect(linkFlowIn(null)).toBeNull();
+    expect(linkFlowIn(42)).toBeNull();
+  });
+});
+
+describe("providerSignedInAt", () => {
+  const token = (claims: Record<string, unknown>) =>
+    ["e30", Buffer.from(JSON.stringify(claims)).toString("base64url"), "sig"].join(".");
+  const now = Date.UTC(2026, 11, 22, 20);
+
+  it("is the ID token's auth_time", () => {
+    expect(providerSignedInAt(token({ sub: "a", auth_time: now / 1000 - 30 }), now)).toBe(now / 1000 - 30);
+  });
+
+  it("is null when the provider doesn't say, or says something that can't be", () => {
+    expect(providerSignedInAt(token({ sub: "a" }), now)).toBeNull();
+    expect(providerSignedInAt(token({ auth_time: "yesterday" }), now)).toBeNull();
+    expect(providerSignedInAt(token({ auth_time: now / 1000 + 3600 }), now)).toBeNull();
+    expect(providerSignedInAt("not a token", now)).toBeNull();
+    expect(providerSignedInAt("a.%%%.b", now)).toBeNull();
+    expect(providerSignedInAt(undefined, now)).toBeNull();
   });
 });
 

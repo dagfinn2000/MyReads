@@ -109,12 +109,18 @@ function cleanDate(value: string): string | null {
   return date.getUTCMonth() === mo - 1 && date.getUTCDate() === d ? m[0] : null;
 }
 
+/** The longest text read as a number ("-1 234 567,891 2" is 16). */
+const NUMBER_TEXT_MAX = 40;
+
 /** A number typed or stored: "1 234,5" and "1,234.5" both read as
  *  1234.5. Null for anything else, or past the limits. */
 function cleanNumber(value: unknown): number | null {
   let n: number;
   if (typeof value === "number") n = value;
   else if (typeof value === "string") {
+    // Longer than any number worth keeping: refused before the pattern,
+    // whose time grows with the square of a long run of digits.
+    if (value.length > NUMBER_TEXT_MAX) return null;
     let s = value.trim().replace(/[\s  ]/g, "");
     // A lone comma is a decimal mark; with a dot as well, it groups.
     s = s.includes(".") ? s.replace(/,/g, "") : s.replace(",", ".");

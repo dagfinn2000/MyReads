@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ReadingStatus } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { requireUserId } from "@/lib/actions/helpers";
 import { readFirst } from "@/lib/plan-ahead";
+import { UP_NEXT_MAX } from "@/lib/page-limits";
 
 /**
  * The reader's own Up next list (Book.upNextRank): added to from a Want to
@@ -36,11 +38,21 @@ export async function addToUpNext(bookId: unknown): Promise<{ error?: string }> 
     return { error: "Only Want to Read books go on Up next" };
   }
   if (book.upNextRank === null) {
-    const last = await prisma.book.aggregate({ where: { userId }, _max: { upNextRank: true } });
-    await prisma.book.update({
-      where: { id: id.data },
-      data: { upNextRank: (last._max.upNextRank ?? 0) + 1 },
+    // Counted and put at the end under a lock on the reader's list
+    // (lib/list-lock.ts), so books added at once can't overfill it or
+    // share a place.
+    const full = await prisma.$transaction(async (tx) => {
+      await lockList(tx, "up-next", userId);
+      const onList = await tx.book.count({ where: { userId, upNextRank: { not: null } } });
+      if (onList >= UP_NEXT_MAX) return true;
+      const last = await tx.book.aggregate({ where: { userId }, _max: { upNextRank: true } });
+      await tx.book.updateMany({
+        where: { id: id.data, userId, upNextRank: null },
+        data: { upNextRank: (last._max.upNextRank ?? 0) + 1 },
+      });
+      return false;
     });
+    if (full) return { error: `Up next holds ${UP_NEXT_MAX} books. Take one off first.` };
   }
   revalidateUpNext(id.data);
   return {};
@@ -64,7 +76,7 @@ export async function setUpNextOrder(bookIds: unknown): Promise<void> {
   const userId = await requireUserId();
   const parsed = orderSchema.safeParse(bookIds);
   if (!parsed.success) return;
-  const ids = [...new Set(parsed.data)];
+  const ids = [...new Set(parsed.data)].slice(0, UP_NEXT_MAX);
   await prisma.$transaction([
     prisma.book.updateMany({
       where: { userId, upNextRank: { not: null }, id: { notIn: ids } },

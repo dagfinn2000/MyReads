@@ -28,7 +28,7 @@ export function SyncStatus() {
   const refused = items.filter((i) => i.error);
   const waiting = items.filter((i) => !i.error);
   const unreachable = online && state === "unreachable";
-  if (refused.length === 0 && waiting.length === 0 && online && !unreachable && savedAt === null) {
+  if (refused.length === 0 && waiting.length === 0 && online && savedAt === null) {
     return null;
   }
 
@@ -40,9 +40,7 @@ export function SyncStatus() {
         ? [CloudOff, "Offline"]
         : waiting.length > 0
           ? [CloudUpload, state === "sending" ? "Sending…" : `${waiting.length} to send`]
-          : unreachable
-            ? [CloudOff, "Can’t reach MyReads"]
-            : [CloudOff, "Saved copy"];
+          : [CloudOff, "Saved copy"];
   const count = refused.length || waiting.length;
 
   return (

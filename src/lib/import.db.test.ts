@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { ReadingStatus } from "@/lib/enums";
 import { importLibrary, STOPPED_REASON } from "@/lib/import";
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import JSZip from "jszip";
 import { buildBackupZip } from "@/lib/backup-zip";
@@ -339,6 +340,58 @@ describe("importLibrary", () => {
     expect(res).toMatchObject({ coversRestored: 1 });
     const saved = await prisma.book.findFirstOrThrow({ where: { userId } });
     expect(saved.coverUrl).toBe(`/api/covers/${name}`);
+  });
+
+  it("keeps a photo only if it's the reader's own, and writes one from the zip back as theirs", async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const other = await prisma.user.create({ data: { username: `imp-other-${Date.now()}-${Math.random()}`, passwordHash: "x" } });
+    const own = `upload-${crypto.randomUUID()}.png`;
+    const someoneElses = `upload-${crypto.randomUUID()}.png`;
+    await fs.mkdir(coversDir(), { recursive: true });
+    for (const name of [own, someoneElses]) await fs.writeFile(coverFilePath(name), png);
+    await prisma.coverUpload.createMany({
+      data: [
+        { filename: own, userId },
+        { filename: someoneElses, userId: other.id },
+      ],
+    });
+    const made: string[] = [];
+    try {
+      // A hand-made backup naming another reader's photo, with no copy of it.
+      await importLibrary(
+        userId,
+        payload([
+          book({ title: "Mine", isbn: "9780000000019", coverUrl: `/api/covers/${own}` }),
+          book({ title: "Not mine", isbn: "9780000000026", coverUrl: `/api/covers/${someoneElses}` }),
+        ]),
+      );
+      const cover = async (title: string) =>
+        (await prisma.book.findFirstOrThrow({ where: { userId, title } })).coverUrl;
+      expect(await cover("Mine")).toBe(`/api/covers/${own}`);
+      expect(await cover("Not mine")).toBeNull();
+
+      // With the picture in the zip it comes back as a photo of the reader's
+      // own, once for the two books that have it.
+      await prisma.book.deleteMany({ where: { userId } });
+      const res = await importLibrary(
+        userId,
+        payload([
+          book({ title: "One", isbn: "9780000000033", coverUrl: `/api/covers/${someoneElses}` }),
+          book({ title: "Two", isbn: "9780000000040", coverUrl: `/api/covers/${someoneElses}` }),
+        ]),
+        async (f) => (f === someoneElses ? png : null),
+      );
+      expect(res).toMatchObject({ coversRestored: 1 });
+      const one = await cover("One");
+      expect(one).toMatch(/^\/api\/covers\/upload-[0-9a-f-]{36}\.png$/);
+      expect(one).not.toBe(`/api/covers/${someoneElses}`);
+      expect(await cover("Two")).toBe(one);
+      made.push(one!.slice("/api/covers/".length));
+      expect(await prisma.coverUpload.findFirst({ where: { filename: made[0] } })).toMatchObject({ userId });
+    } finally {
+      for (const name of [own, someoneElses, ...made]) await fs.rm(coverFilePath(name), { force: true });
+      await prisma.user.delete({ where: { id: other.id } });
+    }
   });
 
   it("refuses a cover filename that isn't one the cache would produce", async () => {
@@ -680,16 +733,20 @@ describe("the photo behind the pages", () => {
   });
   const uuid = () => crypto.randomUUID();
 
-  it("writes the photo back from the backup", async () => {
+  it("writes the photo back from the backup, as a photo of the reader's own", async () => {
     const url = `/api/covers/upload-${uuid()}.png`;
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
     await importLibrary(userId, payload([], settings(url)), async (f) => (`/api/covers/${f}` === url ? png : null));
-    await fs.rm(coverFilePath(url.slice("/api/covers/".length)), { force: true });
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const restored = (user.preferences as { wallpaper: { url: string } }).wallpaper.url;
+    const name = restored.slice("/api/covers/".length);
+    await fs.rm(coverFilePath(name), { force: true });
+    expect(restored).toMatch(/^\/api\/covers\/upload-[0-9a-f-]{36}\.png$/);
     expect(user.preferences).toEqual({
       background: "photo",
-      wallpaper: { url, blur: 3, dim: 40, position: "top", low: 20, high: 230 },
+      wallpaper: { url: restored, blur: 3, dim: 40, position: "top", low: 20, high: 230 },
     });
+    expect(await prisma.coverUpload.findFirst({ where: { filename: name } })).toMatchObject({ userId });
   });
 
   it("goes out in the backup zip", async () => {
@@ -697,6 +754,7 @@ describe("the photo behind the pages", () => {
     const file = coverFilePath(name);
     await fs.mkdir(coversDir(), { recursive: true });
     await fs.writeFile(file, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]));
+    await prisma.coverUpload.create({ data: { filename: name, userId } });
     try {
       await prisma.user.update({
         where: { id: userId },
@@ -714,6 +772,28 @@ describe("the photo behind the pages", () => {
     }
   });
 
+  it("leaves out another reader's photo that a book of theirs names", async () => {
+    const other = await prisma.user.create({ data: { username: `zip-other-${Date.now()}-${Math.random()}`, passwordHash: "x" } });
+    const name = `upload-${uuid()}.png`;
+    const file = coverFilePath(name);
+    await fs.mkdir(coversDir(), { recursive: true });
+    await fs.writeFile(file, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]));
+    await prisma.coverUpload.create({ data: { filename: name, userId: other.id } });
+    try {
+      await prisma.book.create({ data: { userId, title: "Planted", searchText: "planted", coverUrl: `/api/covers/${name}` } });
+      const zip = await buildBackupZip(userId);
+      const chunks: Uint8Array[] = [];
+      await new Promise<void>((resolve, reject) => {
+        zip.stream.on("data", (c) => chunks.push(c)).on("end", () => resolve()).on("error", reject).resume();
+      });
+      const unzipped = await JSZip.loadAsync(Buffer.concat(chunks));
+      expect(unzipped.file(`covers/${name}`)).toBeNull();
+    } finally {
+      await fs.rm(file, { force: true });
+      await prisma.user.delete({ where: { id: other.id } });
+    }
+  });
+
   it("goes back to a plain page when the photo can't come back", async () => {
     await importLibrary(userId, payload([], settings(`/api/covers/upload-${uuid()}.jpg`)), async () => null);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
@@ -725,7 +805,7 @@ describe("the photo behind the pages", () => {
 });
 
 describe("monthly email settings", () => {
-  it("restores the address and switch, but not where the links go", async () => {
+  it("restores the address and switch, but not where the links go or that the address was confirmed", async () => {
     await importLibrary(
       userId,
       payload([], {
@@ -736,6 +816,7 @@ describe("monthly email settings", () => {
             emailAddress: "reader@example.com",
             monthlyEmail: true,
             emailSite: "https://elsewhere.example",
+            emailConfirmed: "reader@example.com",
           },
         },
       }),
@@ -843,5 +924,82 @@ describe("saved views kept to one shelf", () => {
       new URLSearchParams(views.find((v) => v.name === name)!.query).get("shelfId");
     expect(shelfOf("Here")).toBe(shelf.id);
     expect(shelfOf("Elsewhere")).toBeNull();
+  });
+});
+
+/**
+ * A backup written to hold the server up: every list in it stops where a
+ * real library's never reaches, the server keeps answering everyone else
+ * while one is checked, and none of it can be more than one restore takes.
+ */
+describe("limits", () => {
+  it("refuses a backup of more books than one restore takes, before reading any", async () => {
+    const started = performance.now();
+    const res = await importLibrary(userId, payload(new Array(50_001).fill({ notitle: 1 })));
+    expect(res).toEqual({ error: expect.stringMatching(/more than 50,000 books/) });
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it("takes the first of a list longer than any book has", async () => {
+    const res = await importLibrary(
+      userId,
+      payload([
+        book({
+          authors: Array.from({ length: 80 }, (_, i) => `Author ${i}`),
+          loans: Array.from({ length: 1005 }, (_, i) => ({ borrower: `Friend ${i}`, lentAt: "2024-01-01" })),
+        }),
+      ]),
+    );
+    expect(res).toMatchObject({ booksCreated: 1, loansRestored: 1000 });
+    const restored = await prisma.book.findFirstOrThrow({ where: { userId }, select: { authors: true } });
+    expect(restored.authors).toHaveLength(50);
+  });
+
+  it("makes at most 1,000 new shelves", async () => {
+    const shelves = Array.from({ length: 1200 }, (_, i) => ({ name: `Shelf ${i}` }));
+    const res = await importLibrary(
+      userId,
+      payload([book({ shelves: ["Shelf 0", "Elsewhere"] })], { shelves }),
+    );
+    expect(res).toMatchObject({ booksCreated: 1, shelvesCreated: 1000 });
+    const onShelves = await prisma.book.findFirstOrThrow({
+      where: { userId },
+      select: { shelves: { select: { name: true } } },
+    });
+    expect(onShelves.shelves.map((s) => s.name)).toEqual(["Shelf 0"]);
+  });
+
+  it("leaves out settings that hold more than any account's could, and keeps the books", async () => {
+    const res = await importLibrary(
+      userId,
+      payload([book()], {
+        settings: {
+          theme: null,
+          preferences: { findLinks: new Array(1_000_000).fill({ name: "n", url: "https://[" }) },
+        },
+      }),
+    );
+    expect(res).toMatchObject({ booksCreated: 1, settingsRestored: false });
+  });
+
+  it("lets the server answer others while it checks a long list of books", async () => {
+    // Books that fail their check only after every quote is looked at.
+    const quotes = Array.from({ length: 300 }, (_, k) => ({ text: `Quote ${k}`, page: k }));
+    const heavy = Array.from({ length: 5000 }, () => ({ title: "", quotes }));
+    let last = performance.now();
+    let longest = 0;
+    const timer = setInterval(() => {
+      const now = performance.now();
+      longest = Math.max(longest, now - last);
+      last = now;
+    }, 5);
+    try {
+      const res = await importLibrary(userId, payload(heavy));
+      expect(res).toMatchObject({ booksCreated: 0, booksInvalid: 5000 });
+    } finally {
+      clearInterval(timer);
+      longest = Math.max(longest, performance.now() - last);
+    }
+    expect(longest).toBeLessThan(250);
   });
 });

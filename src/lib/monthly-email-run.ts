@@ -5,10 +5,12 @@ import { requireAuthSecret } from "@/lib/auth-secret";
 import { calendarDay, zonedDayStart } from "@/lib/dates";
 import { ReadingStatus } from "@/lib/enums";
 import { goalReadingDays } from "@/lib/goal-progress";
+import { viewableUploads } from "@/lib/cover-access";
 import { coverFilePath } from "@/lib/covers";
 import { sendMail, type InlineImage, type MailMessage, type SendMail } from "@/lib/mail";
 import { FINISHES_SHOWN, renderMonthlyEmail, type RenderedEmail } from "@/lib/monthly-email-html";
 import {
+  monthlyEmailConfirmed,
   monthlyEmailDue,
   monthWindow,
   nextMonth,
@@ -23,6 +25,7 @@ import { prisma } from "@/lib/prisma";
 import type { ServerJob } from "@/lib/server-jobs";
 import { buildPasses } from "@/lib/stats-count";
 import { dayMinuteTotals, loadStatsInputs, minutesByDayForUser } from "@/lib/stats-query";
+import { PICTURE_LIMITS } from "@/lib/picture-size";
 
 /**
  * The monthly email's work on the server: gathering a reader's month,
@@ -121,10 +124,16 @@ function shownBooks(s: MonthSummary): EmailBook[] {
  * The covers of the books the email shows, as small JPEGs (which every
  * mail app can show, unlike WebP), cut to the 2:3 the email draws them in.
  * Only covers cached on this server: a remote one would mean fetching it,
- * and the email draws a cloth cover for it instead.
+ * and the email draws a cloth cover for it instead. An uploaded photo only
+ * if the reader may see it (lib/cover-access.ts), as on the page.
  */
-async function coverPictures(books: EmailBook[]): Promise<Map<string, InlineImage>> {
+async function coverPictures(userId: string, books: EmailBook[]): Promise<Map<string, InlineImage>> {
   const out = new Map<string, InlineImage>();
+  const files = books
+    .map((book) => book.coverUrl)
+    .filter((url): url is string => !!url?.startsWith("/api/covers/"))
+    .map((url) => path.basename(url.split("?")[0]));
+  const photos = await viewableUploads(userId, files);
   let sharp: (typeof import("sharp"))["default"];
   try {
     sharp = (await import("sharp")).default;
@@ -135,8 +144,9 @@ async function coverPictures(books: EmailBook[]): Promise<Map<string, InlineImag
     const url = book.coverUrl;
     if (!url?.startsWith("/api/covers/")) continue;
     const file = path.basename(url.split("?")[0]);
+    if (file.startsWith("upload-") && !photos.has(file)) continue;
     try {
-      const content = await sharp(await fs.readFile(coverFilePath(file)))
+      const content = await sharp(await fs.readFile(coverFilePath(file)), PICTURE_LIMITS)
         .resize({ width: COVER_WIDTH, height: COVER_HEIGHT, fit: "cover" })
         .flatten({ background: "#ffffff" })
         .jpeg({ quality: 80, mozjpeg: true })
@@ -202,7 +212,7 @@ export async function composeMonthlyEmail(
   { inlineAsData = false }: { inlineAsData?: boolean } = {},
 ): Promise<ComposedEmail> {
   const summary = await buildMonthSummary(user.id, user.username, prefs, month);
-  const pictures = await coverPictures(shownBooks(summary));
+  const pictures = await coverPictures(user.id, shownBooks(summary));
   const site = emailSite(prefs);
   const unsubscribe =
     site && prefs.emailAddress
@@ -272,7 +282,7 @@ export async function sendDueMonthlyEmails(now: Date, send: SendMail = sendMail)
     const retry = retryAt.get(user.id);
     if (retry && retry.at > now.getTime()) continue;
     const prefs = parsePreferences(user.preferences);
-    if (!prefs.monthlyEmail || !prefs.emailAddress) continue;
+    if (!prefs.monthlyEmail || !monthlyEmailConfirmed(prefs)) continue;
     const month = monthlyEmailDue(user.lastMonthlyEmail, now, prefs.timeZone || serverTimeZone());
     if (!month) continue;
     const claimed = await prisma.user.updateMany({

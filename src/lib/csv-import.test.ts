@@ -307,8 +307,8 @@ describe("csvBookToBackup", () => {
   it("puts each shelf of the file on the status the reader chose, own ones too", () => {
     const paused: CustomStatus = { key: "p1", name: "Paused", base: ReadingStatus.READING, color: "amber" };
     const account = { ...ACCOUNT, customStatuses: [paused] };
-    expect(initialStatusChoice("storygraph", "paused", account)).toBe("READING:p1");
-    expect(initialStatusChoice("goodreads", "dnf", account)).toBe("DNF");
+    expect(initialStatusChoice("paused", account)).toBe("READING:p1");
+    expect(initialStatusChoice("dnf", account)).toBe("DNF");
     const b = csvBookToBackup(storygraph[4], { ...OPTIONS, statuses: { paused: "READING:p1" } }, account);
     expect(b).toMatchObject({ status: ReadingStatus.READING, statusKey: "p1" });
     // A status that isn't the reader's falls back to the shelf's own.

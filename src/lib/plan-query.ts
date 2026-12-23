@@ -3,8 +3,10 @@ import { calendarDay, dayKey } from "@/lib/dates";
 import type { CalendarEvent } from "@/lib/calendar-feed";
 import { guessLength, paceText, planAhead, stepSpan, usualPace, type Plan } from "@/lib/plan-ahead";
 import type { Preferences } from "@/lib/preferences";
+import { READING_SHOWN } from "@/lib/page-limits";
+import { recentlyReadIds } from "@/lib/recently-read";
 import { prisma } from "@/lib/prisma";
-import { bookDayPageTotalsForUser, dayPageTotals } from "@/lib/stats-query";
+import { pagesByDayForUser } from "@/lib/stats-query";
 import { UP_NEXT_SHOWN, upNextWithPicks } from "@/lib/up-next";
 
 /**
@@ -62,8 +64,11 @@ export async function loadPlan(
   now = new Date(),
 ): Promise<LoadedPlan> {
   const today = dayKey(now, prefs.timeZone);
-  const [reading, wantToRead, seriesBooks, logDays, finished] = await Promise.all([
-    prisma.book.findMany({ where: { userId, status: ReadingStatus.READING }, select: planSelect }),
+  const [reading, wantToRead, seriesBooks, pagesByDay, finished] = await Promise.all([
+    // The ones read most recently, up to READING_SHOWN (lib/page-limits.ts).
+    recentlyReadIds(userId, READING_SHOWN).then(({ ids }) =>
+      prisma.book.findMany({ where: { userId, id: { in: ids } }, select: planSelect }),
+    ),
     prisma.book.findMany({
       where: { userId, status: ReadingStatus.WANT_TO_READ },
       select: { ...planSelect, timesRead: true, seriesName: true, seriesNumber: true, upNextRank: true },
@@ -73,14 +78,14 @@ export async function loadPlan(
       where: { userId, seriesName: { not: null } },
       select: { seriesName: true, seriesNumber: true, status: true, timesRead: true },
     }),
-    bookDayPageTotalsForUser(userId, prefs.timeZone),
+    pagesByDayForUser(userId, prefs.timeZone),
     prisma.book.findMany({
       where: { userId, status: ReadingStatus.READ, pageCount: { gt: 0 } },
       select: { pageCount: true },
     }),
   ]);
   const { picks, suggested } = upNextWithPicks(wantToRead, seriesBooks, UP_NEXT_SHOWN);
-  const usual = usualPace(dayPageTotals(logDays), today);
+  const usual = usualPace(pagesByDay, today);
   const own = prefs.planPace > 0;
   const pace = own ? prefs.planPace : usual;
   const plan =

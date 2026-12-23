@@ -376,11 +376,6 @@
   font-weight: 400;
   background: #c0c0c0;
 }
-.theme-is-desktop-95 [data-slot="card-footer"] {
-  border-top: 0;
-  border-radius: 0;
-  background: transparent;
-}
 /* Library tiles are raised panels; pointed at, the title is selected. */
 .theme-is-desktop-95 .surface:not([data-slot="card"]) {
   border: 0;
@@ -469,7 +464,7 @@
 
 /* Menus, popovers and lists: windows of their own, the item under the
    pointer in navy. */
-.theme-is-desktop-95 :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-desktop-95 :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 0;
   border-radius: 0;
   background: #c0c0c0;
@@ -477,7 +472,7 @@
   --tw-ring-shadow: 0 0 #0000;
   padding: 3px;
 }
-.theme-is-desktop-95 :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-desktop-95 :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
 
@@ -812,12 +807,6 @@
   content: " ]";
   content: " ]" / "";
 }
-.theme-is-terminal [data-slot="card-footer"],
-.theme-is-terminal-light [data-slot="card-footer"] {
-  border-top: 1px dashed var(--term-line);
-  border-radius: 0;
-  background: transparent;
-}
 /* Library tiles: a single-line box, in reverse video when pointed at. */
 .theme-is-terminal .surface:not([data-slot="card"]),
 .theme-is-terminal-light .surface:not([data-slot="card"]) {
@@ -1050,20 +1039,20 @@
 
 /* Menus, popovers and dialogs: boxes too; a dialog's title sits in its
    top line and its close button reads [x]. */
-.theme-is-terminal :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]),
-.theme-is-terminal-light :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-terminal :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]),
+.theme-is-terminal-light :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 3px double var(--term-line);
   border-radius: 0;
   background: var(--tm-screen);
   box-shadow: none;
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-terminal :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]),
-.theme-is-terminal-light :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-terminal :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]),
+.theme-is-terminal-light :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
-.theme-is-terminal :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):focus,
-.theme-is-terminal-light :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):focus {
+.theme-is-terminal :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):focus,
+.theme-is-terminal-light :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):focus {
   color: var(--tm-screen);
   background: var(--tm-text);
   text-shadow: none;
@@ -1346,12 +1335,6 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.theme-is-newsprint [data-slot="card-footer"],
-.theme-is-newsprint-dark [data-slot="card-footer"] {
-  border-top: 1px solid var(--news-ink);
-  border-radius: 0;
-  background: transparent;
-}
 .theme-is-newsprint .surface:not([data-slot="card"]),
 .theme-is-newsprint .bulk-bar,
 .theme-is-newsprint-dark .surface:not([data-slot="card"]),
@@ -1589,16 +1572,16 @@
 
 /* Menus and popovers: a slip of whiter paper. Dialogs: a coupon, dashed
    all round for cutting out, with the scissors on the line. */
-.theme-is-newsprint :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]),
-.theme-is-newsprint-dark :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-newsprint :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]),
+.theme-is-newsprint-dark :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 1px solid var(--news-ink);
   border-radius: 0;
   background: var(--news-sheet);
   box-shadow: 3px 3px 0 var(--news-shadow);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-newsprint :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]),
-.theme-is-newsprint-dark :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-newsprint :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]),
+.theme-is-newsprint-dark :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
 .theme-is-newsprint [data-slot="dialog-overlay"],
@@ -1825,12 +1808,6 @@
   text-transform: uppercase;
   background: var(--bp-dimension);
 }
-.theme-is-blueprint [data-slot="card-footer"],
-.theme-is-whiteprint [data-slot="card-footer"] {
-  border-top: 1px dashed var(--bp-faint);
-  border-radius: 0;
-  background: transparent;
-}
 /* Library tiles: dashed construction lines on paper. */
 .theme-is-blueprint .surface:not([data-slot="card"]),
 .theme-is-whiteprint .surface:not([data-slot="card"]) {
@@ -1992,15 +1969,15 @@
 }
 
 /* Menus, popovers and dialogs: sheets with corner marks. */
-.theme-is-blueprint :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]),
-.theme-is-whiteprint :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-blueprint :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]),
+.theme-is-whiteprint :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border-radius: 0;
   background: var(--bp-sheet);
   box-shadow: inset 0 0 0 1px var(--bp-line), 0 12px 24px -12px var(--bp-shadow-menu);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-blueprint :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]),
-.theme-is-whiteprint :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-blueprint :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]),
+.theme-is-whiteprint :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
 .theme-is-blueprint [data-slot="dialog-overlay"],
@@ -2293,12 +2270,6 @@
   font-weight: 400;
   background: var(--nb-squiggle) left bottom / 24px 8px repeat-x;
 }
-.theme-is-notebook [data-slot="card-footer"],
-.theme-is-notebook-dark [data-slot="card-footer"] {
-  border-top: 2px dashed var(--border);
-  border-radius: 0;
-  background: transparent;
-}
 /* Library tiles: taped in, each a little askew. */
 .theme-is-notebook .surface:not([data-slot="card"]),
 .theme-is-notebook-dark .surface:not([data-slot="card"]) {
@@ -2527,15 +2498,15 @@
 }
 
 /* Menus and popovers: sticky notes. Dialogs: a page torn out. */
-.theme-is-notebook :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]),
-.theme-is-notebook-dark :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-notebook :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]),
+.theme-is-notebook-dark :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border-radius: 2px;
   background: var(--nb-sticky);
   box-shadow: 0 2px 3px rgb(0 0 0 / 0.12), 0 14px 22px -12px rgb(0 0 0 / 0.4);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-notebook :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):focus,
-.theme-is-notebook-dark :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):focus {
+.theme-is-notebook :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):focus,
+.theme-is-notebook-dark :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):focus {
   color: var(--nb-ink);
   background: var(--nb-sticky-focus);
 }
@@ -2639,7 +2610,7 @@
 }
 
 /* Windows. */
-.theme-is-quest :is([data-slot="card"], .surface, .bulk-bar, [data-slot="dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-quest :is([data-slot="card"], .surface, .bulk-bar, [data-slot="dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 2px solid var(--q-white);
   border-radius: 0.5rem;
   background: var(--q-window);
@@ -2653,7 +2624,6 @@
   font-size: 1.0625rem;
   font-weight: 600;
 }
-.theme-is-quest [data-slot="card-footer"],
 .theme-is-quest [data-slot="dialog-footer"] {
   border-top: 2px solid rgb(240 240 248 / 0.35);
   border-radius: 0;
@@ -2665,10 +2635,10 @@
 }
 
 /* The pointer, on whatever is chosen. */
-.theme-is-quest :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-quest :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
-.theme-is-quest :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-sub-trigger"]):focus {
+.theme-is-quest :is([data-slot="dropdown-menu-item"], [data-slot="select-item"]):focus {
   color: var(--q-gold);
   background: var(--q-pointer) 0.125rem center / 0.5rem 0.75rem no-repeat;
 }
@@ -3159,10 +3129,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-pinstripe [data-slot="card-title"] {
   text-shadow: 0 1px 0 #ffffff;
 }
-.theme-is-pinstripe [data-slot="card-footer"] {
-  border-top: 1px solid rgb(0 0 0 / 0.1);
-  background: rgb(0 0 0 / 0.03);
-}
 .theme-is-pinstripe .surface:not([data-slot="card"]) {
   border: 1px solid rgb(0 0 0 / 0.14);
   border-radius: 0.625rem;
@@ -3272,18 +3238,18 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus: white, a little see-through, the item under the pointer lit
    blue. */
-.theme-is-pinstripe :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-pinstripe :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 1px solid rgb(0 0 0 / 0.2);
   border-radius: 0.375rem;
   background: rgb(255 255 255 / 0.96);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.26);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-pinstripe :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-pinstripe :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: #ffffff;
   background: var(--ps-lit);
 }
-.theme-is-pinstripe :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) * {
+.theme-is-pinstripe :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) * {
   color: inherit;
 }
 
@@ -3824,11 +3790,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-aero [data-slot="card-title"] {
   font-size: 1rem;
 }
-.theme-is-aero [data-slot="card-footer"] {
-  border-top: 1px solid #dfdfdf;
-  border-radius: 0;
-  background: #f0f0f0;
-}
 .theme-is-aero .surface:not([data-slot="card"]) {
   border: 1px solid #e6edf5;
   border-radius: 3px;
@@ -3951,18 +3912,18 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus: light, with an outline and a shadow; the item under the pointer
    lit pale blue. */
-.theme-is-aero :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-aero :is([data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
   border: 1px solid #979797;
   border-radius: 0;
   background: linear-gradient(90deg, #f1f1f1 0 1.75rem, #e2e3e3 1.75rem calc(1.75rem + 1px), #ffffff calc(1.75rem + 1px) calc(1.75rem + 2px), #f5f5f5 calc(1.75rem + 2px));
   box-shadow: 2px 2px 3px rgb(0 0 0 / 0.3);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-aero :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-aero :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border: 1px solid transparent;
   border-radius: 3px;
 }
-.theme-is-aero :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-aero :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   border-color: #aeccf1;
   color: #000000;
   background: linear-gradient(#f3f8fe, #dceafb);
@@ -4512,10 +4473,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.theme-is-golden-gate [data-slot="card-footer"] {
-  border-top: 0.5px solid rgb(20 20 30 / 0.12);
-  background: rgb(255 255 255 / 0.18);
-}
 /* No sheen on tiles: it would fall behind the cover, and painting it on
    two hundred of them shows when scrolling. */
 .theme-is-golden-gate .surface:not([data-slot="card"]) {
@@ -4647,7 +4604,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus and popovers: glass over the page; the item under the pointer in
    the accent. */
-.theme-is-golden-gate :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-golden-gate :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 1px solid transparent;
   border-radius: 0.875rem;
   background:
@@ -4658,14 +4615,14 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   backdrop-filter: var(--gg-frost);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-golden-gate :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-golden-gate :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0.5rem;
 }
-.theme-is-golden-gate :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-golden-gate :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: var(--primary-foreground);
   background: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 30%), var(--primary);
 }
-.theme-is-golden-gate :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) * {
+.theme-is-golden-gate :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) * {
   color: inherit;
 }
 
@@ -5356,11 +5313,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-kde-plasma [data-slot="card-title"] {
   font-size: 1.125rem;
 }
-.theme-is-kde-plasma [data-slot="card-footer"] {
-  border-top: 1px solid var(--kp-view-frame);
-  border-radius: 0 0 5px 5px;
-  background: #ffffff;
-}
 .theme-is-kde-plasma .surface:not([data-slot="card"]) {
   border: 1px solid var(--kp-view-frame);
   border-radius: 5px;
@@ -5572,7 +5524,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 /* Menus: light grey with a hairline and a soft shadow, 4px inside; the
    item under the pointer is an inset box of translucent blue with a blue
    edge, its text still dark. */
-.theme-is-kde-plasma :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"]) {
+.theme-is-kde-plasma :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
   border: 1px solid var(--kp-frame);
   border-radius: 5px;
   color: var(--kp-text);
@@ -5580,11 +5532,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   box-shadow: 0 5px 20px rgb(0 0 0 / 0.22), 0 2px 10px rgb(0 0 0 / 0.12);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-kde-plasma :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-kde-plasma :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border: 1px solid transparent;
   border-radius: 4px;
 }
-.theme-is-kde-plasma :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted], [data-state="open"]) {
+.theme-is-kde-plasma :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted], [data-state="open"]) {
   border-color: #399acc;
   color: var(--kp-text);
   background: rgb(61 174 233 / 0.3);
@@ -5593,7 +5545,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   color: #55585b;
   font-weight: 600;
 }
-.theme-is-kde-plasma :is([data-slot="dropdown-menu-separator"], [data-slot="select-separator"]) {
+.theme-is-kde-plasma :is([data-slot="dropdown-menu-separator"]) {
   margin-inline: 4px;
   background: var(--kp-frame);
 }
@@ -6262,10 +6214,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-gnome :is([data-slot="card-title"], [data-slot="dialog-title"]) {
   font-weight: 700;
 }
-.theme-is-gnome [data-slot="card-footer"] {
-  border-top: 1px solid #ededee;
-  background: transparent;
-}
 .theme-is-gnome .surface:not([data-slot="card"]) {
   border-color: transparent;
   border-radius: 12px;
@@ -6561,21 +6509,21 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus and popovers: white, 15px corners, 6px inside, a soft shadow and a
    faint line; the item under the pointer a grey pill. */
-.theme-is-gnome :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-gnome :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border-color: transparent;
   border-radius: var(--gn-r);
   background: var(--popover);
   box-shadow: var(--gn-popover-shadow);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-gnome :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-gnome :is([data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
   padding: 6px;
 }
-.theme-is-gnome :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-gnome :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   min-height: 2rem;
   border-radius: 9px;
 }
-.theme-is-gnome :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-gnome :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: var(--popover-foreground);
   background: var(--gn-fill);
 }
@@ -7519,10 +7467,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-hyprland :is([data-slot="card-title"], [data-slot="dialog-title"]) {
   font-weight: 700;
 }
-.theme-is-hyprland [data-slot="card-footer"] {
-  border-top: 1px solid var(--hl-surface0);
-  background: transparent;
-}
 /* Library tiles: the same small windows. A tile doesn't lift: tiled
    windows stay where they are. */
 .theme-is-hyprland .surface:not([data-slot="card"]) {
@@ -7674,7 +7618,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 /* Menus, popovers and the lists of drop-downs: floating windows, the
    gradient border and the dark halo; the item under the pointer lit with
    the accent, as hyprlauncher lights its choice. */
-.theme-is-hyprland :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-hyprland :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   padding: 0.375rem;
   border: var(--hl-b) solid transparent;
   border-radius: var(--hl-r);
@@ -7682,11 +7626,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   box-shadow: var(--hl-halo);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-hyprland :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-hyprland :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   min-height: 1.875rem;
   border-radius: var(--radius);
 }
-.theme-is-hyprland :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-hyprland :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: var(--hl-text);
   background: color-mix(in srgb, var(--hl-accent) 22%, var(--hl-mantle));
 }
@@ -7703,7 +7647,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 /* Windows open as Hyprland's do, popping in from 87% with a little
    overshoot (its "easy" spring, about a third of a second; menus a little
    quicker), and close in 150ms, shrinking back to 87% as they fade. */
-.theme-is-hyprland :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="dialog-content"])[data-state="open"] {
+.theme-is-hyprland :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dialog-content"])[data-state="open"] {
   --tw-enter-scale: 0.87;
   --tw-duration: 0.26s;
   --tw-ease: cubic-bezier(0.3, 1.35, 0.6, 1);
@@ -7711,7 +7655,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-hyprland [data-slot="dialog-content"][data-state="open"] {
   --tw-duration: 0.34s;
 }
-.theme-is-hyprland :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="dialog-content"])[data-state="closed"] {
+.theme-is-hyprland :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dialog-content"])[data-state="closed"] {
   --tw-exit-scale: 0.87;
   --tw-duration: 0.15s;
   --tw-ease: linear;
@@ -8387,10 +8331,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   border-color: rgb(255 153 164 / 0.4);
   background: rgb(68 39 38 / 0.6);
 }
-.theme-is-fluent [data-slot="card-footer"] {
-  border-top: 1px solid var(--fl-card-stroke);
-  background: rgb(0 0 0 / 0.1);
-}
 .theme-is-fluent .surface .book-cover {
   border-radius: 0.25rem;
 }
@@ -8483,7 +8423,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus, popovers and lists: acrylic flyouts, the item under the pointer
    lit, a chosen one marked by the accent's pill at its start. */
-.theme-is-fluent :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-fluent :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 0;
   border-radius: 0.5rem;
   background: var(--fl-acrylic);
@@ -8491,11 +8431,11 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   backdrop-filter: var(--fl-blur);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-fluent :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-fluent :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   position: relative;
   border-radius: 0.25rem;
 }
-.theme-is-fluent :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-fluent :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: #ffffff;
   background: var(--fl-fill-hover);
 }
@@ -9055,10 +8995,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   background: rgb(255 80 70 / 0.16);
   box-shadow: inset 0 0 0 1px rgb(255 138 128 / 0.5);
 }
-.theme-is-vision [data-slot="card-footer"] {
-  border-top: 1px solid rgb(255 255 255 / 0.08);
-  background: transparent;
-}
 .theme-is-vision .surface .book-cover {
   border-radius: 0.75rem;
 }
@@ -9141,7 +9077,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 }
 
 /* Menus, popovers and lists: glass over the page. */
-.theme-is-vision :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-vision :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 0;
   border-radius: 1.5rem;
   background: var(--vo-tint);
@@ -9149,10 +9085,10 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   backdrop-filter: var(--vo-frost);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-vision :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-vision :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 999px;
 }
-.theme-is-vision :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-vision :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: #ffffff;
   background: var(--vo-gaze);
 }
@@ -9525,11 +9461,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-graphite .bg-card.border.border-red-300 {
   box-shadow: var(--surface-shadow), inset 0 0 0 1.5px rgb(179 38 30 / 0.45);
 }
-.theme-is-porcelain [data-slot="card-footer"],
-.theme-is-graphite [data-slot="card-footer"] {
-  border-top: 0;
-  background: transparent;
-}
 .theme-is-porcelain .surface .book-cover,
 .theme-is-graphite .surface .book-cover {
   border-radius: 0.625rem;
@@ -9640,20 +9571,20 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus, popovers and dialogs: a lighter sheet lifted well off the page,
    the item under the pointer pressed into it. */
-.theme-is-porcelain :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]),
-.theme-is-graphite :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-porcelain :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]),
+.theme-is-graphite :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 0;
   border-radius: 1.125rem;
   background: var(--popover);
   box-shadow: var(--pc-float);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-porcelain :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]),
-.theme-is-graphite :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-porcelain :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]),
+.theme-is-graphite :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0.75rem;
 }
-.theme-is-porcelain :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]),
-.theme-is-graphite :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-porcelain :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]),
+.theme-is-graphite :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: var(--primary);
   background: transparent;
   box-shadow: var(--pc-press-sm);
@@ -10054,10 +9985,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-material-you .bg-card.border.border-red-300 {
   background-color: #f9dedc;
 }
-.theme-is-material-you [data-slot="card-footer"] {
-  border-top: 0;
-  background: transparent;
-}
 .theme-is-material-you .surface .book-cover {
   border-radius: 0.5rem;
 }
@@ -10162,7 +10089,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus with small corners, popovers with larger, dialogs with 28px, each
    a tone of its own and lifted on Material's shadows. */
-.theme-is-material-you :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-material-you :is([data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
   border: 0;
   border-radius: 0.25rem;
   background-color: var(--m3-container);
@@ -10176,10 +10103,10 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   box-shadow: var(--m3-e2);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-material-you :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-material-you :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
-.theme-is-material-you :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-material-you :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: var(--m3-on-surface);
   background-color: transparent;
   background-image: var(--m3-hover);
@@ -10970,10 +10897,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   background: #3a2626;
   box-shadow: inset 0 0 0 1px rgb(255 105 97 / 0.35);
 }
-.theme-is-mojave [data-slot="card-footer"] {
-  border-top: 1px solid rgb(0 0 0 / 0.35);
-  background: rgb(0 0 0 / 0.12);
-}
 .theme-is-mojave .surface .book-cover {
   border-radius: 0.1875rem;
 }
@@ -11059,7 +10982,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus, popovers and lists: dark glass, the item under the pointer in a
    blue band from edge to edge. */
-.theme-is-mojave :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-mojave :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 0;
   border-radius: 0.375rem;
   background: rgb(40 40 44 / 0.86);
@@ -11067,17 +10990,17 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   backdrop-filter: blur(24px) saturate(1.5);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-mojave :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-mojave :is([data-slot="dropdown-menu-content"]) {
   padding-inline: 0;
 }
-.theme-is-mojave :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-mojave :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
-.theme-is-mojave :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-mojave :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: #ffffff;
   background: #2a6bd6;
 }
-.theme-is-mojave :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) :is(svg, .text-muted-foreground) {
+.theme-is-mojave :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) :is(svg, .text-muted-foreground) {
   color: #ffffff;
 }
 
@@ -11404,8 +11327,8 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-ventura .bar-grow {
   border-radius: 999px;
 }
-.theme-is-big-sur :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]),
-.theme-is-ventura :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-big-sur :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]),
+.theme-is-ventura :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 0;
   border-radius: var(--mac-menu-radius);
   background: rgb(248 247 246 / 0.82);
@@ -11413,17 +11336,17 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   backdrop-filter: blur(24px) saturate(1.8);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-big-sur :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]),
-.theme-is-ventura :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-big-sur :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]),
+.theme-is-ventura :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0.25rem;
 }
-.theme-is-big-sur :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]),
-.theme-is-ventura :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-big-sur :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]),
+.theme-is-ventura :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: #ffffff;
   background: var(--mac-select);
 }
-.theme-is-big-sur :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) :is(svg, .text-muted-foreground),
-.theme-is-ventura :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) :is(svg, .text-muted-foreground) {
+.theme-is-big-sur :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) :is(svg, .text-muted-foreground),
+.theme-is-ventura :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) :is(svg, .text-muted-foreground) {
   color: #ffffff;
 }
 .theme-is-big-sur [data-slot="dialog-overlay"],
@@ -11609,10 +11532,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 }
 .theme-is-big-sur .bg-card.border.border-red-300 {
   background: #fdeff0;
-}
-.theme-is-big-sur [data-slot="card-footer"] {
-  border-top: 1px solid rgb(0 0 0 / 0.06);
-  background: transparent;
 }
 .theme-is-big-sur .surface .book-cover {
   border-radius: 0.3125rem;
@@ -11991,10 +11910,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 }
 .theme-is-ventura .bg-card.border.border-red-300 {
   background: #fdf0ee;
-}
-.theme-is-ventura [data-slot="card-footer"] {
-  border-top: 1px solid rgb(0 0 0 / 0.07);
-  background: transparent;
 }
 .theme-is-ventura .surface .book-cover {
   border-radius: 0.25rem;
@@ -12531,11 +12446,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   font-size: 0.9375rem;
   font-weight: 700;
 }
-.theme-is-luna [data-slot="card-footer"] {
-  border-top: 1px solid #d6dff7;
-  border-radius: 0;
-  background: #eef2fb;
-}
 .theme-is-luna .surface:not([data-slot="card"]) {
   border: 1px solid transparent;
   border-radius: 2px;
@@ -12643,22 +12553,22 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus: white with a grey edge and a shadow, the item under the pointer
    in the selection blue. */
-.theme-is-luna :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-luna :is([data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
   border: 1px solid #aca899;
   border-radius: 0;
   background: #ffffff;
   box-shadow: 2px 2px 3px rgb(0 0 0 / 0.35);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-luna :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-luna :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
-.theme-is-luna :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-luna :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   --muted-foreground: #ffffff;
   color: #ffffff;
   background: #316ac5;
 }
-.theme-is-luna :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) svg {
+.theme-is-luna :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) svg {
   color: #ffffff;
 }
 
@@ -13124,12 +13034,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   box-shadow: none;
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-metro [data-slot="card-footer"] {
-  border-top: 0;
-  border-radius: 0;
-  background: #333333;
-}
-
 /* The library's tiles: the Start screen. Each a flat colour of its own,
    white lettering, a light edge under the pointer, and a tilt away when
    pressed. */
@@ -13295,7 +13199,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 /* Menus and popovers: white, black text, the item under the pointer grey.
    The colours are set again inside them, as on the page they're light on
    dark. */
-.theme-is-metro :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-metro :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   --foreground: #000000;
   --muted-foreground: #555555;
   --muted: #e6e6e6;
@@ -13337,10 +13241,10 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-metro [data-slot="popover-content"] input[type="checkbox"]:checked {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.2l3.3 3.3L13 4.8' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='square'/%3E%3C/svg%3E") center / 100% no-repeat, #ffffff;
 }
-.theme-is-metro :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-metro :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
-.theme-is-metro :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-metro :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: #000000;
   background: #dedede;
 }
@@ -13702,11 +13606,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 .theme-is-card-catalogue [data-slot="card"] {
   padding-top: calc(var(--card-spacing) + 0.5rem);
 }
-.theme-is-card-catalogue [data-slot="card-footer"] {
-  border-top: 1px dashed #c4a676;
-  border-radius: 0;
-  background: transparent;
-}
 /* In the library each card has its hole punched at the foot, where the
    rod through the drawer runs. */
 .theme-is-card-catalogue .surface:not([data-slot="card"]) {
@@ -13825,7 +13724,7 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 }
 
 /* Menus, popovers and dialogs: index cards over the table. */
-.theme-is-card-catalogue :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-card-catalogue :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 0;
   border-radius: 2px;
   background: linear-gradient(transparent 0.375rem, var(--cc-red) 0.375rem calc(0.375rem + 1.5px), transparent calc(0.375rem + 1.5px)), #fcf8ec;
@@ -13833,10 +13732,10 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   box-shadow: 0 2px 3px rgb(70 45 15 / 0.25), 0 16px 30px -12px rgb(70 45 15 / 0.55), inset 0 0 0 1px rgb(150 115 60 / 0.3);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-card-catalogue :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-card-catalogue :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
-.theme-is-card-catalogue :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-card-catalogue :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: var(--cc-ink);
   background: #f0e2bf;
 }
@@ -14169,14 +14068,14 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 }
 
 /* Menus, popovers and dialogs: panels of their own. */
-.theme-is-comic :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="dialog-content"]) {
+.theme-is-comic :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dialog-content"]) {
   border: 3px solid var(--comic-ink);
   border-radius: 0;
   background: #ffffff;
   box-shadow: 5px 5px 0 var(--comic-ink);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-comic :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-comic :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   color: var(--comic-ink);
   background: #ffe14d;
 }
@@ -14615,17 +14514,17 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus, popovers and dialogs: the editor's grey with a hairline edge, the
    item under the pointer in the blue of a selected line. */
-.theme-is-editor :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-editor :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 1px solid #454850;
   border-radius: 0.375rem;
   background: #2b2d30;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-editor :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-editor :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0.1875rem;
 }
-.theme-is-editor :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):focus {
+.theme-is-editor :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):focus {
   color: #ffffff;
   background: var(--ed-focus);
 }
@@ -15041,17 +14940,17 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus, popovers and dialogs: the window's grey, very round, with a
    lighter pill under the pointer. */
-.theme-is-ubuntu :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"]) {
+.theme-is-ubuntu :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
   border: 1px solid #1f1f1f;
   border-radius: 0.75rem;
   background: #383838;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.3), 0 8px 28px rgb(0 0 0 / 0.4);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-ubuntu :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-ubuntu :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0.375rem;
 }
-.theme-is-ubuntu :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):focus {
+.theme-is-ubuntu :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):focus {
   color: #ffffff;
   background: var(--ub-fill-hover);
 }
@@ -15600,12 +15499,6 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
   font-size: 0.9375rem;
   font-weight: 700;
 }
-.theme-is-haiku [data-slot="card-footer"] {
-  border-top: 1px solid #a0a0a0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: inset 0 1px #f6f6f6;
-}
 .theme-is-haiku .surface:not([data-slot="card"]) {
   border: 1px solid #9c9c9c;
   border-radius: 2px;
@@ -15711,17 +15604,17 @@ html[data-accent]:not([data-accent="theme"])[data-theme="pinstripe"] {
 
 /* Menus: grey with a dark edge, the item under the pointer a darker
    grey. */
-.theme-is-haiku :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"]) {
+.theme-is-haiku :is([data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
   border: 1px solid var(--hk-edge);
   border-radius: 0;
   background: #d8d8d8;
   box-shadow: inset 1px 1px #f2f2f2, 2px 2px 4px rgb(0 0 0 / 0.28);
   --tw-ring-shadow: 0 0 #0000;
 }
-.theme-is-haiku :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]) {
+.theme-is-haiku :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]) {
   border-radius: 0;
 }
-.theme-is-haiku :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-sub-trigger"]):is(:focus, [data-highlighted]) {
+.theme-is-haiku :is([data-slot="dropdown-menu-item"], [data-slot="select-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):is(:focus, [data-highlighted]) {
   --muted-foreground: #1e1e1e;
   color: #000000;
   background: #a9a9a9;

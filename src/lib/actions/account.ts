@@ -3,7 +3,8 @@
 import { signOut } from "@/auth";
 import { authOrUnavailable } from "@/lib/database-health";
 import { prisma } from "@/lib/prisma";
-import { deleteCachedCovers } from "@/lib/covers";
+import { deleteCachedCovers, deleteUploads } from "@/lib/covers";
+import { uploadsOf } from "@/lib/cover-uploads";
 import { actionIp } from "@/lib/action-ip";
 import { BUSY, checkPassword, confirmOwner } from "@/lib/password-check";
 import { hashPassword, PasswordWorkBusy } from "@/lib/password-work";
@@ -11,6 +12,7 @@ import { passwordProblem } from "@/lib/password-rules";
 import { hasPassword } from "@/lib/sso-rules";
 import { parsePreferences } from "@/lib/preferences";
 import { forgetPushDevice } from "@/lib/push-devices";
+import { secureAccount, securedText } from "@/lib/secure-account";
 import { securityLog } from "@/lib/security-log";
 import { removeServerBackups } from "@/lib/server-backups-run";
 import { changePasswordSchema, passwordSchema } from "@/lib/validation";
@@ -52,6 +54,10 @@ export async function signOutHere(formData: FormData): Promise<void> {
 
 /**
  * Change the account password (current password required).
+ *
+ * Takes away what a session alone could have set up (push devices, the
+ * calendar link, API keys, invites, the monthly email; passkeys when the
+ * form asks), lib/secure-account.ts.
  *
  * Bumps `tokenVersion` in the same write, which invalidates every JWT issued
  * against the old password — the point of changing it after a suspected
@@ -95,11 +101,18 @@ export async function changePassword(
     if (err instanceof PasswordWorkBusy) return { error: BUSY };
     throw err;
   }
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { passwordHash, tokenVersion: { increment: 1 } },
+  // And whatever a session alone could have set up goes with the old
+  // password (lib/secure-account.ts).
+  const secured = await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: user.id },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
+    });
+    return secureAccount(tx, user.id, { passkeys: formData.get("removePasskeys") === "on" });
   });
-  securityLog("password-changed", { userId: user.id, username: user.username, ip: await actionIp() });
+  const ip = await actionIp();
+  securityLog("password-changed", { userId: user.id, username: user.username, ip });
+  securityLog("account-secured", { userId: user.id, username: user.username, ip, removed: securedText(secured) });
 
   // Throws Next's redirect — never returns.
   await signOut({ redirectTo: "/login?changed=1" });
@@ -134,8 +147,11 @@ export async function deleteAccount(
     ...(await prisma.deletedBook.findMany({ where: { userId: user.id }, select: { coverUrl: true } })),
   ];
 
-  // And the photo behind the pages is a picture of theirs in the same place.
+  // And the photo behind the pages is a picture of theirs in the same place,
+  // as is every photo they uploaded and never kept on a book (a form they
+  // left, a photo behind the pages they changed).
   const photo = parsePreferences(user.preferences).wallpaper.url;
+  const uploads = await uploadsOf(user.id);
 
   await prisma.user.delete({ where: { id: user.id } });
   securityLog("account-deleted", { userId: user.id, username: user.username, ip: await actionIp() });
@@ -143,6 +159,7 @@ export async function deleteAccount(
   // One look at which covers are still in use, not one search of every
   // book in the instance per cover (tolerates already-missing files).
   await deleteCachedCovers([...books.map((b) => b.coverUrl), photo]);
+  await deleteUploads(uploads.map((url) => url.slice("/api/covers/".length)));
   await removeServerBackups(user.id);
 
   // Throws Next's redirect to /login — never returns.

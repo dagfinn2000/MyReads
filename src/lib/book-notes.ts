@@ -1,3 +1,5 @@
+import { addTo } from "@/lib/utils";
+
 /**
  * Chapter notes: a book's own notes and its quotes, laid out in the order
  * of the book (components/book-notes-card.tsx). A note or a quote can name
@@ -94,7 +96,7 @@ export function arrangeTimeline<T extends TimelineEntry>(entries: readonly T[]):
   for (const e of entries.filter((e) => !hasPage(e)).sort(byTime)) {
     const key = chapterKey(e.chapter);
     const into = key !== null && lastIndex.has(key) ? waiting : tail;
-    into.set(key, [...(into.get(key) ?? []), e]);
+    addTo(into, key, e);
   }
 
   const sections: TimelineSection<T>[] = [];

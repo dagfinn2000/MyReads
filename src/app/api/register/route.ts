@@ -7,7 +7,14 @@ import { friendPair } from "@/lib/friends-rules";
 import { hashPassword, PasswordWorkBusy } from "@/lib/password-work";
 import { limitAddress } from "@/lib/ip-address";
 import { clientIp, registerLimiter } from "@/lib/rate-limit";
-import { FIRST_ACCOUNT_LOCK, registrationMode, registrationOpen } from "@/lib/registration";
+import {
+  FIRST_ACCOUNT_LOCK,
+  registrationMode,
+  registrationOpen,
+  SETUP_CODE_WRONG,
+  setupCodeMatches,
+  setupCodeNeeded,
+} from "@/lib/registration";
 import { securityLog } from "@/lib/security-log";
 import { registerSchema } from "@/lib/validation";
 
@@ -17,8 +24,10 @@ const BODY_MAX = 16 * 1024;
 /**
  * POST /api/register — create a new account.
  *
- * Open until the first account exists, so first-run setup is painless,
- * then closed (lib/registration.ts; REGISTRATION=open keeps it open).
+ * Open until the first account exists, then closed (lib/registration.ts;
+ * REGISTRATION=open keeps it open). That first account needs the setup
+ * code the server prints in its log, so a stranger who finds a new server
+ * before its owner can't take it.
  * Rate-limited per IP either way, so an open instance can't be flooded with
  * junk accounts.
  *
@@ -58,6 +67,9 @@ export async function POST(req: Request) {
   const inviteToken = body && typeof body === "object" ? (body as { invite?: unknown }).invite : undefined;
   const invite = inviteToken === undefined || inviteToken === "" ? null : await usableInvite(inviteToken);
   if (inviteToken !== undefined && inviteToken !== "" && !invite) {
+    // Counted, so a made-up link can't be tried without end; it was
+    // refused 300 times a second, each one a line in the log.
+    registerLimiter.hit(ipKey);
     securityLog("sign-up-refused", { ip, reason: "invite gone" });
     return NextResponse.json(
       { error: "This invite link has been used, cancelled or has expired. Ask for a new one." },
@@ -79,6 +91,13 @@ export async function POST(req: Request) {
   // usernames via the "taken" error burn the budget. Malformed requests
   // above create nothing and stay free.
   registerLimiter.hit(ipKey);
+
+  // After the hit, so each wrong code counts against the address.
+  const code = body && typeof body === "object" ? (body as { setupCode?: unknown }).setupCode : undefined;
+  if (!invite && (await setupCodeNeeded()) && !setupCodeMatches(code)) {
+    securityLog("sign-up-refused", { ip, reason: "setup code" });
+    return NextResponse.json({ error: SETUP_CODE_WRONG }, { status: 403 });
+  }
 
   const username = parsed.data.username.toLowerCase();
   const existing = await prisma.user.findUnique({ where: { username } });

@@ -7,10 +7,12 @@ import { makeCalendarLink, setCalendarPlan, turnOffCalendarLink } from "@/lib/ac
 import { savePreferences } from "@/lib/actions/preferences";
 import { webcalUrl } from "@/lib/calendar-feed-url";
 import { PLAN_PACE_MAX } from "@/lib/preferences";
-import { saving } from "@/lib/save-failure";
+import { saved, saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SignInAgain } from "@/components/sign-in-again";
 
 /**
  * The pace Plan ahead plans at: the reader's own of late, or one they set
@@ -145,8 +147,20 @@ export interface CalendarState {
  * calendar app, shown once with Copy and "Add to calendar"; then whether
  * the plan goes in it, a new link, or none.
  */
-export function CalendarLinkCard({ feed }: { feed: CalendarState | null }) {
+export function CalendarLinkCard({
+  feed,
+  noPassword = null,
+}: {
+  feed: CalendarState | null;
+  /** An account single sign-on made: a recent sign-in stands in for the
+   *  password it doesn't have (lib/password-check.ts). */
+  noPassword?: { name: string; fresh: boolean } | null;
+}) {
   const [pending, start] = useTransition();
+  // Making a link asks for the password first, as an API key does.
+  const [asking, setAsking] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
@@ -171,15 +185,19 @@ export function CalendarLinkCard({ feed }: { feed: CalendarState | null }) {
     );
   };
 
-  const make = () =>
+  const send = (typed: string) =>
     start(async () => {
-      let path = "";
-      const made = await saving(makeCalendarLink().then((r) => void (path = r.path)));
-      if (!made) return;
-      setUrl(new URL(path, window.location.origin).href);
+      setError(null);
+      const res = await saved(makeCalendarLink(typed));
+      if (res.error || !res.path) return setError(res.error ?? "That didn’t work. Try again.");
+      setUrl(new URL(res.path, window.location.origin).href);
       setCopied(false);
       setConfirmNew(false);
+      setAsking(false);
+      setPassword("");
     });
+  // No password to ask for: the server checks the sign-in is recent instead.
+  const make = () => (noPassword?.fresh ? send("") : setAsking(true));
 
   const copy = async () => {
     if (!url) return;
@@ -268,8 +286,55 @@ export function CalendarLinkCard({ feed }: { feed: CalendarState | null }) {
           </label>
         )}
 
+        {asking && noPassword && !noPassword.fresh ? (
+          <SignInAgain name={noPassword.name} what="make a calendar link" back="/reading/plan" />
+        ) : asking ? (
+          <form
+            className="grid gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(password);
+            }}
+          >
+            <Label htmlFor="calendar-password">Your password</Label>
+            <Input
+              id="calendar-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              autoFocus
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" size="sm" disabled={pending || !password}>
+                <Link2 data-slot="icon" />
+                {feed ? "Make a new link" : "Make a calendar link"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={pending}
+                onClick={() => {
+                  setAsking(false);
+                  setPassword("");
+                  setError(null);
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        ) : null}
+        {error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
+
         <div className="flex flex-wrap gap-2">
-          {!feed && !url && (
+          {!asking && !feed && !url && (
             <Button type="button" size="sm" disabled={pending} data-calendar-make onClick={make}>
               <Link2 data-slot="icon" />
               Make a calendar link
@@ -277,6 +342,7 @@ export function CalendarLinkCard({ feed }: { feed: CalendarState | null }) {
           )}
           {feed &&
             !url &&
+            !asking &&
             (confirmNew ? (
               <>
                 <Button type="button" size="sm" disabled={pending} onClick={make}>

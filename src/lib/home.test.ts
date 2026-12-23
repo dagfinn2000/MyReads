@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shiftDayKey } from "@/lib/dates";
-import { homeSizeClass, quoteOfTheDay, shownHomeCards, streakSummary } from "@/lib/home";
+import { HOME_SIZE_OPTIONS, quoteOfTheDay, shownHomeCards, streakSummary } from "@/lib/home";
 import { DEFAULT_PREFERENCES, HOME_CARDS, parsePreferences } from "@/lib/preferences";
 
 describe("Now reading's cards in Preferences", () => {
@@ -31,9 +31,9 @@ describe("Now reading's cards in Preferences", () => {
   });
 
   it("give each size its share of the grid", () => {
-    expect(homeSizeClass("small")).toBe("lg:col-span-2");
-    expect(homeSizeClass("full")).toContain("lg:col-span-6");
-    expect(homeSizeClass("nonsense")).toBe(homeSizeClass("full"));
+    const classOf = Object.fromEntries(HOME_SIZE_OPTIONS.map((o) => [o.value, o.className]));
+    expect(classOf.small).toBe("lg:col-span-2");
+    expect(classOf.full).toContain("lg:col-span-6");
     expect(DEFAULT_PREFERENCES.hiddenHomeCards).toContain("friends");
   });
 });

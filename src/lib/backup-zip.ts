@@ -2,8 +2,10 @@ import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
+import type { Prisma } from "@prisma/client";
 import JSZip from "jszip";
 import { prisma } from "@/lib/prisma";
+import { viewableUploads } from "@/lib/cover-access";
 import { coverFilePath } from "@/lib/covers";
 import { parsePreferences } from "@/lib/preferences";
 import { ownThemeRefs } from "@/lib/own-themes";
@@ -40,56 +42,103 @@ export interface BackupZip {
   fileName: string;
 }
 
-export async function buildBackupZip(userId: string): Promise<BackupZip> {
-  const [books, shelves, readingGoals, user, savedViews, challenges, smartShelves] =
-    await Promise.all([
-    prisma.book.findMany({
-      where: { userId },
+/** What a backup keeps of each book besides its own fields. */
+const backupBookInclude = {
+    shelves: { select: { name: true } },
+    quotes: {
+      select: { text: true, page: true, chapter: true, note: true, createdAt: true },
       orderBy: { createdAt: "asc" },
-      include: {
-        shelves: { select: { name: true } },
-        quotes: {
-          select: { text: true, page: true, chapter: true, note: true, createdAt: true },
-          orderBy: { createdAt: "asc" },
-        },
-        notes: {
-          select: { text: true, page: true, chapter: true, createdAt: true, updatedAt: true },
-          orderBy: { createdAt: "asc" },
-        },
-        characters: {
-          select: { name: true, note: true, page: true, createdAt: true },
-          orderBy: { createdAt: "asc" },
-        },
-        words: {
-          select: { word: true, meaning: true, page: true, createdAt: true },
-          orderBy: { createdAt: "asc" },
-        },
-        reads: {
-          select: {
-            dateStarted: true,
-            dateFinished: true,
-            rating: true,
-            note: true,
-            createdAt: true,
-          },
-          orderBy: { createdAt: "asc" },
-        },
-        progress: {
-          select: { page: true, date: true, minutes: true },
-          orderBy: [{ date: "asc" }, { page: "asc" }],
-        },
-        loans: {
-          select: {
-            borrower: true,
-            lentAt: true,
-            returnedAt: true,
-            dueAt: true,
-            note: true,
-            createdAt: true,
-          },
-          orderBy: { lentAt: "asc" },
-        },
+    },
+    notes: {
+      select: { text: true, page: true, chapter: true, createdAt: true, updatedAt: true },
+      orderBy: { createdAt: "asc" },
+    },
+    characters: {
+      select: { name: true, note: true, page: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    },
+    words: {
+      select: { word: true, meaning: true, page: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    },
+    reads: {
+      select: {
+        dateStarted: true,
+        dateFinished: true,
+        rating: true,
+        note: true,
+        createdAt: true,
       },
+      orderBy: { createdAt: "asc" },
+    },
+    progress: {
+      select: { page: true, date: true, minutes: true },
+      orderBy: [{ date: "asc" }, { page: "asc" }],
+    },
+    loans: {
+      select: {
+        borrower: true,
+        lentAt: true,
+        returnedAt: true,
+        dueAt: true,
+        note: true,
+        createdAt: true,
+      },
+      orderBy: { lentAt: "asc" },
+    },
+  } satisfies Prisma.BookInclude;
+
+/** Books read from the database at once while library.json is written. */
+const BOOKS_PER_PAGE = 200;
+
+/** Where the books go in library.json's outline. */
+const BOOKS_GO_HERE = "\u0000books\u0000";
+
+/**
+ * library.json as `JSON.stringify(payload, null, 2)` would write it, in
+ * pieces: the outline, with the account's books read a page at a time and
+ * each written out as it comes, in the order they were added.
+ */
+async function* writeLibraryJson(userId: string, payload: Record<string, unknown>): AsyncGenerator<Buffer> {
+  const outline = JSON.stringify(payload, null, 2);
+  const marker = JSON.stringify(BOOKS_GO_HERE);
+  const at = outline.indexOf(marker);
+  yield Buffer.from(outline.slice(0, at));
+  let after: string | undefined;
+  let first = true;
+  for (;;) {
+    const page = await prisma.book.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      include: backupBookInclude,
+      take: BOOKS_PER_PAGE,
+      ...(after && { cursor: { id: after }, skip: 1 }),
+    });
+    if (page.length === 0) break;
+    const text = page
+      .map(({ userId: _userId, searchText: _searchText, reviewSearchText: _reviewSearchText, fieldSearchText: _fieldSearchText, ...book }) => {
+        const json = JSON.stringify({ ...book, shelves: book.shelves.map((s) => s.name) }, null, 2);
+        return "\n    " + json.replace(/\n/g, "\n    ");
+      })
+      .join(",");
+    yield Buffer.from((first ? "[" : ",") + text);
+    first = false;
+    after = page[page.length - 1].id;
+    if (page.length < BOOKS_PER_PAGE) break;
+  }
+  yield Buffer.from((first ? "[]" : "\n  ]") + outline.slice(at + marker.length));
+}
+
+export async function buildBackupZip(userId: string): Promise<BackupZip> {
+  const [bookCount, coverBooks, shelves, readingGoals, user, savedViews, challenges, smartShelves] =
+    await Promise.all([
+    prisma.book.count({ where: { userId } }),
+    // Only the covers here; the books themselves are read a page at a time
+    // as library.json is written (writeLibraryJson).
+    prisma.book.findMany({
+      where: { userId, coverUrl: { startsWith: "/api/covers/" } },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { coverUrl: true },
     }),
     prisma.shelf.findMany({
       where: { userId },
@@ -140,7 +189,7 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
     // Read from the account rather than the session, so a copy made on
     // the server, with no one signed in, says the same.
     username: user?.username ?? null,
-    counts: { books: books.length, shelves: shelves.length },
+    counts: { books: bookCount, shelves: shelves.length },
     // Each with its emoji and colour, when it has them.
     shelves: shelves.map(({ id: _id, emoji, colour, ...shelf }) => ({ ...shelf, ...lookOf({ emoji, colour }) })),
     goals: readingGoals,
@@ -181,20 +230,15 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
       const shelfName = shelfNames.get(new URLSearchParams(rules).get("shelfId") ?? "");
       return { name, rules, ...(shelfName && { shelfName }), ...lookOf({ emoji, colour }) };
     }),
-    books: books.map(({
-      userId: _userId,
-      searchText: _searchText,
-      reviewSearchText: _reviewSearchText,
-      fieldSearchText: _fieldSearchText,
-      ...book
-    }) => ({
-      ...book,
-      shelves: book.shelves.map((s) => s.name),
-    })),
+    // Filled in by writeLibraryJson, a page of books at a time.
+    books: BOOKS_GO_HERE,
   };
 
   const zip = new JSZip();
-  zip.file("library.json", JSON.stringify(payload, null, 2));
+  // Written as the zip reaches it, a page of books at a time: made whole,
+  // the library and its text were held in memory at once (110 MB for
+  // 10,000 books) on every download and every night.
+  zip.file("library.json", Readable.from(writeLibraryJson(userId, payload)));
 
   // Bundle every locally cached cover. A missing file is not an error — the
   // book row simply exports without its image, exactly as before. Files are
@@ -206,15 +250,17 @@ export async function buildBackupZip(userId: string): Promise<BackupZip> {
   // The reader's own photo behind the pages is an uploaded picture too.
   const coverNames = [
     ...new Set([
-      ...books
-        .filter((b) => b.coverUrl?.startsWith("/api/covers/"))
-        .map((book) => path.basename(book.coverUrl!)),
+      ...coverBooks.map((book) => path.basename(book.coverUrl!)),
       ...(prefs.wallpaper.url ? [path.basename(prefs.wallpaper.url)] : []),
     ]),
   ];
+  // An uploaded photo only if the reader may see it (lib/cover-access.ts):
+  // naming someone else's on a book of your own doesn't fetch it here.
+  const photos = await viewableUploads(userId, coverNames);
   const present = await Promise.all(coverNames.map((filename) => isReadableFile(coverFilePath(filename))));
   coverNames.forEach((filename, i) => {
     if (!present[i]) return; // cover cache miss — skip
+    if (filename.startsWith("upload-") && !photos.has(filename)) return;
     // Covers are already-compressed images; deflating again wastes CPU.
     zip.file(`covers/${filename}`, readWhenAsked(coverFilePath(filename)), { compression: "STORE" });
   });

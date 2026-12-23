@@ -17,9 +17,10 @@ import {
   dayMinuteTotals,
   dayPageTotals,
   minutesByDayForUser,
+  pagesByDayForUser,
 } from "@/lib/stats-query";
 import { UP_NEXT_SHOWN, upNext, upNextWithPicks } from "@/lib/up-next";
-import { friendsOf } from "@/lib/friends";
+import { friendsOf, friendsReadingNow } from "@/lib/friends";
 import { goalPace, yearClock } from "@/lib/goals";
 import { goalReadingDays, progressIn, todayRead } from "@/lib/goal-progress";
 import {
@@ -39,10 +40,13 @@ import { BookLink } from "@/components/book-link";
 import { DailyGoalRing } from "@/components/daily-goal-ring";
 import { FinishByNote } from "@/components/finish-by-note";
 import { NowReading } from "@/components/now-reading";
+import { formatNumber } from "@/lib/display";
 import { OnThisDayCard } from "@/components/on-this-day-card";
 import { OverdueNotice } from "@/components/overdue-notice";
 import { UpNextEditor } from "@/components/up-next-editor";
 import { UpNextPile } from "@/components/up-next-pile";
+import { READING_LOG_SHOWN, READING_SHOWN, UP_NEXT_EDITOR_SHOWN } from "@/lib/page-limits";
+import { recentlyReadIds } from "@/lib/recently-read";
 import { Button } from "@/components/ui/button";
 import { ArrangeButton, ArrangeCards } from "@/components/arrange-cards";
 import {
@@ -83,8 +87,15 @@ export default async function NowReadingPage() {
   const wantsDays = shown.has("streak") || shown.has("year");
   const year = Number(todayKey.slice(0, 4));
 
+  // Pages by day, across every book: from the log by book when the year's
+  // card loads that anyway.
+  const pagesByDay = () =>
+    shown.has("year")
+      ? bookDayPageTotalsForUser(userId, prefs.timeZone).then(dayPageTotals)
+      : pagesByDayForUser(userId, prefs.timeZone);
+
   const [
-    reading,
+    { books: reading, total: readingTotal },
     wantToRead,
     seriesBooks,
     goalByDay,
@@ -96,28 +107,7 @@ export default async function NowReadingPage() {
     quote,
     friends,
   ] = await Promise.all([
-    !shown.has("reading") ? [] : prisma.book.findMany({
-      where: { userId, status: ReadingStatus.READING },
-      select: {
-        id: true,
-        title: true,
-        authors: true,
-        coverUrl: true,
-        status: true,
-        format: true,
-        pageCount: true,
-        lengthMinutes: true,
-        currentPage: true,
-        dateStarted: true,
-        finishBy: true,
-        ownership: true,
-        // Oldest first, page breaking same-instant ties (the anchor first).
-        progress: {
-          orderBy: [{ date: "asc" }, { page: "asc" }],
-          select: { id: true, page: true, date: true, minutes: true },
-        },
-      },
-    }),
+    shown.has("reading") ? loadReading(userId) : { books: [], total: 0 },
     !wantsList ? [] : prisma.book.findMany({
       where: { userId, status: ReadingStatus.WANT_TO_READ },
       select: {
@@ -151,14 +141,14 @@ export default async function NowReadingPage() {
     goal === null || !shown.has("goal")
       ? null
       : goal.unit === "pages"
-        ? bookDayPageTotalsForUser(userId, prefs.timeZone).then(dayPageTotals)
+        ? pagesByDay()
         : minutesByDayForUser(userId, prefs.timeZone).then((rows) => dayMinuteTotals(rows)),
     shown.has("onThisDay") ? onThisDayCandidates(userId, todayKey) : null,
     overdueReminder(userId, prefs),
     // Reading days, for the streak and a days goal: pages and timed
     // minutes, every book.
     wantsDays
-      ? Promise.all([bookDayPageTotalsForUser(userId, prefs.timeZone), minutesByDayForUser(userId, prefs.timeZone)])
+      ? Promise.all([pagesByDay(), minutesByDayForUser(userId, prefs.timeZone)])
       : null,
     shown.has("year")
       ? Promise.all([
@@ -183,7 +173,7 @@ export default async function NowReadingPage() {
   const readingDays = days
     ? [
         ...new Set([
-          ...days[0].filter((d) => d.pages > 0).map((d) => d.day),
+          ...days[0].keys(),
           ...days[1].filter((m) => m.minutes > 0).map((m) => m.day),
         ]),
       ]
@@ -233,7 +223,8 @@ export default async function NowReadingPage() {
   // rest of Want to Read, newest first.
   const unpicked = wantToRead.filter((b) => b.upNextRank === null);
   const suggestedFirst = upNext(unpicked, seriesBooks, unpicked.length);
-  const others = [...suggestedFirst, ...unpicked.filter((b) => !suggestedFirst.includes(b))];
+  const suggestedSet = new Set(suggestedFirst);
+  const others = [...suggestedFirst, ...unpicked.filter((b) => !suggestedSet.has(b))];
   const editorItem = ({ id, title, authors, coverUrl }: (typeof wantToRead)[number]) => ({
     id,
     title,
@@ -248,6 +239,27 @@ export default async function NowReadingPage() {
     pageCount,
   });
 
+  const nowReading = (
+    <NowReading
+      books={reading}
+      empty={
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-12 text-center">
+          <BookOpenText className="size-10 text-muted-foreground/40" />
+          <p className="text-muted-foreground">You’re not reading anything right now.</p>
+          {next.length > 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Pick one from Up next and set it to Currently Reading on its page.
+            </p>
+          ) : (
+            <Button asChild size="sm">
+              <Link href="/books/new">Add a book</Link>
+            </Button>
+          )}
+        </div>
+      }
+    />
+  );
+
   // Each card, or null where it isn't drawn: hidden, or nothing to show.
   const cards: Record<HomeCard, ReactNode> = {
     goal:
@@ -259,26 +271,22 @@ export default async function NowReadingPage() {
           {...dailyGoalLines(goalStatus, goal, prefs)}
         />
       ) : null,
-    reading: (
-      <NowReading
-        books={reading}
-        empty={
-          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-12 text-center">
-            <BookOpenText className="size-10 text-muted-foreground/40" />
-            <p className="text-muted-foreground">You’re not reading anything right now.</p>
-            {next.length > 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Pick one from Up next and set it to Currently Reading on its page.
-              </p>
-            ) : (
-              <Button asChild size="sm">
-                <Link href="/books/new">Add a book</Link>
-              </Button>
-            )}
-          </div>
-        }
-      />
-    ),
+    reading:
+      // Past READING_SHOWN, a line under the list says how many more.
+      readingTotal > reading.length ? (
+        <div className="grid gap-3">
+          {nowReading}
+          <p className="text-sm text-muted-foreground">
+            {formatNumber(readingTotal - reading.length, prefs)} more being read, in{" "}
+            <Link href="/books?shelf=READING" prefetch={false} className="underline underline-offset-4 hover:text-foreground">
+              your library
+            </Link>
+            .
+          </p>
+        </div>
+      ) : (
+        nowReading
+      ),
     soon:
       dueSoon.length > 0 ? (
         // Two across once the card is wide enough, however wide the page.
@@ -322,7 +330,7 @@ export default async function NowReadingPage() {
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <h2 className="text-sm font-medium text-muted-foreground">Up next</h2>
             <span className="flex flex-wrap items-baseline gap-x-4">
-              <UpNextEditor picks={picks.map(editorItem)} others={others.map(editorItem)} />
+              <UpNextEditor picks={picks.map(editorItem)} others={others.slice(0, UP_NEXT_EDITOR_SHOWN).map(editorItem)} />
               <Link
                 href="/reading/plan"
                 className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
@@ -443,13 +451,46 @@ async function quoteForToday(userId: string, todayKey: string) {
 async function friendsReading(userId: string) {
   const sharing = (await friendsOf(userId)).filter((f) => f.sharing.reading);
   if (sharing.length === 0) return [];
-  const books = await prisma.book.findMany({
-    where: { userId: { in: sharing.map((f) => f.id) }, status: ReadingStatus.READING },
-    select: { id: true, userId: true, title: true, authors: true, coverUrl: true, pageCount: true, currentPage: true },
-    orderBy: [{ dateStarted: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }],
-  });
+  const { books } = await friendsReadingNow(
+    sharing.map((f) => f.id),
+    FRIEND_BOOKS,
+  );
   return sharing.map((f) => ({
     username: f.username,
-    books: books.filter((b) => b.userId === f.id).slice(0, FRIEND_BOOKS),
+    books: books.filter((b) => b.userId === f.id),
   }));
+}
+
+/**
+ * The books being read that Now reading shows: the ones read most
+ * recently, up to READING_SHOWN, each with its newest log entries, oldest
+ * first (lib/page-limits.ts); and how many are being read in all.
+ */
+async function loadReading(userId: string) {
+  const { ids, total } = await recentlyReadIds(userId, READING_SHOWN);
+  const books = await prisma.book.findMany({
+    where: { userId, id: { in: ids } },
+    select: {
+      id: true,
+      title: true,
+      authors: true,
+      coverUrl: true,
+      status: true,
+      format: true,
+      pageCount: true,
+      lengthMinutes: true,
+      currentPage: true,
+      dateStarted: true,
+      finishBy: true,
+      ownership: true,
+      // Newest first here, turned around below: oldest first, page
+      // breaking same-instant ties (the anchor first).
+      progress: {
+        orderBy: [{ date: "desc" }, { page: "desc" }],
+        take: READING_LOG_SHOWN,
+        select: { id: true, page: true, date: true, minutes: true },
+      },
+    },
+  });
+  return { books: books.map((b) => ({ ...b, progress: b.progress.reverse() })), total };
 }

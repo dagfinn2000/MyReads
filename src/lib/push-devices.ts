@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { checkUrlAllowed } from "@/lib/net-guard";
 import { prisma } from "@/lib/prisma";
+import { lockList } from "@/lib/list-lock";
 import { MAX_PUSH_DEVICES, deviceLabel } from "@/lib/reminders";
 import { fromBase64Url, toBase64Url } from "@/lib/web-push";
 
@@ -56,18 +57,22 @@ export async function savePushDevice(
     });
     if (renewed.count > 0) return {};
   }
-  const existing = await prisma.pushDevice.findUnique({ where: { endpoint }, select: { userId: true } });
-  if (existing?.userId !== userId) {
-    const count = await prisma.pushDevice.count({ where: { userId } });
-    if (count >= MAX_PUSH_DEVICES) {
-      return { error: `Reminders can be on for ${MAX_PUSH_DEVICES} browsers at most. Remove one first.` };
+  // Counted and kept under a lock on the account's browsers
+  // (lib/list-lock.ts).
+  const kept = await prisma.$transaction(async (tx) => {
+    await lockList(tx, "push-devices", userId);
+    const existing = await tx.pushDevice.findUnique({ where: { endpoint }, select: { userId: true } });
+    if (existing?.userId !== userId && (await tx.pushDevice.count({ where: { userId } })) >= MAX_PUSH_DEVICES) {
+      return false;
     }
-  }
-  await prisma.pushDevice.upsert({
-    where: { endpoint },
-    create: { userId, endpoint, label, ...keys },
-    update: { userId, label, ...keys },
+    await tx.pushDevice.upsert({
+      where: { endpoint },
+      create: { userId, endpoint, label, ...keys },
+      update: { userId, label, ...keys },
+    });
+    return true;
   });
+  if (!kept) return { error: `Reminders can be on for ${MAX_PUSH_DEVICES} browsers at most. Remove one first.` };
   return {};
 }
 

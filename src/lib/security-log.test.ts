@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { securityLine, securityLog, type SecurityDetails } from "@/lib/security-log";
+import { QUIET_EVENT, QUIET_SAME, securityLine, securityLog, type SecurityDetails } from "@/lib/security-log";
 import { serverErrorLine } from "@/lib/server-error-log";
 
 const at = new Date("2026-12-17T12:00:00.000Z");
@@ -46,6 +46,36 @@ describe("securityLog", () => {
     securityLog("sign-out", { userId: "u1" });
     expect(JSON.parse(warn.mock.calls[0][0]).event).toBe("sign-in-locked");
     expect(JSON.parse(log.mock.calls[0][0]).event).toBe("sign-out");
+  });
+
+  it("writes ten alike a minute from one address, saying so on the tenth", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const t = Date.parse("2026-12-22T10:00:00Z");
+    for (let i = 0; i < 300; i++) securityLog("sign-up-refused", { ip: "198.51.100.7", reason: "invite gone" }, t + i);
+    expect(warn).toHaveBeenCalledTimes(QUIET_SAME);
+    expect(JSON.parse(warn.mock.calls[QUIET_SAME - 1][0]).quieted).toBe("1 minute, this address");
+    expect(JSON.parse(warn.mock.calls[0][0]).quieted).toBeUndefined();
+    // Another reason, or another address, has its own ten.
+    securityLog("sign-up-refused", { ip: "198.51.100.7", reason: "closed" }, t + 400);
+    securityLog("sign-up-refused", { ip: "198.51.100.8", reason: "invite gone" }, t + 400);
+    expect(warn).toHaveBeenCalledTimes(QUIET_SAME + 2);
+    // A minute on, ten more.
+    for (let i = 0; i < 20; i++) securityLog("sign-up-refused", { ip: "198.51.100.7", reason: "invite gone" }, t + 60_000 + i);
+    expect(warn).toHaveBeenCalledTimes(2 * QUIET_SAME + 2);
+  });
+
+  it("writes at most a hundred and twenty of one event a minute from every address together", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const t = Date.parse("2026-12-22T11:00:00Z");
+    for (let i = 0; i < 1000; i++) securityLog("api-key-refused", { ip: `2001:db8::${i.toString(16)}` }, t + i);
+    expect(warn).toHaveBeenCalledTimes(QUIET_EVENT);
+    expect(JSON.parse(warn.mock.calls[QUIET_EVENT - 1][0]).quieted).toBe("1 minute, every address");
+    // Other events, and everything that isn't a warning, still go in.
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    securityLog("sign-in-failed", { ip: "2001:db8::1", reason: "wrong password" }, t + 2000);
+    for (let i = 0; i < 500; i++) securityLog("sign-in", { userId: "u1", ip: "2001:db8::1" }, t + 2000 + i);
+    expect(warn).toHaveBeenCalledTimes(QUIET_EVENT + 1);
+    expect(log).toHaveBeenCalledTimes(500);
   });
 });
 

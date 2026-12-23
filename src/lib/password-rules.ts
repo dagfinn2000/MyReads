@@ -1,5 +1,5 @@
 import { COMMON_PASSWORDS } from "@/lib/common-passwords";
-import { PASSWORD_MIN_LENGTH } from "@/lib/password-length";
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, passwordBytes } from "@/lib/password-length";
 
 export { PASSWORD_MIN_LENGTH };
 
@@ -38,6 +38,24 @@ function isRun(text: string): boolean {
   });
 }
 
+/** Whether `text` is one shorter chunk said over and over ("readread…",
+ *  "ab ab ab"), found from the longest border of its prefix function, so it
+ *  takes time in step with the length. The backreference `^(.+?)\1+$` it
+ *  replaces took time in step with the square of it: a long enough password
+ *  held the server for minutes (security test, 2026-12-22). */
+export function isRepeat(text: string): boolean {
+  const n = text.length;
+  if (n < 2) return false;
+  const border = new Int32Array(n);
+  for (let i = 1, k = 0; i < n; i++) {
+    while (k > 0 && text[i] !== text[k]) k = border[k - 1];
+    if (text[i] === text[k]) k++;
+    border[i] = k;
+  }
+  const period = n - border[n - 1];
+  return period < n && n % period === 0;
+}
+
 /** Fewer different characters than this and it's a pattern, not a phrase. */
 const MIN_DISTINCT_CHARACTERS = 5;
 
@@ -47,6 +65,11 @@ const MIN_DISTINCT_CHARACTERS = 5;
  * thing someone guessing would try.
  */
 export function passwordProblem(password: string, username?: string | null): string | null {
+  // First, so that nothing below ever sees a long string: the form and the
+  // schemas cap it too, but this check must be safe on its own.
+  if (password.length > PASSWORD_MAX_BYTES || passwordBytes(password) > PASSWORD_MAX_BYTES) {
+    return "Password must be at most 72 characters (æ, ø and å count as two, emoji as four)";
+  }
   if ([...password].length < PASSWORD_MIN_LENGTH) {
     return `Password must be at least ${PASSWORD_MIN_LENGTH} characters. A few words make a good one.`;
   }
@@ -55,7 +78,7 @@ export function passwordProblem(password: string, username?: string | null): str
   if (common.has(plain) || common.has(squeezed)) {
     return "That password is on a list of common or leaked passwords. Pick another.";
   }
-  if (new Set(squeezed).size < MIN_DISTINCT_CHARACTERS || /^(.+?)\1+$/.test(squeezed) || isRun(squeezed)) {
+  if (new Set(squeezed).size < MIN_DISTINCT_CHARACTERS || isRepeat(squeezed) || isRun(squeezed)) {
     return "That password is a pattern that's easy to guess. Try a few words instead.";
   }
   const name = username?.trim().toLowerCase();

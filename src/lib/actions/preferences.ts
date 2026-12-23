@@ -13,6 +13,8 @@ import { forgetLostFieldValues } from "@/lib/field-values";
 import { forgetLostMoods } from "@/lib/mood-keys";
 import { expectedSite } from "@/lib/passkeys";
 import { storable } from "@/lib/storable-text";
+import { actionIp } from "@/lib/action-ip";
+import { securityLog } from "@/lib/security-log";
 
 /**
  * Saves some preferences on the account. Only the keys in `patch` change.
@@ -43,6 +45,8 @@ export async function savePreferences(patch: Partial<Preferences>, known?: Known
   // Where the monthly email's links go is the server's to say: where the
   // reader has MyReads open as they set the email up.
   delete clean.emailSite;
+  // And whether its address is confirmed: only the link sent to it says.
+  delete clean.emailConfirmed;
   if ("monthlyEmail" in clean || "emailAddress" in clean) {
     const site = expectedSite(await headers())?.origin;
     if (site) clean.emailSite = site;
@@ -90,6 +94,15 @@ export async function savePreferences(patch: Partial<Preferences>, known?: Known
     await prisma.sharedLook.deleteMany({
       where: { userId, lookId: { notIn: clean.looks.map((l) => l.id) } },
     });
+  }
+
+  // Where the monthly email goes and the reader's own CSS can each carry
+  // what's in the library away (lib/secure-account.ts): logged, never
+  // with the address or the CSS itself.
+  if (clean.emailAddress || clean.ownCss !== undefined) {
+    const ip = await actionIp();
+    if (clean.emailAddress) securityLog("monthly-email-set", { userId, ip });
+    if (clean.ownCss !== undefined) securityLog("own-css-changed", { userId, ip });
   }
 
   // Preferences show up on every page (dates, ratings, the nav, text size),

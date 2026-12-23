@@ -3,8 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getPreferences, signedInUser } from "@/lib/current-user";
 import { formatDate } from "@/lib/display";
-import { ReadingStatus } from "@/lib/enums";
-import { friendRequests, friendsOf, invitesEnabled, usableInvite } from "@/lib/friends";
+import { friendRequests, friendsOf, friendsReadingNow, invitesEnabled, usableInvite } from "@/lib/friends";
 import { inviteLeft } from "@/lib/friends-rules";
 import { parseSharing } from "@/lib/sharing";
 import { searchParam } from "@/lib/utils";
@@ -14,7 +13,7 @@ import { dueText, loanDue } from "@/lib/loans";
 import { cn } from "@/lib/utils";
 import { FriendAvatar } from "@/components/friend-avatar";
 import { BookCover } from "@/components/book-card";
-import { AnswerBorrowAsk, CancelBorrowAsk } from "@/components/borrow-controls";
+import { AnswerBorrowAsk, CancelBorrowAsk, LetGoOfLoan } from "@/components/borrow-controls";
 import {
   AddFriendForm,
   AnswerRequest,
@@ -93,15 +92,8 @@ export default async function FriendsPage({
 
   // What each friend who shares it is reading, newest start first.
   const sharingReading = friends.filter((f) => f.sharing.reading).map((f) => f.id);
-  const reading = sharingReading.length
-    ? await prisma.book.findMany({
-        where: { userId: { in: sharingReading }, status: ReadingStatus.READING },
-        select: { userId: true, title: true },
-        orderBy: [{ dateStarted: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }],
-      })
-    : [];
-  const readingBy = new Map<string, string[]>();
-  for (const book of reading) readingBy.set(book.userId, [...(readingBy.get(book.userId) ?? []), book.title]);
+  const reading = await friendsReadingNow(sharingReading, 1);
+  const readingBy = new Map(reading.books.map((b) => [b.userId, b.title]));
 
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-1 gap-6">
@@ -188,7 +180,8 @@ export default async function FriendsPage({
           <CardContent>
             <ul className="grid gap-1 sm:grid-cols-2">
               {friends.map((friend) => {
-                const titles = readingBy.get(friend.id) ?? [];
+                const first = readingBy.get(friend.id);
+                const more = (reading.counts.get(friend.id) ?? 0) - 1;
                 return (
                   <li key={friend.id}>
                     <Link
@@ -200,8 +193,8 @@ export default async function FriendsPage({
                       <span className="grid min-w-0 flex-1">
                         <span className="truncate font-medium">{friend.username}</span>
                         <span className="truncate text-xs text-muted-foreground">
-                          {titles.length > 0
-                            ? `Reading ${fineText(titles[0])}${titles.length > 1 ? ` and ${titles.length - 1} more` : ""}`
+                          {first
+                            ? `Reading ${fineText(first)}${more > 0 ? ` and ${more} more` : ""}`
                             : `Friends since ${formatDate(friend.since, prefs)}`}
                         </span>
                       </span>
@@ -237,7 +230,9 @@ export default async function FriendsPage({
                       }
                       line={`from ${owner}, since ${formatDate(loan.lentAt, prefs)}`}
                       due={d}
-                    />
+                    >
+                      <LetGoOfLoan loanId={loan.id} title={loan.book.title} owner={owner} />
+                    </LoanRow>
                   );
                 })}
               </LoanList>
@@ -329,7 +324,8 @@ export default async function FriendsPage({
         <CardHeader>
           <CardTitle>What friends can see</CardTitle>
           <CardDescription>
-            Only your friends, never anyone else on this server.
+            Only your friends, never anyone else on this server. Any book of yours they can see shows its
+            details too: title, authors, cover, pages, format, series and description, as you have them.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">

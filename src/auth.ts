@@ -1,4 +1,4 @@
-import NextAuth, { CredentialsSignin } from "next-auth";
+import NextAuth, { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import type { OIDCConfig } from "next-auth/providers";
 import { cookies, headers } from "next/headers";
@@ -14,8 +14,9 @@ import { keptVersion } from "@/lib/session-keep";
 import { isSignedOut, recordSignOut } from "@/lib/session-ids";
 import { newSessionClaims, sessionId, sessionOutlived } from "@/lib/session-limit";
 import { securityLog } from "@/lib/security-log";
+import { onHttps, sessionCookieConfig } from "@/lib/session-cookie";
 import { resolveSsoSignIn } from "@/lib/sso";
-import { LINK_COOKIE, linkProofUser, type SsoConfig, ssoConfig } from "@/lib/sso-rules";
+import { LINK_COOKIE, linkProofUser, providerSignedInAt, type SsoConfig, ssoConfig } from "@/lib/sso-rules";
 
 const credentialsSchema = z.object({
   // Longer than any account's name or password could be (usernames are at
@@ -65,12 +66,22 @@ function ssoProvider(config: SsoConfig): OIDCConfig<Record<string, unknown>> {
 
 const sso = ssoConfig();
 
+/** Takes away a link to single sign-on started in this browser. */
+async function forgetLinkProof(): Promise<void> {
+  try {
+    const jar = await cookies();
+    if (jar.has(LINK_COOKIE)) jar.delete(LINK_COOKIE);
+  } catch {
+    // Not in a request (tests): nothing to take away.
+  }
+}
+
 /**
  * Full Auth.js setup (Node runtime): the edge-safe base config plus the
  * Credentials provider that checks username/password against the database,
  * passkeys, and single sign-on when it's set up.
  */
-export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
+const config: NextAuthConfig = {
   ...authConfig,
   providers: [
     Credentials({
@@ -102,6 +113,12 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           securityLog("sign-in-locked", { username, ip, method: "password" });
           throw new RateLimited();
         }
+        // Counted now, before the slow check, and taken back below if the
+        // password is right: counted after it, a burst of guesses sent at
+        // once all passed the check above before the first was counted.
+        loginLimiter.hit(userKey);
+        loginLimiter.hit(ipKey);
+        loginLimiter.hit(pairKey);
 
         const user = await prisma.user.findUnique({ where: { username } });
         // Compare against a real hash even for unknown users, so response
@@ -120,14 +137,15 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           );
         } catch (err) {
           if (!(err instanceof PasswordWorkBusy)) throw err;
+          // Not checked, so not a guess.
+          loginLimiter.forgive(userKey, 1);
+          loginLimiter.forgive(ipKey, 1);
+          loginLimiter.forgive(pairKey, 1);
           securityLog("sign-in-locked", { username, ip, method: "password", reason: "too many at once" });
           throw new Busy();
         }
 
         if (!user || !valid) {
-          loginLimiter.hit(userKey);
-          loginLimiter.hit(ipKey);
-          loginLimiter.hit(pairKey);
           securityLog("sign-in-failed", {
             username,
             ip,
@@ -168,12 +186,15 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           securityLog("sign-in-locked", { ip, method: "passkey" });
           throw new RateLimited();
         }
+        // Counted before the check, as for passwords, and taken back when
+        // the passkey is good.
+        loginLimiter.hit(ipKey);
         const user = await passkeySignIn(credentials?.response, request.headers);
         if (!user) {
-          loginLimiter.hit(ipKey);
           securityLog("sign-in-failed", { ip, method: "passkey" });
           return null;
         }
+        loginLimiter.forgive(ipKey, 1);
         securityLog("sign-in", { userId: user.id, username: user.username, ip, method: "passkey" });
         return { id: user.id, name: user.username, tokenVersion: user.tokenVersion };
       },
@@ -218,7 +239,12 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
      * the Account page for a link, saying why (lib/sso-rules.ts).
      */
     async signIn({ user, account, profile }) {
-      if (account?.provider !== "oidc") return true;
+      if (account?.provider !== "oidc") {
+        // A link started in this browser can't be finished by whoever
+        // signs in next (lib/sso-rules.ts).
+        await forgetLinkProof();
+        return true;
+      }
       const ip = clientIp(await headers());
       const subject = typeof profile?.sub === "string" ? profile.sub : null;
       if (!sso || !subject) {
@@ -226,6 +252,8 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         return "/login?sso=failed";
       }
       const jar = await cookies();
+      // Only the sign-in the Link button started still has the proof: any
+      // other started since took it away (api/auth/[...nextauth]/route.ts).
       const linkUserId = linkProofUser(jar.get(LINK_COOKIE)?.value);
       if (jar.has(LINK_COOKIE)) jar.delete(LINK_COOKIE);
 
@@ -234,6 +262,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         subject,
         profile: profile as Record<string, unknown>,
         linkUserId,
+        ip,
       });
       if (!outcome.ok) {
         securityLog("sign-in-failed", {
@@ -249,8 +278,16 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       if (outcome.linked) securityLog("sso-linked", { userId: id, username, ip });
       securityLog("sign-in", { userId: id, username, ip, method: "single sign-on" });
       // The cookie holds the MyReads account, and nothing else from the
-      // provider (no email address or picture).
-      Object.assign(user, { id, name: username, tokenVersion, email: null, image: null });
+      // provider (no email address or picture), with when the reader last
+      // signed in there, for the changes only the owner may make.
+      Object.assign(user, {
+        id,
+        name: username,
+        tokenVersion,
+        email: null,
+        image: null,
+        provenAt: providerSignedInAt(account.id_token),
+      });
       return true;
     },
     /**
@@ -273,11 +310,16 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
      * however often the cookie was renewed. A cookie made before these
      * existed has neither and is sent to sign in once more.
      */
-    async jwt({ token, user, trigger, session }) {
+    async jwt({ token, user, account, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.tokenVersion = user.tokenVersion ?? 0;
         Object.assign(token, newSessionClaims());
+        // A password or passkey was just checked; a single sign-on is as
+        // fresh as the provider's own sign-in, which may be days old.
+        const proven = account?.provider === "oidc" ? user.provenAt : token.signedInAt;
+        if (typeof proven === "number") token.provenAt = proven;
+        else delete token.provenAt;
         return token;
       }
 
@@ -307,4 +349,15 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       return token;
     },
   },
+};
+
+/**
+ * Set up for each request, for its session cookie: `__Host-` on https
+ * (lib/session-cookie.ts). A page, a server action or a route that calls
+ * auth() with nothing gets here with no request, and the request's
+ * headers say instead.
+ */
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth(async (req) => {
+  const https = req ? onHttps(req.headers, req.url) : onHttps(await headers());
+  return { ...config, ...sessionCookieConfig(https) };
 });

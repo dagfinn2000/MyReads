@@ -5,6 +5,7 @@ import { getPreferences, signedInUser } from "@/lib/current-user";
 import { formatNumber } from "@/lib/display";
 import { byWord } from "@/lib/words";
 import { WordsList } from "@/components/words-list";
+import { WORDS_SHOWN } from "@/lib/page-limits";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
@@ -17,15 +18,19 @@ export const metadata = { title: "Words · MyReads" };
  */
 export default async function WordsPage() {
   const { id: userId } = await signedInUser();
-  const [prefs, rows] = await Promise.all([
+  const [prefs, rows, total, books] = await Promise.all([
     getPreferences(),
+    // The first WORDS_SHOWN, A to Z (lib/page-limits.ts).
     prisma.bookWord.findMany({
       where: { book: { userId } },
       select: { id: true, word: true, meaning: true, page: true, book: { select: { id: true, title: true } } },
+      orderBy: [{ word: "asc" }, { id: "asc" }],
+      take: WORDS_SHOWN,
     }),
+    prisma.bookWord.count({ where: { book: { userId } } }),
+    prisma.book.count({ where: { userId, words: { some: {} } } }),
   ]);
   const words = byWord(rows);
-  const books = new Set(rows.map((w) => w.book.id)).size;
 
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -39,7 +44,7 @@ export default async function WordsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Words</h1>
         {words.length > 0 && (
           <span className="text-sm text-muted-foreground tabular-nums">
-            {formatNumber(words.length, prefs)} from {formatNumber(books, prefs)} {books === 1 ? "book" : "books"}
+            {formatNumber(total, prefs)} from {formatNumber(books, prefs)} {books === 1 ? "book" : "books"}
           </span>
         )}
         {words.length > 0 && (
@@ -63,7 +68,14 @@ export default async function WordsPage() {
           </p>
         </div>
       ) : (
-        <WordsList words={words} />
+        <>
+          {total > words.length && (
+            <p className="text-sm text-muted-foreground">
+              The first {formatNumber(words.length, prefs)}, A to Z, are here. The download has every one.
+            </p>
+          )}
+          <WordsList words={words} />
+        </>
       )}
     </div>
   );

@@ -8,7 +8,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-const { cacheCoverImage } = await import("./covers");
+const { downloadCover } = await import("./covers");
+const cacheCoverImage = async (url: string, bookId: string) => (await downloadCover(url, bookId)).url;
 const { sendPush, generateVapidKeys } = await import("./web-push");
 
 /**

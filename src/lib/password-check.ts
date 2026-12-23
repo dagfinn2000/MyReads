@@ -1,9 +1,10 @@
 import bcrypt from "bcryptjs";
 import { authOrUnavailable } from "@/lib/database-health";
 import { passwordWork, PasswordWorkBusy } from "@/lib/password-work";
+import { prisma } from "@/lib/prisma";
 import { loginLimiter } from "@/lib/rate-limit";
 import { securityLog } from "@/lib/security-log";
-import { hasPassword, signedInRecently } from "@/lib/sso-rules";
+import { hasPassword, signedInRecently, ssoConfig } from "@/lib/sso-rules";
 
 /** When too many passwords are being checked at once (lib/password-work.ts). */
 export const BUSY = "MyReads is busy checking other passwords. Try again in a moment.";
@@ -26,12 +27,41 @@ export async function confirmOwner(
 ): Promise<{ error: string } | { ok: true }> {
   if (!hasPassword(user)) {
     const session = await authOrUnavailable();
-    return signedInRecently(session?.signedInAt) ? { ok: true } : { error: SIGN_IN_AGAIN };
+    return signedInRecently(session?.provenAt) ? { ok: true } : { error: SIGN_IN_AGAIN };
   }
   if (typeof password !== "string" || !password) return { error: missing };
   // bcrypt reads at most 72 bytes; a longer string is no password of ours.
   if (password.length > 1000) return { error: "Current password is incorrect" };
   return checkPassword(user, password);
+}
+
+/** For a page with a change only the owner may make: null when the
+ *  account has a password to type, or for an account single sign-on made,
+ *  the provider's name and whether its sign-in is recent enough. */
+export async function noPasswordState(userId: string): Promise<{ name: string; fresh: boolean } | null> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+  if (!user || hasPassword(user)) return null;
+  const session = await authOrUnavailable();
+  return { name: ssoConfig()?.name ?? "single sign-on", fresh: signedInRecently(session?.provenAt) };
+}
+
+/** What a removal says when no password was typed. */
+export const PASSWORD_FIRST = "Enter your password first.";
+
+/** confirmOwner for the signed-in reader, by id: for removing a way in
+ *  (a passkey, the reset address, a sign-on link, an API key) as for
+ *  adding one, so a borrowed session can't cut the owner off. */
+export async function confirmOwnerById(
+  userId: string,
+  password: unknown,
+  missing = PASSWORD_FIRST,
+): Promise<{ error: string } | { ok: true }> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, username: true, passwordHash: true },
+  });
+  if (!user) return { error: "Not signed in." };
+  return confirmOwner(user, password, missing);
 }
 
 /**

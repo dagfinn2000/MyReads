@@ -13,11 +13,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * stops at 10 MB and at 60 an hour.
  */
 
-vi.mock("@/lib/prisma", () => ({ prisma: {} }));
+// Who uploaded what, as the upload route keeps it (lib/cover-uploads.ts).
+const uploads: { filename: string; userId: string }[] = [];
+vi.mock("@/lib/prisma", () => ({
+  prisma: { coverUpload: { create: async ({ data }: { data: (typeof uploads)[number] }) => uploads.push(data) } },
+}));
 let currentUserId: string | null = null;
 vi.mock("@/auth", () => ({
   auth: async () => (currentUserId ? { user: { id: currentUserId } } : null),
 }));
+// Whose photo it is is cover-access.db.test.ts's.
+let mayView = true;
+vi.mock("@/lib/cover-access", () => ({ mayViewUpload: async () => mayView }));
 
 const { GET } = await import("@/app/api/covers/[filename]/route");
 const { POST } = await import("@/app/api/covers/upload/route");
@@ -66,6 +73,19 @@ describe("GET /api/covers/[filename]", () => {
     expect((await get("upload-1234.png")).status).toBe(404);
     expect((await get("upload-1234.png", "?w=160")).status).toBe(404);
     expect((await get("book-abc.png")).status).toBe(200);
+  });
+
+  it("serves a photo only to a reader whose it is, or a friend's they may see", async () => {
+    await fs.writeFile(path.join(process.env.COVERS_DIR!, "upload-5678.png"), png);
+    mayView = false;
+    try {
+      expect((await get("upload-5678.png")).status).toBe(404);
+      expect((await get("upload-5678.png", "?w=160")).status).toBe(404);
+      // A catalogue cover isn't anyone's.
+      expect((await get("book-abc.png")).status).toBe(200);
+    } finally {
+      mayView = true;
+    }
   });
 
   it("serves a cover with its type, kept privately and never sniffed", async () => {
@@ -134,6 +154,12 @@ describe("POST /api/covers/upload", () => {
     expect((await send({ "sec-fetch-site": "same-origin" })).status).toBe(200);
   });
 
+  it("keeps the photo as the uploader's", async () => {
+    currentUserId = "reader-1";
+    const { url } = await (await upload(new Blob([png]), "cover.png")).json();
+    expect(uploads.at(-1)).toEqual({ filename: url.slice("/api/covers/".length), userId: "reader-1" });
+  });
+
   it("takes each of the four kinds", async () => {
     for (const format of ["jpeg", "gif", "webp"] as const) {
       const bytes = new Uint8Array(await sharp(png)[format]().toBuffer());
@@ -171,6 +197,18 @@ describe("POST /api/covers/upload", () => {
     const farOver = await upload(new Blob([png, new Uint8Array(11 * 1024 * 1024)]));
     expect(farOver.status).toBe(413);
     expect(await fs.readdir(process.env.COVERS_DIR!)).toEqual(["book-abc.png"]);
+  });
+
+  // Pixels, not bytes, are what a picture costs to make smaller copies of.
+  it("refuses a picture of more than 32 megapixels, however small the file, and takes a phone photo", async () => {
+    const flat = async (width: number, height: number) =>
+      new Uint8Array(await sharp({ create: { width, height, channels: 3, background: "#884422" } }).png().toBuffer());
+    const res = await upload(new Blob([await flat(16000, 16000)]));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/too big \(over 32 megapixels\)/);
+    expect(await fs.readdir(process.env.COVERS_DIR!)).toEqual(["book-abc.png"]);
+
+    expect((await upload(new Blob([await flat(5712, 4284)]))).status).toBe(200); // 24 MP
   });
 
   it("takes 60 an hour from one account", async () => {

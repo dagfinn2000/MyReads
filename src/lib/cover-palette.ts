@@ -4,6 +4,7 @@ import { paletteFromPixels } from "@/lib/own-theme-image";
 import { cachedCoverFile } from "@/lib/rainbow";
 import { coverArt } from "@/lib/cover-art";
 import { hslHex } from "@/lib/book-accent";
+import { PICTURE_LIMITS } from "@/lib/picture-size";
 
 /**
  * A cached cover's main colours, read on the server for a book's page in
@@ -21,7 +22,7 @@ export async function coverPalette(file: string): Promise<string[]> {
   let palette: string[] = [];
   try {
     const { default: sharp } = await import("sharp");
-    const data = await sharp(await fs.readFile(coverFilePath(file)))
+    const data = await sharp(await fs.readFile(coverFilePath(file)), PICTURE_LIMITS)
       .resize(32, 48, { fit: "fill" })
       .ensureAlpha()
       .raw()

@@ -4,6 +4,7 @@
  *
  *   docker compose exec app myreads users
  *   docker compose exec app myreads reset-password <username>
+ *   docker compose exec app myreads setup-code
  *   docker compose exec app myreads version
  *
  * From source, `npm run myreads -- <command>` does the same.
@@ -15,9 +16,10 @@
  * Account page does) and writes a line to the security log
  * (lib/security-log.ts).
  */
-import { randomInt } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { databaseUrl } from "./database-url.mjs";
 
 /** Letters and digits that can't be mistaken for one another when read
  *  out or copied by hand: no 0/o, 1/l/i. */
@@ -37,6 +39,17 @@ export function temporaryPassword(pick = randomInt) {
     groups.push(group);
   }
   return groups.join("-");
+}
+
+/**
+ * The setup code a new server's first sign-up asks for: setupCode in
+ * src/lib/registration.ts, made the same way from AUTH_SECRET. Null
+ * without one.
+ */
+export function setupCode(secret = process.env.AUTH_SECRET) {
+  if (!secret) return null;
+  const hex = createHmac("sha256", secret).update("myreads-first-account").digest("hex").slice(0, 16);
+  return hex.match(/.{4}/g).join("-");
 }
 
 /** How an account can sign in, in words: "password, 2 passkeys". An
@@ -70,9 +83,12 @@ export async function listUsers(db) {
 }
 
 /**
- * Gives `username` a new password and ends every session it has. Returns
- * the password, or null when there is no such account. The hash is made
- * as the app makes it (bcrypt, cost 12).
+ * Gives `username` a new password and ends every session it has, with
+ * what a session alone could have set up: push devices, the calendar link,
+ * API keys, open invites and the monthly email, as the app does for any
+ * password change (src/lib/secure-account.ts, which this can't load).
+ * Returns the password and what went, or null when there is no such
+ * account. The hash is made as the app makes it (bcrypt, cost 12).
  */
 export async function resetPassword(db, username, { password = temporaryPassword(), hash } = {}) {
   const name = String(username ?? "").trim().toLowerCase();
@@ -81,11 +97,34 @@ export async function resetPassword(db, username, { password = temporaryPassword
   if (!user) return null;
   const bcrypt = hash ? null : (await import("bcryptjs")).default;
   const passwordHash = hash ? await hash(password) : await bcrypt.hash(password, 12);
-  await db.user.update({
-    where: { id: user.id },
-    data: { passwordHash, tokenVersion: { increment: 1 } },
+  const removed = await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: user.id },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
+    });
+    const where = { userId: user.id };
+    const push = await tx.pushDevice.deleteMany({ where });
+    const calendar = await tx.calendarFeed.deleteMany({ where });
+    const keys = await tx.apiKey.deleteMany({ where });
+    const invites = await tx.invite.deleteMany({ where });
+    const row = await tx.user.findUnique({ where: { id: user.id }, select: { preferences: true } });
+    const prefs = row?.preferences && typeof row.preferences === "object" && !Array.isArray(row.preferences) ? row.preferences : {};
+    const monthly = prefs.monthlyEmail === true || (typeof prefs.emailAddress === "string" && prefs.emailAddress !== "");
+    if (monthly) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { preferences: { ...prefs, monthlyEmail: false, emailAddress: "" } },
+      });
+    }
+    return [
+      push.count && `${push.count} push ${push.count === 1 ? "device" : "devices"}`,
+      calendar.count && "calendar link",
+      keys.count && `${keys.count} API ${keys.count === 1 ? "key" : "keys"}`,
+      invites.count && `${invites.count} ${invites.count === 1 ? "invite" : "invites"}`,
+      monthly && "monthly email",
+    ].filter(Boolean);
   });
-  return { id: user.id, username: name, password };
+  return { id: user.id, username: name, password, removed: removed.length ? removed.join(", ") : "nothing else" };
 }
 
 /** The line the security log gets, in its own format (lib/security-log.ts). */
@@ -128,6 +167,8 @@ const HELP = `The MyReads server's own command.
   myreads users                      List every account on this server.
   myreads reset-password <username>  Give an account a new password, for
                                      someone who has forgotten theirs.
+  myreads setup-code                 Show the code a new server's first
+                                     sign-up asks for.
   myreads version                    Say which version this is.
 
 With Docker, put "docker compose exec app" in front, in the folder with
@@ -146,7 +187,7 @@ async function withDatabase(work) {
   const { PrismaPg } = await import("@prisma/adapter-pg");
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5_000 }),
+    adapter: new PrismaPg({ connectionString: databaseUrl(), connectionTimeoutMillis: 5_000 }),
   });
   try {
     return await work(db);
@@ -178,7 +219,7 @@ export async function main(args, out = console) {
     case "users": {
       const users = await withDatabase(listUsers);
       if (users.length === 0) {
-        out.log("No accounts yet. The first person to open MyReads makes one.");
+        out.log('No accounts yet. The first one needs the setup code: "myreads setup-code" shows it.');
         return 0;
       }
       const lines = table(users, [
@@ -189,6 +230,21 @@ export async function main(args, out = console) {
       ]);
       out.log(lines.join("\n"));
       out.log(`\n${users.length} ${users.length === 1 ? "account" : "accounts"}.`);
+      return 0;
+    }
+
+    case "setup-code": {
+      const code = setupCode();
+      if (!code) {
+        out.error("AUTH_SECRET isn't set here, so there's no setup code to show.");
+        return 1;
+      }
+      const any = await withDatabase((db) => db.user.findFirst({ select: { id: true } }));
+      out.log(
+        any
+          ? "This server has accounts already, so sign-up doesn't ask for the setup code."
+          : `The setup code for the first account is ${code}. Enter it on the sign-up page.`,
+      );
       return 0;
     }
 
@@ -203,13 +259,14 @@ export async function main(args, out = console) {
         out.error(`There's no account called "${username}". "myreads users" lists them.`);
         return 1;
       }
-      const line = securityLine("password-reset", {
-        userId: reset.id,
-        username: reset.username,
-        method: "server command",
-      });
-      out.log(line);
-      toServerLog(line);
+      const lines = [
+        securityLine("password-reset", { userId: reset.id, username: reset.username, method: "server command" }),
+        securityLine("account-secured", { userId: reset.id, username: reset.username, removed: reset.removed }),
+      ];
+      for (const line of lines) {
+        out.log(line);
+        toServerLog(line);
+      }
       out.log(`
 ${reset.username}'s new password:
 
@@ -217,7 +274,8 @@ ${reset.username}'s new password:
 
 Give it to them, and ask them to choose their own with Change password
 on the Account page. Every browser they were signed in on has been
-signed out.
+signed out. Also turned off, in case someone else had set them up:
+${reset.removed}.
 
 After many wrong tries, signing in can stay locked for up to 15 minutes.
 "docker compose restart app" ends that at once.`);

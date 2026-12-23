@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { HandHeart, Hand } from "lucide-react";
 import { askToBorrow, cancelBorrowAsk, lendToAsker, turnDownBorrowAsk } from "@/lib/actions/borrowing";
+import { letGoOfLoan } from "@/lib/actions/loans";
 import { saved, saving } from "@/lib/save-failure";
 import { Button } from "@/components/ui/button";
 
@@ -126,6 +127,24 @@ export function CancelBorrowAsk({ bookId, title }: { bookId: string; title: stri
       onClick={() => startTransition(async () => void (await saving(cancelBorrowAsk(bookId))))}
     >
       Cancel
+    </Button>
+  );
+}
+
+/** "Remove" beside a book a friend lent you: off the list, and no longer
+ *  linked to your copy (lib/actions/loans.ts). */
+export function LetGoOfLoan({ loanId, title, owner }: { loanId: string; title: string; owner: string }) {
+  const [pending, startTransition] = useTransition();
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      disabled={pending}
+      aria-label={`Take ${title} from ${owner} off your list`}
+      title="Off this list. Your copy stays, to keep or delete."
+      onClick={() => startTransition(async () => void (await saving(letGoOfLoan(loanId))))}
+    >
+      Remove
     </Button>
   );
 }

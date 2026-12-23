@@ -31,7 +31,13 @@ interface Config {
   logger: { error: (error: Error) => void };
   events: { signOut: (message: { token: Token | null }) => Promise<void> };
   callbacks: {
-    jwt: (args: { token: Token; user?: unknown; trigger?: string; session?: unknown }) => Promise<Token | null>;
+    jwt: (args: {
+      token: Token;
+      user?: unknown;
+      account?: { provider: string } | null;
+      trigger?: string;
+      session?: unknown;
+    }) => Promise<Token | null>;
     session: (args: { session: { user?: { id?: string } }; token: Token }) => unknown;
     authorized: (args: { auth: unknown; request: { nextUrl: URL } }) => boolean;
   };
@@ -42,6 +48,8 @@ const state = vi.hoisted(() => ({
   /** The signed-in browser's token; null once it's signed out. */
   token: null as Token | null,
   signOuts: [] as unknown[],
+  /** Settles once the config auth.ts sets up for a request is in hand. */
+  ready: null as unknown as Promise<void>,
 }));
 
 vi.mock("next-auth", () => {
@@ -50,8 +58,12 @@ vi.mock("next-auth", () => {
   }
   return {
     CredentialsSignin,
-    default: (config: Config) => {
-      state.config = config;
+    // auth.ts sets up for each request (its session cookie's name,
+    // lib/session-cookie.ts); a page's auth() asks with no request.
+    default: (config: Config | ((req: undefined) => Promise<Config>)) => {
+      state.ready = Promise.resolve(typeof config === "function" ? config(undefined) : config).then((c) => {
+        state.config = c;
+      });
       return {
         handlers: {},
         signIn: async () => undefined,
@@ -80,8 +92,10 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
 await import("@/auth");
+await state.ready;
 const { authConfig } = await import("@/auth.config");
 const { loginLimiter } = await import("@/lib/rate-limit");
+const { limitAddress } = await import("@/lib/ip-address");
 const { forgetEndedSignOuts } = await import("@/lib/session-ids");
 const { SESSION_LIMIT_SECONDS } = await import("@/lib/session-limit");
 const { changePassword, deleteAccount } = await import("@/lib/actions/account");
@@ -175,6 +189,26 @@ describe("signing in with a password", () => {
     expect(await signInWith(other.username, PASSWORD, "198.51.100.78")).toMatchObject({ id: otherId });
   });
 
+  it("counts ten of a burst of wrong passwords sent at once, and turns the rest away unchecked", async () => {
+    const tries = await Promise.allSettled(
+      Array.from({ length: 20 }, (_, i) => signInWith(username, `guess ${i}`, `198.51.100.${100 + i}`)),
+    );
+    const checked = tries.filter((t) => t.status === "fulfilled");
+    expect(checked).toHaveLength(10);
+    expect(checked.every((t) => t.value === null)).toBe(true);
+    expect(
+      tries.filter((t) => t.status === "rejected").every((t) => (t.reason as { code?: string }).code === "rate-limited"),
+    ).toBe(true);
+    expect(loginLimiter.usage(`login:u:${username}`).count).toBe(10);
+  });
+
+  it("takes back the try when the password is right", async () => {
+    expect(await signInWith(username, "a typo")).toBeNull();
+    expect(await signInWith(username, PASSWORD)).toMatchObject({ id: userId });
+    expect(loginLimiter.usage(`login:u:${username}`).count).toBe(0);
+    expect(loginLimiter.usage(`login:ip:${limitAddress(ip)}`).count).toBe(0);
+  });
+
   it("stops an address after ten wrong guesses across any names", async () => {
     for (let i = 0; i < 10; i++) expect(await signInWith(`${username}-${i}`, PASSWORD)).toBeNull();
     await expect(signInWith(username, PASSWORD)).rejects.toMatchObject({ code: "rate-limited" });
@@ -250,6 +284,27 @@ describe("staying signed in", () => {
     expect(a.sid).toEqual(expect.any(String));
     expect(a.sid).not.toBe(b.sid);
     expect(Math.abs((a.signedInAt as number) - Date.now() / 1000)).toBeLessThan(5);
+  });
+
+  it("counts a password or passkey as proven now, and a single sign-on as fresh as the provider's own sign-in", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const byPassword = await jwt({ token: {}, user: { id: userId, tokenVersion: 0 }, account: { provider: "credentials" } });
+    expect(byPassword?.provenAt).toBe(byPassword?.signedInAt);
+
+    // A provider still signed in from yesterday signed in again without
+    // asking anything: that's not a fresh sign-in.
+    const staleSso = await jwt({
+      token: {},
+      user: { id: userId, tokenVersion: 0, provenAt: now - 86_400 },
+      account: { provider: "oidc" },
+    });
+    expect(staleSso?.provenAt).toBe(now - 86_400);
+    // One that doesn't say when isn't fresh either.
+    const unsaid = await jwt({ token: {}, user: { id: userId, tokenVersion: 0, provenAt: null }, account: { provider: "oidc" } });
+    expect(unsaid?.provenAt).toBeUndefined();
+
+    const session = state.config.callbacks.session({ session: { user: {} }, token: staleSso! }) as { provenAt?: number };
+    expect(session.provenAt).toBe(now - 86_400);
   });
 
   it("sends a cookie from before sessions had ids to sign in once more", async () => {
@@ -343,7 +398,8 @@ describe("the security log", () => {
       state.token = await sessionFor(userId);
       await changePassword({}, form({ currentPassword: PASSWORD, newPassword: "a brand new password" }));
     });
-    expect(records.map((r) => r.event)).toEqual(["sign-in", "password-changed", "sign-out"]);
+    expect(records.map((r) => r.event)).toEqual(["sign-in", "password-changed", "account-secured", "sign-out"]);
+    expect(records[2].removed).toBe("nothing else");
     for (const r of records) expect(r.userId).toBe(userId);
     expect(JSON.stringify(records)).not.toMatch(/a brand new password|correct horse/);
   });
@@ -404,6 +460,51 @@ describe("signing out", () => {
   });
 });
 
+/** Everything a borrowed session could set up that outlives it, and a
+ *  passkey (lib/secure-account.ts). */
+async function plantEverything(owner: string, tag = "") {
+  await prisma.pushDevice.create({ data: { userId: owner, endpoint: `https://push.example/${owner}${tag}`, p256dh: "x", auth: "x", label: "x" } });
+  await prisma.calendarFeed.upsert({
+    where: { userId: owner },
+    create: { userId: owner, start: "cal_x", hash: `cal-${owner}${tag}` },
+    update: {},
+  });
+  await prisma.apiKey.create({ data: { userId: owner, name: "Homepage", start: "mr_x", hash: `key-${owner}${tag}` } });
+  await prisma.invite.create({ data: { id: `inv-${owner}${tag}`, userId: owner, expiresAt: new Date(Date.now() + 86_400_000) } });
+  await prisma.passkey.create({
+    data: { id: `pk-${owner}${tag}`, userId: owner, publicKey: Buffer.from("x"), algorithm: -7, name: "Phone" },
+  });
+  await prisma.user.update({
+    where: { id: owner },
+    data: { preferences: { monthlyEmail: true, emailAddress: "someone@example.org", timeZone: "UTC" } },
+  });
+}
+
+async function planted(owner: string) {
+  const [pushDevices, calendarLinks, apiKeys, invites, passkeys, user] = await Promise.all([
+    prisma.pushDevice.count({ where: { userId: owner } }),
+    prisma.calendarFeed.count({ where: { userId: owner } }),
+    prisma.apiKey.count({ where: { userId: owner } }),
+    prisma.invite.count({ where: { userId: owner } }),
+    prisma.passkey.count({ where: { userId: owner } }),
+    prisma.user.findUniqueOrThrow({ where: { id: owner }, select: { preferences: true } }),
+  ]);
+  const prefs = user.preferences as { monthlyEmail?: boolean; emailAddress?: string; timeZone?: string };
+  return {
+    pushDevices,
+    calendarLinks,
+    apiKeys,
+    invites,
+    passkeys,
+    monthlyEmail: prefs.monthlyEmail === true || !!prefs.emailAddress,
+    // The rest of the preferences stay.
+    timeZone: prefs.timeZone,
+  };
+}
+
+const EVERYTHING = { pushDevices: 1, calendarLinks: 1, apiKeys: 1, invites: 1, passkeys: 1, monthlyEmail: true, timeZone: "UTC" };
+const NOTHING = { pushDevices: 0, calendarLinks: 0, apiKeys: 0, invites: 0, passkeys: 0, monthlyEmail: false, timeZone: "UTC" };
+
 describe("changing the password", () => {
   it("needs the current password, and changes nothing without it", async () => {
     state.token = await sessionFor(userId);
@@ -439,6 +540,24 @@ describe("changing the password", () => {
     expect(await stillSignedIn(elsewhere)).toBe(false);
     expect(await signInWith(username, PASSWORD)).toBeNull();
     expect(await signInWith(username, "a brand new password")).toMatchObject({ id: userId, tokenVersion: 1 });
+  });
+
+  it("turns off what a session alone could have set up, and passkeys when asked", async () => {
+    await plantEverything(userId);
+    await plantEverything(otherId);
+    state.token = await sessionFor(userId);
+    await changePassword({}, form({ currentPassword: PASSWORD, newPassword: "a brand new password" }));
+    expect(await planted(userId)).toEqual({ ...NOTHING, passkeys: 1 });
+    // Someone else's account is left as it was.
+    expect(await planted(otherId)).toEqual(EVERYTHING);
+
+    state.token = await sessionFor(userId);
+    await plantEverything(userId, "again");
+    await changePassword(
+      {},
+      form({ currentPassword: "a brand new password", newPassword: "another new reading lamp", removePasskeys: "on" }),
+    );
+    expect(await planted(userId)).toEqual(NOTHING);
   });
 
   it("shares the sign-in throttle, so the form can't be used to guess", async () => {

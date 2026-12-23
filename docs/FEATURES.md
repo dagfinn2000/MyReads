@@ -145,7 +145,9 @@ a book to use them on, and Stats says what will fill in as you read.
 - Choose a cover from the search results, paste an image link, or upload
   a photo. Covers from all sources are shown, with exact matches for your
   edition first.
-- Covers are saved on your own server.
+- Covers are saved on your own server. An uploaded photo can be up to
+  10 MB and 32 megapixels, which takes a photo from any phone's usual
+  camera.
 
 ![Cover picker](cover-picker.png)
 
@@ -628,6 +630,8 @@ email.
   the month; your goals; what you're reading now; and a quote you saved.
 - **Preview** shows any of the last twelve months' emails, and **Send it
   to me** sends one now.
+- A new address gets a link to confirm it's yours (**Send the link**
+  beside it), and nothing else goes to it until that link is opened.
 - A month with no reading gets no email, unless you change that.
 - **Stop these emails** at the bottom turns it off without signing in.
 - It needs a mail server, which whoever runs MyReads sets up
@@ -731,7 +735,10 @@ shared with anyone who isn't your friend.
 - **What friends can see**, on the Friends page, is where you choose what
   you share: what you're reading and your ratings (both on to start),
   your whole library, your reviews and your year in review (all off to
-  start).
+  start). Any book of yours a friend can see, on your library or a shelf
+  you share, shows its details whatever the switches say: title, authors,
+  cover, pages, format, series and description, as you have them. A cover
+  photo you took shows only there.
 - **Share your year.** With **My year in review** on, friends can open
   each of your years: the shelf of books, the numbers, the tags and moods
   you used most, the reading calendar and the story, counted by your own
@@ -791,7 +798,10 @@ shared with anyone who isn't your friend.
 - **Your own CSS.** Look > Your own CSS adds your own styles to every
   page except the Account page. Each page says which part of the app it
   is (`data-section` on the `html` element), so a rule can aim at one
-  part. Add `?css=off` to any address to see a page without it.
+  part. Add `?css=off` to any address to see a page without it. Pictures
+  and fonts in it must be on this server (an address that starts with
+  `/`) or `data:`: anything from another server is taken out, since a rule
+  can send what is on the page along with the request for a picture.
 
 ![Library in a dark theme](library-dark.png)
 

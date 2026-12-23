@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { smartShelfWhere } from "@/lib/library-where";
 import type { Preferences } from "@/lib/preferences";
+import { addTo } from "@/lib/utils";
 
 type WherePrefs = Pick<Preferences, "searchAlsoIn" | "timeZone"> &
   Partial<Pick<Preferences, "customFields">>;
@@ -59,7 +60,7 @@ export async function smartShelvesOfBooks(
   );
   const out = new Map<string, { id: string; name: string }[]>();
   shelves.forEach((s, i) => {
-    for (const b of members[i]) out.set(b.id, [...(out.get(b.id) ?? []), { id: s.id, name: s.name }]);
+    for (const b of members[i]) addTo(out, b.id, { id: s.id, name: s.name });
   });
   return out;
 }

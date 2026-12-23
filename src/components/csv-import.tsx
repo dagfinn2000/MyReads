@@ -193,7 +193,7 @@ export function CsvImport() {
       const already = books.map((b) => reviewKeys(b, "file").some((k) => have.has(k)));
       const shelves = new Set(library.shelves.map((s) => s.toLowerCase()));
       setStatuses(
-        Object.fromEntries([...new Set(books.map((b) => b.shelf))].map((s) => [s, initialStatusChoice(source, s, prefs)])),
+        Object.fromEntries([...new Set(books.map((b) => b.shelf))].map((s) => [s, initialStatusChoice(s, prefs)])),
       );
       setShelvesAs(defaultShelvesAs(source));
       setUnowned(prefs.newBookOwnership);
@@ -511,13 +511,13 @@ function ReviewStep({
                 {shelfCounts.map(([shelf, count]) => (
                   <li key={shelf} className="grid items-center gap-1.5 sm:grid-cols-[1fr_14rem] sm:gap-4">
                     <span className="text-sm">
-                      {shelfLabel(review.source, shelf)}{" "}
+                      {shelfLabel(shelf)}{" "}
                       <span className="text-muted-foreground tabular-nums">({n(count)})</span>
                     </span>
                     <Select value={statuses[shelf]} onValueChange={(v) => onStatus(shelf, v)} disabled={busy}>
                       <SelectTrigger
                         className="w-full"
-                        aria-label={`Status for ${app}’s ${shelfLabel(review.source, shelf)} books`}
+                        aria-label={`Status for ${app}’s ${shelfLabel(shelf)} books`}
                       >
                         <SelectValue />
                       </SelectTrigger>

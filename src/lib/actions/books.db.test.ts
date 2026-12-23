@@ -48,7 +48,7 @@ vi.mock("next/server", async (importOriginal) => ({
 const cacheCoverImage = vi.fn<(url: string, bookId: string) => Promise<string | null>>();
 vi.mock("@/lib/covers", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/covers")>()),
-  cacheCoverImage: (url: string, bookId: string) => cacheCoverImage(url, bookId),
+  downloadCover: async (url: string, bookId: string) => ({ url: await cacheCoverImage(url, bookId), timedOut: false }),
 }));
 
 const cookieJar = new Map<string, string>();

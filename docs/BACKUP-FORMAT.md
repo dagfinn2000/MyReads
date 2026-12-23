@@ -26,6 +26,19 @@ make the same zip:
 the zip, a cover stored on the server comes back only if this server
 still has that file.
 
+A restore takes up to:
+
+- a 200 MB zip, with `library.json` up to 64 MB unpacked, about 30,000
+  books, and at most 50,000 books;
+- a cover of 10 MB, and covers that take no more room than the zip did;
+- per book, the first 50 authors, 200 tags, 100 shelves, 5,000 quotes and
+  notes each, 1,000 past reads and loans each and 10,000 reading log
+  entries; 1,000 new shelves in all.
+
+A cover isn't written when the disk would be left with less than 1 GB
+free (or a twentieth of a disk under 20 GB). One account restores one
+backup at a time, ten an hour; the server restores one zip at a time.
+
 ## Versions, and what stays the same
 
 `library.json` says which format it is in, `"format": "myreads-export"`,

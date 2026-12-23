@@ -10,7 +10,7 @@ import type { SsoConfig } from "@/lib/sso-rules";
  * its owner (lib/password-check.ts).
  */
 
-let session: { user: { id: string }; signedInAt?: number } | null = null;
+let session: { user: { id: string }; provenAt?: number } | null = null;
 vi.mock("@/auth", () => ({
   auth: async () => session,
   signOut: async () => undefined,
@@ -32,8 +32,8 @@ const { resolveSsoSignIn, issuerKey } = await import("@/lib/sso");
 const { startSsoLink, unlinkSso } = await import("@/lib/actions/sso");
 const { confirmOwner, SIGN_IN_AGAIN } = await import("@/lib/password-check");
 const { changePassword, deleteAccount } = await import("@/lib/actions/account");
-const { LINK_COOKIE, linkProofUser } = await import("@/lib/sso-rules");
-const { loginLimiter } = await import("@/lib/rate-limit");
+const { LINK_COOKIE, linkFlowIn, linkProofParts, linkProofUser } = await import("@/lib/sso-rules");
+const { loginLimiter, registerLimiter } = await import("@/lib/rate-limit");
 
 const ISSUER = "https://auth.example.org/application/o/myreads/";
 const config: SsoConfig = { issuer: ISSUER, clientId: "c", clientSecret: "s", name: "Authentik", newAccounts: true };
@@ -57,7 +57,7 @@ beforeEach(async () => {
   const user = await prisma.user.create({ data: { username, passwordHash } });
   userId = user.id;
   made.push(userId);
-  session = { user: { id: userId }, signedInAt: Math.floor(Date.now() / 1000) - 3600 };
+  session = { user: { id: userId }, provenAt: Math.floor(Date.now() / 1000) - 3600 };
   jar.clear();
   loginLimiter.clear(`login:u:${username}`);
 });
@@ -112,6 +112,28 @@ describe("resolveSsoSignIn", () => {
     expect(await prisma.user.count({ where: { username: name } })).toBe(0);
   });
 
+  it("makes at most ten new accounts an hour from one address", async () => {
+    const ip = `198.51.100.${Math.floor(Math.random() * 250)}`;
+    const outs = [];
+    for (let i = 0; i < 12; i++) {
+      const name = `n${i}${stamp}`;
+      const out = await resolveSsoSignIn({ config, subject: `sub-${name}`, profile: profile(name), ip });
+      if (out.ok) made.push(out.user.id);
+      outs.push(out);
+    }
+    expect(outs.filter((o) => o.ok)).toHaveLength(10);
+    expect(outs.slice(10)).toEqual([
+      { ok: false, code: "too-many" },
+      { ok: false, code: "too-many" },
+    ]);
+    // Someone who has an account already still signs in.
+    const first = outs[0];
+    expect(
+      await resolveSsoSignIn({ config, subject: `sub-n0${stamp}`, profile: profile(`n0${stamp}`), ip }),
+    ).toMatchObject({ ok: true, created: false, user: { id: first.ok ? first.user.id : "" } });
+    registerLimiter.clear(`register:${ip}`);
+  });
+
   it("links an identity to the account a link names, once", async () => {
     const out = await resolveSsoSignIn({ config, subject: `sub-a${stamp}`, profile: profile("a"), linkUserId: userId });
     expect(out).toMatchObject({ ok: true, linked: true, created: false, user: { id: userId } });
@@ -151,8 +173,11 @@ describe("linking on the Account page", () => {
     expect(await startSsoLink("")).toEqual({ error: "Enter your password first." });
     expect(await startSsoLink("wrong password here")).toEqual({ error: "Current password is incorrect" });
     expect(jar.has(LINK_COOKIE)).toBe(false);
-    expect(await startSsoLink(PASSWORD)).toEqual({ ok: true });
+    const started = await startSsoLink(PASSWORD);
+    expect(started).toEqual({ ok: true, redirectTo: expect.stringMatching(/^\/account\?linked=[A-Za-z0-9_-]{22}#single-sign-on$/) });
     expect(linkProofUser(jar.get(LINK_COOKIE))).toBe(userId);
+    // The proof is for the sign-in that comes back to that address only.
+    expect(linkProofParts(jar.get(LINK_COOKIE))?.flow).toBe(linkFlowIn("redirectTo" in started ? started.redirectTo : ""));
   });
 
   it("isn't offered without single sign-on, or twice", async () => {
@@ -165,12 +190,15 @@ describe("linking on the Account page", () => {
 
   it("unlinks an account with a password, but not one that would be locked out", async () => {
     await resolveSsoSignIn({ config, subject: `sub-a${stamp}`, profile: profile("a"), linkUserId: userId });
-    expect(await unlinkSso()).toEqual({});
+    // With the password, as linking asks for.
+    expect(await unlinkSso("")).toEqual({ error: "Enter your password first." });
+    expect(await prisma.ssoIdentity.count({ where: { userId } })).toBe(1);
+    expect(await unlinkSso(PASSWORD)).toEqual({});
     expect(await prisma.ssoIdentity.count({ where: { userId } })).toBe(0);
 
     await resolveSsoSignIn({ config, subject: `sub-a${stamp}`, profile: profile("a"), linkUserId: userId });
     await prisma.user.update({ where: { id: userId }, data: { passwordHash: "" } });
-    expect((await unlinkSso()).error).toMatch(/no password yet/);
+    expect((await unlinkSso(PASSWORD)).error).toMatch(/no password yet/);
     expect(await prisma.ssoIdentity.count({ where: { userId } })).toBe(1);
   });
 });
@@ -183,7 +211,7 @@ describe("an account with no password", () => {
   it("proves it's the owner by a sign-in in the last ten minutes", async () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(await confirmOwner(user, "anything", "missing")).toEqual({ error: SIGN_IN_AGAIN });
-    session!.signedInAt = Math.floor(Date.now() / 1000) - 60;
+    session!.provenAt = Math.floor(Date.now() / 1000) - 60;
     expect(await confirmOwner(user, null, "missing")).toEqual({ ok: true });
   });
 
@@ -193,7 +221,7 @@ describe("an account with no password", () => {
     expect(await changePassword({}, form)).toEqual({ error: SIGN_IN_AGAIN });
     expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).passwordHash).toBe("");
 
-    session!.signedInAt = Math.floor(Date.now() / 1000) - 60;
+    session!.provenAt = Math.floor(Date.now() / 1000) - 60;
     await changePassword({}, form);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(await bcrypt.compare("quiet autumn shelves of paper", user.passwordHash)).toBe(true);
@@ -201,7 +229,7 @@ describe("an account with no password", () => {
   });
 
   it("still keeps a first password to the rules", async () => {
-    session!.signedInAt = Math.floor(Date.now() / 1000) - 60;
+    session!.provenAt = Math.floor(Date.now() / 1000) - 60;
     const form = new FormData();
     form.set("newPassword", "short");
     expect((await changePassword({}, form)).error).toMatch(/at least 15/);
@@ -211,14 +239,14 @@ describe("an account with no password", () => {
     const form = new FormData();
     expect(await deleteAccount({}, form)).toEqual({ error: SIGN_IN_AGAIN });
     expect(await prisma.user.count({ where: { id: userId } })).toBe(1);
-    session!.signedInAt = Math.floor(Date.now() / 1000) - 60;
+    session!.provenAt = Math.floor(Date.now() / 1000) - 60;
     await deleteAccount({}, form);
     expect(await prisma.user.count({ where: { id: userId } })).toBe(0);
   });
 
   it("an account with a password still has to type it, however recent the sign-in", async () => {
     await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
-    session!.signedInAt = Math.floor(Date.now() / 1000);
+    session!.provenAt = Math.floor(Date.now() / 1000);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(await confirmOwner(user, "", "Enter it")).toEqual({ error: "Enter it" });
     expect(await confirmOwner(user, PASSWORD, "Enter it")).toEqual({ ok: true });
