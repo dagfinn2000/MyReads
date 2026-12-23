@@ -1,6 +1,6 @@
 import { BookFormat, ReadingStatus } from "@/lib/enums";
 import { isbnVariants, looksLikeIsbn } from "@/lib/isbn";
-import { foldForSearch } from "@/lib/utils";
+import { addTo, foldForSearch } from "@/lib/utils";
 import { DAY_MS } from "@/lib/dates";
 
 /**
@@ -142,7 +142,7 @@ export function duplicateGroups<B extends TidyBook>(books: B[]): B[][] {
   const groups = new Map<string, B[]>();
   for (const b of books) {
     const root = find(b.id);
-    groups.set(root, [...(groups.get(root) ?? []), b]);
+    addTo(groups, root, b);
   }
   return [...groups.values()]
     .filter((g) => g.length > 1)

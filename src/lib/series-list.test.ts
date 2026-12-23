@@ -3,6 +3,7 @@ import type { ReadingStatus } from "@/lib/enums";
 import {
   buildSeriesList,
   parseSeriesShow,
+  placeFacts,
   seriesAnchor,
   seriesState,
   showSeries,
@@ -170,5 +171,36 @@ describe("parseSeriesShow and seriesAnchor", () => {
     expect(seriesAnchor("Mumin & Co.")).not.toBe(seriesAnchor("Mumin Co"));
     expect(seriesAnchor("★")).not.toBe(seriesAnchor("☆"));
     expect(seriesAnchor("★")).toMatch(/^series-[0-9a-z]+$/);
+  });
+});
+
+describe("placeFacts", () => {
+  const facts = (b: SeriesBook, next = false) => {
+    const p = placeFacts({ kind: "book", book: b, next });
+    return p.kind === "book" ? [p.state, p.tag] : null;
+  };
+
+  it("says how far each book is, and its tag", () => {
+    expect(facts(book("S", 1, "READ"))).toEqual(["read", undefined]);
+    expect(facts(book("S", 2, "DNF"))).toEqual(["stopped", undefined]);
+    expect(facts(book("S", 3, "READING"))).toEqual(["reading", "reading"]);
+    // A re-read keeps its tick and gets the tag as well.
+    expect(facts(book("S", 3, "READING", { timesRead: 1 }))).toEqual(["read", "reading"]);
+    expect(facts(book("S", 4), true)).toEqual(["waiting", "next"]);
+    expect(facts(book("S", 5))).toEqual(["waiting", undefined]);
+  });
+
+  it("sends only what shows", () => {
+    const b = book("S", 1.5, "READ", { authors: ["First", "Second"], coverUrl: "/api/covers/x.jpg" });
+    expect(placeFacts({ kind: "book", book: b, next: false })).toEqual({
+      kind: "book",
+      id: b.id,
+      title: b.title,
+      author: "First",
+      coverUrl: "/api/covers/x.jpg",
+      number: 1.5,
+      state: "read",
+    });
+    expect(placeFacts({ kind: "gap", from: 2, to: 5 })).toEqual({ kind: "gap", from: 2, to: 5 });
   });
 });

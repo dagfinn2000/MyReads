@@ -56,6 +56,46 @@ export type SeriesSlot<B> =
   | { kind: "book"; book: B; next: boolean }
   | { kind: "gap"; from: number; to: number };
 
+export type SeriesPlaceState = "stopped" | "read" | "reading" | "waiting";
+
+/** A slot as the page sends it to be drawn (components/series-places.tsx):
+ *  only what shows. */
+export type SeriesPlace =
+  | {
+      kind: "book";
+      id: string;
+      title: string;
+      author: string | null;
+      coverUrl: string | null;
+      number: number | null;
+      state: SeriesPlaceState;
+      tag?: "reading" | "next";
+    }
+  | { kind: "gap"; from: number; to: number };
+
+export function placeFacts(slot: SeriesSlot<SeriesBook>): SeriesPlace {
+  if (slot.kind === "gap") return slot;
+  const b = slot.book;
+  const reading = b.status === ReadingStatus.READING;
+  return {
+    kind: "book",
+    id: b.id,
+    title: b.title,
+    author: b.authors[0] ?? null,
+    coverUrl: b.coverUrl,
+    number: b.seriesNumber,
+    state:
+      b.status === ReadingStatus.DNF ? "stopped" : isDoneInSeries(b) ? "read" : reading ? "reading" : "waiting",
+    // A re-read keeps its tick and gets the tag as well.
+    tag: reading ? "reading" : slot.next ? "next" : undefined,
+  };
+}
+
+/** "#3", "#1.5": how a series number reads. */
+export function numberLabel(n: number | null): string {
+  return n === null ? "" : `#${n}`;
+}
+
 /** Runs of missing numbers longer than this become one place. */
 const GAP_RUN = 2;
 

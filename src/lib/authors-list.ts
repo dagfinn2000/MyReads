@@ -1,7 +1,7 @@
 import { BookOwnership, ReadingStatus } from "@/lib/enums";
 import { authorSortKey, type SortOptions } from "@/lib/library-sort";
 import { isDoneInSeries, nextInSeries, seriesKey } from "@/lib/series";
-import { foldForSearch } from "@/lib/utils";
+import { addTo, foldForSearch } from "@/lib/utils";
 
 /**
  * The Authors page: every author in the library with how much of them the
@@ -115,7 +115,7 @@ export function nextByAuthor<B extends AuthorBook>(books: B[]): B | null {
   for (const b of books) {
     if (!b.seriesName?.trim()) continue;
     const key = seriesKey(b.seriesName);
-    series.set(key, [...(series.get(key) ?? []), b]);
+    addTo(series, key, b);
   }
   const seriesNext = new Set<B>();
   for (const list of series.values()) {
